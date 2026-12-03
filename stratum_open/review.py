@@ -474,12 +474,21 @@ def verify_findings(findings: list[Finding], files: list[FileDiff], policy: Poli
         if log and policy.review.log_prompts:
             log(system + "\n\n" + user, reply.text)
         data = parse_json(reply.text) if reply.ok else None
-        verdict = _text(data.get("real"), 10).lower() if isinstance(data, dict) else ""
-        if verdict == "no":
+        if isinstance(data, dict) and _verification_rejected(data.get("real")):
             dropped += 1
         else:
             kept.append(finding)
     return kept, dropped
+
+
+def _verification_rejected(value: Any) -> bool:
+    if value is False:
+        return True
+    if isinstance(value, str):
+        # A bare verdict or verdict punctuation is explicit; prose such as
+        # "no idea" and "no doubt" does not reject the finding.
+        return re.match(r"^\s*no(?:\s*$|[.,:;!?])", value, re.IGNORECASE) is not None
+    return False
 
 
 def _excerpt(file: FileDiff, line: int, style: str) -> str:

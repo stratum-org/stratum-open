@@ -414,6 +414,35 @@ def test_verify_keeps_a_finding_when_its_check_fails_or_is_unclear():
             assert result.failed_calls == 0  # the review itself was read in full
 
 
+@pytest.mark.parametrize("mode", ["strict", "lenient"])
+@pytest.mark.parametrize("reply, dropped", [
+    ('{"real": "no"}', 1),
+    ('{"real": false}', 1),
+    ('{"real": "No."}', 1),
+    ('{"real": "no, it cannot be zero"}', 1),
+    ('{"real": "  NO! x is 1"}', 1),
+    ('{real: no, why: x is 1}', 1),
+    ('{"real": true}', 0),
+    ('{"real": "yes"}', 0),
+    ('{"real": "maybe"}', 0),
+    ('{"real": "nothing wrong"}', 0),
+    ('{"real": "nope"}', 0),
+    ('{"real": "not sure"}', 0),
+    ('{"real": "no idea"}', 0),
+    ('{"real": "No way to tell from the code shown"}', 0),
+    ('{"real": "No doubt, this is a real defect"}', 0),
+    ('{"real": 0}', 0),
+    ('{"real": null}', 0),
+    ('{}', 0),
+])
+def test_verify_recognizes_explicit_negative_verdicts(mode, reply, dropped):
+    result = run(FakeModel(answer(), reply), policy=parse_policy(f"review:\n  verify: {mode}\n"))
+    assert result.dropped == dropped
+    assert [f.title for f in result.findings] == ([] if dropped else ["SQL injection"])
+    assert result.complete
+    assert result.failed_calls == 0
+
+
 def test_lenient_verify_has_the_model_work_the_case_through_first():
     model = FakeModel(answer(), '{"what_happens": "user_id goes straight into the SQL.", "real": "yes"}')
     result = run(model, policy=parse_policy("review:\n  verify: lenient\n"))

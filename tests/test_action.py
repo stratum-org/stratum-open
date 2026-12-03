@@ -489,6 +489,8 @@ def test_the_queue_action_runs_the_queue_mode_only():
         ("issue_comment", "thanks!", {"number": 7, "pull_request": {}}, False),
         # A plain issue (no "pull_request" key) can't be reviewed, so a command there never needs the model.
         ("issue_comment", "/stratum review", {"number": 2}, False),
+        ("issue_comment", "/stratum ask why is this here?", {"number": 2}, False),
+        ("issue_comment", "/stratum explain", {"number": 2}, False),
     ],
 )
 def test_needs_model_asks_the_command_parser(tmp_path, event_name, body, issue, expected):

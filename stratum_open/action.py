@@ -430,7 +430,7 @@ def needs_model(env: Mapping[str, str] = os.environ) -> bool:
     Ollama when it has to. It asks the same parser that runs the command.
     A PR closing or turning back into a draft only rebuilds the triage queue.
     Nor is the model needed for a comment on an issue that isn't a PR, which
-    handle() would drop once a worker had cloned the repo."""
+    handle() would drop before Ollama starts."""
     event_name = env.get("GITHUB_EVENT_NAME")
     if event_name in ("pull_request", "pull_request_target"):
         with open(env["GITHUB_EVENT_PATH"], encoding="utf-8") as handle_file:

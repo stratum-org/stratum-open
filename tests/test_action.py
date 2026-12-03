@@ -473,25 +473,32 @@ def test_the_queue_action_runs_the_queue_mode_only():
 
 
 @pytest.mark.parametrize(
-    "event_name, body, expected",
+    "event_name, body, issue, expected",
     [
-        ("pull_request_target", None, True),
-        ("schedule", None, True),
-        ("issue_comment", "/stratum record", False),
-        ("issue_comment", "/stratum  rereview", True),
-        ("pull_request_review_comment", "/Stratum Ignore", True),
-        ("issue_comment", "@stratum review", False),
-        ("issue_comment", "/stratum triage", False),
-        ("issue_comment", "/stratum review", True),
-        ("pull_request_review_comment", "/Stratum explain", True),
-        ("issue_comment", "/stratum ask why is this here?", True),
-        ("pull_request_review_comment", "/stratum ask\nwhy?", True),
-        ("issue_comment", "thanks!", False),
+        ("pull_request_target", None, None, True),
+        ("schedule", None, None, True),
+        ("issue_comment", "/stratum record", {"number": 7, "pull_request": {}}, False),
+        ("issue_comment", "/stratum  rereview", {"number": 7, "pull_request": {}}, True),
+        ("pull_request_review_comment", "/Stratum Ignore", None, True),
+        ("issue_comment", "@stratum review", {"number": 7, "pull_request": {}}, False),
+        ("issue_comment", "/stratum triage", {"number": 7, "pull_request": {}}, False),
+        ("issue_comment", "/stratum review", {"number": 7, "pull_request": {}}, True),
+        ("pull_request_review_comment", "/Stratum explain", None, True),
+        ("issue_comment", "/stratum ask why is this here?", {"number": 7, "pull_request": {}}, True),
+        ("pull_request_review_comment", "/stratum ask\nwhy?", None, True),
+        ("issue_comment", "thanks!", {"number": 7, "pull_request": {}}, False),
+        # A plain issue (no "pull_request" key) can't be reviewed, so a command there never needs the model.
+        ("issue_comment", "/stratum review", {"number": 2}, False),
+        ("issue_comment", "/stratum ask why is this here?", {"number": 2}, False),
+        ("issue_comment", "/stratum explain", {"number": 2}, False),
     ],
 )
-def test_needs_model_asks_the_command_parser(tmp_path, event_name, body, expected):
+def test_needs_model_asks_the_command_parser(tmp_path, event_name, body, issue, expected):
     event = tmp_path / "event.json"
-    event.write_text(json.dumps({"comment": {"body": body}} if body is not None else {}))
+    payload = {"comment": {"body": body}} if body is not None else {}
+    if issue is not None:
+        payload["issue"] = issue
+    event.write_text(json.dumps(payload))
     assert action.needs_model({"GITHUB_EVENT_NAME": event_name, "GITHUB_EVENT_PATH": str(event)}) is expected
 
 

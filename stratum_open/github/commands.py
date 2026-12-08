@@ -32,6 +32,10 @@ MUTE_NEEDS_APP = ("Muting a rule for the whole repo needs somewhere to store it,
 MUTE_LEARNS = ("The Action can't store a mute, but this repo has `review.learn_from_history` on: a rule is left out once people with "
                "write access voted it down enough on recent PRs (5 votes or more, 60% of them 👎 or `/stratum ignore`). "
                "For this PR alone, use `/stratum ignore <rule>`.")
+# `/stratum explain` has nothing to explain either way: checked before the daily
+# limit, so neither counts against it (#142).
+NOT_STRATUMS_COMMENT = "That isn't one of Stratum's comments."
+NO_MODEL_FOR_EXPLAIN = "This project hasn't configured a model, so Stratum can't explain findings in more detail."
 
 # Commands that can call the model: explain, ask, and the ones that review again.
 NEEDS_MODEL = {"review", "re-review", "rereview", "ignore", "explain", "ask"}
@@ -160,6 +164,14 @@ def handle(ctx: Context, event: str, payload: dict) -> str | None:
             if _finding(ctx, number, fp) is None:
                 reply(_no_such_finding(fp))
                 return "explain"
+        else:
+            fp = _fingerprint(gh.review_comment(thread_root) or {}, ctx.bot)
+            if fp is None:
+                reply(NOT_STRATUMS_COMMENT)
+                return "explain"
+        if ctx.model is None:
+            reply(NO_MODEL_FOR_EXPLAIN)
+            return "explain"
         refusal = _explain_limit(ctx, number, author)
         if refusal:
             reply(refusal)
@@ -347,9 +359,9 @@ def _explain(ctx: Context, number: int, *, thread_root: int | None = None, fp: s
     else:
         finding, root = _finding(ctx, number, fp or "") or (None, {})
     if fp is None:
-        return "That isn't one of Stratum's comments."
+        return NOT_STRATUMS_COMMENT
     if ctx.model is None:
-        return "This project hasn't configured a model, so Stratum can't explain findings in more detail."
+        return NO_MODEL_FOR_EXPLAIN
     if finding is None:
         body = root.get("body", "")
         finding = {"title": body.split("\n", 1)[0], "detail": body, "path": root.get("path", ""), "line_start": root.get("line")}

@@ -52,8 +52,9 @@ runs:
         python-version: "3.12"
 
     - name: Install Stratum Open
+      # With the bandit extra, so Bandit's Python security checks run without the workflow installing it.
       shell: bash
-      run: python -m pip install --quiet --disable-pip-version-check "$GITHUB_ACTION_PATH"
+      run: python -m pip install --quiet --disable-pip-version-check "${GITHUB_ACTION_PATH}[bandit]"
 
     - name: Does this event need the model?
       # Comment commands like triage and record don't, so they skip starting Ollama.

@@ -1,6 +1,7 @@
 import copy
 import json
 import re
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -752,3 +753,12 @@ def test_ollama_starts_only_for_a_pr_the_review_wont_skip():
         assert "steps.early.outputs.skip != 'true'" in condition
     early = steps["Post the checks first"]
     assert early["id"] == "early" and early["if"].startswith("steps.need.outputs.model == 'true'")
+
+
+def test_the_action_installs_bandit():
+    """A2 in #50: the Action installs the `bandit` extra, so Bandit's checks
+    run without the workflow installing it, as the README says."""
+    steps = {step.get("name"): step for step in workflow("action.yml")["runs"]["steps"]}
+    assert steps["Install Stratum Open"]["run"].endswith('"${GITHUB_ACTION_PATH}[bandit]"')
+    pyproject = tomllib.loads((Path(__file__).parent.parent / "pyproject.toml").read_text(encoding="utf-8"))
+    assert "bandit" in pyproject["project"]["optional-dependencies"]

@@ -281,6 +281,68 @@ def test_a_repeated_vague_finding_becomes_one():
     assert not vague or "The same applies to lines" in vague[0].detail
 
 
+PAY = """diff --git a/app/pay.py b/app/pay.py
+--- a/app/pay.py
++++ b/app/pay.py
+@@ -1,2 +1,6 @@
+ def total(items):
++    paid = [i for i in items if i.paid]
++    share = sum(i.amount for i in paid) / len(items)
++    refund = [i for i in items if i.refund]
++    rate = sum(i.amount for i in refund) / len(refund)
++    return share, rate
+"""
+
+
+def _divides(code, line, severity):
+    return {"file": "app/pay.py", "code": code, "line": line, "severity": severity, "category": "bug",
+            "title": "Division by zero", "detail": "An empty list divides by zero."}
+
+
+@pytest.mark.parametrize("critical_first", [False, True])
+def test_a_repeated_finding_keeps_its_most_severe_copy(critical_first):
+    # A milder second instance of the same bug mustn't demote the critical one, and the check with it.
+    from stratum_open.engine import default_conclusion
+
+    medium = _divides("share = sum(i.amount for i in paid) / len(items)", 3, "medium")
+    critical = _divides("rate = sum(i.amount for i in refund) / len(refund)", 5, "critical")
+    found = [critical, medium] if critical_first else [medium, critical]
+    result = review(title="t", description="d", files=parse_diff(PAY), policy=parse_policy(None), model=FakeModel(answer(findings=found)))
+    assert [(f.severity, f.line_start, f.anchored) for f in result.findings] == [("critical", 5, True)]
+    assert result.findings[0].detail == "An empty list divides by zero. The same applies to line 3."
+    assert default_conclusion(result.findings, result.complete) == "failure"
+
+
+def test_a_repeated_finding_keeps_its_anchored_copy():
+    # A copy whose code couldn't be placed has no line; it mustn't take the inline comment away from one that has.
+    high = _divides("rate = sum(i.amount for i in refund) / len(refund)", 5, "high")
+    unplaced = _divides("something the model paraphrased", None, "high")
+    result = review(title="t", description="d", files=parse_diff(PAY), policy=parse_policy(None), model=FakeModel(answer(findings=[high, unplaced])))
+    assert [(f.severity, f.line_start, f.anchored) for f in result.findings] == [("high", 5, True)]
+    assert result.findings[0].detail == "An empty list divides by zero."
+
+
+def test_a_repeated_finding_keeps_its_most_severe_copy_even_unplaced():
+    # Severity comes before anchoring: an anchored medium copy mustn't demote a critical one it can't place.
+    from stratum_open.engine import default_conclusion
+
+    medium = _divides("share = sum(i.amount for i in paid) / len(items)", 3, "medium")
+    critical = _divides("something the model paraphrased", None, "critical")
+    result = review(title="t", description="d", files=parse_diff(PAY), policy=parse_policy(None), model=FakeModel(answer(findings=[medium, critical])))
+    assert [(f.severity, f.line_start, f.anchored) for f in result.findings] == [("critical", None, False)]
+    assert result.findings[0].detail == "An empty list divides by zero. The same applies to line 3."
+    assert default_conclusion(result.findings, result.complete) == "failure"
+
+
+def test_a_repeated_finding_of_one_severity_keeps_its_earliest_copy():
+    # Unchanged: between equal copies, the earliest line is kept and the later ones are named.
+    first = _divides("share = sum(i.amount for i in paid) / len(items)", 3, "high")
+    second = _divides("rate = sum(i.amount for i in refund) / len(refund)", 5, "high")
+    result = review(title="t", description="d", files=parse_diff(PAY), policy=parse_policy(None), model=FakeModel(answer(findings=[second, first])))
+    assert [(f.severity, f.line_start) for f in result.findings] == [("high", 3)]
+    assert result.findings[0].detail == "An empty list divides by zero. The same applies to line 5."
+
+
 def test_narration_and_low_findings_are_not_shown_by_default():
     narrated = {"file": "app/users.py", "code": "return cur.fetchone()", "severity": "medium", "category": "maintainability",
                 "title": "New function", "detail": "A function was added."}
@@ -463,6 +525,54 @@ def test_what_both_passes_report_is_one_finding_ranked_ahead():
     assert by_line[5].confidence == 0.8 and by_line[6].confidence == 0.6
 
 
+FIVE_LINES = ("diff --git a/app/m.py b/app/m.py\n--- a/app/m.py\n+++ b/app/m.py\n@@ -1,1 +1,6 @@\n def f():\n"
+              + "".join(f"+    v{i} = compute({i})\n" for i in range(1, 6)))
+FOUR_MEDIUM_TITLES = ("Wrong argument A", "Wrong argument B", "Wrong argument C", "Off by one in index")
+
+
+def medium_on(i, title):
+    return {"file": "app/m.py", "code": f"v{i} = compute({i})", "line": i + 1, "severity": "medium",
+            "category": "bug", "title": title, "detail": f"Concrete failure on line {i + 1}."}
+
+
+def run_four_medium(model, policy):
+    return review(title="t", description="d", files=parse_diff(FIVE_LINES), policy=policy, model=model)
+
+
+@pytest.mark.parametrize("agreed_on", [4, 1])
+def test_the_per_file_cap_keeps_what_both_passes_report(agreed_on):
+    # Wherever the general pass listed it, the finding both passes reported is
+    # one of the few kept for the file, ahead of the others of its severity.
+    general = answer(findings=[medium_on(i, title) for i, title in enumerate(FOUR_MEDIUM_TITLES, 1)])
+    result = run_four_medium(FakeModel(general, logic_answer(medium_on(agreed_on, "Index stops one short"))), LOGIC)
+    kept = [(f.line_start, f.confidence) for f in result.findings]
+    others = [(i + 1, 0.6) for i in (1, 2, 3, 4) if i != agreed_on]
+    assert kept == [(agreed_on + 1, 0.8)] + others[:2]
+
+
+def test_the_per_file_cap_keeps_the_first_few_when_no_finding_stands_out():
+    general = answer(findings=[medium_on(i, title) for i, title in enumerate(FOUR_MEDIUM_TITLES, 1)])
+    result = run_four_medium(FakeModel(general), parse_policy(None))
+    assert [f.title for f in result.findings] == list(FOUR_MEDIUM_TITLES[:3])
+
+
+def test_agreement_doesnt_rank_a_finding_above_a_more_severe_one():
+    # Medium, not low: review.min_severity drops a low finding before the cut, so it couldn't test the order.
+    general = answer(findings=[dict(medium_on(i, title), severity="high") for i, title in enumerate(FOUR_MEDIUM_TITLES[:3], 1)]
+                     + [medium_on(4, FOUR_MEDIUM_TITLES[3])])
+    result = run_four_medium(FakeModel(general, logic_answer(medium_on(4, "Index stops one short"))), LOGIC)
+    assert [(f.line_start, f.severity) for f in result.findings] == [(2, "high"), (3, "high"), (4, "high")]
+
+
+def test_the_agreed_copy_of_a_repeated_title_is_the_one_kept():
+    """The general pass says one thing on two lines and the logic pass agrees on the later one:
+    merging the title keeps the agreed copy, so its higher confidence isn't lost to the earlier line."""
+    general = answer(findings=[medium_on(1, "Off by one in index"), medium_on(4, "Off by one in index")])
+    result = run_four_medium(FakeModel(general, logic_answer(medium_on(4, "Index stops one short"))), LOGIC)
+    assert [(f.line_start, f.confidence) for f in result.findings] == [(5, 0.8)]
+    assert "line 2" in result.findings[0].detail
+
+
 def test_one_pass_saying_a_thing_twice_is_not_agreement():
     first = json.loads(answer())["findings"][0]
     repeated = dict(first, title="Query built from a string")
@@ -486,6 +596,22 @@ def test_verify_checks_a_finding_both_passes_reported_once():
     result = run(model, policy)
     assert [c.get("pass") for c in result.calls] == [None, "logic", "verify", "verify"]
     assert [f.title for f in result.findings] == ["SQL injection"]
+
+
+def test_a_repeated_finding_keeps_the_copy_both_passes_reported():
+    # Between equal copies, the one the logic pass agreed on is kept, not the earliest line.
+    first = _divides("share = sum(i.amount for i in paid) / len(items)", 3, "high")
+    second = _divides("rate = sum(i.amount for i in refund) / len(refund)", 5, "high")
+    result = review(title="t", description="d", files=parse_diff(PAY), policy=LOGIC,
+                    model=FakeModel(answer(findings=[first, second]), logic_answer(second)))
+    assert [(f.line_start, f.confidence) for f in result.findings] == [(5, 0.8)]
+    assert result.findings[0].detail == "An empty list divides by zero. The same applies to line 3."
+    # Confidence only breaks ties: a critical copy one pass reported still beats a high copy both did.
+    critical = _divides("share = sum(i.amount for i in paid) / len(items)", 3, "critical")
+    result = review(title="t", description="d", files=parse_diff(PAY), policy=LOGIC,
+                    model=FakeModel(answer(findings=[critical, second]), logic_answer(second)))
+    assert [(f.severity, f.line_start, f.confidence) for f in result.findings] == [("critical", 3, 0.6)]
+    assert result.findings[0].detail == "An empty list divides by zero. The same applies to line 5."
 
 
 def test_one_answer_per_chunk_unless_the_policy_asks_for_the_logic_pass():

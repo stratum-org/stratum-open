@@ -63,6 +63,7 @@ def check(files: list[FileDiff], contents: dict[str, str] | None = None) -> list
         test = is_test_path(file.path)
         lines = dict(view(file, contents))
         child_process = ext in JAVASCRIPT and any("child_process" in line for line in lines.values())
+        own_sql_tag = ext in JAVASCRIPT and any(_OWN_SQL_TAG.search(line) for line in lines.values())
         # Inside a docstring the secret scan still reads every word, but the other rules see only
         # the code after the string closes: a docstring that warns against `eval(` runs nothing.
         whole = (contents or {}).get(file.path) is not None or file.status == "added"
@@ -79,7 +80,7 @@ def check(files: list[FileDiff], contents: dict[str, str] | None = None) -> list
                 findings.extend(_eval(file.path, number, text, ext))
                 findings.extend(_shell(file.path, number, text, ext, code_lines, child_process))
                 if ext in SQL_HOSTS:
-                    findings.extend(_sql(file.path, number, text, ext))
+                    findings.extend(_sql(file.path, number, text, ext, own_sql_tag))
             if ext not in DOCS and not test:
                 findings.extend(_cors(file.path, number, text))
     return findings
@@ -431,16 +432,45 @@ _F_PREFIX = re.compile(r"(?<![\w])(?:[rRbB]?[fF]|[fF][rRbB]|\$@?|@\$)$")
 _AFTER = re.compile(r"""^\s*(?:%\s*[\w(\[]|\.\s*format\s*\(|\+\s*[^\s"'`])""")
 _BEFORE = re.compile(r"""[\w)\]]\s*\+\s*$""")
 _FORMAT_CALL = re.compile(r"(?:Sprintf|String\.format|string\.Format|format)\s*\(\s*$")
+# A tag that sends a template's values as bind parameters, not as text: sql`...${id}` (postgres.js,
+# @vercel/postgres, slonik, drizzle), SQL`...` (sql-template-strings) and Prisma's $queryRaw`...`,
+# with or without TypeScript type arguments ($queryRaw<User[]>`...`, one level of nesting). Only these:
+# dedent`...` and String.raw`...` build a plain string, and $queryRawUnsafe(`...`) and sql.unsafe(`...`)
+# are calls, so `${` in them still counts. The type arguments end at a `<` or `>` they can't pair, so
+# a line of `sql<sql<...` doesn't send each try to the end of the line.
+_SQL_TAG = re.compile(r"(?<![\w$])(?:sql|SQL|\$queryRaw|\$executeRaw)(?:\s*<(?:[^`<>]|<[^`<>]*>)*>)?\s*$")
+# A raw-text helper inside a tagged template's ${...}: Prisma.raw(x), sql.raw(x) (drizzle) and
+# sql.unsafe(x) (postgres.js) put x into the query as text, not as a bind parameter, so a template
+# that calls one is built from strings even behind a SQL tag.
+_SQL_RAW = re.compile(r"\b(?:raw|unsafe)\s*\(")
+# A file that makes its own `sql` tag: `const sql = String.raw` (for editor highlighting) or a function
+# that joins the parts. Such a tag builds a plain string, so its templates aren't bind parameters.
+# A `sql` imported from another module that does the same is out of reach.
+_OWN_SQL_TAG = re.compile(
+    r"\b(?:sql|SQL)\s*=\s*(?:String\.raw\b|(?:async\s+)?(?:function\b|\([^)]*\)\s*=>|\w+\s*=>))"
+    r"|\bfunction\s+(?:sql|SQL)\s*\("
+)
 
 
-def _sql(path: str, number: int, text: str, ext: str) -> list[Finding]:
+def _calls_raw(body: str) -> bool:
+    """Whether a template body calls a raw-text helper anywhere after its first `${`. Cutting each
+    ${...} at its first `}` would miss one after an object literal or destructuring, as in
+    `${sorts.map(({ col }) => sql.raw(col))}`, and one search from the first `${` stays linear."""
+    start = body.find("${")
+    return start != -1 and bool(_SQL_RAW.search(body, start))
+
+
+def _sql(path: str, number: int, text: str, ext: str, own_tag: bool = False) -> list[Finding]:
     for start, end, quote, body in _strings(text):
         if body is None or not _SQL.search(body) or not (_SQL_UPPER.search(body) or _SQL_SIGNS.search(body)):
             continue
         before, after = text[:start], text[end:]
         interpolated = (
             (_F_PREFIX.search(before) and "{" in body)
-            or (quote in ('"', "`", '"""') and "${" in body)
+            or (
+                quote in ('"', "`", '"""') and "${" in body
+                and not (quote == "`" and not own_tag and _SQL_TAG.search(before) and not _calls_raw(body))
+            )
             or (ext == ".rb" and quote == '"' and "#{" in body)
             or (ext == ".php" and quote == '"' and re.search(r"\$[A-Za-z_]", body))
         )

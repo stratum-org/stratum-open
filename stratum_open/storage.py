@@ -4,8 +4,9 @@ The Action and the CLI keep nothing and get `NullStorage`. The App keeps what
 DATA.md promises and no more: findings and summaries, but never code, diffs,
 suggested replacements or prompts (except the opt-in prompt log); a job log
 that lasts 14 days; and 👍/👎 feedback and mutes that last until a maintainer
-deletes them. Every column is listed on that page, and tests/test_data_page.py
-fails when one isn't.
+deletes them, with when an unmute or a deletion last reset the votes. Every
+column is listed on that page, and tests/test_data_page.py fails when one
+isn't.
 
 Repos are stored as lower-case `owner/name`, logins in lower case, and times as
 UTC ISO strings, which sort in time order.
@@ -22,8 +23,8 @@ from typing import Iterator, Protocol
 from stratum_open.findings import Finding
 from stratum_open.util import redact
 
-SCHEMA_VERSION = 1  # kept in `PRAGMA user_version`, so it needs no table
-TABLES = ("reviews", "findings", "jobs", "votes", "mutes")
+SCHEMA_VERSION = 2  # kept in `PRAGMA user_version`, so it needs no table; 2 added vote_resets
+TABLES = ("reviews", "findings", "jobs", "votes", "mutes", "vote_resets")
 FINDING_FIELDS = ("fingerprint", "rule", "severity", "category", "path", "line_start", "line_end", "title", "detail")
 # A rule is muted by at least MUTE_MIN_VOTES votes of which at least MUTE_DOWN_RATE are 👎. The App counts the
 # votes it stored; the Action, with `review.learn_from_history`, the ones on the repo's latest comments.
@@ -88,6 +89,16 @@ CREATE TABLE IF NOT EXISTS mutes (
     muted_at TEXT NOT NULL,
     PRIMARY KEY (repo, rule)
 );
+
+-- When a rule's votes were last reset, by an unmute or a deletion of the
+-- votes, so 👍/👎 still on GitHub from before then aren't stored again. An
+-- empty rule is every rule in the repo, and an empty repo every repo.
+CREATE TABLE IF NOT EXISTS vote_resets (
+    repo TEXT NOT NULL,
+    rule TEXT NOT NULL,
+    reset_at TEXT NOT NULL,
+    PRIMARY KEY (repo, rule)
+);
 """
 
 # Credentials must never reach the database, even quoted inside an error
@@ -116,6 +127,11 @@ class Storage(Protocol):
     def rule_votes(self, repo: str) -> dict[str, tuple[int, int]]:
         """rule -> (👍, 👎)."""
 
+    def vote_resets(self, repo: str) -> dict[str, str]:
+        """rule -> when its votes were last reset, by `unmute` or
+        `delete_feedback`, with "" for every rule. A 👍 or 👎 made on GitHub
+        at or before then doesn't count."""
+
     def muted_rules(self, repo: str, *, min_votes: int = MUTE_MIN_VOTES, down_rate: float = MUTE_DOWN_RATE) -> set[str]:
         """Rules muted by hand, or by at least `min_votes` votes of which at
         least `down_rate` are 👎."""
@@ -123,8 +139,9 @@ class Storage(Protocol):
     def mute(self, repo: str, rule: str, by: str) -> None: ...
 
     def unmute(self, repo: str, rule: str) -> None:
-        """Also clears the rule's votes; otherwise a rule muted by votes would
-        stay muted."""
+        """Also clears the rule's votes and resets them, so the 👍/👎 that
+        muted it don't count when they're read again; otherwise a rule muted
+        by votes would stay muted."""
 
     def latest_findings(self, repo: str, pr: int) -> list[dict]:
         """The newest review's findings for a PR, with the FINDING_FIELDS keys."""
@@ -138,10 +155,16 @@ class Storage(Protocol):
         """A PR's reviews, findings and job-log rows; its feedback stays."""
 
     def delete_feedback(self, repo: str | None = None) -> int:
-        """Votes and mutes, in every repo when `repo` is None."""
+        """Votes and mutes, in every repo when `repo` is None. Resets the
+        votes too, so they aren't read back from GitHub; the count is of
+        rows deleted."""
 
-    def delete_repo(self, repo: str) -> int:
-        """Every row for the repo, for an uninstall."""
+    def delete_repo(self, repo: str, *, reset_votes: bool = False) -> int:
+        """Every row for the repo, for an uninstall. With `reset_votes`
+        (`data delete --repo R --all`), one vote_resets row for every rule in
+        the repo is left in their place, so the 👍/👎 still on GitHub aren't
+        stored again by the next push; an uninstall leaves no row. The count
+        is of rows deleted."""
 
     def export(self, repo: str) -> dict[str, list[dict]]:
         """Every row held for a repo, table by table."""
@@ -166,6 +189,9 @@ class NullStorage:
     def rule_votes(self, repo: str) -> dict[str, tuple[int, int]]:
         return {}
 
+    def vote_resets(self, repo: str) -> dict[str, str]:
+        return {}
+
     def muted_rules(self, repo: str, *, min_votes: int = MUTE_MIN_VOTES, down_rate: float = MUTE_DOWN_RATE) -> set[str]:
         return set()
 
@@ -187,7 +213,7 @@ class NullStorage:
     def delete_feedback(self, repo: str | None = None) -> int:
         return 0
 
-    def delete_repo(self, repo: str) -> int:
+    def delete_repo(self, repo: str, *, reset_votes: bool = False) -> int:
         return 0
 
     def export(self, repo: str) -> dict[str, list[dict]]:
@@ -200,12 +226,14 @@ _DELETE_REPO = (
     "DELETE FROM jobs WHERE repo = ?",
     "DELETE FROM votes WHERE repo = ?",
     "DELETE FROM mutes WHERE repo = ?",
+    "DELETE FROM vote_resets WHERE repo = ?",
 )
 _EXPORT = {
     "reviews": "SELECT * FROM reviews WHERE repo = ? ORDER BY rowid",
     "jobs": "SELECT * FROM jobs WHERE repo = ? ORDER BY rowid",
     "votes": "SELECT * FROM votes WHERE repo = ? ORDER BY rowid",
     "mutes": "SELECT * FROM mutes WHERE repo = ? ORDER BY rowid",
+    "vote_resets": "SELECT * FROM vote_resets WHERE repo = ? ORDER BY rowid",
 }
 
 
@@ -303,6 +331,11 @@ class SQLiteStorage:
             rows = db.execute("SELECT rule, SUM(vote > 0), SUM(vote < 0) FROM votes WHERE repo = ? GROUP BY rule", (_repo(repo),)).fetchall()
         return {rule: (up, down) for rule, up, down in rows}
 
+    def vote_resets(self, repo: str) -> dict[str, str]:
+        with self._tx() as db:
+            rows = db.execute("SELECT rule, MAX(reset_at) FROM vote_resets WHERE repo IN (?, '') GROUP BY rule", (_repo(repo),)).fetchall()
+        return {rule: reset_at for rule, reset_at in rows}
+
     def muted_rules(self, repo: str, *, min_votes: int = MUTE_MIN_VOTES, down_rate: float = MUTE_DOWN_RATE) -> set[str]:
         by_votes = muted_by_votes(self.rule_votes(repo), min_votes=min_votes, down_rate=down_rate)
         with self._tx() as db:
@@ -320,6 +353,8 @@ class SQLiteStorage:
         with self._tx() as db:
             db.execute("DELETE FROM mutes WHERE repo = ? AND rule = ?", (_repo(repo), rule))
             db.execute("DELETE FROM votes WHERE repo = ? AND rule = ?", (_repo(repo), rule))
+            # The reactions are still on GitHub, and the next push would store them again.
+            db.execute("INSERT OR REPLACE INTO vote_resets (repo, rule, reset_at) VALUES (?, ?, ?)", (_repo(repo), rule, _stamp()))
 
     def latest_findings(self, repo: str, pr: int) -> list[dict]:
         with self._tx() as db:
@@ -357,17 +392,24 @@ class SQLiteStorage:
     def delete_feedback(self, repo: str | None = None) -> int:
         scope = (_repo(repo) if repo else None,) * 2  # None: every repo
         with self._tx() as db:
-            return (
+            deleted = (
                 db.execute("DELETE FROM votes WHERE ? IS NULL OR repo = ?", scope).rowcount
                 + db.execute("DELETE FROM mutes WHERE ? IS NULL OR repo = ?", scope).rowcount
             )
+            # As for an unmute: the reactions are still on GitHub. An empty repo and rule stand for every one.
+            db.execute("INSERT OR REPLACE INTO vote_resets (repo, rule, reset_at) VALUES (?, '', ?)", (scope[0] or "", _stamp()))
+        return deleted
 
-    def delete_repo(self, repo: str) -> int:
+    def delete_repo(self, repo: str, *, reset_votes: bool = False) -> int:
         key = (_repo(repo),)
         with self._tx() as db:
             deleted = db.execute("DELETE FROM findings WHERE review_id IN (SELECT id FROM reviews WHERE repo = ?)", key).rowcount
             for statement in _DELETE_REPO:
                 deleted += db.execute(statement, key).rowcount
+            if reset_votes:
+                # As for delete_feedback: the reactions are still on GitHub. Not on an uninstall,
+                # which must leave nothing; a reinstall reads them again.
+                db.execute("INSERT INTO vote_resets (repo, rule, reset_at) VALUES (?, '', ?)", (key[0], _stamp()))
         return deleted
 
     def export(self, repo: str) -> dict[str, list[dict]]:

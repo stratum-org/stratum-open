@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Callable, Iterator
 
 import requests
@@ -19,7 +20,7 @@ import requests
 from stratum_open.findings import Finding
 from stratum_open.github import publish
 from stratum_open.github.api import WRITE, GitHub, GitHubError
-from stratum_open.storage import Storage, muted_by_votes
+from stratum_open.storage import Storage, _stamp, muted_by_votes
 
 VOTES = {"+1": 1, "-1": -1}
 # What `learn` reads, so a review costs a few calls however busy the repo is: one call per 100 comments of each
@@ -56,9 +57,12 @@ def collect_votes(gh: GitHub, number: int, bot: str, storage: Storage) -> int:
     """Store the write-access 👍/👎 on this PR's Stratum comments as they are
     now, so a vote taken back stops counting. When GitHub won't say whether
     a voter has write access, a vote of theirs already stored follows their
-    current reaction, and none is added. Returns how many votes were
-    recorded."""
+    current reaction, and none is added. A reaction made before the rule's
+    votes were reset (`storage.vote_resets`) isn't counted, so an unmute or
+    a deletion holds while the reactions stay on GitHub. Returns how many
+    votes were recorded."""
     maintainer = _Access(gh)
+    resets = storage.vote_resets(gh.repo)
     recorded = 0
     for comment, fp, rule in _marked(gh.review_comments(number), bot):
         totals = comment.get("reactions")
@@ -67,6 +71,9 @@ def collect_votes(gh: GitHub, number: int, bot: str, storage: Storage) -> int:
         # The totals come with the comment, so one with no 👍 or 👎 costs no call.
         if totals is None or totals.get("+1") or totals.get("-1"):
             reactions = gh.reactions(comment["id"])
+            reset = max(resets.get("", ""), resets.get(rule, ""))
+            if reset:
+                reactions = [reaction for reaction in reactions if _made_after(reaction, reset)]
             votes = dict(_votes(reactions, maintainer))
             for reaction in reactions:  # after `_votes`, which asked about each voter
                 login = ((reaction.get("user") or {}).get("login") or "").lower()
@@ -75,6 +82,17 @@ def collect_votes(gh: GitHub, number: int, bot: str, storage: Storage) -> int:
         storage.replace_votes(gh.repo, rule, fp, comment["id"], votes, unsure=unsure)
         recorded += len(votes)
     return recorded
+
+
+def _made_after(reaction: dict, moment: str) -> bool:
+    """Whether GitHub says the reaction was made after `moment`, a time as
+    storage keeps it. One with no time, or one that can't be read, can't be
+    shown to be newer than a reset, so it counts as made before."""
+    try:
+        made = datetime.fromisoformat(str(reaction.get("created_at") or ""))
+    except ValueError:
+        return False
+    return _stamp(made) > moment  # both UTC to the second, so they sort in time order
 
 
 def _marked(comments: list[dict], bot: str) -> list[tuple[dict, str, str]]:
@@ -183,12 +201,13 @@ def learn(gh: GitHub, bot: str, *, lookback: int = 100) -> Learned:
         command = parse(comment.get("body") or "")
         if command and command[0] == "ignore" and command[1] and login and not publish._is_bot(comment, bot) and maintainer(login):
             number = _number(comment.get("issue_url"))
-            if FINGERPRINT.fullmatch(command[1].lower()):
-                root = by_fingerprint.get((number, command[1].lower()))
+            named = command[1].split()[0]  # the rest of the line is a reason, as handle() reads it
+            if FINGERPRINT.fullmatch(named.lower()):
+                root = by_fingerprint.get((number, named.lower()))
                 if root is not None:
                     votes[(root, login.lower())] = -1
                 continue  # not a rule, even when its comment is too old to be read
-            ignored.add((number, login.lower(), command[1]))
+            ignored.add((number, login.lower(), named))
 
     rules, findings = _Tally(), _Tally()
     for (comment_id, _), vote in votes.items():

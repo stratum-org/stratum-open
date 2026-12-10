@@ -16,6 +16,7 @@ import subprocess
 import sys
 import threading
 import time
+from collections.abc import Collection
 from pathlib import Path
 
 import requests
@@ -219,12 +220,15 @@ def local_review(base: str, *, make_model=model_from_policy, no_build: str = "",
     when given, is why the checks that build the code (`checks.go_vet`,
     `checks.clippy`) don't run. Nothing is printed to stdout.
 
+    The name checks run only when the working tree's Python files are what
+    the review reads (HEAD, or what's staged); the result's `check_notes`
+    say when they didn't.
+
     `staged` (`review --staged`, with BASE HEAD): the change is what's staged,
     `git diff --cached`, with the files as the index holds them and no commit
     message yet, so a pre-commit hook sees what the commit will hold. Its
-    registry lookups share STAGED_LOOKUP_SECONDS, nothing is built, and the
-    name checks run only when the working tree's Python files are what's
-    staged; the result's `check_notes` say what that left out."""
+    registry lookups share STAGED_LOOKUP_SECONDS and nothing is built; the
+    result's `check_notes` say what that left out."""
     from stratum_open.checks.common import looks_binary
     from stratum_open.checks.dependencies import PackageLookup
     from stratum_open.checks.tools import Worktree
@@ -275,7 +279,7 @@ def local_review(base: str, *, make_model=model_from_policy, no_build: str = "",
     lookup = PackageLookup() if policy.dependencies.registry_lookup else None
     if staged and lookup is not None:
         lookup = _LookupBudget(lookup)
-    names_dir, notes = _name_checks_dir(policy, top) if staged else (top, [])
+    names_dir, notes = _name_checks_dir(policy, top, staged=staged, read=set(contents))
     result = analyze(
         worktree=Worktree(top, no_build) if no_build else _local_worktree(policy, files, top, staged=staged),
         title="" if staged else _git(".", "log", "-1", "--format=%s").strip(),
@@ -283,7 +287,7 @@ def local_review(base: str, *, make_model=model_from_policy, no_build: str = "",
         files=files, policy=policy, model=model, contents=contents or None, lookup=lookup,
         # The working tree is HEAD, the change itself: the module baseline comes from where it branched off.
         extra_findings=boundary_findings(files, policy, ".", ref=(_git_or_none(".", "merge-base", base, "HEAD") or base).strip())
-        # ... while a name is looked for in the modules as they'll be, and the working tree is that already.
+        # ... while a name is looked for in the modules as they'll be, which the working tree is when _name_checks_dir says so.
         + unknown_name_findings(files, policy, names_dir, contents=contents, applied=True)
         + removed_name_findings(files, policy, names_dir, contents=contents, applied=True),
     )
@@ -357,29 +361,40 @@ class _LookupBudget:
                 f"(no network, or past the {self.seconds:g} s a staged review gives the lookups). The other checks ran."]
 
 
-def _name_checks_dir(policy: Policy, top: str) -> tuple[str | None, list[str]]:
-    """Where a staged review's name checks (`checks.unknown_names`,
+def _name_checks_dir(policy: Policy, top: str, staged: bool = False,
+                     read: Collection[str] = ()) -> tuple[str | None, list[str]]:
+    """Where a local review's name checks (`checks.unknown_names`,
     `checks.removed_names`) read the modules a change doesn't touch: the
-    working tree, which is what's staged only if no Python file differs from
-    the index. pre-commit stashes unstaged edits before a hook runs, but not
-    files git doesn't track. A module that differs could hide a broken import,
-    or report one that isn't, so then the checks don't run (None), and the
-    note says why."""
+    working tree, which is what the review reads only if no Python file there
+    differs from it. That's HEAD for `review --local` and the MCP tools, so a
+    change to the index counts as much as one to the working tree; for a
+    staged review it's the index. pre-commit stashes unstaged edits before a
+    hook runs, but not files git doesn't track. A module that differs could
+    hide a broken import, or report one that isn't, so then the checks don't
+    run (None), and the note says why. The changed files in `read` don't
+    count: the checks take those from the review's own copies, not the
+    working tree, so an edit to the change itself, the most common one, hides
+    nothing. A changed file past MAX_LOCAL_CONTENTS isn't in `read`, and is
+    read from the working tree, so it still counts."""
     if not (policy.checks.unknown_names or policy.checks.removed_names):
         return top, []
     status = _git_or_none(top, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all", "--", "*.py")
-    differ = [entry[3:] for entry in (status or "").split("\0") if len(entry) > 3 and entry[1] != " "]
+    # Each entry is `XY path`: X is the index against HEAD, Y the working tree against the index, and `??` a new file.
+    columns = slice(1, 2) if staged else slice(0, 2)
+    differ = [entry[3:] for entry in (status or "").split("\0")
+              if len(entry) > 3 and entry[columns].strip() and entry[3:] not in read]
     if status is not None and not differ:
         return top, []
     from stratum_open.checks.tools import listed
 
     checks = " and ".join(f"checks.{name}" for name in ("unknown_names", "removed_names") if getattr(policy.checks, name))
+    reads = "what's staged" if staged else "HEAD"
     if status is None:
         return None, [f"{checks} didn't run: Stratum couldn't read `git status`, so it can't tell whether the working tree, "
-                      "where they read the other modules, is what's staged."]
+                      f"where they read the other modules, is {reads}."]
     one = len(differ) == 1
     return None, [f"{checks} didn't run: they read the other modules from the working tree, where {listed(differ)} "
-                  f"{'differs' if one else 'differ'} from what's staged. Stage or stash {'it' if one else 'them'} "
+                  f"{'differs' if one else 'differ'} from {reads}. {'Stage' if staged else 'Commit'} or stash {'it' if one else 'them'} "
                   "(new files too), and run it again."]
 
 
@@ -546,7 +561,8 @@ def _data(args) -> int:
     elif args.feedback:
         print(f"Deleted {storage.delete_feedback(args.repo)} vote and mute row(s).")
     elif args.all and args.repo:
-        print(f"Deleted {storage.delete_repo(args.repo)} row(s) for {args.repo}.")
+        # The repo stays installed, so the votes still on GitHub mustn't come back with the next push.
+        print(f"Deleted {storage.delete_repo(args.repo, reset_votes=True)} row(s) for {args.repo}.")
     else:
         sys.exit("Say what to delete: --repo R --pr N, --feedback [--repo R], or --repo R --all.")
     return 0

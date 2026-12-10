@@ -138,13 +138,15 @@ def _run(env: Mapping[str, str], event_name: str, payload: dict, gh: GitHub, loa
         done = handle(ctx, event_name, payload)
         print(f"Command: {done or 'none in this comment'}")
     elif event_name == "workflow_run":
-        # CI finished: sort the PR again with its result. Same head, so the
+        # CI finished: sort the PR again with its result, and only at the
+        # run's commit (`at`): a push since then is the new commit's own
+        # review to start, and its CI is still to come. At the same head the
         # model reads only files the last review couldn't (usually none). The
         # skip settings apply here too; review.events doesn't, since this isn't
         # a PR event. A PR from a fork isn't named in the event, so it's found
         # by the run's commit, fork and branch, and re-sorted only if Stratum
-        # has reviewed that commit, and only at that commit (`at`): a push
-        # since then is the new commit's own review to start.
+        # has reviewed that commit. An event with no commit in it re-sorts a
+        # named PR at whatever its head is.
         run = payload.get("workflow_run") or {}
         named = [ref["number"] for ref in run.get("pull_requests") or [] if isinstance(ref, dict) and ref.get("number")]
         for pull in [gh.pull(number) for number in named] if named else _run_pulls(gh, run):
@@ -152,7 +154,7 @@ def _run(env: Mapping[str, str], event_name: str, payload: dict, gh: GitHub, loa
             if reason:
                 print(f"PR #{pull['number']}: {reason}")
                 continue
-            outcome = review_pull(ctx, pull["number"], at="" if named else pull["head"]["sha"])
+            outcome = review_pull(ctx, pull["number"], at=(run.get("head_sha") or "") if named else pull["head"]["sha"])
             if outcome.status == "superseded":
                 print(f"PR #{outcome.number}: {outcome.note}, so its own review sorts it.")
             else:
@@ -261,9 +263,10 @@ def early(env: Mapping[str, str] = os.environ) -> int:
     """`stratum-open action --early`, the step before the model starts: with
     `review.early_checks` on, a PR event that will be reviewed by a model
     gets the checks' findings posted now (see `runner.post_early`). The
-    step's outputs tell the later steps what it left in progress. It never
-    fails the job: whatever goes wrong, the review step runs as it would
-    without it."""
+    step's outputs tell the later steps what it left in progress, and
+    `skip=true` that the review step will skip the PR, so Ollama needn't
+    start. It never fails the job: whatever goes wrong, the review step
+    runs as it would without it."""
     try:
         return _early(env)
     except Exception as exc:  # the full review still comes; this step only goes first
@@ -284,13 +287,20 @@ def _early(env: Mapping[str, str]) -> int:
     gh = GitHub(token, repo, api=env.get("GITHUB_API_URL") or API)
     default_branch = (payload.get("repository") or {}).get("default_branch") or gh.repository().get("default_branch") or "main"
     policy = context_from_env(load_context_policy(gh, default_branch), env)
+    # needs-model reads only the payload, and whether a draft (or a bot's PR, or a
+    # label) is skipped is the policy's to say. This step has read it, so it tells
+    # the workflow not to start Ollama and pull the model for a review that won't
+    # run. If this step fails, nothing is written and Ollama starts as before.
+    reason = skip_reason(pull, payload.get("action", ""), policy)
+    if reason:
+        if env.get("GITHUB_OUTPUT"):
+            with open(env["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+                out.write("skip=true\n")
+        return 0
     if not policy.review.early_checks:
         return 0
     model = model_from_policy(policy, env)
     if model is None:  # a review with only the checks takes no longer than this would
-        return 0
-    reason = skip_reason(pull, payload.get("action", ""), policy)
-    if reason:
         return 0
     outcome = post_early(_context(env, gh, policy, model, default_branch), pull["number"])
     if outcome.early is None:

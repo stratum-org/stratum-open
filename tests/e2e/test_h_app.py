@@ -201,7 +201,7 @@ def test_uninstall_deletes_the_repos_rows_at_once(tmp_path, monkeypatch):
     server.storage.record_review("other/repo", 1, HEAD, 50, "s", [Finding("t", "d", path="x.py")])
     body = json.dumps({"action": "deleted", "installation": {"id": 1}, "repositories": [{"full_name": "acme/widget"}]}).encode()
     assert call(server, body, event="installation")[0] == "202 Accepted"
-    assert server.storage.export("acme/widget") == {t: [] for t in ("reviews", "findings", "jobs", "votes", "mutes")}
+    assert server.storage.export("acme/widget") == {t: [] for t in ("reviews", "findings", "jobs", "votes", "mutes", "vote_resets")}
     assert server.storage.latest_findings("other/repo", 1)
 
 
@@ -237,7 +237,7 @@ def test_a_job_queued_when_the_app_is_uninstalled_leaves_no_row(tmp_path, monkey
     assert call(server, other, delivery="3")[1] == {"queued": True}
     start_worker(server, monkeypatch)
     wait_for(lambda: server.storage.export("other/repo")["jobs"])  # one worker: acme/widget's job came first
-    assert server.storage.export("acme/widget") == {t: [] for t in ("reviews", "findings", "jobs", "votes", "mutes")}
+    assert server.storage.export("acme/widget") == {t: [] for t in ("reviews", "findings", "jobs", "votes", "mutes", "vote_resets")}
 
 
 def test_a_job_running_when_the_app_is_uninstalled_has_its_rows_deleted_when_it_ends(tmp_path, monkeypatch):
@@ -259,7 +259,7 @@ def test_a_job_running_when_the_app_is_uninstalled_has_its_rows_deleted_when_it_
          event="installation", delivery="2")
     uninstalled.set()
     wait_for(lambda: not server._busy)
-    assert server.storage.export("acme/widget") == {t: [] for t in ("reviews", "findings", "jobs", "votes", "mutes")}
+    assert server.storage.export("acme/widget") == {t: [] for t in ("reviews", "findings", "jobs", "votes", "mutes", "vote_resets")}
     assert not os.path.exists(server._clone_dir("acme/widget"))
     # Installed again: its next job is kept.
     server.run = lambda event, payload: server.storage.record_job("acme/widget", 7, "review", "published")  # type: ignore[method-assign]
@@ -309,6 +309,103 @@ def test_votes_from_users_without_write_access_are_ignored(fake_github, make_con
                                            {"content": "+1", "user": {"login": "ghost"}}, {"content": "heart", "user": {"login": "mona"}}, {"content": "-1", "user": None}]
     assert collect_votes(ctx.gh, 7, fake_github.bot, storage) == 1
     assert storage.rule_votes("acme/widget") == {"model:unknown-id": (0, 1)}
+
+
+def _utc(seconds_from_now: int) -> str:
+    """A time as GitHub gives it, `seconds_from_now` away."""
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + seconds_from_now))
+
+
+def _react(fake_github, comment, reactions):
+    """(login, "+1" or "-1", GitHub's created_at or None) for each reaction on the comment."""
+    comment["reactions"] = {vote: sum(content == vote for _, content, _ in reactions) for vote in ("+1", "-1")}
+    fake_github.reactions[comment["id"]] = [{"content": content, "user": {"login": login}, **({"created_at": at} if at else {})}
+                                           for login, content, at in reactions]
+
+
+def test_an_unmuted_rule_stays_unmuted_when_the_reactions_that_muted_it_are_read_again(fake_github, make_context, fake_model, tmp_path):
+    fake_github.add_pull(7, diff=DIFF)
+    voters = ["m0", "m1", "m2", "m3", "m4", "m5"]
+    fake_github.permissions.update({login: "write" for login in [*voters, "dave", "nell"]})
+    fake_model.queue(Response.ok(json_reply([finding("app/users.py", SQL_LINE, line=5),
+                                             finding("app/users.py", 'print("unreachable")', title="Dead code", severity="medium")])))
+    storage = SQLiteStorage(str(tmp_path / "s.db"))
+    ctx = make_context(storage=storage, feedback=True)
+    from stratum_open.runner import review_pull
+    review_pull(ctx, 7)
+    unknown, dead = (next(c for c in fake_github.inline_comments(7) if title in c["body"]) for title in ("Unknown id", "Dead code"))
+    before = _utc(-3600)
+
+    _react(fake_github, unknown, [(login, "-1", before) for login in voters[:5]])
+    _react(fake_github, dead, [("m0", "-1", before)])
+    assert collect_votes(ctx.gh, 7, fake_github.bot, storage) == 6
+    assert storage.muted_rules("acme/widget") == {"model:unknown-id"}
+
+    storage.unmute("acme/widget", "model:unknown-id")  # what `/stratum unmute model:unknown-id` does
+    assert storage.muted_rules("acme/widget") == set()
+    # The next push reads the same reactions again, and m5's, made before the unmute but not read until now.
+    _react(fake_github, unknown, [(login, "-1", before) for login in voters])
+    assert collect_votes(ctx.gh, 7, fake_github.bot, storage) == 1
+    assert storage.muted_rules("acme/widget") == set()
+    assert storage.rule_votes("acme/widget") == {"model:dead-code": (0, 1)}  # another rule's votes still count
+
+    # Votes cast after the unmute count: m0 changed theirs, and dave voted for the first time. nell's
+    # reaction comes without a time, so it can't be shown to be after the unmute, and doesn't count.
+    after = _utc(60)
+    _react(fake_github, unknown, [*[(login, "-1", before) for login in voters[1:]], ("m0", "+1", after), ("dave", "-1", after), ("nell", "-1", None)])
+    assert collect_votes(ctx.gh, 7, fake_github.bot, storage) == 3
+    assert storage.rule_votes("acme/widget") == {"model:unknown-id": (1, 1), "model:dead-code": (0, 1)}
+    assert storage.muted_rules("acme/widget") == set()
+
+
+def test_votes_deleted_with_data_delete_stay_deleted_after_the_next_push(fake_github, make_context, fake_model, tmp_path):
+    fake_github.add_pull(7, diff=DIFF)
+    voters = ["m0", "m1", "m2", "m3", "m4"]
+    fake_github.permissions.update({login: "write" for login in [*voters, "dave"]})
+    fake_model.queue(Response.ok(json_reply([finding("app/users.py", SQL_LINE, line=5)])))
+    storage = SQLiteStorage(str(tmp_path / "s.db"))
+    ctx = make_context(storage=storage, feedback=True)
+    from stratum_open.runner import review_pull
+    review_pull(ctx, 7)
+    comment = next(c for c in fake_github.inline_comments(7) if "Unknown id" in c["body"])
+    before = _utc(-3600)
+    _react(fake_github, comment, [(login, "-1", before) for login in voters])
+    assert collect_votes(ctx.gh, 7, fake_github.bot, storage) == 5
+    assert storage.muted_rules("acme/widget") == {"model:unknown-id"}
+
+    assert storage.delete_feedback("acme/widget") == 5  # what `stratum-open data delete --feedback --repo acme/widget` does
+    assert collect_votes(ctx.gh, 7, fake_github.bot, storage) == 0
+    assert storage.rule_votes("acme/widget") == {}
+    assert storage.muted_rules("acme/widget") == set()
+
+    after = _utc(60)
+    _react(fake_github, comment, [*[(login, "-1", before) for login in voters], ("dave", "-1", after)])
+    assert collect_votes(ctx.gh, 7, fake_github.bot, storage) == 1
+    assert storage.rule_votes("acme/widget") == {"model:unknown-id": (0, 1)}
+
+
+def test_votes_deleted_with_everything_else_for_a_repo_stay_deleted_after_the_next_push(fake_github, make_context, fake_model, tmp_path):
+    # `data delete --repo R --all` leaves the App installed, so the next push reads the same reactions.
+    fake_github.add_pull(7, diff=DIFF)
+    voters = ["m0", "m1", "m2", "m3", "m4"]
+    fake_github.permissions.update({login: "write" for login in voters})
+    fake_model.queue(Response.ok(json_reply([finding("app/users.py", SQL_LINE, line=5)])))
+    db = str(tmp_path / "s.db")
+    storage = SQLiteStorage(db)
+    ctx = make_context(storage=storage, feedback=True)
+    from stratum_open.runner import review_pull
+    review_pull(ctx, 7)
+    comment = next(c for c in fake_github.inline_comments(7) if "Unknown id" in c["body"])
+    _react(fake_github, comment, [(login, "-1", _utc(-3600)) for login in voters])
+    assert collect_votes(ctx.gh, 7, fake_github.bot, storage) == 5
+    storage.unmute("acme/widget", "model:unknown-id")
+    assert collect_votes(ctx.gh, 7, fake_github.bot, storage) == 0
+
+    deleted = run_stratum(["data", "delete", "--db", db, "--repo", "acme/widget", "--all"], env={})
+    assert deleted.returncode == 0, deleted.stderr
+    assert collect_votes(ctx.gh, 7, fake_github.bot, storage) == 0
+    assert storage.rule_votes("acme/widget") == {}
+    assert storage.muted_rules("acme/widget") == set()
 
 
 def test_a_vote_taken_back_stops_counting(fake_github, make_context, fake_model, tmp_path):

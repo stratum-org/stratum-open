@@ -109,7 +109,12 @@ def skip_reason(pull: dict, action: str | None, policy: Policy) -> str | None:
         return f"A PR by a bot ({login}), and review.skip_bots is on."
     if login.lower() in {name.lower() for name in rules.skip_authors}:
         return f"PRs by {login} aren't reviewed (review.skip_authors)."
-    labels = sorted({label.get("name", "") for label in pull.get("labels", [])} & set(rules.skip_labels))
+    # GitHub treats label names as case-insensitive, and a repo can't hold both
+    # `wip` and `WIP`, so the policy's spelling shouldn't have to match the PR's.
+    wanted = {name.lower() for name in rules.skip_labels}
+    labels = sorted(
+        name for name in {label.get("name", "") for label in pull.get("labels", [])} if name.lower() in wanted
+    )
     if labels:
         return f"The PR has the label {labels[0]!r} (review.skip_labels)."
     branch = (pull.get("head") or {}).get("ref", "")

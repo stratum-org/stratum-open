@@ -378,14 +378,23 @@ class Tools:
 
 def default_base() -> tuple[str, list[str]]:
     """The base when a call names none: the remote's default branch
-    (origin/HEAD), as the local branch of that name if there is one, else
-    `main`; and a note saying which it is."""
+    (origin/HEAD), as the local branch of that name if there is one and it
+    isn't behind the remote's, or `main` when origin/HEAD isn't set; and a
+    note saying which it is."""
     remote = (cli._git_or_none(".", "symbolic-ref", "--short", "refs/remotes/origin/HEAD") or "").strip()
     name = remote.removeprefix("origin/")
     if not remote.startswith("origin/") or not name:
         return "main", ["Compared with main: no base was given, and origin/HEAD isn't set (`git remote set-head origin --auto` sets it)."]
     if cli._git_or_none(".", "rev-parse", "--verify", "--quiet", f"refs/heads/{name}") is None:
         return remote, [f"Compared with {remote}, the remote's default branch: no base was given, and there's no local {name}."]
+    # A local branch that hasn't been updated would put every commit merged
+    # upstream since into BASE...HEAD, and its findings with them, though this
+    # branch never touched that code. When git can't count (origin/HEAD names
+    # a branch that's gone), the local one is all there is to compare with.
+    behind = int((cli._git_or_none(".", "rev-list", "--count", f"refs/heads/{name}..refs/remotes/{remote}") or "").strip() or 0)
+    if behind:
+        why = f"the local {name} is {count(behind, 'commit')} behind it"
+        return remote, [f"Compared with {remote}, the remote's default branch: no base was given, and {why}."]
     return name, [f"Compared with {name}, the remote's default branch: no base was given."]
 
 

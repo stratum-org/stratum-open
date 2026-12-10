@@ -71,3 +71,13 @@ dialoguer colored crossterm ratatui zstd tar zip structopt
 """.split())
 
 BY_ECOSYSTEM = {"pypi": PYPI, "npm": NPM, "crates": CRATES}
+
+# Real packages that sit one typo away from a popular one but are less used
+# themselves. A dependency on one of these isn't flagged, but other names
+# aren't compared against them: `scapy` is real, and that doesn't make
+# `scanpy` a typo of it.
+KNOWN = {
+    "pypi": frozenset({"authlib", "cchardet", "markdown2", "psycopg-binary", "pyaml", "pymssql", "scapy", "starlite"}),
+    "npm": frozenset({"color", "enquirer", "jsdoc", "tslint"}),
+    "crates": frozenset({"md5", "sha-1"}),
+}

@@ -279,7 +279,7 @@ Gitea and Forgejo aren't supported yet; [docs/gitea-forgejo.md](docs/gitea-forge
 - **Run it:** `docker build -t stratum-open .` and run it with `STRATUM_APP_ID`, `STRATUM_APP_PRIVATE_KEY_FILE`, `STRATUM_WEBHOOK_SECRET` and `STRATUM_MODEL_ENDPOINT` set (see the [Dockerfile](Dockerfile)). Point the App's webhook at `https://your-host/webhook`.
 
 **CLI.** `pip install stratum-open` for:
-- `stratum-open review --local main`: review your branch against `main` before you open a PR. Handy for contributors too.
+- `stratum-open review --local main`: review your branch against `main` before you open a PR. Handy for contributors too. It reviews HEAD, so with `checks.unknown_names` or `checks.removed_names` on, which read the modules a change doesn't touch from the working tree, those two don't run while one of those modules differs from HEAD there, and a line says so. An edit to the change's own files doesn't stop them.
 - `stratum-open review --staged`: review what's staged for the next commit, one line per finding. `--fail-on high` (with `--local` too) exits 1 on a high or critical finding; the default is critical.
 - `stratum-open review owner/repo#123`: a dry run on any PR; `--post` publishes it.
 - `stratum-open record <login>`: a record from a local clone's history.
@@ -303,7 +303,7 @@ Its tools only read: none writes to GitHub, comments, labels or pushes.
 | `check_policy(path=".stratum/policy.yml")` | `policy check`, on a file in the checkout. | No |
 | `triage_pr(repo, number)` | The triage label an open PR would get from the checks, with its reasons, as `review owner/repo#N --no-model` would give it. Reads GitHub with `GITHUB_TOKEN` or the GitHub CLI's sign-in. | No |
 
-A finding comes back as JSON: `fingerprint`, `rule`, `severity`, `category`, `source`, `path`, `line`, `line_end`, `title`, `message`, `suggestion` and `code`, the lines it's on. An answer holds at most 50, most severe first, and `omitted` counts the rest. Without a `base`, the local tools compare with the remote's default branch (`origin/HEAD`), or `main` when that isn't set, and the answer's `base` and `notes` say which. They review HEAD, as a PR would show it, so an edit that isn't committed isn't read; `uncommitted` lists those. The model comes from the same `STRATUM_MODEL_*` variables as the CLI, and the policy from `.stratum/policy.yml` as it is on `base`.
+A finding comes back as JSON: `fingerprint`, `rule`, `severity`, `category`, `source`, `path`, `line`, `line_end`, `title`, `message`, `suggestion` and `code`, the lines it's on. An answer holds at most 50, most severe first, and `omitted` counts the rest. Without a `base`, the local tools compare with the remote's default branch (`origin/HEAD`), or `main` when that isn't set, and the answer's `base` and `notes` say which. They review HEAD, as a PR would show it, so an edit that isn't committed isn't read; `uncommitted` lists those, and while a Python file the change doesn't touch differs from HEAD, `checks.unknown_names` and `checks.removed_names` don't run and `notes` says so. The model comes from the same `STRATUM_MODEL_*` variables as the CLI, and the policy from `.stratum/policy.yml` as it is on `base`.
 
 **VS Code**, in `.vscode/mcp.json` ([format](https://code.visualstudio.com/docs/copilot/reference/mcp-configuration)):
 

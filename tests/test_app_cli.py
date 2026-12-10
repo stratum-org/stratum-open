@@ -446,6 +446,59 @@ def test_review_staged_skips_the_name_checks_when_the_working_tree_isnt_whats_st
     assert "pkg/users.py:1" in out and "`pkg/db.py` has no `close`" in out and "checks.unknown_names didn't run" not in err
 
 
+def test_review_local_skips_the_name_checks_when_the_working_tree_isnt_head(committed, capsys, monkeypatch):
+    # #249: `review --local` reviews HEAD, but read the modules a change doesn't touch from the working tree.
+    repo, git = committed  # its app.py would make `app` ambiguous
+    (repo / "pkg").mkdir()
+    (repo / ".stratum").mkdir()
+    (repo / ".stratum" / "policy.yml").write_text("checks:\n  unknown_names: true\n")
+    (repo / "pkg" / "__init__.py").write_text("")
+    (repo / "pkg" / "db.py").write_text("def connect():\n    pass\n")
+    git("add", ".")
+    git("commit", "-q", "-m", "Add the db module")
+    git("checkout", "-q", "-b", "feature")
+    (repo / "pkg" / "users.py").write_text("from pkg.db import connect\n")
+    git("add", ".")
+    git("commit", "-q", "-m", "Use connect")
+    skipped = ("checks.unknown_names didn't run: they read the other modules from the working tree, where `pkg/db.py` differs "
+               "from HEAD. Commit or stash it (new files too), and run it again.")
+
+    def review():
+        assert cli.main(["review", "--local", "main", "--no-model"]) in (0, 1)
+        return capsys.readouterr()
+
+    out, err = review()
+    assert "No findings." in out and "didn't run" not in err
+    # `connect` renamed in an edit that isn't committed: HEAD is fine, so the import it still has is too.
+    (repo / "pkg" / "db.py").write_text("def connect2():\n    pass\n")
+    out, err = review()
+    assert "has no `connect`" not in out and skipped in err
+    git("add", "pkg/db.py")  # staged but not committed is still not HEAD
+    out, err = review()
+    assert "has no `connect`" not in out and skipped in err
+    git("reset", "-q", "--hard")
+    out, err = review()
+    assert "No findings." in out and "didn't run" not in err
+    # The other way round: HEAD imports a name it doesn't define, and only an edit that isn't committed defines it.
+    (repo / "pkg" / "users.py").write_text("from pkg.db import close\n")
+    git("commit", "-q", "-am", "Use close")
+    out, err = review()
+    assert "pkg/users.py:1" in out and "`pkg/db.py` has no `close`" in out and "didn't run" not in err
+    # An edit to the change's own file that isn't committed hides nothing: the checks read it at HEAD.
+    (repo / "pkg" / "users.py").write_text("from pkg.db import close\n# wip\n")
+    out, err = review()
+    assert "pkg/users.py:1" in out and "`pkg/db.py` has no `close`" in out and "didn't run" not in err
+    git("checkout", "--", "pkg/users.py")
+    (repo / "pkg" / "db.py").write_text("def connect():\n    pass\n\n\ndef close():\n    pass\n")
+    out, err = review()
+    assert "has no `close`" not in out and skipped in err
+    # A file that isn't Python changes no module, so the checks still run.
+    git("checkout", "--", "pkg/db.py")
+    (repo / "notes.txt").write_text("todo\n")
+    out, err = review()
+    assert "`pkg/db.py` has no `close`" in out and "didn't run" not in err
+
+
 def test_data_commands(tmp_path, capsys):
     db = str(tmp_path / "s.db")
     storage = SQLiteStorage(db)

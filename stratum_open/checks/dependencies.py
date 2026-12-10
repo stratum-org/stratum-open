@@ -4,9 +4,12 @@ A dependency is new when its name is on an added line of a manifest, and on
 no removed line of any manifest of the same ecosystem nor on another line of
 the same file. So bumping a version, or moving a package between sections or
 files, doesn't count. Packages from a local path or a workspace aren't
-third-party and aren't reported; ones from git or a URL are, but get no
-registry or look-alike checks. Go's `// indirect` requirements are left out:
-they come with another module.
+third-party and aren't reported; that includes a `file:` URL, a package
+`[tool.uv.sources]` takes from the workspace or a path, and a pyproject.toml
+requirement that names the project itself (to pull in its own extras),
+except in `[build-system] requires`. Ones from git or a URL are reported,
+but get no registry or look-alike checks. Go's `// indirect` requirements
+are left out: they come with another module.
 
 Manifests are read line by line, so a line's section is known only when the
 diff (or the file's full content, from `contents`) shows the section's
@@ -50,7 +53,7 @@ import requests
 
 from stratum_open import __version__
 from stratum_open.checks.common import basename, checked_lines, view
-from stratum_open.checks.popular import BY_ECOSYSTEM
+from stratum_open.checks.popular import BY_ECOSYSTEM, KNOWN
 from stratum_open.diff import FileDiff
 from stratum_open.findings import SEVERITIES, Finding
 from stratum_open.policy import Policy
@@ -335,7 +338,10 @@ def _requirement(text: str, strict: bool = False) -> tuple[str, str] | None:
         return None
     if strict and not (rest or match.group(2)):
         return None
-    return match.group(1), "remote" if rest.startswith("@") else "registry"
+    if rest.startswith("@"):
+        # A file: URL is a path on this machine (PDM writes one for a local package), not a download.
+        return match.group(1), "local" if re.match(r"@\s*file:", rest, re.IGNORECASE) else "remote"
+    return match.group(1), "registry"
 
 
 def _scan_requirements(lines: list[tuple[int, str]]) -> list[Entry]:
@@ -418,19 +424,78 @@ _POETRY_TABLE = re.compile(r"tool\.poetry\.(?:dependencies|dev-dependencies|grou
 
 def _scan_pyproject(lines: list[tuple[int, str]]) -> list[Entry]:
     entries = []
+    build: set[int] = set()  # indexes in entries of `[build-system] requires` items
+    sources: dict[str, str] = {}  # where [tool.uv.sources], which may come after the dependency, takes a package from
+    listed: set[str] = set()  # names with a [[tool.uv.sources.name]] list of sources
+    project: str | None = None
     for number, text, table, array, key, value in _toml_lines(lines):
         if array is not None:
             # Inside a multi-line array: its items, if it's one of dependencies.
             # When even the array's key is hidden, only clear requirements count.
             hidden = array == _HIDDEN
             if hidden or _pyproject_deps_array(table, array):
-                entries.extend(_strings_as_requirements(number, text, strict=hidden))
-        elif key is not None and value.lstrip().startswith("["):
+                found = _strings_as_requirements(number, text, strict=hidden)
+                if array == "requires" and table in ("build-system", None):
+                    build.update(range(len(entries), len(entries) + len(found)))
+                entries.extend(found)
+            continue
+        if key is None:
+            if table and table.startswith("tool.uv.sources.") and text.lstrip().startswith("[["):
+                # [[tool.uv.sources.name]] is a list of sources, one per marker: some may not be local.
+                listed.add(normalise(table.removeprefix("tool.uv.sources."), "pypi"))
+            continue
+        if value.lstrip().startswith("["):
             if _pyproject_deps_array(table, key):
-                entries.extend(_strings_as_requirements(number, value, strict=False))
-        elif key is not None and table and _POETRY_TABLE.fullmatch(table) and key.lower() != "python":
+                found = _strings_as_requirements(number, value, strict=False)
+                if key == "requires" and table in ("build-system", None):
+                    build.update(range(len(entries), len(entries) + len(found)))
+                entries.extend(found)
+        elif table and _POETRY_TABLE.fullmatch(table) and key.lower() != "python":
             entries.append((number, key, _inline_source(value)))
+        elif table == "project" and key == "name" and (quoted := _STRING.match(value.strip())):
+            project = normalise(_quoted(quoted), "pypi")
+        elif uv := _uv_source(table, key, value):
+            sources[normalise(uv[0], "pypi")] = uv[1]
+    # uv lists a package from the workspace, a path, git or a URL by its bare
+    # name and says where it comes from in [tool.uv.sources]. And a
+    # requirement that names the project itself, like `all = ["me[test,docs]"]`,
+    # pulls in its own extras; pip and uv don't download it. Build requirements are the
+    # exception to that: they're installed from the index, even the project's
+    # own name, into an isolated build environment.
+    for name in listed:
+        sources.pop(name, None)
+    for index, (number, name, source) in enumerate(entries):
+        key = normalise(name, "pypi")
+        if source != "registry":
+            continue
+        if key in sources:
+            entries[index] = (number, name, sources[key])
+        elif key == project and index not in build:
+            entries[index] = (number, name, "local")
     return entries
+
+
+def _uv_source(table: str | None, key: str, value: str) -> tuple[str, str] | None:
+    """The package a `[tool.uv.sources]` line takes from the workspace or a
+    path ("local") or from git or a URL ("remote"), and where it comes from,
+    in the usual spellings: `name = { workspace = true }`,
+    `name.workspace = true`, or `path = ...` under `[tool.uv.sources.name]`.
+    An index is still the registry. A list of sources, one per marker, isn't
+    read: some may be the registry."""
+    if table == "tool.uv.sources":
+        if value.lstrip().startswith("{"):
+            source = _inline_source(value)
+            return (key, source) if source != "registry" else None
+        name, _, field = key.rpartition(".")
+    elif table and table.startswith("tool.uv.sources."):
+        name, field = table.removeprefix("tool.uv.sources."), key
+    else:
+        return None
+    if name and field in ("path", "workspace"):
+        return name, "local"
+    if name and field in ("git", "url"):
+        return name, "remote"
+    return None
 
 
 def _strings_as_requirements(number: int, text: str, strict: bool) -> list[Entry]:
@@ -752,6 +817,7 @@ def _toml_version(text: str) -> str | None:
 _POPULAR = {
     ecosystem: {normalise(name, ecosystem): name for name in names} for ecosystem, names in BY_ECOSYSTEM.items()
 }
+_KNOWN = {ecosystem: frozenset(normalise(name, ecosystem) for name in names) for ecosystem, names in KNOWN.items()}
 _SEPARATORS = re.compile(r"[-_.]")
 _PARTS = re.compile(r"[-_./]")
 
@@ -764,12 +830,14 @@ def lookalike(name: str, ecosystem: str) -> str | None:
     names that differ in one part count, and that part has to be within one
     edit of the popular one's (two if it's 8+ characters long), or have two
     neighbouring characters swapped. Parts under five characters count only
-    for a swap. Names that differ only in `-_.` always count."""
+    for a swap. Names that differ only in `-_.` always count. Names in
+    `popular.KNOWN` are real packages: they're never flagged, but nothing is
+    compared against them."""
     popular = _POPULAR.get(ecosystem)
     if not popular:
         return None
     key = normalise(name, ecosystem)
-    if key in popular:
+    if key in popular or key in _KNOWN.get(ecosystem, ()):
         return None
     squashed = _SEPARATORS.sub("", key)
     for candidate, shown in popular.items():

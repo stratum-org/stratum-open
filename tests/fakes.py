@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import itertools
 from datetime import datetime, timezone
 
@@ -168,7 +169,9 @@ class FakeGitHub:
         return self.reactions_.get(comment_id, [])
 
     def review_threads(self, number):
-        return [dict(t, comments=list(t["comments"])) for t in self.threads]
+        # New objects every time, as GitHub's JSON is: an edit made after the
+        # list was fetched doesn't show up in it.
+        return copy.deepcopy(self.threads)
 
     def resolve_thread(self, thread_id):
         if self.refuse_resolve:  # what GitHub does to an Actions token

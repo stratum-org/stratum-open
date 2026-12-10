@@ -16,6 +16,7 @@ import re
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from stratum_open.areas import TEST_PATH
 from stratum_open.findings import Finding
 from stratum_open.platform import CI
 from stratum_open.policy import Policy
@@ -34,7 +35,6 @@ DESCRIPTIONS = {
     "low_effort": "Stratum: little evidence the change was checked",
     "needs_human": "Stratum: touches something a maintainer must look at",
 }
-_TEST_PATH = re.compile(r"(^|/)(tests?|__tests__|spec)(/|$)|(^|/)test_[^/]+$|_test\.\w+$|\.(test|spec)\.\w+$")
 _DOC_PATH = re.compile(r"(\.(md|rst|txt|adoc)$)|(^|/)docs?/|(^|/)(LICENSE|CHANGELOG|AUTHORS)[^/]*$", re.IGNORECASE)
 _HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 _CHECKBOX = re.compile(r"^\s*[-*]\s*\[[ xX]\].*$", re.MULTILINE)
@@ -91,7 +91,7 @@ def label_for(policy: Policy, key: str) -> str:
 
 
 def is_test(path: str) -> bool:
-    return bool(_TEST_PATH.search(path))
+    return bool(TEST_PATH.search(path))
 
 
 def is_doc(path: str) -> bool:

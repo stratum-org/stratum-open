@@ -124,6 +124,12 @@ def handle(ctx: Context, event: str, payload: dict) -> str | None:
     if command == "review":
         review_pull(ctx, number, full=True)
         return "review"
+    whole = arg
+    if command in ("ignore", "mute"):
+        # A rule never has a space in it and a fingerprint is 12 hex digits, so
+        # anything after the first word is the maintainer's reason, not part of
+        # what's ignored or muted (#242).
+        arg = arg.split()[0] if arg else ""
     if command == "ignore":
         return _ignore(ctx, number, arg, thread_root if inline else None, reply)
     if command == "mute":
@@ -136,6 +142,11 @@ def handle(ctx: Context, event: str, payload: dict) -> str | None:
                 ctx.storage.mute(gh.repo, arg, author)
             else:
                 ctx.storage.unmute(gh.repo, arg)
+                if whole != arg and whole in ctx.storage.muted_rules(gh.repo):
+                    # Before #242 the whole line was stored as the rule, so an App
+                    # may still hold a mute like `code/sql too noisy`. Typing the
+                    # same line again has to remove it, or nothing could.
+                    ctx.storage.unmute(gh.repo, whole)
             reply(f"`{arg}` is {'muted' if name == 'mute' else 'unmuted'} for every PR in this repo, from the next review on.")
         return name
     if name == "explain":

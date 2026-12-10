@@ -114,6 +114,36 @@ def test_check_local_names_the_changes_it_didnt_read(repo):
 
 
 @needs_sdk
+def test_check_local_reads_no_name_from_an_edit_that_isnt_committed(repo):
+    # #249: the answer said it didn't read the uncommitted edit, while its finding came from that edit.
+    repo.git("checkout", "-q", "main")
+    (repo.path / ".stratum").mkdir()
+    (repo.path / ".stratum" / "policy.yml").write_text("checks:\n  unknown_names: true\n")
+    (repo.path / "pkg").mkdir()
+    (repo.path / "pkg" / "__init__.py").write_text("")
+    (repo.path / "pkg" / "utils.py").write_text("def helper():\n    return 1\n")
+    repo.git("add", ".")
+    repo.git("commit", "-q", "-m", "Add pkg")
+    repo.git("checkout", "-q", "-b", "names")
+    (repo.path / "pkg" / "users.py").write_text("from pkg.utils import helper\nx = helper()\n")
+    repo.git("add", ".")
+    repo.git("commit", "-q", "-m", "Use helper")
+    data = call("check_local", {"base": "main"}).structured_content
+    assert data["findings"] == [] and data["notes"] == []
+    (repo.path / "pkg" / "utils.py").write_text("def helper2():\n    return 1\n")  # not committed
+    data = call("check_local", {"base": "main"}).structured_content
+    assert data["findings"] == [] and data["uncommitted"] == ["pkg/utils.py"]
+    assert ("checks.unknown_names didn't run: they read the other modules from the working tree, where `pkg/utils.py` differs "
+            "from HEAD. Commit or stash it (new files too), and run it again.") in data["notes"]
+    # Mid-edit on the change's own file: the checks read it at HEAD, so they still run.
+    repo.git("checkout", "--", "pkg/utils.py")
+    (repo.path / "pkg" / "users.py").write_text("from pkg.utils import helper3\nx = helper3()\n")  # not committed
+    data = call("check_local", {"base": "main"}).structured_content
+    assert data["findings"] == [] and data["uncommitted"] == ["pkg/users.py"]
+    assert not any("didn't run" in note for note in data["notes"])
+
+
+@needs_sdk
 def test_check_local_with_nothing_changed_or_a_bad_base(repo):
     repo.git("checkout", "-q", "main")
     data = call("check_local").structured_content
@@ -139,6 +169,46 @@ def test_without_a_base_it_compares_with_the_remotes_default_branch(repo):
     repo.git("branch", "trunk", main)
     data = call("check_local").structured_content
     assert data["base"] == "trunk" and data["notes"][0] == "Compared with trunk, the remote's default branch: no base was given."
+
+
+@needs_sdk
+def test_without_a_base_it_doesnt_compare_with_a_local_branch_behind_the_remote(repo):
+    # Someone else's PR, with a secret in it, is merged upstream after local
+    # main was last updated; this branch starts from origin/main and changes
+    # only README.md.
+    repo.git("checkout", "-q", "-b", "theirs", "main")
+    (repo.path / "theirs.py").write_text(f"{SECRET}\n")
+    repo.git("add", ".")
+    repo.git("commit", "-q", "-m", "Someone else's merged PR")
+    repo.git("update-ref", "refs/remotes/origin/main", "theirs")
+    repo.git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
+    repo.git("checkout", "-q", "-b", "mine", "origin/main")
+    repo.git("branch", "-q", "-D", "theirs", "feature")
+    (repo.path / "README.md").write_text("more\n")
+    repo.git("add", ".")
+    repo.git("commit", "-q", "-m", "My change")
+    data = call("check_local").structured_content
+    assert (data["base"], data["files"], data["findings"]) == ("origin/main", 1, [])
+    assert data["notes"][0] == ("Compared with origin/main, the remote's default branch: no base was given, "
+                                "and the local main is 1 commit behind it.")
+    # Once local main has what origin/main has, or more, it's used again.
+    repo.git("branch", "-f", "main", "origin/main")
+    data = call("check_local").structured_content
+    assert (data["base"], data["files"], data["findings"]) == ("main", 1, [])
+    assert data["notes"][0] == "Compared with main, the remote's default branch: no base was given."
+    repo.git("checkout", "-q", "main")
+    (repo.path / "ahead.py").write_text("z = 1\n")
+    repo.git("add", ".")
+    repo.git("commit", "-q", "-m", "A commit on local main")
+    repo.git("checkout", "-q", "mine")
+    data = call("check_local").structured_content
+    assert (data["base"], data["files"], data["findings"]) == ("main", 1, [])  # main...HEAD: from where they meet
+    assert data["notes"][0] == "Compared with main, the remote's default branch: no base was given."
+    # origin/HEAD names a branch the remote no longer has: the local one is all there is.
+    repo.git("branch", "gone", "main")
+    repo.git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/gone")
+    data = call("check_local").structured_content
+    assert data["base"] == "gone" and data["notes"][0] == "Compared with gone, the remote's default branch: no base was given."
 
 
 @needs_sdk

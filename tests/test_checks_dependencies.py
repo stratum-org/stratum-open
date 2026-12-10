@@ -152,6 +152,133 @@ def test_a_dependency_already_listed_elsewhere_in_the_file_is_not_new():
     assert [n for _, n, _, _ in new_names(text)] == ["pytest"]
 
 
+UV_MEMBER = ["[project]", 'name = "acme-api"', 'version = "0.1.0"', "dependencies = [", '    "fastapi>=0.110",']
+
+
+def uv_member(source):
+    """A uv workspace member's pyproject.toml whose `acme-core`, on line 6,
+    comes from `source`: its lines, and a diff that adds only line 6."""
+    lines = UV_MEMBER + ['    "acme-core",', "]", "", *source]
+    body = "".join(("+" if number == 6 else " ") + line + "\n" for number, line in enumerate(lines, 1))
+    head = f"diff --git a/pyproject.toml b/pyproject.toml\n--- a/pyproject.toml\n+++ b/pyproject.toml\n@@ -1,{len(lines) - 1} +1,{len(lines)} @@\n"
+    return lines, head + body
+
+
+@pytest.mark.parametrize("source", [
+    ["[tool.uv.sources]", "acme-core = { workspace = true }"],
+    ["[tool.uv.sources]", 'acme-core = { path = "../core", editable = true }'],
+    ["[tool.uv.sources]", "acme-core.workspace = true"],
+    ["[tool.uv.sources]", 'acme-core.path = "../core"'],
+    ["[tool.uv.sources.acme-core]", 'path = "../core"'],
+    ["[tool.uv.sources.acme-core]", "workspace = true"],
+    ["[tool.uv.sources]", "Acme_Core = { workspace = true }"],
+])
+def test_a_package_uv_takes_from_the_workspace_or_a_path_is_not_reported_or_looked_up(source):
+    # Internal packages usually aren't on PyPI, so a lookup would add deps/missing too.
+    lookup = FakeLookup({"acme-core": PackageInfo(exists=False)})
+    _, text = uv_member(source)
+    assert check(text, lookup=lookup) == [] and lookup.asked == []
+
+
+def test_a_uv_source_counts_when_only_the_files_content_shows_it():
+    lines, _ = uv_member(["[tool.uv.sources]", "acme-core = { workspace = true }"])
+    text = diff("pyproject.toml", ['    "acme-core",'], context=UV_MEMBER)
+    lookup = FakeLookup({})
+    assert check(text, lookup=lookup, contents={"pyproject.toml": "\n".join(lines) + "\n"}) == [] and lookup.asked == []
+    # Without the content the source isn't seen, so it's reported as before.
+    assert new_names(text) == [("pypi", "acme-core", 6, True)]
+
+
+@pytest.mark.parametrize("source", [
+    'acme-core = { index = "internal" }',
+    'acme-core = [{ path = "../core", marker = "sys_platform == \'linux\'" }, { index = "internal" }]',
+    'other-pkg = { workspace = true }',
+])
+def test_a_uv_source_that_isnt_local_leaves_the_package_reported(source):
+    _, text = uv_member(["[tool.uv.sources]", source])
+    assert new_names(text) == [("pypi", "acme-core", 6, True)]
+
+
+@pytest.mark.parametrize("source", [
+    ["[tool.uv.sources]", 'acme-core.index = "internal"'],
+    ["[tool.uv.sources.acme-core]", 'index = "internal"'],
+    ["[tool.uv.sources.acme-core]", 'git = "https://github.com/acme/core"'],
+])
+def test_a_uv_source_table_or_dotted_key_that_isnt_local_leaves_the_package_reported(source):
+    _, text = uv_member(source)
+    assert [name for _, name, _, _ in new_names(text)] == ["acme-core"]
+
+
+def test_a_uv_list_of_sources_written_as_an_array_of_tables_leaves_the_package_reported():
+    # [[tool.uv.sources.acme-core]] once per source is the same list as `acme-core = [{...}, {...}]`.
+    _, text = uv_member([
+        "[[tool.uv.sources.acme-core]]", 'git = "https://github.com/acme/core"', "marker = \"sys_platform == 'linux'\"", "",
+        "[[tool.uv.sources.acme-core]]", 'path = "../core"', "marker = \"sys_platform != 'linux'\"",
+    ])
+    assert new_names(text) == [("pypi", "acme-core", 6, True)]
+
+
+@pytest.mark.parametrize("source", [
+    ["[tool.uv.sources]", 'acme-core = { git = "https://github.com/acme/core" }'],
+    ["[tool.uv.sources]", 'acme-core.git = "https://github.com/acme/core"'],
+    ["[tool.uv.sources.acme-core]", 'git = "https://github.com/acme/core"'],
+    ["[tool.uv.sources.acme-core]", 'url = "https://example.com/acme_core-1.0.tar.gz"'],
+])
+def test_a_package_uv_takes_from_git_or_a_url_is_new_but_not_looked_up(source):
+    # As with `acme-core @ git+...`: uv doesn't download it from PyPI, so PyPI isn't asked.
+    _, text = uv_member(source)
+    assert new_names(text) == [("pypi", "acme-core", 6, False)]
+    lookup = FakeLookup({"acme-core": PackageInfo(exists=False)})
+    assert rules(check(text, lookup=lookup)) == ["deps/new"] and lookup.asked == []
+
+
+def test_a_requirement_from_a_file_url_is_local():
+    lines = ["[project]", 'name = "acme-api"', "dependencies = [", '    "fastapi>=0.110",']
+    pdm = diff("pyproject.toml", ['    "acme-core @ file:///${PROJECT_ROOT}/packages/core",'], context=lines)
+    lookup = FakeLookup({})
+    assert check(pdm, lookup=lookup) == [] and lookup.asked == []
+    assert new_names(diff("requirements.txt", ["acme-core @ FILE:///srv/wheels/acme_core-1.0-py3-none-any.whl"])) == []
+    # A git URL is still remote: new, but not from the registry.
+    (finding,) = check(diff("pyproject.toml", ['    "x @ git+https://github.com/me/x",'], context=lines))
+    assert finding.rule == "deps/new" and "from a git repository or URL" in finding.detail
+
+
+EXTRAS = ["[project]", 'name = "Acme.Tools"', 'version = "1.0.0"', 'dependencies = ["httpx>=0.27"]', "",
+          "[project.optional-dependencies]", 'test = ["pytest>=8"]', 'docs = ["sphinx>=7"]']
+
+
+def test_an_extra_that_names_the_project_itself_is_not_a_dependency():
+    lookup = FakeLookup({"acme-tools": PackageInfo(exists=False)})
+    assert check(diff("pyproject.toml", ['all = ["acme-tools[test,docs]"]'], context=EXTRAS), lookup=lookup) == []
+    assert lookup.asked == []
+    # Another package on the same line is still new.
+    text = diff("pyproject.toml", ['all = ["acme-tools[test,docs]", "other-pkg[x]"]'], context=EXTRAS)
+    assert new_names(text) == [("pypi", "other-pkg", 9, True)]
+    # So is a dependency group's reference to the project's extras.
+    groups = diff("pyproject.toml", ["[dependency-groups]", 'dev = ["acme_tools[test]", "ruff"]'], context=EXTRAS)
+    assert [name for _, name, _, _ in new_names(groups)] == ["ruff"]
+
+
+@pytest.mark.parametrize("added", [
+    ['requires = ["acme-tools[test]"]'],
+    ["requires = [", '    "acme-tools[test]",', "]"],
+    ["[dependency-groups]", 'requires = ["acme-tools[test]"]'],
+])
+def test_an_extra_or_group_named_requires_that_names_the_project_is_not_a_dependency(added):
+    # Only `requires` in [build-system] holds build requirements.
+    lookup = FakeLookup({"acme-tools": PackageInfo(exists=False)})
+    assert check(diff("pyproject.toml", added, context=EXTRAS), lookup=lookup) == [] and lookup.asked == []
+
+
+def test_the_projects_own_name_in_build_requires_still_comes_from_the_registry():
+    # pip builds in an isolated environment and installs build requirements from the
+    # index, so a project that builds with an earlier release of itself downloads it.
+    text = diff("pyproject.toml", ["[build-system]", 'requires = ["acme-tools>=0.9"]'], context=EXTRAS)
+    assert new_names(text) == [("pypi", "acme-tools", 10, True)]
+    multi = diff("pyproject.toml", ["[build-system]", "requires = [", '    "acme-tools>=0.9",', "]"], context=EXTRAS)
+    assert new_names(multi) == [("pypi", "acme-tools", 11, True)]
+
+
 # ── package.json ─────────────────────────────────────────────────────────
 
 PACKAGE_JSON = """{
@@ -311,7 +438,29 @@ def test_each_new_dependency_is_a_low_supply_chain_finding():
     ("serde-json", "crates", None),  # the same crate: crates.io treats - and _ alike
     ("pytest-env", "pypi", None),  # a different plugin, not a typo of pytest-cov
     ("preact", "npm", None),
+    ("authlib", "pypi", None),
+    ("cchardet", "pypi", None),
+    ("markdown2", "pypi", None),
+    ("psycopg-binary", "pypi", None),
+    ("pyaml", "pypi", None),
+    ("pymssql", "pypi", None),
+    ("scapy", "pypi", None),
+    ("starlite", "pypi", None),
+    ("color", "npm", None),
+    ("enquirer", "npm", None),
+    ("jsdoc", "npm", None),
+    ("tslint", "npm", None),
+    ("md5", "crates", None),
+    ("sha-1", "crates", None),
     ("sha3", "crates", None),
+    # Near a known package, but it isn't a comparison target (#251).
+    ("scanpy", "pypi", None),
+    ("oyaml", "pypi", None),
+    ("pyamg", "pypi", None),
+    ("pykml", "pypi", None),
+    ("esdoc", "npm", None),
+    ("colour", "npm", None),
+    ("colog", "npm", None),
     ("numba", "pypi", None),
     ("cattrs", "pypi", None),  # a real package beside attrs
     ("requests", "pypi", None),

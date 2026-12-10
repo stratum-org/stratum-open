@@ -19,8 +19,30 @@ AREAS: dict[str, tuple[str, ...]] = {
     "workflow": (".github/workflows", ".gitlab-ci", ".circleci", "jenkinsfile", "/ci/", "/ci.", "pipeline", "pipelines",
                  "deploy", "deployment", "deployments"),
     "dependency": ("package.json", "package-lock", "requirements", "poetry.lock", "pyproject"),
-    "tests": ("/test", "_test", "test_", ".test.", ".spec."),  # not latest.py or attestation.py
 }
+
+# A test file or folder, which triage counts as tests. It names a whole folder
+# or file name, so latest_release.py, contest_entries.py and src/testimonials/
+# aren't tests, as substrings like "test_" or "/test" would make them.
+_TEST_FOLDER = r"(^|/)(tests?|__tests__)(/|$)"
+_TEST_NAME = r"(^|/)test_[^/]+$|_test\.\w+$|\.(test|spec)\.\w+$"
+TEST_PATH = re.compile(rf"{_TEST_FOLDER}|(^|/)spec(/|$)|{_TEST_NAME}")
+
+# The "tests" area is narrower about spec/ folders: a file in one counts only
+# when it's named like a spec (spec/lib/parser_spec.rb). A spec/ folder often
+# holds specifications instead, such as spec/openapi.yaml or docs/spec/api.md,
+# and the area raises a high "tests weakened" finding when a file in it
+# shrinks. Triage only takes a test as evidence the change was checked, so it
+# keeps the wider TEST_PATH.
+#
+# The area also keeps four kinds of test file the old substring markers
+# found and TEST_PATH doesn't: Django's tests.py (and a root test.py), a
+# folder named like integration_tests/ or unit_test/, a file named like
+# user_tests.py or parser_tests.cpp, and a snapshot or other file named after
+# a test (__snapshots__/Button.test.tsx.snap). Losing them would let tests be
+# deleted there without a "tests weakened" finding.
+_TEST_AREA_ONLY = r"(^|/)tests?\.\w+$|(^|/)[^/]+_tests?/|_tests\.\w+$|\.(test|spec)\.[^/]+$"
+_TEST_AREA = re.compile(rf"{_TEST_FOLDER}|(^|/)spec/(.+/)?[^/]+_spec\.\w+$|{_TEST_NAME}|{_TEST_AREA_ONLY}")
 
 # The words of a path: runs of letters or of digits, split where camelCase
 # starts a new word (OAuth2Client.java: o, auth, 2, client, java).
@@ -42,8 +64,13 @@ CODE_EXTENSIONS = (".py", ".ts", ".tsx", ".js", ".jsx", ".sql", ".yml", ".yaml")
 def areas(path: str) -> list[str]:
     lowered = "/" + path.lower().lstrip("/")
     words = {word.lower() for word in _WORD.findall(path)}
-    return [name for name, markers in AREAS.items()
-            if any(marker in words if marker.isalpha() else marker in lowered for marker in markers)]
+    found = [name for name, markers in AREAS.items()
+             if any(marker in words if marker.isalpha() else marker in lowered for marker in markers)]
+    # Last, as it was when "tests" was an entry at the end of AREAS, so the
+    # order areas() returns doesn't change.
+    if _TEST_AREA.search(lowered):
+        found.append("tests")
+    return found
 
 
 def why_it_matters(path: str, found: list[str]) -> str:

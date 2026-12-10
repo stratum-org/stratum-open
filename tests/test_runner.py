@@ -99,6 +99,24 @@ def test_a_push_reviews_only_what_changed_and_keeps_findings_until_their_code_ch
     assert sum("Dead code" in c["body"] for review in gh.reviews for c in review["comments"]) == 1
 
 
+def test_a_finding_on_a_blank_line_stays_open_when_a_push_leaves_its_file_alone(gh):
+    """Line 3 of app/users.py is the blank line after the imports. The model
+    put a finding there without quoting code, so it was saved with no code to
+    look up; that isn't the code changing."""
+    on_blank = [{"file": "app/users.py", "line": 3, "severity": "high", "category": "bug", "title": "Connection never closed",
+                 "detail": "get_user leaves the connection open on every path.", "fix": "Close it."}]
+    first = review_pull(context(gh, FakeModel(model_answer(findings=on_blank))), 7)
+    assert [(f.title, f.line_start) for f in first.findings if f.source == "model"] == [("Connection never closed", 3)]
+    gh.move_head(7, "b" * 40, DIFF + "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n"
+                                     "@@ -1,1 +1,2 @@\n # widget\n+More docs.\n")
+    gh.compare[("a" * 40, "b" * 40)] = ["README.md"]
+    model = FakeModel(model_answer(findings=[]))
+    second = review_pull(context(gh, model), 7)
+    assert not any("SELECT * FROM users" in user for _, user in model.prompts)  # app/users.py wasn't read again
+    assert [(f.title, f.line_start) for f in second.findings if f.source == "model"] == [("Connection never closed", 3)]
+    assert gh.resolved == [] and not any("Resolved" in body for _, body in gh.edited)
+
+
 def test_threads_close_even_when_github_refuses_to_resolve_them(gh):
     """GitHub won't let an Actions token resolve threads, even its own."""
     gh.refuse_resolve = True
@@ -114,6 +132,58 @@ def test_threads_close_even_when_github_refuses_to_resolve_them(gh):
     gh.compare[("b" * 40, "c" * 40)] = []
     review_pull(context(gh, FakeModel()), 7)
     assert len(gh.edited) == edits
+
+
+DEAD_CODE = [{"file": "app/users.py", "code": '    print("unreachable")', "line": 7, "severity": "medium", "category": "bug",
+              "title": "Dead code", "detail": "This line never runs.", "fix": "Remove it."}]
+SQL_TITLE, DEAD_TITLE = "**High · security:** SQL built from strings", "**Medium · bug:** Dead code"
+
+
+def open_titles(gh):
+    return [t["comments"][0]["body"].split("\n")[0] for t in gh.threads if publish.is_open(t, BOT)]
+
+
+def test_a_thread_closed_in_a_review_frees_its_place_under_max_inline_comments(gh):
+    """The SQL thread this review closes isn't open any more, so the new
+    finding is posted inline now, not on some later review."""
+    policy = parse_policy("review:\n  max_inline_comments: 1\n")
+    review_pull(context(gh, FakeModel(model_answer(findings=[])), policy), 7)
+    assert open_titles(gh) == [SQL_TITLE]
+    gh.move_head(7, "b" * 40, FIXED)
+    gh.compare[("a" * 40, "b" * 40)] = ["app/users.py"]
+    review_pull(context(gh, FakeModel(model_answer(findings=DEAD_CODE)), policy), 7)
+    assert open_titles(gh) == [DEAD_TITLE]
+    assert any(publish.resolved_by_stratum(t, BOT) and "SQL built from strings" in t["comments"][0]["body"] for t in gh.threads)
+    reviews = len(gh.reviews)
+    review_pull(context(gh, FakeModel(), policy), 7)  # the same head again posts nothing more
+    assert len(gh.reviews) == reviews and open_titles(gh) == [DEAD_TITLE]
+
+
+def test_a_thread_that_stays_open_still_holds_its_place_under_max_inline_comments(gh):
+    policy = parse_policy("review:\n  max_inline_comments: 1\n")
+    review_pull(context(gh, FakeModel(model_answer(findings=[])), policy), 7)
+    gh.move_head(7, "b" * 40)  # the SQL is still there
+    gh.compare[("a" * 40, "b" * 40)] = ["app/users.py"]
+    review_pull(context(gh, FakeModel(model_answer(findings=DEAD_CODE)), policy), 7)
+    assert open_titles(gh) == [SQL_TITLE]
+    assert not any("Dead code" in c["body"] for review in gh.reviews for c in review["comments"])
+
+
+def test_a_thread_github_wouldnt_close_still_holds_its_place_under_max_inline_comments(gh):
+    from stratum_open.github.api import GitHubError
+
+    policy = parse_policy("review:\n  max_inline_comments: 1\n")
+    review_pull(context(gh, FakeModel(model_answer(findings=[])), policy), 7)
+    gh.move_head(7, "b" * 40, FIXED)
+    gh.compare[("a" * 40, "b" * 40)] = ["app/users.py"]
+
+    def refuse(comment_id, body):
+        raise GitHubError(403, "Resource not accessible by integration")
+
+    gh.edit_review_comment = refuse
+    review_pull(context(gh, FakeModel(model_answer(findings=DEAD_CODE)), policy), 7)
+    assert open_titles(gh) == [SQL_TITLE]
+    assert not any("Dead code" in c["body"] for review in gh.reviews for c in review["comments"])
 
 
 def test_same_head_costs_no_model_call(gh):
@@ -399,6 +469,52 @@ def test_ignore_a_rule_and_help_and_bots(gh):
     assert handle(ctx, event, payload) == "help"
     event, payload = comment_event("/stratum review", login="other[bot]", kind="Bot")
     assert handle(ctx, event, payload) is None
+
+
+def test_ignore_and_mute_take_the_first_word_as_the_rule_and_leave_the_reason(gh, tmp_path):
+    """A rule never has a space in it and a fingerprint is 12 hex digits, so
+    words after either on the line are the maintainer's reason, not part of
+    what's ignored or muted (#242)."""
+    ctx = context(gh, FakeModel(model_answer()))
+    review_pull(ctx, 7)
+    gh.permissions["mona"] = "write"
+    fp = finding_fingerprint(gh, "Dead code")
+    assert handle(ctx, *comment_event(f"/stratum ignore {fp} it's kept for the next release", login="mona")) == "ignore"
+    assert handle(ctx, *comment_event("/stratum ignore code/sql because the id is an int", login="mona")) == "ignore"
+    state = publish.State.decode(gh.issue_comments_[7][0]["body"])
+    assert state.ignored == [fp] and state.ignored_rules == ["code/sql"]
+    for title in ("Dead code", "SQL built from strings"):
+        thread = next(t for t in gh.threads if title in t["comments"][0]["body"])
+        assert thread["resolved"] and "Ignored on this PR." in thread["comments"][0]["body"]
+
+    storage = SQLiteStorage(str(tmp_path / "s.db"))
+    ctx = context(gh, FakeModel(model_answer()), storage=storage, feedback=True)
+    assert handle(ctx, *comment_event("/stratum mute code/sql too noisy for this repo", login="mona")) == "mute"
+    assert storage.muted_rules("acme/widget") == {"code/sql"}
+    assert gh.issue_comments_[7][-1]["body"] == "`code/sql` is muted for every PR in this repo, from the next review on."
+    assert handle(ctx, *comment_event("/stratum unmute code/sql - we fixed the noise", login="mona")) == "unmute"
+    assert storage.muted_rules("acme/widget") == set()
+    assert gh.issue_comments_[7][-1]["body"] == "`code/sql` is unmuted for every PR in this repo, from the next review on."
+
+
+def test_unmute_clears_a_mute_stored_with_its_reason_before_242(gh, tmp_path):
+    """Before #242 the whole line was the rule, so an App may hold a mute like
+    `code/sql too noisy for this repo`. Typing the same line again must still
+    remove it, or no command could."""
+    storage = SQLiteStorage(str(tmp_path / "s.db"))
+    storage.mute("acme/widget", "code/sql too noisy for this repo", "mona")  # as handle() stored it before #242
+    ctx = context(gh, FakeModel(model_answer()), storage=storage, feedback=True)
+    review_pull(ctx, 7)
+    gh.permissions["mona"] = "write"
+    assert handle(ctx, *comment_event("/stratum unmute code/sql too noisy for this repo", login="mona")) == "unmute"
+    assert storage.muted_rules("acme/widget") == set()
+    assert gh.issue_comments_[7][-1]["body"] == "`code/sql` is unmuted for every PR in this repo, from the next review on."
+
+    # With no such old row, the reason isn't passed to storage as a rule of its own.
+    unmuted = []
+    storage.unmute = lambda repo, rule: unmuted.append(rule)
+    assert handle(ctx, *comment_event("/stratum unmute code/sql - we fixed the noise", login="mona")) == "unmute"
+    assert unmuted == ["code/sql"]
 
 
 def finding_fingerprint(gh, title):
@@ -1179,6 +1295,12 @@ def test_the_left_out_notice_stays_inside_its_budget():
         ("review:\n  skip_bots: true\n", {"user": {"login": "dependabot[bot]", "type": "Bot"}}, "opened", "A PR by a bot"),
         ("review:\n  skip_authors: [Renovate]\n", {"user": {"login": "renovate"}}, "opened", "PRs by renovate"),
         ("review:\n  skip_labels: [wip]\n", {"labels": [{"name": "wip"}]}, "opened", "the label 'wip'"),
+        # GitHub label names are case-insensitive, and a repo can't hold both `wip` and `WIP`,
+        # so the policy's spelling and the PR's don't have to agree; the message uses the PR's.
+        ("review:\n  skip_labels: [wip]\n", {"labels": [{"name": "WIP"}]}, "opened", "the label 'WIP'"),
+        ("review:\n  skip_labels: [WIP]\n", {"labels": [{"name": "wip"}]}, "opened", "the label 'wip'"),
+        # `Docs` sorts first, so the message naming `WIP` is what proves the other label was filtered out.
+        ("review:\n  skip_labels: [wip]\n", {"labels": [{"name": "Docs"}, {"name": "WIP"}]}, "opened", "the label 'WIP'"),
         ("review:\n  skip_branches: ['release/**']\n", {"head": {"ref": "release/1.2"}}, "opened", "PRs from release/1.2"),
     ],
 )

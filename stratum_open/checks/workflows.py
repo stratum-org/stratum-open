@@ -48,20 +48,24 @@ def _check_file(file: FileDiff, contents: dict[str, str] | None, workflow: bool,
     lines = view(file, contents)
     added = {number for number, _ in added_lines}
     findings: list[Finding] = []
-    if workflow:
-        findings.extend(_pull_request_target(file.path, lines, added))
     scripts = _script_lines(lines)
+    if workflow:
+        findings.extend(_pull_request_target(file.path, lines, added, scripts))
     pr_triggered = workflow and any(_triggers(text) for _, text in lines)
     for number, text in added_lines:
         if _yaml_comment(text) and number not in scripts:
             continue
-        findings.extend(_permissions(file.path, number, text))
+        # A note after a value is a comment, not config: `contents: read  # was
+        # contents: write` grants `read`. Inside a `run:` script a `#` can sit
+        # inside quotes, so script lines are read as they are.
+        yaml = text if number in scripts else _strip_comment(text)
+        findings.extend(_permissions(file.path, number, yaml))
         uses = _USES.match(text)
         if uses:
             findings.extend(_unpinned(file.path, number, uses.group("target")))
         if number in scripts:
             findings.extend(_injection(file.path, number, text))
-        if pr_triggered and _SELF_HOSTED.search(text):
+        if pr_triggered and _SELF_HOSTED.search(yaml):
             findings.append(_self_hosted(file.path, number))
     return findings
 
@@ -79,8 +83,45 @@ def _yaml_comment(text: str) -> bool:
     return text.lstrip().startswith("#")
 
 
+# A quoted scalar starts at the beginning of a node, so a `'` in `Bob's job` is
+# an apostrophe, not an opening quote. Without this, a comment after such an
+# apostrophe would be read as data and the text inside it would count.
+_QUOTE_STARTERS = frozenset(":-[{,(")
+
+
 def _strip_comment(text: str) -> str:
-    return re.sub(r"\s+#.*$", "", text)
+    """Drop a trailing YAML comment, but not a `#` that sits inside a quoted scalar.
+
+    In YAML a `#` opens a comment only when whitespace precedes it and it is
+    outside quotes; anywhere else it is part of the value. Cutting at the first
+    ` #` regardless hid a `pwn-request`: in
+    `${{ format('{0} #{1}', ... head.sha) }}` the quote closed early, the rest of
+    the value went with it, and the head reference disappeared. The same thing
+    dropped `self-hosted` from `["gpu #1", self-hosted]` and `write` from
+    `{ issues: "read #x", contents: write }`.
+    """
+    quote = ""
+    i = 0
+    while i < len(text):
+        char = text[i]
+        if quote == "'":
+            if char == "'":
+                if text[i + 1 : i + 2] == "'":  # a doubled quote is an escape
+                    i += 2
+                    continue
+                quote = ""
+        elif quote == '"':
+            if char == "\\":  # a backslash escapes the next character
+                i += 2
+                continue
+            if char == '"':
+                quote = ""
+        elif char in "'\"" and (not i or text[:i].rstrip()[-1:] in _QUOTE_STARTERS):
+            quote = char
+        elif char == "#" and i and text[i - 1].isspace():
+            return text[:i].rstrip()
+        i += 1
+    return text
 
 
 # ── pull_request_target ──────────────────────────────────────────────────
@@ -114,11 +155,19 @@ def _triggers(text: str) -> set[str]:
     return {key.group("name")} if key else set()
 
 
-def _pull_request_target(path: str, lines: list[tuple[int, str]], added: set[int]) -> list[Finding]:
+def _pull_request_target(path: str, lines: list[tuple[int, str]], added: set[int],
+                         scripts: set[int]) -> list[Finding]:
     targets = [number for number, text in lines if "pull_request_target" in _triggers(text)]
     if not targets:
         return []
-    checkouts = [number for number, text in lines if not _yaml_comment(text) and _HEAD_CHECKOUT.search(text)]
+    # A note after a value is a comment, not config: `ref: main  # never
+    # github.event.pull_request.head.sha` checks out `main`. A `#` inside a
+    # `run:` script can be inside quotes, so those lines are read as they are.
+    checkouts = [
+        number for number, text in lines
+        if not _yaml_comment(text)
+        and _HEAD_CHECKOUT.search(text if number in scripts else _strip_comment(text))
+    ]
     new_targets = [n for n in targets if n in added]
     new_checkouts = [n for n in checkouts if n in added]
     if checkouts and (new_targets or new_checkouts):

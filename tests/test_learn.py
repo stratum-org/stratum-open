@@ -123,6 +123,25 @@ def test_an_ignore_by_fingerprint_on_the_pr_counts_as_the_reply_would(gh):
     assert feedback.learn(gh, BOT).rules == {"workflow/unpinned-action": [10, 11, 12, 13, 14]}
 
 
+def test_an_ignore_with_a_reason_after_the_rule_counts_against_the_rule(gh):
+    """Words after the rule or fingerprint are the maintainer's reason, as
+    `/stratum ignore` reads them on the PR (#242)."""
+    a, b, c = (stratum_comment(pr=pr, down=1) for pr in (3, 4, 5))
+    gh.history_review_comments = [a, b, c, reply(a, "/stratum ignore", "lisa")]
+    for comment in (a, b, c):
+        react(gh, comment, ("mona", "-1"))
+    gh.issue_comments_[9] = [{"id": next(_ids), "body": "/stratum ignore workflow/unpinned-action - pinned by Dependabot",
+                              "user": {"login": "rob"}}]
+    assert feedback.learn(gh, BOT).rules == {"workflow/unpinned-action": [3, 4, 5, 9]}
+
+    d = stratum_comment(fp="dddddddddddd", rule="model:dead-code", pr=6)
+    gh.history_review_comments = [d]
+    gh.issue_comments_[9] = []
+    gh.issue_comments_[6] = [{"id": next(_ids), "body": "/stratum ignore DDDDDDDDDDDD it's kept on purpose", "user": {"login": "mona"}}]
+    learned = feedback.learn(gh, BOT)
+    assert learned.fingerprints == {"dddddddddddd": [6]} and learned.rules == {}
+
+
 # ── cost and failures ────────────────────────────────────────────────────
 
 

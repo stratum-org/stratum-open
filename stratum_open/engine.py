@@ -277,12 +277,20 @@ def carry(prior: list[dict], files: list[FileDiff], current: set[str], reviewed_
         except (TypeError, ValueError):  # state written by an older release, or damaged
             continue
         snippet = data.get("snippet") if isinstance(data.get("snippet"), str) else ""
-        if finding.line_start is not None:
-            located = _locate(snippet, file, near=finding.line_start) if snippet else None
+        if finding.line_start is not None and snippet.strip():
+            located = _locate(snippet, file, near=finding.line_start)
             if located is None:
                 gone[fp] = "Resolved: the code this was about has changed."
                 continue
             finding.line_start, finding.line_end, _ = located
+        elif finding.line_start is not None and file.path not in reviewed_now:
+            # A finding the model put on a blank line was saved with no code to
+            # look for, which doesn't say the code changed. It stays where it
+            # was while that line is still blank and can take a comment.
+            if (not file.can_comment(finding.line_start, finding.line_end)
+                    or file.snippet(finding.line_start, finding.line_end).strip()):
+                gone[fp] = "Resolved: the code this was about has changed."
+                continue
         elif file.path in reviewed_now:
             gone[fp] = "Resolved: the model no longer finds this after the latest changes."
             continue

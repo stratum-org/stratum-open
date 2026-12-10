@@ -6,7 +6,7 @@ import time
 import pytest
 from fakes import FakeModel
 
-from stratum_open import areas
+from stratum_open import areas, triage
 from stratum_open.diff import parse_diff
 from stratum_open.engine import analyze
 from stratum_open.github import publish
@@ -72,6 +72,34 @@ def test_areas_come_from_the_path():
     assert "tests" in areas.areas("tests/test_users.py") and "tests" in areas.areas("web/app.spec.ts")
     assert areas.generated("package-lock.json") and areas.generated("web/dist/app.js")
     assert areas.generated("rebuild/tool.py") == ""
+
+
+def test_a_test_marker_names_a_whole_test_file_or_folder():
+    # The same paths triage counts as tests (#246): not a "test_" or "/test" inside a longer name.
+    for path in ("src/latest_release.py", "fastest_route.py", "app/contest_entries.py", "greatest_hits.py",
+                 "attest_build.py", "src/testimonials/Card.tsx", "docs/testing-guide.md"):
+        assert areas.areas(path) == [], path
+    for path in ("tests/test_users.py", "test/unit.js", "test_users.py", "pkg/users_test.go", "lib/foo_test.rb",
+                 "src/app.spec.ts", "web/Button.test.tsx", "src/__tests__/a.js", "spec/lib/parser_spec.rb",
+                 "Tests/AppTests.swift"):
+        assert areas.areas(path) == ["tests"], path
+    # Test files the old substring markers found, which the area still counts: Django's tests.py, a
+    # *_tests/ folder, a *_tests file, and a file named after a test, such as a Jest snapshot.
+    for path in ("polls/tests.py", "tests.py", "test.py", "integration_tests/api.rs", "e2e_tests/checkout.py",
+                 "unit_test/foo.cpp", "app/user_tests.py", "src/parser_tests.cpp", "lib/foo_tests.rs",
+                 "src/components/__snapshots__/Button.test.tsx.snap"):
+        assert areas.areas(path) == ["tests"], path
+    assert areas.areas("tests/test_auth.py") == ["auth", "tests"]  # still last, after the area it tests
+
+
+def test_a_file_in_a_spec_folder_is_a_test_only_when_named_like_one():
+    # A spec/ folder can hold specifications, not tests, and shrinking one isn't lost coverage.
+    for path in ("spec/openapi.yaml", "docs/spec/api.md", "spec/README.md", "protocol/spec/v2.proto"):
+        assert areas.areas(path) == [], path
+    for path in ("spec/lib/parser_spec.rb", "spec/parser_spec.rb", "spec/models/user_spec.rb", "spec/app.spec.ts"):
+        assert "tests" in areas.areas(path), path
+    # Triage still counts every file in a spec/ folder as a test, as it did before #246.
+    assert triage.is_test("spec/spec_helper.rb") and triage.is_test("spec/openapi.yaml")
 
 
 def test_a_word_marker_matches_only_a_whole_word_of_the_path():

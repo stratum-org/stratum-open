@@ -66,6 +66,7 @@ runs:
     - name: Post the checks first
       # Only with review.early_checks: true in .stratum/policy.yml; otherwise it reads the policy and stops.
       # Before the model is restored and started, so the checks' findings land within a minute.
+      # It also says skip=true for a PR the policy skips (a draft, by default), so Ollama doesn't start for it.
       id: early
       if: steps.need.outputs.model == 'true' && (github.event_name == 'pull_request' || github.event_name == 'pull_request_target')
       shell: bash
@@ -79,14 +80,14 @@ runs:
       run: stratum-open action --early
 
     - name: Cache Ollama and the model
-      if: inputs.ollama-model != '' && steps.need.outputs.model == 'true'
+      if: inputs.ollama-model != '' && steps.need.outputs.model == 'true' && steps.early.outputs.skip != 'true'
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.stratum-ollama
         key: stratum-ollama-${{ runner.os }}-${{ runner.arch }}-0.40.13-${{ inputs.ollama-model }}
 
     - name: Start Ollama
-      if: inputs.ollama-model != '' && steps.need.outputs.model == 'true'
+      if: inputs.ollama-model != '' && steps.need.outputs.model == 'true' && steps.early.outputs.skip != 'true'
       shell: bash
       env:
         MODEL: ${{ inputs.ollama-model }}

@@ -349,6 +349,16 @@ def test_a_long_list_says_how_many_it_left_out():
     assert "\n- and 9 more.\n\n</details>" in body
 
 
+def test_with_quiet_off_a_long_list_says_how_many_it_left_out():
+    findings = [check_finding(n) for n in range(1, 21)]
+    body = summary(findings, policy=parse_policy("review:\n  quiet: false\n"))
+
+    assert body.count("- **High · bug** in `app/b.py`") == 15
+    assert "\n- and 5 more." in body
+    assert all(f"Secret {n}." in body for n in range(1, 16))
+    assert all(f"Secret {n}." not in body for n in range(16, 21))
+
+
 IMPORTS = [f"`app/{n}.py` is imported by {30 - i} files (e.g. `app/x.py`, `app/y.py`)." for i, n in enumerate("abcd")]
 OWNERS = "CODEOWNERS: `@acme/core` for `app/a.py` and 3 more."
 ALONE = "Only `dana` has changed `app/` in the last 180 days (9 of 10 commits); a maintainer may want them to review this."

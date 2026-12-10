@@ -152,6 +152,40 @@ def test_unmuting_a_rule_muted_by_votes_clears_its_votes(storage):
     assert storage.rule_votes(REPO) == {"kept": (0, 1)}
 
 
+def test_unmuting_and_deleting_feedback_record_when_votes_were_reset(storage):
+    assert storage.vote_resets(REPO) == {}
+    storage.unmute(REPO, "noisy")
+    resets = storage.vote_resets(REPO)
+    assert set(resets) == {"noisy"} and resets["noisy"].endswith("Z")
+    assert storage.vote_resets(OTHER) == {}
+
+    storage.delete_feedback(OTHER)  # every rule in that repo
+    assert set(storage.vote_resets(OTHER)) == {""}
+    assert storage.vote_resets(REPO) == resets
+    storage.delete_feedback()  # every rule in every repo, even one not seen yet
+    assert set(storage.vote_resets(REPO)) == {"noisy", ""}
+    assert set(storage.vote_resets("octo/new")) == {""}
+
+    [row] = storage.export(REPO)["vote_resets"]
+    assert (row["repo"], row["rule"]) == ("octo/widgets", "noisy")
+    storage.delete_repo(REPO)
+    assert storage.export(REPO)["vote_resets"] == []
+    assert set(storage.vote_resets(REPO)) == {""}  # the reset of every repo stays
+
+
+def test_a_database_from_before_vote_resets_gets_their_table(tmp_path):
+    path = str(tmp_path / "stratum.db")
+    SQLiteStorage(path).close()
+    with closing(sqlite3.connect(path)) as raw:  # as schema version 1 left it
+        raw.execute("DROP TABLE vote_resets")
+        raw.execute("PRAGMA user_version = 1")
+        raw.commit()
+    storage = SQLiteStorage(path)
+    storage.unmute(REPO, "noisy")
+    assert set(storage.vote_resets(REPO)) == {"noisy"}
+    storage.close()
+
+
 def test_purge_keeps_each_window_and_never_touches_feedback(storage):
     storage.record_review(REPO, 7, "abc", 70, "", [finding(), finding(fingerprint="fp2")])
     storage.record_job(REPO, 7, "pull_request.opened", "reviewed")
@@ -163,7 +197,7 @@ def test_purge_keeps_each_window_and_never_touches_feedback(storage):
     assert storage.purge(now=later(179)) == {"reviews": 0, "findings": 0, "jobs": 0}
     assert storage.purge(now=later(181)) == {"reviews": 1, "findings": 2, "jobs": 0}
 
-    assert counts(storage) == {"reviews": 0, "findings": 0, "jobs": 0, "votes": 1, "mutes": 1}
+    assert counts(storage) == {"reviews": 0, "findings": 0, "jobs": 0, "votes": 1, "mutes": 1, "vote_resets": 0}
     assert storage.purge(now=later(10_000)) == {"reviews": 0, "findings": 0, "jobs": 0}
     assert storage.rule_votes(REPO) == {"rule": (0, 1)}
     assert storage.muted_rules(REPO) == {"muted"}
@@ -225,7 +259,7 @@ def test_delete_pr_removes_that_prs_rows_only(storage):
 
     assert storage.delete_pr("OCTO/widgets", 7) == 2 + 3 + 1
     assert storage.latest_findings(REPO, 7) == []
-    assert counts(storage) == {"reviews": 1, "findings": 1, "jobs": 1, "votes": 1, "mutes": 0}
+    assert counts(storage) == {"reviews": 1, "findings": 1, "jobs": 1, "votes": 1, "mutes": 0, "vote_resets": 0}
     assert counts(storage, OTHER)["findings"] == 1
     assert storage.delete_pr(REPO, 7) == 0
 
@@ -238,10 +272,10 @@ def test_delete_feedback_removes_votes_and_mutes_only(storage):
         storage.mute(repo, "muted", by="maintainer")
 
     assert storage.delete_feedback(REPO) == 3
-    assert counts(storage) == {"reviews": 1, "findings": 1, "jobs": 0, "votes": 0, "mutes": 0}
+    assert counts(storage) == {"reviews": 1, "findings": 1, "jobs": 0, "votes": 0, "mutes": 0, "vote_resets": 1}
     assert counts(storage, OTHER)["votes"] == 2
     assert storage.delete_feedback() == 3
-    assert counts(storage, OTHER) == {"reviews": 1, "findings": 1, "jobs": 0, "votes": 0, "mutes": 0}
+    assert counts(storage, OTHER) == {"reviews": 1, "findings": 1, "jobs": 0, "votes": 0, "mutes": 0, "vote_resets": 0}
 
 
 def test_delete_repo_removes_every_row_for_the_repo(storage):
@@ -253,7 +287,19 @@ def test_delete_repo_removes_every_row_for_the_repo(storage):
 
     assert storage.delete_repo("octo/WIDGETS") == 6
     assert counts(storage) == {table: 0 for table in TABLES}
-    assert counts(storage, OTHER) == {"reviews": 1, "findings": 2, "jobs": 1, "votes": 1, "mutes": 1}
+    assert counts(storage, OTHER) == {"reviews": 1, "findings": 2, "jobs": 1, "votes": 1, "mutes": 1, "vote_resets": 0}
+    assert storage.vote_resets(REPO) == {}  # an uninstall leaves nothing
+
+
+def test_deleting_a_repo_by_hand_leaves_its_votes_reset(storage):
+    """`data delete --repo R --all`: the App is still installed, and the 👍/👎 are still on GitHub."""
+    storage.record_vote(REPO, "rule", "fp1", 1, "alice", -1)
+    storage.unmute(REPO, "noisy")
+    assert storage.delete_repo(REPO, reset_votes=True) == 2  # the vote and the old reset; the new one isn't counted
+    [row] = storage.export(REPO)["vote_resets"]
+    assert (row["repo"], row["rule"]) == ("octo/widgets", "")
+    assert set(storage.vote_resets(REPO)) == {""} and storage.vote_resets(OTHER) == {}
+    assert storage.rule_votes(REPO) == {}
 
 
 def test_export_covers_every_table(tmp_path):
@@ -304,7 +350,7 @@ def _protocol_methods():
 @pytest.mark.parametrize("cls", [NullStorage, SQLiteStorage])
 def test_storages_match_the_protocol(cls):
     names = _protocol_methods()
-    assert len(names) == 14
+    assert len(names) == 15
     for name in names:
         assert inspect.signature(getattr(cls, name)) == inspect.signature(getattr(Storage, name)), name
 

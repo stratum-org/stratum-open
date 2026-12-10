@@ -337,6 +337,40 @@ def test_the_early_step_posts_only_when_a_model_will_review(tmp_path, monkeypatc
         assert outputs(env) == {"posted": "true", "check-run": str(run["id"]), "conclusion": "neutral"}
 
 
+def skipped_payload(event="synchronize", draft=True, login="carol"):
+    return {"action": event, "repository": {"default_branch": "main"},
+            "pull_request": {"number": 7, "draft": draft, "user": {"login": login, "type": "User"}, "head": {"sha": HEAD}}}
+
+
+@pytest.mark.parametrize("payload, policy_text, skip", [
+    (skipped_payload(), None, True),  # #248: a push to a draft, under the default review.skip_drafts
+    (skipped_payload(event="opened"), None, True),  # a PR opened as a draft
+    (skipped_payload(event="labeled", draft=False), None, True),  # not in review.events
+    (skipped_payload(draft=False, login="renovate-bot"), "review:\n  skip_authors: [renovate-bot]\n", True),
+    (skipped_payload(), "review:\n  skip_drafts: false\n", False),  # drafts are reviewed, so the model is needed
+    (skipped_payload(draft=False), None, False),  # a push to a ready PR is reviewed
+], ids=["draft-push", "opened-as-draft", "labeled", "skip-authors", "drafts-reviewed", "ready-pr"])
+def test_the_early_step_says_when_the_review_will_skip_the_pr(tmp_path, monkeypatch, payload, policy_text, skip):
+    """#248: the workflow's needs-model reads only the payload, so a PR the
+    policy skips would still start Ollama and pull the model. The early step
+    reads the policy, and its `skip` output keeps Ollama from starting."""
+    gh = GitHub(diff=DIFF, files={(".stratum/policy.yml", "main"): policy_text} if policy_text else {})
+    monkeypatch.setattr(action, "model_from_policy", lambda policy, env: FakeModel())
+    env = event_env(tmp_path, monkeypatch, gh, payload)
+    assert action.early(env) == 0
+    assert outputs(env) == ({"skip": "true"} if skip else {})
+    assert gh.issue_comments_[7] == [] and gh.checks == []  # early_checks is off: nothing posted either way
+
+
+def test_a_skipped_pr_gets_nothing_early_with_early_checks_on(tmp_path, monkeypatch):
+    gh = GitHub(diff=DIFF, files={(".stratum/policy.yml", "main"): EARLY})
+    monkeypatch.setattr(action, "model_from_policy", lambda policy, env: FakeModel())
+    env = event_env(tmp_path, monkeypatch, gh, skipped_payload())
+    assert action.early(env) == 0
+    assert outputs(env) == {"skip": "true"}
+    assert gh.issue_comments_[7] == [] and gh.reviews == [] and gh.checks == []
+
+
 def test_the_early_step_never_fails_the_job(tmp_path, monkeypatch, capsys):
     gh = GitHub(diff=DIFF, files={(".stratum/policy.yml", "main"): EARLY})
     monkeypatch.setattr(action, "model_from_policy", lambda policy, env: FakeModel())

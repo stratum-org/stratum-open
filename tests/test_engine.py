@@ -7,7 +7,7 @@ from dataclasses import replace
 from fakes import FakeModel
 
 from stratum_open import Finding, analyze, parse_diff, parse_policy
-from stratum_open.engine import snippet_of
+from stratum_open.engine import carry, snippet_of
 from stratum_open.github.publish import state_finding
 from stratum_open.profiles import ModelInfo
 
@@ -184,3 +184,51 @@ def test_previous_findings_carry_over_on_an_incremental_review():
     again = run(model, only_paths=set(), previous=prior)
     assert model.prompts == [] and again.review is None
     assert "None for unknown ids" in {f.title for f in again.findings}
+
+
+def test_a_finding_on_a_blank_line_is_kept_until_the_model_reads_its_file_again():
+    """Line 3 is the blank line after the imports. A finding the model put there
+    without quoting code is saved with no code to look for, which says nothing
+    about whether the code changed."""
+    on_blank = {"file": "app/users.py", "line": 3, "severity": "high", "category": "bug",
+                "title": "Connection never closed", "detail": "get_user leaves the connection open.", "fix": "Close it."}
+    first = run(FakeModel(reply(on_blank)))
+    [finding] = [f for f in first.findings if f.source == "model"]
+    assert finding.line_start == 3
+    prior = [state_finding(finding, snippet_of(finding, FILES))]
+    assert prior[0]["snippet"] == ""
+
+    again = run(FakeModel(), only_paths=set(), previous=prior)  # the file wasn't read again
+    assert [(f.title, f.line_start) for f in again.findings if f.source == "model"] == [("Connection never closed", 3)]
+    assert again.gone == {}
+
+    reread = run(FakeModel(reply()), only_paths={"app/users.py"}, previous=prior)  # read again, not reported again
+    assert "Connection never closed" not in {f.title for f in reread.findings}
+    assert reread.gone == {finding.fingerprint: "Resolved: the model no longer finds this after the latest changes."}
+
+    # A blank line of spaces is saved as a snippet of only spaces, which is as blank.
+    spaces = parse_diff(DIFF.replace("\n\n def get_user", "\n     \n def get_user"))
+    assert spaces[0].snippet(3) == "    "
+    carried, gone = carry([dict(prior[0], snippet="    ")], spaces, set(), set())
+    assert [f.line_start for f in carried] == [3] and gone == {}
+
+    # Code where the blank line was, or no line there to comment on, is a change.
+    changed = "Resolved: the code this was about has changed."
+    filled = parse_diff(DIFF.replace("\n\n def get_user", "\n+import os\n def get_user").replace("@@ -1,4 +1,6 @@", "@@ -1,3 +1,6 @@"))
+    assert filled[0].snippet(3) == "import os"
+    assert carry(prior, filled, set(), set()) == ([], {finding.fingerprint: changed})
+    short = parse_diff(DIFF.replace("@@ -1,4 +1,6 @@", "@@ -1,1 +1,2 @@").split("\n\n def get_user")[0] + "\n")
+    assert not short[0].can_comment(3)
+    assert carry(prior, short, set(), set()) == ([], {finding.fingerprint: changed})
+
+    # A range of blank lines is checked whole: code on its last line, or a last
+    # line that can no longer take a comment, is a change too.
+    two = DIFF.replace("\n\n def get_user", "\n\n\n def get_user").replace("@@ -1,4 +1,6 @@", "@@ -1,5 +1,7 @@")
+    wide = [dict(prior[0], line_end=4, snippet="\n")]
+    assert [(f.line_start, f.line_end) for f in carry(wide, parse_diff(two), set(), set())[0]] == [(3, 4)]
+    filled4 = parse_diff(two.replace("\n\n\n def get_user", "\n\n+x = 1\n def get_user").replace("@@ -1,5 +1,7 @@", "@@ -1,4 +1,7 @@"))
+    assert filled4[0].snippet(3, 4) == "\nx = 1"
+    assert carry(wide, filled4, set(), set()) == ([], {finding.fingerprint: changed})
+    ends = parse_diff(DIFF.split("@@")[0] + "@@ -1,2 +1,3 @@\n import sqlite3\n+import requests\n \n")
+    assert ends[0].can_comment(3) and not ends[0].can_comment(3, 4)
+    assert carry(wide, ends, set(), set()) == ([], {finding.fingerprint: changed})

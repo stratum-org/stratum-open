@@ -38,7 +38,7 @@ This applies to the GitHub App. The Action and the CLI store none of it.
 | Data | Default retention | How it's deleted |
 | --- | --- | --- |
 | Review findings and summaries | 180 days; the PR comments stay on GitHub | Automatically, or `stratum-open data delete --repo owner/name --pr <number>` |
-| 👍/👎 feedback and muted rules | Until a maintainer deletes them | `stratum-open data delete --feedback [--repo owner/name]`; unmuting a rule also deletes its votes, and a vote taken back on GitHub is deleted when a push gets the PR reviewed again |
+| 👍/👎 feedback and muted rules | Until a maintainer deletes them | `stratum-open data delete --feedback [--repo owner/name]`; unmuting a rule also deletes its votes, and a vote taken back on GitHub is deleted when a push gets the PR reviewed again. The reactions stay on GitHub, so the App notes when the votes were deleted (`vote_resets`) and never stores a 👍/👎 made before then; only ones made after count. An uninstall deletes that note too, so if the App is installed again it reads the reactions again |
 | Track records | Not stored: rebuilt from git history on every run | Nothing to delete; `track_record.exclude` stops one being built |
 | Job log: PR, event, time, outcome, errors | 14 days | Automatically, or with the PR's findings by `stratum-open data delete --repo owner/name --pr <number>` |
 | A clone of each repo's default branch, with the history in `track_record.window_days` | On the App's disk while the App is installed; updated on each run | Deleted at once when the App is uninstalled from the repo |
@@ -124,6 +124,22 @@ time.
 - `mutes.rule`: the rule.
 - `mutes.muted_by`: the maintainer's GitHub login.
 - `mutes.muted_at`: when it was muted.
+
+**vote_resets:** when a rule's votes were last deleted, by `/stratum unmute`,
+`stratum-open data delete --feedback` or `--repo owner/name --all`. The 👍/👎
+stay on GitHub, and a push would otherwise store them again: a reaction GitHub
+says was made before this time isn't stored or counted. No login is kept. Kept
+until the App is uninstalled from the repo, which leaves none, so a reinstall
+reads the reactions again. `stratum-open data delete --repo owner/name --all`
+deletes the repo's rows but leaves one for every rule in it, since the App is
+still installed and the next push would read the reactions; a row for every
+repo stays.
+
+- `vote_resets.repo`: the repo, or empty when the votes of every repo were
+  deleted.
+- `vote_resets.rule`: the rule unmuted, or empty when every rule's votes were
+  deleted.
+- `vote_resets.reset_at`: when it happened.
 
 ## What leaves the maintainers' infrastructure
 

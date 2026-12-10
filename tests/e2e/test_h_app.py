@@ -553,7 +553,8 @@ def test_a_repo_whose_policy_turns_the_model_off_gets_the_checks_from_the_app(fa
     assert fake_model.calls == []
     assert server.storage.export("acme/widget")["jobs"][-1]["outcome"] == "published"
     [summary] = [c["body"] for c in fake_github.summary_comments(7)]
-    assert "Model: none configured; checks only." in summary
+    assert "Model: off, as this project's maintainers chose (" in summary
+    assert "Couldn't do everything" not in summary and "No model is configured" not in summary
 
 
 def test_a_default_branch_with_no_commit_in_the_window_is_still_checked_out(tmp_path, monkeypatch):

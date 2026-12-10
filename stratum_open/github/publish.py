@@ -353,6 +353,10 @@ def update_threads(gh: GitHub, number: int, threads: list[dict], gone: dict[str,
 # ── summary comment ──────────────────────────────────────────────────────
 
 
+# Where the model is turned off: the policy file, or the endpoint the Action, the App or GitLab CI is given.
+MODEL_OFF = "`review.endpoint: off`, or an endpoint of `off` given to Stratum"
+
+
 @dataclass
 class Summary:
     findings: list[Finding]
@@ -373,6 +377,7 @@ class Summary:
     pending: str = ""  # `review.early_checks`: the checks alone, posted before the model has run; this says where the model is
     label_held: str = ""  # why the triage label wasn't applied this time, though labels are on
     agent: str = ""  # `triage.agent_prs`: the line on whether a coding agent wrote the PR (AgentResult.line)
+    model_off: bool = False  # no model because the maintainers turned it off (`review.endpoint: off`), not for want of one
 
 
 def render_summary(summary: Summary, state: State) -> str:
@@ -437,7 +442,9 @@ def render_summary(summary: Summary, state: State) -> str:
         lines += [f"<details><summary>{len(folded)} more from the model</summary>", ""] + _capped(folded) + ["", "</details>", ""]
 
     details = list(summary.coverage)
-    details.append(f"Model: `{summary.model_name}`, chosen by this project's maintainers." if summary.model_name else "Model: none configured; checks only.")
+    details.append(f"Model: `{summary.model_name}`, chosen by this project's maintainers." if summary.model_name
+                   else f"Model: off, as this project's maintainers chose ({MODEL_OFF}); checks only." if summary.model_off
+                   else "Model: none configured; checks only.")
     policy = summary.policy
     details.append("Rules: `.stratum/policy.yml` on the default branch." if policy.source == "file" else "Rules: the defaults (no `.stratum/policy.yml`)." if policy.source == "defaults" else "Rules: the defaults, because `.stratum/policy.yml` couldn't be used.")
     details += [f"Policy problem: {e}" for e in policy.errors] + [f"Policy warning: {w}" for w in policy.warnings]

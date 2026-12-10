@@ -38,7 +38,7 @@ from stratum_open.checks.dependencies import PackageLookup
 from stratum_open.github.api import API, GitHub, GitHubError
 from stratum_open.github.commands import LABEL_COMMANDS, handle, parse
 from stratum_open.github.feedback import collect_votes
-from stratum_open.model import model_from_policy
+from stratum_open.model import model_from_policy, with_env_off
 from stratum_open.policy import REVIEW_EVENTS, Policy
 from stratum_open.runner import Context, checkout_ref, load_context_policy, review_pull, skip_reason
 from stratum_open.storage import SQLiteStorage, Storage
@@ -326,7 +326,7 @@ class Server:
     def context(self, installation_id: int, repo: str, default_branch: str) -> Context:
         token = self.auth.token(installation_id)
         gh = GitHub(token, repo, api=self.auth.api)
-        policy = load_context_policy(gh, default_branch)
+        policy = with_env_off(load_context_policy(gh, default_branch), self.env)
         checkout = self.checkout(repo, token, default_branch, policy.track_record.window_days)
         return Context(
             gh=gh, policy=policy, model=model_from_policy(policy, self.env), bot=self.auth.bot_login(),

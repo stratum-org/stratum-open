@@ -25,7 +25,7 @@ from stratum_open import __version__
 from stratum_open.diff import parse_diff
 from stratum_open.findings import SEVERITIES, Finding, severity_rank
 from stratum_open.github.api import API, GitHubError
-from stratum_open.model import model_from_policy
+from stratum_open.model import model_from_policy, with_env_off
 from stratum_open.policy import POLICY_PATH, Policy, parse_policy
 from stratum_open.profiles import model_settings_line
 from stratum_open.track_record import author_identity, build_records, describe_subprocess_error
@@ -167,7 +167,7 @@ def _review(args) -> int:
 
     gh = GitHub(_token(), match.group(1), api=_api())
     default_branch = gh.repository().get("default_branch") or "main"
-    policy = load_context_policy(gh, default_branch)
+    policy = with_env_off(load_context_policy(gh, default_branch))
     _policy_notes(policy)
     bot = os.environ.get("STRATUM_BOT_LOGIN") or ((gh.get("/user") or {}).get("login") if args.post else "")
     ctx = Context(

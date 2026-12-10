@@ -567,6 +567,18 @@ def test_a_comment_on_the_pr_explains_one_finding_by_its_fingerprint(gh):
     assert "`/stratum explain <fingerprint>`" in gh.issue_comments_[7][-1]["body"] and len(model.prompts) == calls
 
 
+def test_explain_with_the_model_off_says_its_off(gh, monkeypatch):
+    monkeypatch.delenv("STRATUM_MODEL_ENDPOINT", raising=False)
+    review_pull(context(gh, FakeModel(model_answer())), 7)
+    fp = finding_fingerprint(gh, "Unknown id")
+    ctx = context(gh, None, policy=parse_policy("review:\n  endpoint: off\n"))
+    assert handle(ctx, *comment_event(f"/stratum explain {fp}", login="carol")) == "explain"
+    assert gh.issue_comments_[7][-1]["body"].startswith(
+        f"The model is off for this project ({publish.MODEL_OFF}), so Stratum can't explain findings in more detail.")
+    assert handle(context(gh, None), *comment_event(f"/stratum explain {fp}", login="carol")) == "explain"
+    assert gh.issue_comments_[7][-1]["body"].startswith("This project hasn't configured a model")
+
+
 def test_explaining_by_fingerprint_counts_against_the_daily_limit(gh):
     from stratum_open.github import commands
 

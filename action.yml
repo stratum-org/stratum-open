@@ -20,7 +20,7 @@ inputs:
   model-endpoint:
     description: >-
       An OpenAI-compatible endpoint to use instead of the policy file's, e.g. a GPU box your project runs, or off
-      to run the checks only. With ollama-model set, this is ignored.
+      to run the checks only. With ollama-model set, an endpoint is ignored, but off still wins and Ollama doesn't start.
     default: ""
   model-name:
     description: The model to ask at that endpoint, instead of the policy file's.
@@ -66,13 +66,14 @@ runs:
     - name: Post the checks first
       # Only with review.early_checks: true in .stratum/policy.yml; otherwise it reads the policy and stops.
       # Before the model is restored and started, so the checks' findings land within a minute.
-      # It also says skip=true for a PR the policy skips (a draft, by default), so Ollama doesn't start for it.
+      # It also says skip=true for a PR the policy skips (a draft, by default), and, for a PR or a command,
+      # model=off when the policy or model-endpoint turns the model off, so Ollama doesn't start for it.
       id: early
-      if: steps.need.outputs.model == 'true' && (github.event_name == 'pull_request' || github.event_name == 'pull_request_target')
+      if: steps.need.outputs.model == 'true'
       shell: bash
       env:
         STRATUM_GITHUB_TOKEN: ${{ inputs.github-token }}
-        STRATUM_MODEL_ENDPOINT: ${{ inputs.ollama-model != '' && 'http://localhost:11434/v1' || inputs.model-endpoint }}
+        STRATUM_MODEL_ENDPOINT: ${{ inputs.model-endpoint != 'off' && inputs.ollama-model != '' && 'http://localhost:11434/v1' || inputs.model-endpoint }}
         STRATUM_JOB_NAME: ${{ github.job }}
         STRATUM_MODEL_NAME: ${{ inputs.ollama-model != '' && inputs.ollama-model || inputs.model-name }}
         STRATUM_MODEL_API_KEY: ${{ inputs.model-api-key }}
@@ -80,14 +81,14 @@ runs:
       run: stratum-open action --early
 
     - name: Cache Ollama and the model
-      if: inputs.ollama-model != '' && steps.need.outputs.model == 'true' && steps.early.outputs.skip != 'true'
+      if: inputs.ollama-model != '' && steps.need.outputs.model == 'true' && steps.early.outputs.skip != 'true' && steps.early.outputs.model != 'off'
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.stratum-ollama
         key: stratum-ollama-${{ runner.os }}-${{ runner.arch }}-0.40.13-${{ inputs.ollama-model }}
 
     - name: Start Ollama
-      if: inputs.ollama-model != '' && steps.need.outputs.model == 'true' && steps.early.outputs.skip != 'true'
+      if: inputs.ollama-model != '' && steps.need.outputs.model == 'true' && steps.early.outputs.skip != 'true' && steps.early.outputs.model != 'off'
       shell: bash
       env:
         MODEL: ${{ inputs.ollama-model }}
@@ -100,7 +101,7 @@ runs:
       shell: bash
       env:
         STRATUM_GITHUB_TOKEN: ${{ inputs.github-token }}
-        STRATUM_MODEL_ENDPOINT: ${{ inputs.ollama-model != '' && 'http://localhost:11434/v1' || inputs.model-endpoint }}
+        STRATUM_MODEL_ENDPOINT: ${{ inputs.model-endpoint != 'off' && inputs.ollama-model != '' && 'http://localhost:11434/v1' || inputs.model-endpoint }}
         STRATUM_JOB_NAME: ${{ github.job }}
         # On the runner's CPU, a 7B model reads ~20 tokens a second, so calls stay at
         # 8k tokens to finish inside the 15-minute call limit. Your policy file's

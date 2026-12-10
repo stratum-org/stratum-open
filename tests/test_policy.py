@@ -283,3 +283,50 @@ def test_score_based_conclusions():
     assert conclusion(high, True, scored, score=55) == "neutral"
     assert conclusion([], True, scored, score=10) == "success"
     assert conclusion([], False, scored, score=10) == "neutral"
+
+
+OFF_BUT_UNUSABLE = [
+    "review: {endpoint: off, warn_at: 90, fail_at: 80}\n",  # an error in the same section
+    "review:\n  endpoint: off\ntriage:\n  labels: true\n",  # an error in another one
+    "version: 2\nreview:\n  endpoint: \"off\"\n",  # a version this release doesn't read
+    "review:\n  endpoint: off\n\tfail_at: 80\n",  # a tab: not YAML at all
+    "review:\n  endpoint: 'off'  # no model\n  warn_at: [\n",  # cut off
+    "- review: {endpoint: off}\n",  # a list, not a mapping
+]
+
+
+@pytest.mark.parametrize("text", OFF_BUT_UNUSABLE)
+def test_a_policy_that_cant_be_used_still_keeps_the_model_off(text):
+    """#230's review: `off` failed open. A file with any error fell back to
+    the defaults, whose endpoint is a server, so a repo that turned the model
+    off had its code sent to one over a typo elsewhere in the file."""
+    from stratum_open.model import model_from_policy
+
+    policy = parse_policy(text)
+    assert policy.errors and policy.source == "defaults (file unusable)"
+    assert policy.review.endpoint == "off" and model_from_policy(policy, env={}) is None
+    assert "review.endpoint: off still holds, so no model is used." in policy.warnings
+    # The rest is still the defaults, as for any file that can't be used.
+    assert replace(policy, review=Policy().review, warnings=(), errors=()) == replace(Policy(), source=policy.source)
+
+
+@pytest.mark.parametrize("text", [
+    "review: {endpoint: http://gpu.example/v1, warn_at: 90, fail_at: 80}\n",
+    "review:\n  endpoint: http://gpu.example/v1\n\tfail_at: 80\n",
+    "review:\n  # endpoint: off\n\tfail_at: 80\n",  # a comment doesn't turn it off
+    "version: 2\n",
+])
+def test_a_policy_that_cant_be_used_and_doesnt_say_off_falls_back_to_the_default_endpoint(text):
+    policy = parse_policy(text)
+    assert policy.errors and policy.review.endpoint == Policy().review.endpoint
+    assert not any("off still holds" in w for w in policy.warnings)
+
+
+@pytest.mark.parametrize("endpoint, warned", [
+    ("none", True), ("localhost:11434/v1", True), ("\"\"", False), ("off", False),
+    ("http://localhost:11434/v1", False), ("HTTPS://gpu.example/v1", False),
+])
+def test_an_endpoint_thats_neither_a_url_nor_off_gets_a_warning(endpoint, warned):
+    policy = parse_policy(f"review:\n  endpoint: {endpoint}\n")
+    assert policy.errors == ()
+    assert any("is neither a URL nor off" in w for w in policy.warnings) == warned

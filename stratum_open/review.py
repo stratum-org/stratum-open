@@ -481,14 +481,39 @@ def verify_findings(findings: list[Finding], files: list[FileDiff], policy: Poli
     return kept, dropped
 
 
+# Full clauses only: a leading "no" is not sufficient, since the rest of
+# the reply may qualify or reverse it. These are deliberately narrow, not
+# a general-purpose interpretation of the model's free text.
+_VERIFICATION_IDENTIFIER = r"(?:[a-z_][a-z_0-9]*|`[a-z_][a-z_0-9]*`)"
+_REJECTION_REASON = re.compile(
+    r"(?:actually,?\s+)?(?:it|this|the finding)\s+"
+    r"(?:(?:is not|isn['’]t)\s+(?:real|valid|a real defect|a real bug|a bug|a defect)"
+    r"|is\s+a false positive)"
+    rf"|{_VERIFICATION_IDENTIFIER}\s+(?:cannot|can['’]t)\s+be\s+(?:zero|0|null|none)"
+    rf"|{_VERIFICATION_IDENTIFIER}\s+is\s+[+-]?[1-9][0-9]*",
+    re.IGNORECASE | re.ASCII,
+)
+
+
 def _verification_rejected(value: Any) -> bool:
+    if isinstance(value, list):
+        # The old text path recognized a one-item string list. Do not
+        # coerce nested or mixed lists into decisions.
+        return len(value) == 1 and isinstance(value[0], str) and value[0].strip().lower() == "no"
     if value is False:
         return True
-    if isinstance(value, str):
-        # A bare verdict or verdict punctuation is explicit; prose such as
-        # "no idea" and "no doubt" does not reject the finding.
-        return re.match(r"^\s*no(?:\s*$|[.,:;!?])", value, re.IGNORECASE) is not None
-    return False
+    if not isinstance(value, str):
+        return False
+    verdict = value.strip()
+    if re.fullmatch(r"no\s*[.,:;!]?", verdict, re.IGNORECASE):
+        return True
+    opener = re.match(r"no\s*[.,:;!]", verdict, re.IGNORECASE)
+    if opener is None:
+        return False
+    reason = verdict[opener.end():].strip()
+    if reason.endswith((".", "!")):
+        reason = reason[:-1].rstrip()
+    return _REJECTION_REASON.fullmatch(reason) is not None
 
 
 def _excerpt(file: FileDiff, line: int, style: str) -> str:

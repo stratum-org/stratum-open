@@ -1,0 +1,84 @@
+"""Replay and live verification use the same decision for fake replies."""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+from fakes import FakeModel
+
+from stratum_open.diff import parse_diff
+from stratum_open.findings import Finding
+from stratum_open.model import Reply
+from stratum_open.policy import parse_policy
+from stratum_open.review import verify_findings
+
+BENCHMARK = Path(__file__).resolve().parent.parent / "benchmark"
+sys.path.insert(0, str(BENCHMARK))
+
+import verify_replay  # noqa: E402
+
+DIFF = """diff --git a/sample.py b/sample.py
+--- a/sample.py
++++ b/sample.py
+@@ -1 +1,2 @@
+ value = 1
++total = value + 1
+"""
+
+CASES = (
+    ("bool-negative", '{"real": false}', False),
+    ("punctuated-negative", '{"real": "No."}', False),
+    ("legacy-list", '{"real": ["no"]}', False),
+    ("yaml-negative", "{real: no, why: value is 1}", False),
+    ("uncertain", '{"real": "No?"}', True),
+    ("reversed", '{"real": "No. The finding is valid"}', True),
+    ("malformed", "not JSON", True),
+    ("timeout", Reply("", "fake", 0, error="timed out"), True),
+    ("numeric-zero", '{"real": 0}', True),
+)
+
+
+@pytest.mark.parametrize("mode", ["strict", "lenient"])
+def test_verify_replay_matches_the_live_retained_ids(tmp_path, monkeypatch, capsys, mode):
+    manifest = tmp_path / "bugs.json"
+    manifest.write_text(json.dumps([{"repo": "example/repo", "pr": 1}]), encoding="utf-8")
+    monkeypatch.setattr(verify_replay.planted, "BUGS", manifest)
+    monkeypatch.setattr(verify_replay.planted, "plant", lambda *_: None)
+    monkeypatch.setattr(verify_replay, "_fetch", lambda *_: ("", DIFF))
+    monkeypatch.setattr(sys, "argv", ["verify_replay.py", "--results", str(tmp_path), "--model", "fake", "--verify", mode])
+
+    findings = [
+        Finding(path="sample.py", line_start=2, line_end=2, title=case_id, detail="Synthetic check.")
+        for case_id, _, _ in CASES
+    ]
+    calls = []
+    retained, dropped = verify_findings(
+        findings, parse_diff(DIFF), parse_policy(f"review:\n  verify: {mode}\n"),
+        FakeModel(*(reply for _, reply, _ in CASES)), calls,
+    )
+    expected = [case_id for case_id, _, keep in CASES if keep]
+    assert [finding.title for finding in retained] == expected
+    assert dropped == len(CASES) - len(expected)
+    assert [call["pass"] for call in calls] == ["verify"] * len(CASES)
+
+    replay_retained = []
+    # One row per invocation exposes each exact keep/drop decision through
+    # the real CLI output, rather than only comparing aggregate counts.
+    for case_id, reply, _ in CASES:
+        (tmp_path / "findings.csv").write_text(
+            "case,model,verdict,line,path,title,detail\n"
+            f"example/repo#1,fake,right,2,sample.py,{case_id},Synthetic check.\n",
+            encoding="utf-8",
+        )
+        model = FakeModel(reply)
+        monkeypatch.setattr(verify_replay, "Model", lambda *_, model=model, **__: model)
+        assert verify_replay.main() == 0
+        out = capsys.readouterr().out
+        assert len(model.prompts) == 1 and case_id in model.prompts[0][1]
+        assert "right kept 1 of 1" in out or "right kept 0 of 1" in out
+        if "right kept 1 of 1" in out:
+            replay_retained.append(case_id)
+    assert replay_retained == expected

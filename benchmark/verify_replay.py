@@ -23,10 +23,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import planted  # noqa: E402
 from bench import _fetch  # noqa: E402
+
 from stratum_open import diff as diffs  # noqa: E402
 from stratum_open.diff import parse_diff  # noqa: E402
 from stratum_open.model import Model, parse_json  # noqa: E402
-from stratum_open.review import VERIFY_CHARS, VERIFY_LINES, VERIFY_PROMPTS  # noqa: E402
+from stratum_open.review import (  # noqa: E402
+    VERIFY_CHARS,
+    VERIFY_LINES,
+    VERIFY_PROMPTS,
+    _verification_rejected,
+)
 
 
 def main() -> int:
@@ -58,7 +64,7 @@ def main() -> int:
             reply = model.complete(system, f"The changed code:\n{code}\n\nThe finding, on line {line}:\n{row['title']}: {row['detail']}", max_tokens=max_tokens)
             data = parse_json(reply.text) if reply.ok else None
             total[row["verdict"]] += 1
-            kept[row["verdict"]] += not (isinstance(data, dict) and str(data.get("real", "")).strip().lower() == "no")
+            kept[row["verdict"]] += not (isinstance(data, dict) and _verification_rejected(data.get("real")))
     print(f"{name} verify={args.verify}: right kept {kept['right']} of {total['right']}, "
           f"wrong dropped {total['wrong'] - kept['wrong']} of {total['wrong']}")
     return 0

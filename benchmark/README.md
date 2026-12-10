@@ -196,6 +196,47 @@ python benchmark/planted.py run --bugs benchmark/planted/bugs-2.json --set dev -
 
 On GitHub's runners, give the **Planted-bug benchmark** workflow the file as its `bugs` input. Results on the second set are reported separately from the first set's, in a run folder of their own, so every "of 39" stays comparable.
 
+## Look-alike names
+
+The look-alike check flags a new dependency one typo away from a name on the hand-kept lists in
+[popular.py](../stratum_open/checks/popular.py). [popular_lists.py](popular_lists.py) counts what it makes of real packages:
+every package on a registry's list of most-downloaded packages is real, so a flag on one is a false alarm. The figures
+below are from 10 December 2026; the script downloads the rankings again, so they move a little with each day's downloads.
+
+Before the generated lists, the check flagged packages among the 10,000 most-downloaded (8,000 on crates.io), as it did
+those in #237 until they were added to `KNOWN` one at a time:
+
+| Registry | Popular packages flagged | 95% interval | Examples |
+| --- | --- | --- | --- |
+| PyPI | 46 of the 9,787 | 0.4% to 0.6% | `ijson`, `markitdown`, `frozendict`, `pyopengl`, `hjson` |
+| npm | 14 of the 9,802 | 0.1% to 0.2% | `gaxios`, `commondir`, `colord`, `querystring`, `dargs` |
+| crates.io | 16 of the 7,840 | 0.1% to 0.3% | `pastey`, `humansize`, `manyhow`, `halfbrown`, `base62` |
+
+So [scripts/popular_packages.py](../scripts/popular_packages.py) writes those packages to `popular/`, and the check never
+flags them (`popular.ESTABLISHED`). That fixes these without changing what's caught. #50 first proposed generating the
+names to compare *against* as well. Measured on the next ranks down (10,001 to 15,000; 8,001 to 10,000 on crates.io),
+which no list exempts, longer lists of targets flag more real packages, and lists by downloads leave out names that
+typosquats go for (`electron` and `cross-env` aren't in npm's top 1,000 by downloads):
+
+| Names compared against | PyPI | npm | crates.io | Of the 6 planted typosquats, caught |
+| --- | --- | --- | --- | --- |
+| The hand-kept lists (as now) | 18 of the 5,000 (0.2% to 0.6%) | 8 of the 5,000 (0.1% to 0.3%) | 1 of the 2,000 (0.0% to 0.3%) | 5 |
+| Those and the top 500 | 29 of the 5,000 (0.4% to 0.8%) | 11 of the 5,000 (0.1% to 0.4%) | 5 of the 2,000 (0.1% to 0.6%) | 5 |
+| Those and the top 1,500 | 65 of the 5,000 (1.0% to 1.7%) | 31 of the 5,000 (0.4% to 0.9%) | 18 of the 2,000 (0.6% to 1.4%) | 6 |
+| The top 1,000 alone | 50 of the 5,000 (0.8% to 1.3%) | 13 of the 5,000 (0.2% to 0.4%) | 11 of the 2,000 (0.3% to 1.0%) | 3 |
+| The top 2,000 alone | 82 of the 5,000 (1.3% to 2.0%) | 35 of the 5,000 (0.5% to 1.0%) | 26 of the 2,000 (0.9% to 1.9%) | 5 |
+
+The targets stay hand-kept. The one planted typosquat still missed is `dep-jellyfish`: `jellyfish` is 1,248th on PyPI,
+so only the longest lists catch it, at three times the false alarms.
+
+An exempt list trusts download counts: a typosquat whose downloads were pushed into the top 10,000 would go unflagged
+as a look-alike. A new one is still flagged as a brand-new package (`deps/young`).
+
+```sh
+python scripts/popular_packages.py     # before a release: rewrites stratum_open/checks/popular/
+python benchmark/popular_lists.py      # the tables above
+```
+
 ## Other reviewers
 
 [others/](others/README.md) runs another open-source reviewer, PR-Agent,

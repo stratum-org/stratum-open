@@ -53,7 +53,7 @@ import requests
 
 from stratum_open import __version__
 from stratum_open.checks.common import basename, checked_lines, view
-from stratum_open.checks.popular import BY_ECOSYSTEM, KNOWN
+from stratum_open.checks.popular import BY_ECOSYSTEM, ESTABLISHED, KNOWN
 from stratum_open.diff import FileDiff
 from stratum_open.findings import SEVERITIES, Finding
 from stratum_open.policy import Policy
@@ -817,7 +817,8 @@ def _toml_version(text: str) -> str | None:
 _POPULAR = {
     ecosystem: {normalise(name, ecosystem): name for name in names} for ecosystem, names in BY_ECOSYSTEM.items()
 }
-_KNOWN = {ecosystem: frozenset(normalise(name, ecosystem) for name in names) for ecosystem, names in KNOWN.items()}
+_KNOWN = {ecosystem: frozenset(normalise(name, ecosystem) for name in (*KNOWN.get(ecosystem, ()), *ESTABLISHED.get(ecosystem, ())))
+          for ecosystem in KNOWN.keys() | ESTABLISHED.keys()}
 _SEPARATORS = re.compile(r"[-_.]")
 _PARTS = re.compile(r"[-_./]")
 
@@ -831,7 +832,8 @@ def lookalike(name: str, ecosystem: str) -> str | None:
     edit of the popular one's (two if it's 8+ characters long), or have two
     neighbouring characters swapped. Parts under five characters count only
     for a swap. Names that differ only in `-_.` always count. Names in
-    `popular.KNOWN` are real packages: they're never flagged, but nothing is
+    `popular.KNOWN` and `popular.ESTABLISHED` (each registry's most-downloaded
+    packages) are real packages: they're never flagged, but nothing is
     compared against them."""
     popular = _POPULAR.get(ecosystem)
     if not popular:

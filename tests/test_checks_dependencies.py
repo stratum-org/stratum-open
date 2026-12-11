@@ -1,11 +1,13 @@
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import pytest
 import requests
 
 from stratum_open.checks import dependencies, run_checks
 from stratum_open.checks.dependencies import Advisories, PackageInfo, PackageLookup, find_new, find_pinned, lookalike, normalise
+from stratum_open.checks.popular import ESTABLISHED
 from stratum_open.diff import parse_diff
 from stratum_open.policy import Dependencies, Policy, parse_policy
 
@@ -465,9 +467,29 @@ def test_each_new_dependency_is_a_low_supply_chain_finding():
     ("cattrs", "pypi", None),  # a real package beside attrs
     ("requests", "pypi", None),
     ("cobra", "go", None),
+    # Among the registries' most-downloaded packages (popular.ESTABLISHED), each one typo from a
+    # name on the hand-kept lists, and flagged until those lists came in (#50, A3).
+    ("ijson", "pypi", None),
+    ("markitdown", "pypi", None),
+    ("frozendict", "pypi", None),
+    ("gaxios", "npm", None),
+    ("commondir", "npm", None),
+    ("humansize", "crates", None),
+    ("manyhow", "crates", None),
 ])
 def test_lookalike_names(name, ecosystem, similar):
     assert lookalike(name, ecosystem) == similar
+
+
+def test_the_established_lists_are_the_generated_files():
+    for registry, least in (("pypi", 10_000), ("npm", 10_000), ("crates", 8_000)):
+        text = (Path(dependencies.__file__).parent / "popular" / f"{registry}.txt").read_text(encoding="utf-8")
+        assert text.startswith(f"# The {least:,} most-downloaded packages on {registry}, from ")
+        names = [line for line in text.splitlines() if not line.startswith("#")]
+        assert names == sorted(set(names)) and len(names) >= least * 0.99  # sorted and unique; a few may share a normalised name
+        assert ESTABLISHED[registry] == frozenset(names)
+    # A typosquat that copies one of them is still caught: nothing is compared against them.
+    assert lookalike("reqeusts", "pypi") == "requests" and lookalike("crossenv", "npm") == "cross-env"
 
 
 def test_a_lookalike_is_high_and_needs_a_maintainer():

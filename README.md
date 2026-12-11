@@ -142,7 +142,7 @@ With the CLI, `--sarif FILE` writes the same file for `stratum-open review --loc
 - **Checks that need no model** catch what's risky whoever wrote it:
   - secrets in code, `eval`, shell commands and SQL built from strings, and CORS opened to everyone;
   - workflow changes that hand out a write token: `pull_request_target`, write permissions, unpinned third-party actions, and `${{ github.event... }}` inside `run:`;
-  - new dependencies, packages published days ago, packages that don't exist (a typo, or a name an AI invented that someone could register), look-alike names such as `reqeusts`, and, when your policy turns it on, a dependency pinned to a version with published security advisories in the [OSV](https://osv.dev) database;
+  - new dependencies, packages published days ago, packages that don't exist (a typo, or a name an AI invented that someone could register), look-alike names such as `reqeusts` (never one of the 10,000 most-downloaded packages on PyPI or npm, or the 8,000 on crates.io, which are real whatever they look like: [how that was chosen](benchmark/README.md#look-alike-names)), and, when your policy turns it on, a dependency pinned to a version with published security advisories in the [OSV](https://osv.dev) database;
   - edits to files that steer coding agents (`AGENTS.md`, `.cursorrules`, `.github/copilot-instructions.md`…), and hidden Unicode in any added line;
   - imports that break your module rules;
   - in Python, when your policy sets `checks.unknown_names: true`, an import or a call of a name its module doesn't define: `from app.utils import normalize_path` when `utils.py` has no such function, or `os.path.makedirs`. It reads your own modules and 47 of the standard library's, and says nothing where it can't be sure;

@@ -11,8 +11,8 @@ from __future__ import annotations
 from typing import Callable
 
 from stratum_open.checks import (
-    actionlint, agents, awaits, bandit, clippy, common, dependencies, go_vet, heuristics, paths, patterns, promises, ruff, shellcheck,
-    tests_weakened, workflows,
+    actionlint, agents, awaits, bandit, clippy, common, dependencies, go_vet, heuristics, install_time, paths, patterns, promises, ruff,
+    shellcheck, tests_weakened, workflows,
 )
 from stratum_open.checks.common import looks_binary
 from stratum_open.checks.dependencies import PackageInfo, PackageLookup
@@ -99,6 +99,8 @@ def run_checks(
         checks.append(("heuristics", lambda: heuristics.check(files, pr_text)))
     if policy.checks.weakened_tests:
         checks.append(("weakened tests", lambda: tests_weakened.check(files)))
+    if policy.checks.install_time:
+        checks.append(("install-time code", lambda: install_time.check(files, contents)))
     findings: list[Finding] = []
     for name, run in checks:
         try:

@@ -49,9 +49,12 @@ OFF_BY_DEFAULT = {
     "checks.floating_promises": (FLOATING_PROMISE,),
     "checks.weakened_tests": ("tests",),
     "checks.heuristics": ("heuristic",),
+    "checks.install_time": ("install",),
     "dependencies.known_vulnerabilities": ("deps/vulnerable",),
 }
 
+# What a group folder is called on the page: the corpus's groups, and the two other lists a run can be split by.
+GROUP_NAMES = {"python": "Python", **corpus.GROUPS, "shell": "Scripts and workflows"}
 
 class Inconsistent(ValueError):
     """A result folder's files contradict each other, or hold nothing to count."""
@@ -440,7 +443,7 @@ def _merged_cells(row: dict) -> list[str]:
 
 def _group_order(row: dict) -> tuple:
     """A run's groups in the order its summary gives them."""
-    order = list(corpus.GROUPS)
+    order = list(GROUP_NAMES)
     return row["run"], order.index(row["group"]) if row["group"] in order else len(order), row["group"]
 
 
@@ -558,7 +561,7 @@ def _table(header: list[str], rows: list[list[str]]) -> list[str]:
 
 def _link(run: str, group: str = "") -> str:
     if group:
-        return f"[{run}](results/{run}/), [{corpus.GROUPS.get(group, group)}](results/{run}/{group}/)"
+        return f"[{run}](results/{run}/), [{GROUP_NAMES.get(group, group)}](results/{run}/{group}/)"
     return f"[{run}](results/{run}/)"
 
 

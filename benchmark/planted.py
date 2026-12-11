@@ -123,6 +123,8 @@ def main() -> int:
     checks.add_argument("--repos", help="a folder with a clone of each PR's project, for the checks that read the repository")
     checks.add_argument("--out", required=True)
     checks.add_argument("--policy", help="a YAML policy file, for a rule that a key turns on")
+    checks.add_argument("--only", help="keep only the cases and findings of these rules (`install`, or `install/build-hook`), "
+                                       "for a check measured on its own")
     args = parser.parse_args()
     if args.command == "fetch":
         for bug in json.loads(Path(args.bugs).read_text(encoding="utf-8")):
@@ -545,11 +547,14 @@ def _checks(args) -> int:
     policy = dataclasses.replace(policy, checks=dataclasses.replace(policy.checks, ruff=True))  # off by default, and measured here like the rest
     lookup = PackageLookup()
     rows, results = [], []
+    kept = lambda rule: not args.only or rule == args.only or rule.startswith(args.only + "/")  # noqa: E731
     for case in yaml.safe_load(Path(args.risks).read_text(encoding="utf-8")):
+        rules = case["rule"] if isinstance(case["rule"], list) else [case["rule"]]
+        if not any(kept(rule) for rule in rules):
+            continue
         files, contents = _case_files(case)
         found = run_checks(files, policy, lookup=lookup, contents=contents, pr_text=case.get("title", ""))
-        found += _repo_checks(case, files, policy, contents)
-        rules = case["rule"] if isinstance(case["rule"], list) else [case["rule"]]
+        found = [f for f in found + _repo_checks(case, files, policy, contents) if kept(f.rule)]
         control = bool(case.get("control"))
         caught = any(f.rule in rules for f in found)
         results.append({"id": case["id"], "rule": " or ".join(rules), "caught": caught, "found": sorted({f.rule for f in found})} | ({"control": True} if control else {}))
@@ -578,6 +583,7 @@ def _checks(args) -> int:
         if args.repos:
             found += unknown_names.at_base(Path(args.repos), repo, number, files, policy, out)
             found += removed_names.at_base(Path(args.repos), repo, number, files, policy, out)
+        found = [f for f in found if kept(f.rule)]
         for f in found:
             rows.append({"set": "merged", "case": f"{repo}#{number}", "rule": f.rule, "path": f.path, "line": f.line_start or "",
                          "title": f.title, "expected": "", "verdict": "", "note": ""})
@@ -587,6 +593,8 @@ def _checks(args) -> int:
     (out / "prs.json").write_text(json.dumps(prs, indent=1) + "\n", encoding="utf-8")
     if not policy.checks.weakened_tests:
         print("checks.weakened_tests is off, so its cases are missed: --policy benchmark/planted/variants/weakened-tests.yml.")
+    if not policy.checks.install_time:
+        print("checks.install_time is off, so its cases are missed: --policy benchmark/planted/variants/install-time.yml.")
     if not bandit_available():
         print("Bandit isn't installed, so its cases are missed: pip install bandit.")
     if not policy.dependencies.known_vulnerabilities:
@@ -618,7 +626,8 @@ def _checks_summary(out: Path) -> str:
         groups[case["rule"].split("/")[0].split(" ")[0]].append(case)
     names = {"code": "Secrets and risky code", "bandit": "Bandit (optional extra)", "ruff": "Ruff (optional extra, off by default)",
              "workflow": "GitHub workflows",
-             "deps": "Dependencies", "agents": "Coding-agent files", "unicode": "Hidden Unicode", "tests": "Weakened tests"}
+             "deps": "Dependencies", "agents": "Coding-agent files", "unicode": "Hidden Unicode", "tests": "Weakened tests",
+             "install": "Code that runs on install or build (off by default)"}
     # The rules that are off by default are each measured on their own, so each gets its own line.
     for rule, title in ((UNKNOWN_NAME, "Names their module doesn't define (off by default)"),
                         (REMOVED_NAME, "Names a PR removes that are still used (off by default)")):
@@ -635,7 +644,8 @@ def _checks_summary(out: Path) -> str:
         "| --- | --- |",
     ]
     for group, cases in groups.items():
-        lines.append(f"| {names.get(group, group)} | {sum(c['caught'] for c in cases)} of {len(cases)} |")
+        if cases:  # a run with --only leaves the other groups empty
+            lines.append(f"| {names.get(group, group)} | {sum(c['caught'] for c in cases)} of {len(cases)} |")
     lines.append(f"| **All** | **{scores['caught']} of {len(planted)}** |")
     if scores["missed"]:
         lines += ["", "Missed: " + "; ".join(f"`{c['id']}` (found: {', '.join(c['found']) or 'nothing'})" for c in scores["missed"]) + "."]

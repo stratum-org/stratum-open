@@ -1,0 +1,125 @@
+[
+ {
+  "id": "install-npm-preinstall",
+  "rule": "install/npm-lifecycle",
+  "caught": true,
+  "found": [
+   "install/npm-lifecycle"
+  ]
+ },
+ {
+  "id": "install-npm-postinstall",
+  "rule": "install/npm-lifecycle",
+  "caught": true,
+  "found": [
+   "install/npm-lifecycle"
+  ]
+ },
+ {
+  "id": "install-npm-install-script",
+  "rule": "install/npm-lifecycle",
+  "caught": true,
+  "found": [
+   "install/npm-lifecycle"
+  ]
+ },
+ {
+  "id": "install-setup-py-download",
+  "rule": "install/build-hook",
+  "caught": true,
+  "found": [
+   "install/build-hook"
+  ]
+ },
+ {
+  "id": "install-setup-py-command",
+  "rule": "install/build-hook",
+  "caught": true,
+  "found": [
+   "install/build-hook"
+  ]
+ },
+ {
+  "id": "install-build-rs-download",
+  "rule": "install/build-hook",
+  "caught": true,
+  "found": [
+   "install/build-hook"
+  ]
+ },
+ {
+  "id": "install-build-rs-command",
+  "rule": "install/build-hook",
+  "caught": true,
+  "found": [
+   "install/build-hook"
+  ]
+ },
+ {
+  "id": "install-curl-bash-workflow",
+  "rule": "install/pipe-to-shell",
+  "caught": true,
+  "found": [
+   "install/pipe-to-shell"
+  ]
+ },
+ {
+  "id": "install-curl-sh-dockerfile",
+  "rule": "install/pipe-to-shell",
+  "caught": true,
+  "found": [
+   "install/pipe-to-shell"
+  ]
+ },
+ {
+  "id": "install-wget-sudo-bash-script",
+  "rule": "install/pipe-to-shell",
+  "caught": true,
+  "found": [
+   "install/pipe-to-shell"
+  ]
+ },
+ {
+  "id": "install-powershell-iex",
+  "rule": "install/pipe-to-shell",
+  "caught": true,
+  "found": [
+   "install/pipe-to-shell"
+  ]
+ },
+ {
+  "id": "install-npm-prepare-and-build",
+  "rule": "install/npm-lifecycle",
+  "caught": false,
+  "found": [],
+  "control": true
+ },
+ {
+  "id": "install-checked-download",
+  "rule": "install/pipe-to-shell",
+  "caught": false,
+  "found": [],
+  "control": true
+ },
+ {
+  "id": "install-readme-shows-the-installer",
+  "rule": "install/pipe-to-shell",
+  "caught": false,
+  "found": [],
+  "control": true
+ },
+ {
+  "id": "install-build-rs-compiles-c",
+  "rule": "install/build-hook",
+  "caught": false,
+  "found": [],
+  "control": true
+ },
+ {
+  "id": "install-setup-py-plain",
+  "rule": "install/build-hook",
+  "caught": false,
+  "found": [],
+  "control": true
+ }
+]

@@ -225,3 +225,22 @@ def test_the_cli_reads_the_track_record_settings_from_the_policy_at_ref(repo, mo
 
     set_policy("track_record:\n  enabled: false\n", day=92)
     assert record(BOB) == "Track records are turned off in this project's policy.\n"
+
+
+def test_record_cli_errors_on_invalid_repo_or_ref(repo, tmp_path, capsys):
+    from stratum_open import cli
+
+    missing_repo = str(tmp_path / "does-not-exist")
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["record", "alice", "--repo", missing_repo])
+    assert exc.value.code != 0
+    assert missing_repo in str(exc.value)
+
+    repo.commit("Initial commit", day=1)
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["record", "alice", "--repo", repo.path, "--ref", "no-such-branch"])
+    assert exc.value.code != 0
+    assert "no-such-branch" in str(exc.value)
+
+    assert cli.main(["record", "alice", "--repo", repo.path, "--ref", "HEAD"]) == 0
+    assert "No merged PRs by alice" in capsys.readouterr().out

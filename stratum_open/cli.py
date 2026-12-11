@@ -28,7 +28,12 @@ from stratum_open.github.api import API, GitHubError
 from stratum_open.model import model_from_policy
 from stratum_open.policy import POLICY_PATH, Policy, parse_policy
 from stratum_open.profiles import model_settings_line
-from stratum_open.track_record import author_identity, build_records, describe_subprocess_error
+from stratum_open.track_record import (
+    author_identity,
+    build_records,
+    commit_sha,
+    describe_subprocess_error,
+)
 
 _PR = re.compile(r"(?:https://github\.com/)?([\w.-]+/[\w.-]+)(?:/pull/|#)(\d+)/?$")
 MAX_LOCAL_CONTENTS = 40  # files whose full text a local review reads, once it has read what a review on GitHub would
@@ -458,6 +463,11 @@ def _write_sarif(path: str | None, findings: list[Finding]) -> None:
 
 
 def _record(args) -> int:
+    if commit_sha(args.repo, args.ref) is None:
+        sys.exit(
+            f"Couldn't find {args.ref} in {args.repo}: "
+            "is it a git checkout, and does that branch exist?"
+        )
     # The project's settings, as `/stratum record` reads them: the policy on the default branch.
     policy = parse_policy(_git_or_none(args.repo, "show", f"{args.ref}:{POLICY_PATH}"))
     _policy_notes(policy)

@@ -665,6 +665,24 @@ def test_explain_has_a_daily_limit_per_person_and_per_pr(gh):
     assert handle(ctx, event, payload) == "explain"
 
 
+def test_explaining_a_non_stratum_reply_does_not_count_against_the_limit(gh):
+    # #142: a reply to a comment that isn't one of Stratum's explains nothing,
+    # so it shouldn't carry the counted marker or use up any of the day's 5.
+    from stratum_open.github import commands
+
+    ctx = context(gh, FakeModel(model_answer(), *["An explanation."] * 10))
+    review_pull(ctx, 7)
+    human = {"id": 4242, "body": "Why not use a parameter here?", "user": {"login": "mona"}, "path": "app/users.py", "line": 5}
+    gh.review_comments_.append(human)
+    for _ in range(commands.EXPLAIN_PER_PERSON):
+        assert handle(ctx, *comment_event("/stratum explain", login="carol", inline_reply_to=human["id"])) == "explain"
+        assert "stratum:explained" not in gh.replies[-1][2], "refusal reply carries the explained marker"
+
+    sql = next(c for c in gh.review_comments_ if "Unknown id" in c["body"])
+    gh.files[("app/users.py", "a" * 40)] = "x = 1\n"
+    assert handle(ctx, *comment_event("/stratum explain", login="carol", inline_reply_to=sql["id"])) == "explain"
+
+
 CLOSE_UNLINKED = parse_policy("triage:\n  enabled: true\n  require_linked_issue: true\n  close_without_issue: true\n")
 README_DIFF = "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -1 +1,2 @@\n # x\n+more\n"
 

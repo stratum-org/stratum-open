@@ -129,6 +129,9 @@ class Triage:
     enabled: bool = False  # labels and closing happen only when true
     labels: Labels = field(default_factory=Labels)
     label_low_effort: bool = True
+    # How many things must speak for a PR (CI passes, a linked issue, tests...) before it's `ready`;
+    # one with fewer is `low effort`. 0 keeps `ready` the label for a PR nothing else fits.
+    ready_min_evidence: int = 0
     require_linked_issue: bool = False
     close_without_issue: bool = False
     queue: bool = True  # the Action keeps an issue listing every open PR, sorted
@@ -226,6 +229,7 @@ _MINIMUMS = {
     ("review", "parallel_calls"): 1,
     ("review", "fail_at"): 0,
     ("review", "warn_at"): 0,
+    ("triage", "ready_min_evidence"): 0,
     ("track_record", "window_days"): 1,
     ("track_record", "followup_days"): 1,
     ("dependencies", "min_package_age_days"): 0,

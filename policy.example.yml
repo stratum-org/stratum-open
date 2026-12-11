@@ -107,6 +107,8 @@ triage:
     needs_human: "triage: needs a maintainer"
     agent_written: "triage: agent-written"   # with agent_prs.label; it says who probably wrote the PR, not whether it's good
   label_low_effort: true
+  ready_min_evidence: 0        # a PR is "ready" only with this many things in its favour (CI passes, a linked issue, tests,
+                               #   the change matches its description); with fewer it's "low effort" (with label_low_effort)
   require_linked_issue: false  # true labels PRs with no linked issue "needs work"
   close_without_issue: false   # true closes them, with a comment saying why
   queue: true                  # the "Stratum triage queue" issue; false stops rebuilding it (close the issue yourself)

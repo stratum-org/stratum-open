@@ -27,7 +27,7 @@ from stratum_open.checks.dependencies import PackageLookup
 from stratum_open.github import publish
 from stratum_open.github.api import API, GitHub, GitHubError
 from stratum_open.github.commands import LABEL_COMMANDS, NEEDS_MODEL, handle, may_run, parse, unreadable_reply
-from stratum_open.model import model_from_policy
+from stratum_open.model import model_from_policy, model_off, with_env_off
 from stratum_open.policy import Policy
 from stratum_open.runner import Context, checkout_ref, load_context_policy, post_early, review_pull, skip_reason, stop_early
 from stratum_open.triage_queue import update_queue
@@ -263,10 +263,11 @@ def early(env: Mapping[str, str] = os.environ) -> int:
     """`stratum-open action --early`, the step before the model starts: with
     `review.early_checks` on, a PR event that will be reviewed by a model
     gets the checks' findings posted now (see `runner.post_early`). The
-    step's outputs tell the later steps what it left in progress, and
-    `skip=true` that the review step will skip the PR, so Ollama needn't
-    start. It never fails the job: whatever goes wrong, the review step
-    runs as it would without it."""
+    step's outputs tell the later steps what it left in progress,
+    `skip=true` that the review step will skip the PR, and, for any event,
+    `model=off` that the model is off, so Ollama needn't start. It never
+    fails the job: whatever goes wrong, the review step runs as it would
+    without it."""
     try:
         return _early(env)
     except Exception as exc:  # the full review still comes; this step only goes first
@@ -275,27 +276,35 @@ def early(env: Mapping[str, str] = os.environ) -> int:
 
 
 def _early(env: Mapping[str, str]) -> int:
-    if env.get("GITHUB_EVENT_NAME") not in ("pull_request", "pull_request_target"):
-        return 0
+    pr_event = env.get("GITHUB_EVENT_NAME") in ("pull_request", "pull_request_target")
     with open(env["GITHUB_EVENT_PATH"], encoding="utf-8") as handle_file:
         payload = json.load(handle_file)
-    token = env.get("STRATUM_GITHUB_TOKEN") or env.get("GITHUB_TOKEN")
-    pull = (payload.get("pull_request") or {}) if isinstance(payload, dict) else {}
-    if not token or not isinstance(pull, dict) or not pull.get("number"):
+    if not isinstance(payload, dict):
         return 0  # the review step says what's wrong
+    token = env.get("STRATUM_GITHUB_TOKEN") or env.get("GITHUB_TOKEN")
+    pull = payload.get("pull_request") or {}
+    if not token or (pr_event and (not isinstance(pull, dict) or not pull.get("number"))):
+        return 0
     repo = env.get("GITHUB_REPOSITORY") or (payload.get("repository") or {}).get("full_name") or ""
     gh = GitHub(token, repo, api=env.get("GITHUB_API_URL") or API)
     default_branch = (payload.get("repository") or {}).get("default_branch") or gh.repository().get("default_branch") or "main"
     policy = context_from_env(load_context_policy(gh, default_branch), env)
+    # needs-model can't read the policy either, so with `review.endpoint: off`
+    # (or the Action's `model-endpoint: off`) a review or a /stratum command
+    # would still start Ollama and pull the model for nothing. `model=off`
+    # keeps those steps from running.
+    if model_off(policy, env):
+        _output(env, "model=off\n")
+        return 0
+    if not pr_event:
+        return 0
     # needs-model reads only the payload, and whether a draft (or a bot's PR, or a
     # label) is skipped is the policy's to say. This step has read it, so it tells
     # the workflow not to start Ollama and pull the model for a review that won't
     # run. If this step fails, nothing is written and Ollama starts as before.
     reason = skip_reason(pull, payload.get("action", ""), policy)
     if reason:
-        if env.get("GITHUB_OUTPUT"):
-            with open(env["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-                out.write("skip=true\n")
+        _output(env, "skip=true\n")
         return 0
     if not policy.review.early_checks:
         return 0
@@ -307,10 +316,15 @@ def _early(env: Mapping[str, str]) -> int:
         print(f"PR #{outcome.number}: {outcome.status}; nothing posted early")
         return 0
     print(f"PR #{outcome.number}: the checks' {len(outcome.findings)} finding(s) posted; the model's review follows")
+    _output(env, f"posted=true\ncheck-run={outcome.early.check_run}\nconclusion={outcome.early.conclusion}\n")
+    return 0
+
+
+def _output(env: Mapping[str, str], lines: str) -> None:
+    """Adds `name=value` lines to the step's outputs, when there's a file for them."""
     if env.get("GITHUB_OUTPUT"):
         with open(env["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-            out.write(f"posted=true\ncheck-run={outcome.early.check_run}\nconclusion={outcome.early.conclusion}\n")
-    return 0
+            out.write(lines)
 
 
 def stopped(env: Mapping[str, str] = os.environ) -> int:
@@ -427,7 +441,9 @@ def _label_command(event_name: str, payload: dict, bot: str) -> tuple[str, str, 
 def context_from_env(policy: Policy, env: Mapping[str, str]) -> Policy:
     """STRATUM_CONTEXT_TOKENS, which the action sets when Ollama runs on the
     runner's CPU: a big prompt there takes longer to read than a model call
-    may last, so calls stay small. The policy file's own value wins."""
+    may last, so calls stay small. The policy file's own value wins. And
+    STRATUM_MODEL_ENDPOINT=off, which turns the model off (see with_env_off)."""
+    policy = with_env_off(policy, env)
     raw = (env.get("STRATUM_CONTEXT_TOKENS") or "").strip()
     if not raw.isdigit() or "review.context_tokens" in policy.explicit:
         return policy

@@ -21,7 +21,7 @@ from stratum_open.diff import approx_tokens, parse_diff, render, sendable
 from stratum_open.github import publish
 from stratum_open.github.api import WRITE, GitHubError
 from stratum_open.model import Reply
-from stratum_open.policy import Commands
+from stratum_open.policy import Commands, endpoint_off
 from stratum_open.review import call_model, demention, parse, parse_with_rest  # noqa: F401  (parse: re-exported) It lives next to demention(), which keeps model text from matching it
 from stratum_open.runner import Context, excluded, from_fork, record_for, review_pull
 from stratum_open.util import redact
@@ -349,7 +349,7 @@ def _explain(ctx: Context, number: int, *, thread_root: int | None = None, fp: s
     if fp is None:
         return "That isn't one of Stratum's comments."
     if ctx.model is None:
-        return "This project hasn't configured a model, so Stratum can't explain findings in more detail."
+        return _no_model(ctx, "explain findings in more detail")
     if finding is None:
         body = root.get("body", "")
         finding = {"title": body.split("\n", 1)[0], "detail": body, "path": root.get("path", ""), "line_start": root.get("line")}
@@ -391,6 +391,14 @@ _SUGGESTION = re.compile(r"((?<!`)`{3,}|(?<!~)~{3,})([ \t]*)suggestion", re.IGNO
 _TAG = re.compile(r"</?(?:question|comment)>", re.IGNORECASE)
 
 
+def _no_model(ctx: Context, what: str) -> str:
+    """The reply to a command that needs a model when there's none: turned
+    off on purpose reads differently from never set up."""
+    if endpoint_off(ctx.policy.review.endpoint):
+        return f"The model is off for this project ({publish.MODEL_OFF}), so Stratum can't {what}."
+    return f"This project hasn't configured a model, so Stratum can't {what}."
+
+
 def _ask(ctx: Context, number: int, login: str, question: str, thread_root: int | None, reply) -> str:
     question = question.replace("\r", "").strip()
     if not question:
@@ -401,7 +409,7 @@ def _ask(ctx: Context, number: int, login: str, question: str, thread_root: int 
         reply(f"That question is {len(question)} characters long; Stratum takes up to {MAX_QUESTION}. Please ask a shorter one.")
         return "ask"
     if ctx.model is None:
-        reply("This project hasn't configured a model, so Stratum can't answer questions.")
+        reply(_no_model(ctx, "answer questions"))
         return "ask"
     refusal = _explain_limit(ctx, number, login, "answers and explanations")
     if refusal:

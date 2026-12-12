@@ -33,7 +33,7 @@ Variables Stratum reads:
 | `STRATUM_GITLAB_STATUS` | you, optional | `off` posts no commit status. |
 | `STRATUM_GITLAB_API` | you, optional | Another API URL than the job's. |
 | `STRATUM_BOT_LOGIN` | you, optional | The token user's username, which saves one call. |
-| `STRATUM_MODEL_ENDPOINT`, `STRATUM_MODEL_NAME`, `STRATUM_MODEL_API_KEY`, `STRATUM_CONTEXT_TOKENS` | the example, or you | The model, as for the Action. |
+| `STRATUM_MODEL_ENDPOINT`, `STRATUM_MODEL_NAME`, `STRATUM_MODEL_API_KEY`, `STRATUM_CONTEXT_TOKENS` | the example, or you | The model, as for the Action. `STRATUM_MODEL_ENDPOINT: "off"` runs the checks only; quote it, since GitLab reads an unquoted `off` as a boolean. |
 
 `stratum-open gitlab --dry-run` prints the review instead of posting it.
 

@@ -32,7 +32,7 @@ REVIEW_EVENTS = ("opened", "synchronize", "reopened", "ready_for_review")
 @dataclass(frozen=True)
 class Review:
     model: str = "local"  # local | hosted
-    endpoint: str = "http://localhost:11434/v1"  # any OpenAI-compatible server; this is Ollama's
+    endpoint: str = "http://localhost:11434/v1"  # any OpenAI-compatible server; this is Ollama's. `off`: the checks only
     model_name: str = ""  # empty = DEFAULT_MODEL
     profile: str = "auto"  # auto | small | large: how much the review asks of the model
     context_tokens: int = 16384  # the model's context window; the diff is split to fit it
@@ -249,13 +249,14 @@ def parse_policy(text: str | None) -> Policy:
         raw = yaml.safe_load(text)
         repeated = _repeated_keys(yaml.compose(text, Loader=yaml.SafeLoader))
     except yaml.YAMLError as exc:
-        return _unusable(f"{POLICY_PATH} isn't valid YAML ({_yaml_problem(exc)}).")
+        return _unusable(f"{POLICY_PATH} isn't valid YAML ({_yaml_problem(exc)}).", off=_says_off(text))
     if raw is None:
         return Policy(source="file")
     if not isinstance(raw, dict):
-        return _unusable(f"{POLICY_PATH} must be a mapping of keys, not a {type(raw).__name__}.")
+        return _unusable(f"{POLICY_PATH} must be a mapping of keys, not a {type(raw).__name__}.", off=_says_off(text))
+    off = _sets_off(raw)
     if raw.get("version", VERSION) != VERSION:
-        return _unusable(f"{POLICY_PATH} has version {raw.get('version')!r}; this release reads version {VERSION}.")
+        return _unusable(f"{POLICY_PATH} has version {raw.get('version')!r}; this release reads version {VERSION}.", off=off)
 
     warnings: list[str] = repeated
     errors: list[str] = []
@@ -268,7 +269,14 @@ def parse_policy(text: str | None) -> Policy:
         if policy.review.warn_at > policy.review.fail_at:
             errors.append("review.warn_at must not be above review.fail_at.")
     if errors:
-        return _unusable(*errors, warnings=warnings)
+        return _unusable(*errors, warnings=warnings, off=off)
+    endpoint = policy.review.endpoint
+    if endpoint.strip() and not endpoint_off(endpoint) and not _URL.match(endpoint):
+        # Not an error: the environment may name the server instead. But that's
+        # how a typo like `none` for `off` goes unnoticed: under the App, or with
+        # the Action's model-endpoint, the environment's server gets the code.
+        warnings.append(f"review.endpoint {endpoint!r} is neither a URL nor off; "
+                        "to run the checks without a model, set it to off.")
     return replace(policy, source="file", warnings=tuple(warnings), explicit=frozenset(explicit))
 
 
@@ -325,8 +333,41 @@ def _boundary_errors(boundaries: Boundaries) -> list[str]:
     return errors
 
 
-def _unusable(*errors: str, warnings: list[str] | None = None) -> Policy:
-    return Policy(source="defaults (file unusable)", errors=tuple(errors), warnings=tuple(warnings or ()))
+def _unusable(*errors: str, warnings: list[str] | None = None, off: bool = False) -> Policy:
+    """The defaults, for a file that can't be used. A file that turns the model
+    off keeps it off: falling back to the default endpoint would send the code
+    of a repo that chose not to (often for privacy) to a model over a typo."""
+    if not off:
+        return Policy(source="defaults (file unusable)", errors=tuple(errors), warnings=tuple(warnings or ()))
+    return Policy(review=Review(endpoint="off"), source="defaults (file unusable)", errors=tuple(errors),
+                  warnings=(*(warnings or ()), "review.endpoint: off still holds, so no model is used."))
+
+
+def endpoint_off(endpoint: str | None) -> bool:
+    """Whether an endpoint, from the policy or the environment, is `off`."""
+    return (endpoint or "").strip().lower() == "off"
+
+
+_URL = re.compile(r"\s*https?://", re.I)
+
+
+def _sets_off(raw: dict) -> bool:
+    """Whether a parsed file sets `review.endpoint: off`, before it's checked."""
+    review = raw.get("review")
+    endpoint = review.get("endpoint") if isinstance(review, dict) else None
+    return endpoint is False or (isinstance(endpoint, str) and endpoint_off(endpoint))
+
+
+# `endpoint: off`, quoted or not, on its own line or in a flow mapping like
+# `review: {endpoint: off}`; `no` and `false` read as off too when unquoted.
+_ENDPOINT_OFF = re.compile(r"""(?:^|[{,])[ \t]*["']?endpoint["']?[ \t]*:[ \t]*(?:["'][ \t]*off[ \t]*["']|off|no|false)[ \t]*(?=[,}#]|$)""",
+                           re.I | re.M)
+
+
+def _says_off(text: str) -> bool:
+    """For a file that isn't YAML at all, or not a mapping: a best-effort look
+    for `endpoint: off`. It errs towards off, which only means no model runs."""
+    return _ENDPOINT_OFF.search(text) is not None
 
 
 def _build(cls: type, raw: dict, path: tuple[str, ...], warnings: list[str], errors: list[str], explicit: set[str]) -> Any:
@@ -360,7 +401,7 @@ _INVALID = object()
 
 def _check(path: tuple[str, ...], value: Any, default: Any, warnings: list[str], errors: list[str]) -> Any:
     name = _dotted(path)
-    if path in (("boundaries", "new_edges"), ("review", "reasoning")) and value is False:
+    if path in (("boundaries", "new_edges"), ("review", "reasoning"), ("review", "endpoint")) and value is False:
         return "off"  # YAML reads an unquoted `off` as false
     if path == ("boundaries", "forbid"):
         entries = _forbid_entries(value)

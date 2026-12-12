@@ -11,6 +11,7 @@ from test_runner import DIFF, comment_event, context, model_answer
 from stratum_open.github import commands, publish
 from stratum_open.github.commands import handle
 from stratum_open.model import Reply
+from stratum_open.policy import parse_policy
 from stratum_open.review import COMMAND, parse, parse_with_rest
 
 
@@ -230,6 +231,16 @@ def test_no_model_says_so_and_does_not_count(gh):
     ctx = context(gh, None)
     assert handle(ctx, *comment_event("/stratum ask why?", login="carol")) == "ask"
     assert last_top_level(gh) == "This project hasn't configured a model, so Stratum can't answer questions."
+
+
+def test_with_the_model_off_the_reply_says_its_off_not_missing(gh, monkeypatch):
+    """#230's review: under the App a model *is* configured, so "hasn't
+    configured a model" misread a repo's `review.endpoint: off`."""
+    monkeypatch.delenv("STRATUM_MODEL_ENDPOINT", raising=False)
+    ctx = context(gh, None, policy=parse_policy("review:\n  endpoint: off\n"))
+    assert handle(ctx, *comment_event("/stratum ask why?", login="carol")) == "ask"
+    assert last_top_level(gh) == (f"The model is off for this project ({publish.MODEL_OFF}), "
+                                  "so Stratum can't answer questions.")
 
 
 def test_without_a_review_the_findings_say_none_yet(gh):

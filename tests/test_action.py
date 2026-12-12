@@ -47,6 +47,27 @@ def test_drafts_and_other_actions_are_skipped(tmp_path, monkeypatch, capsys):
     assert "Draft PR" in out and "Nothing to do for a labeled event." in out
 
 
+@pytest.mark.parametrize("policy, endpoint", [("review:\n  endpoint: off\n", ""), ("", "off")])
+def test_with_the_endpoint_off_the_action_posts_the_checks_and_calls_no_model(tmp_path, monkeypatch, policy, endpoint):
+    # Not run() and its stand-in model: model_from_policy itself has to build none. A model it built
+    # would call localhost, where nothing answers here, and the summary would report a model error.
+    gh = FakeGitHub(diff=DIFF)
+    if policy:
+        gh.files[(".stratum/policy.yml", "main")] = policy
+    event = tmp_path / "event.json"
+    event.write_text(json.dumps(pr_payload()))
+    monkeypatch.setattr(action, "GitHub", lambda token, repo, api: gh)
+    env = {"GITHUB_EVENT_NAME": "pull_request_target", "GITHUB_EVENT_PATH": str(event), "GITHUB_REPOSITORY": "acme/widget",
+           "STRATUM_GITHUB_TOKEN": "t", "STRATUM_BOT_LOGIN": "stratum[bot]", "STRATUM_MODEL_ENDPOINT": endpoint}
+    assert action.main(env) == 0
+    summary = gh.issue_comments_[7][-1]["body"]
+    # Off is the maintainers' choice, so it isn't listed under what Stratum couldn't do.
+    assert "Model: off, as this project's maintainers chose (" in summary and "checks only." in summary
+    assert "Couldn't do everything" not in summary and "No model is configured" not in summary
+    assert "couldn't reach the model" not in summary and "model error" not in summary.lower()
+    assert gh.checks
+
+
 def test_comment_events_run_commands(tmp_path, monkeypatch):
     gh = FakeGitHub(diff=DIFF)
     payload = {"action": "created", "repository": {"default_branch": "main"}, "issue": {"number": 7, "pull_request": {}},
@@ -752,3 +773,18 @@ def test_ollama_starts_only_for_a_pr_the_review_wont_skip():
         assert "steps.early.outputs.skip != 'true'" in condition
     early = steps["Post the checks first"]
     assert early["id"] == "early" and early["if"].startswith("steps.need.outputs.model == 'true'")
+
+
+def test_ollama_doesnt_start_when_the_model_is_off():
+    """#230's review: the early step says `model=off` when the policy or
+    `model-endpoint` turns the model off, for a PR or a command, and the
+    cache and Ollama steps skip. `model-endpoint: off` wins over
+    `ollama-model`, which used to replace it with Ollama's endpoint."""
+    steps = {step.get("name"): step for step in workflow("action.yml")["runs"]["steps"]}
+    for name in ("Cache Ollama and the model", "Start Ollama"):
+        assert "steps.early.outputs.model != 'off'" in steps[name]["if"]
+    early = steps["Post the checks first"]
+    assert early["if"] == "steps.need.outputs.model == 'true'"  # comment commands too, not only PR events
+    for step in (early, steps["Review"]):
+        assert step["env"]["STRATUM_MODEL_ENDPOINT"] == (
+            "${{ inputs.model-endpoint != 'off' && inputs.ollama-model != '' && 'http://localhost:11434/v1' || inputs.model-endpoint }}")

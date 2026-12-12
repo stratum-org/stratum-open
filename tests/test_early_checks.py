@@ -362,6 +362,39 @@ def test_the_early_step_says_when_the_review_will_skip_the_pr(tmp_path, monkeypa
     assert gh.issue_comments_[7] == [] and gh.checks == []  # early_checks is off: nothing posted either way
 
 
+@pytest.mark.parametrize("policy_text, endpoint, payload", [
+    ("review:\n  endpoint: off\n", "", pr_payload()),
+    (EARLY + "  endpoint: off\n", "", pr_payload()),  # off wins over early_checks: nothing to post first
+    (None, "off", pr_payload()),  # the Action's `model-endpoint: off`, which wins over `ollama-model`
+    ("review:\n  endpoint: off\n", "", skipped_payload()),
+    ("review:\n  endpoint: off\n", "", {"action": "created", "repository": {"default_branch": "main"},
+                                        "comment": {"id": 1, "body": "/stratum ask why?"}, "issue": {"number": 7, "pull_request": {}}}),
+    ("review:\n  endpoint: off\n  warn_at: 90\n  fail_at: 80\n", "", pr_payload()),  # off survives a policy error
+], ids=["policy", "policy-with-early-checks", "action-input", "skipped-pr", "comment-command", "policy-with-an-error"])
+def test_the_early_step_says_when_the_model_is_off(tmp_path, monkeypatch, policy_text, endpoint, payload):
+    """#230's review: with the model off, the example workflow's `ollama-model`
+    still restored and started Ollama, a 13.8 GB pull, for a review, or a
+    /stratum command, that calls no model. `model=off` keeps those steps
+    from running."""
+    gh = GitHub(diff=DIFF, files={(".stratum/policy.yml", "main"): policy_text} if policy_text else {})
+    env = event_env(tmp_path, monkeypatch, gh, payload, STRATUM_MODEL_ENDPOINT=endpoint)
+    if "comment" in payload:
+        env["GITHUB_EVENT_NAME"] = "issue_comment"
+    assert action.early(env) == 0
+    assert outputs(env) == {"model": "off"}
+    assert gh.issue_comments_[7] == [] and gh.reviews == [] and gh.checks == []
+
+
+def test_a_comment_command_with_the_model_on_gets_no_output(tmp_path, monkeypatch):
+    gh = GitHub(diff=DIFF, files={(".stratum/policy.yml", "main"): EARLY})
+    payload = {"action": "created", "repository": {"default_branch": "main"},
+               "comment": {"id": 1, "body": "/stratum ask why?"}, "issue": {"number": 7, "pull_request": {}}}
+    env = {**event_env(tmp_path, monkeypatch, gh, payload, STRATUM_MODEL_ENDPOINT="http://localhost:11434/v1"),
+           "GITHUB_EVENT_NAME": "issue_comment"}
+    assert action.early(env) == 0
+    assert outputs(env) == {} and gh.issue_comments_[7] == [] and gh.checks == []
+
+
 def test_a_skipped_pr_gets_nothing_early_with_early_checks_on(tmp_path, monkeypatch):
     gh = GitHub(diff=DIFF, files={(".stratum/policy.yml", "main"): EARLY})
     monkeypatch.setattr(action, "model_from_policy", lambda policy, env: FakeModel())

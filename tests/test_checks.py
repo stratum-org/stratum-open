@@ -406,6 +406,18 @@ def test_parameterised_sql_and_prose_are_not_flagged(path, line):
     assert "code/sql" not in rules(run(diff(path, [line])))
 
 
+@pytest.mark.parametrize("path,line,expected", [
+    ("app/users.rb", 'conn.execute("SELECT * FROM users WHERE id = #{id}")', ["code/sql"]),
+    ("app/users.rb", "conn.execute('SELECT * FROM users WHERE id = #{id}')", []),
+    ("app/users.php", '$db->query("SELECT * FROM users WHERE id = $id");', ["code/sql"]),
+    ("app/users.php", "$db->query('SELECT * FROM users WHERE id = $id');", []),
+    ("app/users.py", 'cur.execute("SELECT * FROM users WHERE id = #{id}")', []),
+    ("config/initializers/cors.rb", "origins '*'", ["code/cors-any"]),
+])
+def test_ruby_php_and_rack_patterns(path, line, expected):
+    assert rules(run(diff(path, [line], new=True))) == expected
+
+
 # ── CORS ─────────────────────────────────────────────────────────────────
 
 

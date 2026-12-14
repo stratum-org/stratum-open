@@ -10,6 +10,25 @@ def test_graphql_bot_logins_match_rest_ones_only_for_real_bots():
     assert _login(None) == ""
 
 
+def test_same_issue_pulls_keeps_this_repositorys_other_open_prs(monkeypatch):
+    gh = GitHub("token", "Acme/Widget")
+    here, there = {"nameWithOwner": "acme/widget"}, {"nameWithOwner": "acme/other"}
+    issues = [
+        {"number": 132, "repository": here, "closedByPullRequestsReferences": {"nodes": [
+            {"number": 7, "repository": here}, {"number": 253, "repository": here}, {"number": 165, "repository": here},
+            {"number": 165, "repository": here}, {"number": 9, "repository": there}]}},
+        {"number": 140, "repository": here, "closedByPullRequestsReferences": {"nodes": [{"number": 7, "repository": here}]}},
+        {"number": 132, "repository": there, "closedByPullRequestsReferences": {"nodes": [{"number": 1, "repository": there}]}},
+        {"number": None, "repository": here}, "not a node",
+    ]
+    asked = []
+    monkeypatch.setattr(gh, "graphql", lambda query, **variables: asked.append(variables) or {
+        "repository": {"pullRequest": {"closingIssuesReferences": {"nodes": issues}}}})
+    # This PR (7) is left out; so is an issue no other PR closes, and anything in another repository.
+    assert gh.same_issue_pulls(7) == {132: [165, 253]}
+    assert asked == [{"owner": "Acme", "name": "Widget", "number": 7}]
+
+
 def test_a_label_with_a_slash_stays_one_path_segment(monkeypatch):
     gh = GitHub("t", "acme/widget")
     urls = []

@@ -718,6 +718,35 @@ def test_a_failed_linked_issue_lookup_still_labels_where_no_linked_issue_is_requ
     assert gh.labels[7] == ["triage: ready"] and "(not applied" not in gh.issue_comments_[7][0]["body"]
 
 
+def test_the_summary_names_the_other_open_prs_that_close_the_same_issue():
+    """B5 in #50: worth knowing before reviewing this one."""
+    gh = FakeGitHub(diff=README_DIFF, linked=[3, 4, 5])
+    gh.same_issue = {5: [165], 3: [165, 253, 270]}
+    review_pull(context(gh, None, parse_policy(None)), 7)
+    body = gh.issue_comments_[7][0]["body"]
+    assert "\n**Same issue:** #165, #253 and #270, also open, close #3 too. #165, also open, closes #5 too.\n\n" in body
+    assert body.index("**Triage:**") < body.index("**Same issue:**") < body.index("**Findings:**")
+
+
+def test_the_same_issue_lookup_runs_only_for_a_pr_with_linked_issues_and_may_fail():
+    from stratum_open.github.api import GitHubError
+
+    class Counted(FakeGitHub):
+        asked = 0
+
+        def same_issue_pulls(self, number):
+            Counted.asked += 1
+            raise GitHubError(502, "Bad gateway")
+
+    review_pull(context(Counted(diff=README_DIFF, linked=[]), None, parse_policy(None)), 7)
+    assert Counted.asked == 0
+    gh = Counted(diff=README_DIFF, linked=[3])
+    outcome = review_pull(context(gh, None, parse_policy(None)), 7)
+    body = gh.issue_comments_[7][0]["body"]
+    assert Counted.asked == 1 and "Couldn't read which other PRs close the same issues (502)." in body and "**Same issue:**" not in body
+    assert "Linked to #3." in outcome.triage.evidence
+
+
 def test_a_failed_ci_lookup_still_reads_the_linked_issues():
     from stratum_open.github.api import GitHubError
 

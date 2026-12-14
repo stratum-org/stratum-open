@@ -373,6 +373,7 @@ class Summary:
     pending: str = ""  # `review.early_checks`: the checks alone, posted before the model has run; this says where the model is
     label_held: str = ""  # why the triage label wasn't applied this time, though labels are on
     agent: str = ""  # `triage.agent_prs`: the line on whether a coding agent wrote the PR (AgentResult.line)
+    same_issue: dict[int, list[int]] = field(default_factory=dict)  # an issue this PR closes -> the other open PRs that close it
 
 
 def render_summary(summary: Summary, state: State) -> str:
@@ -398,6 +399,8 @@ def render_summary(summary: Summary, state: State) -> str:
         if summary.triage.evidence:
             lines.append("- In its favour: " + " ".join(summary.triage.evidence))
         lines.append("")
+    if summary.same_issue:
+        lines += ["**Same issue:** " + " ".join(_same_issue(issue, others) for issue, others in sorted(summary.same_issue.items())), ""]
 
     quiet = summary.policy.review.quiet
     folded: list[Finding] = []  # `review.quiet`: the model's findings past QUIET_SHOWN, for a block of their own further down
@@ -545,6 +548,13 @@ def quiet_inline(findings: list[Finding], threads: list[dict], *, bot: str) -> l
 
 def _tally(findings: list[Finding]) -> str:
     return ", ".join(f"{n} {LABEL[s].lower()}" for s, n in counts(findings).items() if n)
+
+
+def _same_issue(issue: int, others: list[int]) -> str:
+    """The summary's sentence on the other open PRs that close `issue`, such as `#165, also open, closes #132 too.`"""
+    named = [f"#{n}" for n in others]
+    who = named[0] if len(named) == 1 else ", ".join(named[:-1]) + " and " + named[-1]
+    return f"{who}, also open, {'closes' if len(named) == 1 else 'close'} #{issue} too."
 
 
 def _listed(finding: Finding) -> str:

@@ -43,6 +43,18 @@ def _finding(replacement: str | None, start: int = 5, end: int = 5) -> Finding:
                    source="model", rule="model:t", replacement=replacement)
 
 
+def test_same_issue_pulls_asks_each_issue_for_the_other_open_mrs(monkeypatch):
+    gl = GitLab("token", "acme/widget", api="https://gitlab.example/api/v4")
+    pages = {
+        "/projects/acme%2Fwidget/merge_requests/7/closes_issues": [{"iid": 12}, {"iid": 14}],
+        "/projects/acme%2Fwidget/issues/12/closed_by": [{"iid": 7, "state": "opened"}, {"iid": 9, "state": "opened"},
+                                                       {"iid": 4, "state": "opened"}, {"iid": 5, "state": "merged"}],
+        "/projects/acme%2Fwidget/issues/14/closed_by": [{"iid": 7, "state": "opened"}, {"iid": 6, "state": "closed"}],
+    }
+    monkeypatch.setattr(gl, "paginate", lambda path, **params: iter(pages[path]))
+    assert gl.same_issue_pulls(7) == {12: [4, 9]}  # not this MR, nor one merged or closed
+
+
 def test_the_suggestion_takes_gitlabs_header():
     body = publish.comment_body(_finding("x = 1"), feedback=False)
     assert "```suggestion:-0+0\nx = 1\n```" in gitlab_body(body, suggestion_above=0)

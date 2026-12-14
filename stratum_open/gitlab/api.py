@@ -248,6 +248,17 @@ class GitLab:
     def linked_issues(self, number: int) -> list[int]:
         return [i["iid"] for i in self.paginate(f"{self._mr(number)}/closes_issues") if isinstance(i.get("iid"), int)]
 
+    def same_issue_pulls(self, number: int) -> dict[int, list[int]]:
+        """For each issue MR `number` closes, the other open MRs that close it,
+        drafts too; one call for the issues, then one per issue (up to 10)."""
+        found: dict[int, list[int]] = {}
+        for issue in self.linked_issues(number)[:10]:
+            others = sorted({mr["iid"] for mr in self.paginate(f"{self._p}/issues/{issue}/closed_by")
+                             if mr.get("state") == "opened" and isinstance(mr.get("iid"), int) and mr["iid"] != number})
+            if others:
+                found[issue] = others
+        return found
+
     def ci_state(self, sha: str, *, ignore: set[str]) -> CI:
         """Failed when a job or status on the commit failed (one allowed to
         fail doesn't count), pending while one is, none when there are none,

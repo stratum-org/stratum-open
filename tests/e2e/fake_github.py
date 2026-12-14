@@ -655,6 +655,17 @@ def _handler(fake: FakeGitHubServer) -> type[BaseHTTPRequestHandler]:
         def _graphql(self, body: dict[str, Any]) -> dict[str, Any]:
             query = body.get("query", "")
             variables = body.get("variables") or {}
+            if "closedByPullRequestsReferences" in query:  # each issue a PR closes, with the open PRs that close it
+                number = variables.get("number")
+                if number not in fake.pulls:
+                    return {"data": {"repository": {"pullRequest": None}},
+                            "errors": [{"type": "NOT_FOUND", "message": f"Could not resolve to a PullRequest with the number of {number}."}]}
+                here = {"nameWithOwner": fake.repo}
+                nodes = [{"number": issue, "repository": here, "closedByPullRequestsReferences": {"nodes": [
+                    {"number": p["number"], "repository": here} for p in fake.pulls.values()
+                    if p["state"] == "open" and issue in fake.closing_issues.get(p["number"], [])]}}
+                    for issue in fake.closing_issues.get(number, [])]
+                return {"data": {"repository": {"pullRequest": {"closingIssuesReferences": {"nodes": nodes}}}}}
             if "closingIssuesReferences" in query and "pullRequests(" not in query:  # the open PRs' query asks for them too
                 number = variables.get("number")
                 if number not in fake.pulls:

@@ -38,6 +38,7 @@ class FakeGitHub:
         self.permissions = permissions or {}
         self.ci = ci
         self.linked = linked if linked is not None else [3]
+        self.same_issue: dict[int, list[int]] = {}  # a linked issue -> the other open PRs that close it
         self.pulls = {number: {
             "number": number, "state": "open", "draft": False, "title": title, "body": body,
             "user": {"login": author, "type": "Bot" if author.lower().endswith("[bot]") else "User"}, "head": {"sha": head}, "additions": 10, "deletions": 2, "labels": [],
@@ -192,6 +193,9 @@ class FakeGitHub:
 
     def linked_issues(self, number):
         return self.linked
+
+    def same_issue_pulls(self, number):
+        return dict(self.same_issue)
 
     def commit_emails(self, login):
         return set()

@@ -329,6 +329,12 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     except GitHubError as exc:
         facts.linked_issues = None
         problems.append(f"Couldn't read the linked issues ({exc.status}), so triage doesn't count them either way.")
+    same_issue: dict[int, list[int]] = {}
+    if facts.linked_issues:  # other open PRs for the same issue: worth knowing before reviewing this one
+        try:
+            same_issue = gh.same_issue_pulls(number)
+        except GitHubError as exc:
+            problems.append(f"Couldn't read which other PRs close the same issues ({exc.status}).")
     # Under `require_linked_issue`, a label from a review that couldn't read the linked issues would
     # say the PR meets a rule nobody checked. The PR keeps the label the last review that could read
     # them gave it (none, on a first review), and the queue keeps that review's verdict.
@@ -386,7 +392,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         triage=sorted_pr, notes=notes, coverage=coverage, problems=problems,
         muted=sorted(set(muted) | set(learned.rules)) if learned else muted,
         **_walkthrough(large, findings), hidden=_hidden_line(hidden, learned, number), label_held=held,
-        agent=agent.line() if agent is not None else "",
+        agent=agent.line() if agent is not None else "", same_issue=same_issue,
     )
     # The next review reads what changed since this head, plus `unread`, so
     # it reads those again rather than calling a review it never finished

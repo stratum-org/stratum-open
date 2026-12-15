@@ -23,6 +23,19 @@ def test_queue_with_no_open_prs(fake_github, make_context):
     assert [i["title"] for i in fake_github.issues] == [TITLE]
 
 
+def test_the_queue_groups_open_prs_that_close_the_same_issue_from_its_one_query(fake_github, make_context):
+    fake_github.add_pull(4, diff=DIFF, title="Fix the parser", body=None, linked_issues=[12])
+    fake_github.add_pull(5, diff=DIFF, title="Fix the parser too", body=None, linked_issues=[12, 13])
+    fake_github.add_pull(6, diff=DIFF, title="Something else", body=None, linked_issues=[13])
+    fake_github.add_pull(7, diff=DIFF, title="Unlinked", body=None, linked_issues=[])
+    body = update_queue(make_context(model=None), post=False)
+    assert ("### Open PRs for the same issue (2)\n\n- #12: #4 (not reviewed yet), #5 (not reviewed yet)\n"
+            "- #13: #5 (not reviewed yet), #6 (not reviewed yet)\n") in body
+    assert "- #5 Fix the parser too · same issue as #4, #6\n" in body and "- #7 Unlinked\n" in body
+    assert len(fake_github.requests_to("POST", r"^/graphql$")) == 1
+    assert [r for r in fake_github.requests if r["path"] != "/graphql"] == []
+
+
 @pytest.mark.slow
 def test_queue_with_a_thousand_open_prs_is_capped(fake_github, make_context):
     for n in range(1, 1001):

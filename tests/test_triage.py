@@ -167,6 +167,27 @@ def test_queue_groups_and_orders():
     assert "### triage: ready (2)" in text and "### Not reviewed yet (1)" in text
 
 
+def test_the_queue_groups_prs_that_close_the_same_issue():
+    """B5 in #50: open PRs closing the same issue are listed together first, and
+    each one's line names the others. A PR whose links weren't read (None), or
+    that links an issue twice, isn't grouped by it."""
+    first = facts(number=165, title="Match labels whatever the case", linked_issues=[132])
+    second = facts(number=253, title="fix(review): match skip_labels whatever the case", linked_issues=[132, 132])
+    unrelated = facts(number=270, title="Other", linked_issues=[142])
+    unknown = facts(number=271, title="Links unknown", linked_issues=None)
+    waiting = facts(number=280, title="Also 142", linked_issues=[142, 9])
+    rows = [(f, triage(f, [], POLICY)) for f in (first, second, unrelated, unknown)] + [(waiting, None)]
+    text = render_queue(rows, POLICY)
+    head, rest = text.split("### triage: ready")
+    assert ("### Open PRs for the same issue (2)\n\n- #132: #165 (`triage: ready`), #253 (`triage: ready`)\n"
+            "- #142: #270 (`triage: ready`), #280 (not reviewed yet)\n") in head
+    assert "- #165 Match labels whatever the case · +20/−4 · same issue as #253 ·" in rest
+    assert "- #253 fix(review): match skip_labels whatever the case · +20/−4 · same issue as #165 ·" in rest
+    assert "- #280 Also 142 · same issue as #270\n" in rest
+    assert "- #271 Links unknown · +20/−4 ·" in rest and "#9" not in text
+    assert "same issue" not in render_queue([(first, triage(first, [], POLICY)), (unrelated, None)], POLICY)
+
+
 def test_the_queue_pings_nobody_named_in_a_title():
     titled = facts(number=5, title="Ping @acme/security-team and @octocat")
     text = render_queue([(titled, triage(titled, [], POLICY)), (facts(number=6, title="cc @mona"), None)], POLICY)

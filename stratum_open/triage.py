@@ -214,6 +214,15 @@ def render_queue(rows: list[tuple[PRFacts, Triage | None]], policy: Policy) -> s
     ]
     order = {"ready": 0, "needs_human": 1, "needs_work": 2, "low_effort": 3}
     reviewed = [(f, t) for f, t in rows if t is not None]
+    # Two PRs that close the same issue usually mean one of them won't be merged: worth deciding which before reviewing both.
+    same = _same_issue(rows)
+    if same:
+        where = {facts.number: (f"`{label_for(policy, result.key)}`" if result else "not reviewed yet") for facts, result in rows}
+        lines += [f"### Open PRs for the same issue ({len(same)})", ""]
+        lines += [f"- #{issue}: " + ", ".join(f"#{n} ({where[n]})" for n in numbers) for issue, numbers in same.items()]
+        lines.append("")
+    also = {n: " · same issue as " + ", ".join(f"#{m}" for m in sorted({m for numbers in same.values() if n in numbers for m in numbers} - {n}))
+            for numbers in same.values() for n in numbers}
     for key in sorted(order, key=order.get):
         group = sorted((pair for pair in reviewed if pair[1].key == key), key=lambda pair: -pair[1].score)
         if not group:
@@ -222,9 +231,19 @@ def render_queue(rows: list[tuple[PRFacts, Triage | None]], policy: Policy) -> s
         for facts, result in group:
             why = "; ".join(result.reasons or result.evidence)[:180]
             # Titles and finding titles (model text) alike: nobody named in them is pinged.
-            lines.append(demention(f"- #{facts.number} {facts.title[:80]} · +{facts.additions}/−{facts.deletions}" + (f" · {why}" if why else "")))
+            lines.append(demention(f"- #{facts.number} {facts.title[:80]} · +{facts.additions}/−{facts.deletions}{also.get(facts.number, '')}"
+                                   + (f" · {why}" if why else "")))
         lines.append("")
     waiting = [f for f, t in rows if t is None]
     if waiting:
-        lines += [f"### Not reviewed yet ({len(waiting)})", ""] + [demention(f"- #{f.number} {f.title[:80]}") for f in waiting] + [""]
+        lines += [f"### Not reviewed yet ({len(waiting)})", ""] + [demention(f"- #{f.number} {f.title[:80]}{also.get(f.number, '')}") for f in waiting] + [""]
     return "\n".join(lines)
+
+
+def _same_issue(rows: list[tuple[PRFacts, Triage | None]]) -> dict[int, list[int]]:
+    """Each issue that more than one of the PRs closes, with those PRs, oldest first."""
+    by_issue: dict[int, list[int]] = {}
+    for facts, _ in rows:
+        for issue in dict.fromkeys(facts.linked_issues or []):
+            by_issue.setdefault(issue, []).append(facts.number)
+    return {issue: sorted(numbers) for issue, numbers in sorted(by_issue.items()) if len(numbers) > 1}

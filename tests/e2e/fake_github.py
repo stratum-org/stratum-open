@@ -655,7 +655,7 @@ def _handler(fake: FakeGitHubServer) -> type[BaseHTTPRequestHandler]:
         def _graphql(self, body: dict[str, Any]) -> dict[str, Any]:
             query = body.get("query", "")
             variables = body.get("variables") or {}
-            if "closingIssuesReferences" in query:
+            if "closingIssuesReferences" in query and "pullRequests(" not in query:  # the open PRs' query asks for them too
                 number = variables.get("number")
                 if number not in fake.pulls:
                     return {"data": {"repository": {"pullRequest": None}},
@@ -698,7 +698,9 @@ def _handler(fake: FakeGitHubServer) -> type[BaseHTTPRequestHandler]:
                 start = int(variables.get("cursor") or 0)
                 has_next = start + first < len(pulls)
                 nodes = [{"number": p["number"], "title": p["title"], "isDraft": p["draft"], "author": self._gql_author(p.get("user")),
-                          "comments": self._gql_comments(p["number"], query, None)} for p in pulls[start:start + first]]
+                          "comments": self._gql_comments(p["number"], query, None),
+                          "closingIssuesReferences": {"nodes": [{"number": n} for n in fake.closing_issues.get(p["number"], [])]}}
+                         for p in pulls[start:start + first]]
                 return {"data": {"repository": {"pullRequests": {
                     "pageInfo": {"hasNextPage": has_next, "endCursor": str(start + first) if has_next else None}, "nodes": nodes}}}}
             if "pullRequest(" in query and "comments(" in query:  # a later page of one PR's comments

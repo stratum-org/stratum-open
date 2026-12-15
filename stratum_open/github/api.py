@@ -152,7 +152,7 @@ class GitHub:
         """The newest `limit` open PRs, drafts included, newest first as
         `/pulls` lists them, each with its "comments" in `issue_comments`'
         shape. A PR has only what the triage queue reads: "number", "title",
-        "draft" and "user". One GraphQL query per 50 PRs, and one more for
+        "draft", "user" and "linked_issues", the issues it closes. One GraphQL query per 50 PRs, and one more for
         each further 100 comments on a PR with more than 100: 1 point of
         GitHub's GraphQL rate limit each, and no REST calls.
 
@@ -169,6 +169,7 @@ class GitHub:
                     "query($owner:String!,$name:String!,$first:Int!,$cursor:String){repository(owner:$owner,name:$name)"
                     "{pullRequests(states:OPEN,first:$first,after:$cursor,orderBy:{field:CREATED_AT,direction:DESC})"
                     "{pageInfo{hasNextPage endCursor} nodes{number title isDraft author{login __typename}"
+                    "closingIssuesReferences(first:10){nodes{number}}"
                     "comments(first:100){" + _COMMENTS + "}}}}}",
                     owner=owner, name=name, first=min(sizes[0], limit - len(pulls)), cursor=cursor,
                 )
@@ -186,6 +187,7 @@ class GitHub:
                     author = node.get("author")
                     pulls.append({"number": node["number"], "title": node.get("title") or "", "draft": bool(node.get("isDraft")),
                                   "user": {"login": _login(author)} if author else None,
+                                  "linked_issues": _numbers(node.get("closingIssuesReferences")),
                                   "comments": self._all_comments(node["number"], node.get("comments") or {})})
             info = page.get("pageInfo") or {}
             if not info.get("hasNextPage") or not info.get("endCursor"):
@@ -259,8 +261,7 @@ class GitHub:
             "{closingIssuesReferences(first:10){nodes{number}}}}}",
             owner=owner, name=name, number=number,
         )
-        nodes = (((data.get("repository") or {}).get("pullRequest") or {}).get("closingIssuesReferences") or {}).get("nodes") or []
-        return [node["number"] for node in nodes]
+        return _numbers(((data.get("repository") or {}).get("pullRequest") or {}).get("closingIssuesReferences"))
 
     def ci_state(self, sha: str, *, ignore: set[str]) -> CI:
         """What the commit's checks, statuses and `pull_request` workflow
@@ -502,6 +503,11 @@ def _ci_verdict(runs: list[dict], states: list[str | None], held: Callable[[], b
     if any(r.get("status") != "completed" for r in runs) or any(s == "pending" for s in states):
         return CI.PENDING
     return CI.PASSED
+
+
+def _numbers(connection: dict | None) -> list[int]:
+    """The `number` of each node of a GraphQL connection, such as the issues a PR closes."""
+    return [node["number"] for node in (connection or {}).get("nodes") or [] if isinstance(node, dict) and isinstance(node.get("number"), int)]
 
 
 def _login(author: dict | None) -> str:

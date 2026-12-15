@@ -115,6 +115,7 @@ def test_services_is_hosted_stratums_section_and_is_accepted_unread():
         ("review:\n  max_inline_comments: true", "review.max_inline_comments must be a whole number."),
         ("review:\n  endpoint: 8080", "review.endpoint must be text."),
         ("track_record:\n  followup_days: 0", "track_record.followup_days must be at least 1."),
+        ("triage:\n  ready_min_evidence: -1", "triage.ready_min_evidence must be at least 0."),
         ("always_human:\n  paths: .github/**", "always_human.paths must be a list of text values."),
         ("version: 2", f"{POLICY_PATH} has version 2; this release reads version 1."),
         ("- a\n- b", f"{POLICY_PATH} must be a mapping of keys, not a list."),

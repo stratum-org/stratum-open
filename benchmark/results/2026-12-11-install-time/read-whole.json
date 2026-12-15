@@ -1,0 +1,63 @@
+{
+ "files": 5697,
+ "lines": 340655,
+ "by_rule": {
+  "npm-lifecycle": [
+   301,
+   5535
+  ],
+  "build-hook": [
+   11,
+   571
+  ],
+  "pipe-to-shell": [
+   5385,
+   334549
+  ]
+ },
+ "repos": {
+  "Homebrew/brew": "555f92abda69866e29cc7944cb9b3c03d419aeff",
+  "Textualize/rich": "3a109ccdffe5b2d0e30684a304fbd388e99ce57b",
+  "Textualize/textual": "5e5b7ef58b8c5572c13a3ff9027d756623661495",
+  "acmesh-official/acme.sh": "b97f768379c96213161ff2f8d2ae8a67dbf0411b",
+  "caddyserver/caddy": "23ef0d17ecbf79da414e48e2918886d4d1356d34",
+  "clap-rs/clap": "275db34ea9ac56b0f07bba784ab77a535bb492cc",
+  "cli/cli": "402901daf95f1035868ff9b3ca73ed4e5a9c9e5c",
+  "dokku/dokku": "ad8f40e9a23a4702f08224d19531aa0c500b305f",
+  "encode/httpx": "e347fb5e93b91f7cf63a575f595f33db8d90fe20",
+  "eslint/eslint": "58a47acb02ff40c153f5b297849b0bb03042558c",
+  "etcd-io/etcd": "cb4f64f25d75a10822978eb6a4dcaa2012568b50",
+  "expressjs/express": "43fca52d28a422c8be48fd489cbd4f2d6152bab6",
+  "fastapi/fastapi": "db70c3c1a3369c2a0ae26ceb92239abaf305e17b",
+  "fastapi/typer": "2af372f774cbd108a2c00a2511701beaa8101325",
+  "fastify/fastify": "7beeccfb44f6608aeb21e307e29acbb2a80c8504",
+  "gin-gonic/gin": "eb4d4b52e5a0cf794e915ac2a62f0b0e3c631fa8",
+  "go-gorm/gorm": "ead4e04ba7c6a49654649131e587133b1d9f3eca",
+  "kubernetes/kubernetes": "b63bb470f728d1215ebf2aa9c11c91ca3cdcd210",
+  "launchbadge/sqlx": "8d44fea7e6dc80c91b4b7811f269bd38818b19e3",
+  "marshmallow-code/marshmallow": "567dfde1763c0bf84434f0fc180e6eed4f2c6801",
+  "moby/moby": "9dffb89638cd5ef82103cfe25926d0d7d2141f3c",
+  "nushell/nushell": "35d6997908746e435c2cc4d5d1e6f56b26a34787",
+  "nvm-sh/nvm": "09a70678de63c0d46b79d24bce1da37e2ec04e62",
+  "pallets/click": "656c391b60c93f2cb052967f7e9c66a8d678900d",
+  "pallets/flask": "49943b5a94413a530761350f04e896f76e8d620e",
+  "pallets/jinja": "5ef70112a1ff19c05324ff889dd30405b1002044",
+  "pallets/werkzeug": "0f43c6ebd426039e4b99ec22535c2c8a2ec2f69f",
+  "prometheus/prometheus": "bbec65ff1057604d88d9bcd114cb48f9fa469a42",
+  "psf/black": "6afc958c2591bde57e9ff1c10896e8e2ff5b0dd1",
+  "psf/requests": "76dfda3dbbe33933fa68700320ad889a3b97aa6a",
+  "pydantic/pydantic": "5f7bc4174d0e053fc896eea3354e770583961d99",
+  "pyenv/pyenv": "9b544da385c3a177c374f9258128cc7ec5db66af",
+  "pypa/pip": "16e24adacc627af2b19354326d59210716d76c5c",
+  "python-attrs/attrs": "024bf0140284fa1c8134d3b0e2d950438c54ee4a",
+  "python-poetry/poetry": "3e3f1827b91d1c9b11be8fe6a8bcdb59732d2bfe",
+  "rust-lang/cargo": "6aa769575247f8c55684fae33885e457205174a4",
+  "scrapy/scrapy": "d890731bd74d2da560df5d1e77e7004400fc1e82",
+  "sveltejs/svelte": "b2b4550e26f2f14e24004cabe372812ffa9ac8ca",
+  "termux/termux-packages": "8b0937102d4c2f4419d4b0a2f346f499fb4473a3",
+  "tokio-rs/axum": "d88cac276b55d3bb168896ed69b7403feeaa822d",
+  "tokio-rs/tokio": "b1ad42971fd0ea99fbb189127131d7a38d7dd0d5",
+  "typeorm/typeorm": "a68efbacdfceca3f2b76ffcbdf7de7c1ab8b09a5",
+  "vitejs/vite": "38cc8c97838c2744e3052dbf999025d40243f13b"
+ }
+}

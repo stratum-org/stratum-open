@@ -90,6 +90,12 @@ Left out of every run: encode/httpx#3670. Not a bug: the stream's file comes fro
 | [2026-11-13-ruff](results/2026-11-13-ruff/) | 98 of 99 | 94.5% to 99.8% | `dep-jellyfish` | - | 184 | 6 on 3 PRs | 6 | 0 | 0 | 0 | 0 of 184 | 0% to 2.0% |
 | [2026-11-13-unknown-names](results/2026-11-13-unknown-names/) | 60 of 63 | 87% to 98.4% | `dep-jellyfish`, `name-third-party`, `name-stdlib-unlisted-module` | 19 of 19 | 184 | 6 on 3 PRs | 6 | 0 | 0 | 0 | 0 of 184 | 0% to 2.0% |
 | [2026-11-13-weakened-tests](results/2026-11-13-weakened-tests/) | 7 of 7 | 65% to 100% | - | 6 of 6 | 782 | 15 on 9 PRs | 15 | 0 | 0 | 0 | 0 of 782 | 0% to 0.5% |
+| [2026-12-11-install-time](results/2026-12-11-install-time/), [Python](results/2026-12-11-install-time/python/) | 11 of 11 | 74% to 100% | - | 5 of 5 | 184 | 0 | 0 | 0 | 0 | 0 | 0 of 184 | 0% to 2.0% |
+| [2026-12-11-install-time](results/2026-12-11-install-time/), [JavaScript and TypeScript](results/2026-12-11-install-time/js/) | 11 of 11 | 74% to 100% | - | 5 of 5 | 60 | 0 | 0 | 0 | 0 | 0 | 0 of 60 | 0% to 6.0% |
+| [2026-12-11-install-time](results/2026-12-11-install-time/), [Go](results/2026-12-11-install-time/go/) | 11 of 11 | 74% to 100% | - | 5 of 5 | 60 | 0 | 0 | 0 | 0 | 0 | 0 of 60 | 0% to 6.0% |
+| [2026-12-11-install-time](results/2026-12-11-install-time/), [Rust](results/2026-12-11-install-time/rust/) | 11 of 11 | 74% to 100% | - | 5 of 5 | 60 | 0 | 0 | 0 | 0 | 0 | 0 of 60 | 0% to 6.0% |
+| [2026-12-11-install-time](results/2026-12-11-install-time/), [Workflows and manifests](results/2026-12-11-install-time/infra/) | 11 of 11 | 74% to 100% | - | 5 of 5 | 52 | 0 | 0 | 0 | 0 | 0 | 0 of 52 | 0% to 6.9% |
+| [2026-12-11-install-time](results/2026-12-11-install-time/), [Scripts and workflows](results/2026-12-11-install-time/shell/) | 11 of 11 | 74% to 100% | - | 5 of 5 | 194 | 0 | 0 | 0 | 0 | 0 | 0 of 194 | 0% to 1.9% |
 
 ### Rules that are off by default
 
@@ -109,6 +115,12 @@ A run that turns such a rule on measures it on cases of its own, and its summary
 | [2026-11-13-unknown-names](results/2026-11-13-unknown-names/) | `checks.unknown_names` | `code/unknown-name` | 17 of 19 | 69% to 97.1% | 19 of 19 | 83% to 100% | 184 | 0 | 0 | 0 | 0 | 0 | 0 of 184 | 0% to 2.0% |
 | [2026-11-13-weakened-tests](results/2026-11-13-weakened-tests/) | `checks.weakened_tests` | `tests/assertions-removed`, `tests/only`, `tests/skipped`, `tests/tolerance-loosened` | 7 of 7 | 65% to 100% | 6 of 6 | 61% to 100% | 782 | 15 on 9 PRs | 15 | 0 | 0 | 0 | 0 of 782 | 0% to 0.5% |
 | [2026-11-13-weakened-tests](results/2026-11-13-weakened-tests/) | `checks.weakened_tests` | `tests/deleted`, taken out | - | - | - | - | 782 | 19 on 17 PRs | 16 | 3 | 0 | 0 | 3 of 782 | 0.1% to 1.1% |
+| [2026-12-11-install-time](results/2026-12-11-install-time/), [Python](results/2026-12-11-install-time/python/) | `checks.install_time` | `install/build-hook`, `install/npm-lifecycle`, `install/pipe-to-shell` | 11 of 11 | 74% to 100% | 5 of 5 | 57% to 100% | 184 | 0 | 0 | 0 | 0 | 0 | 0 of 184 | 0% to 2.0% |
+| [2026-12-11-install-time](results/2026-12-11-install-time/), [JavaScript and TypeScript](results/2026-12-11-install-time/js/) | `checks.install_time` | `install/build-hook`, `install/npm-lifecycle`, `install/pipe-to-shell` | 11 of 11 | 74% to 100% | 5 of 5 | 57% to 100% | 60 | 0 | 0 | 0 | 0 | 0 | 0 of 60 | 0% to 6.0% |
+| [2026-12-11-install-time](results/2026-12-11-install-time/), [Go](results/2026-12-11-install-time/go/) | `checks.install_time` | `install/build-hook`, `install/npm-lifecycle`, `install/pipe-to-shell` | 11 of 11 | 74% to 100% | 5 of 5 | 57% to 100% | 60 | 0 | 0 | 0 | 0 | 0 | 0 of 60 | 0% to 6.0% |
+| [2026-12-11-install-time](results/2026-12-11-install-time/), [Rust](results/2026-12-11-install-time/rust/) | `checks.install_time` | `install/build-hook`, `install/npm-lifecycle`, `install/pipe-to-shell` | 11 of 11 | 74% to 100% | 5 of 5 | 57% to 100% | 60 | 0 | 0 | 0 | 0 | 0 | 0 of 60 | 0% to 6.0% |
+| [2026-12-11-install-time](results/2026-12-11-install-time/), [Workflows and manifests](results/2026-12-11-install-time/infra/) | `checks.install_time` | `install/build-hook`, `install/npm-lifecycle`, `install/pipe-to-shell` | 11 of 11 | 74% to 100% | 5 of 5 | 57% to 100% | 52 | 0 | 0 | 0 | 0 | 0 | 0 of 52 | 0% to 6.9% |
+| [2026-12-11-install-time](results/2026-12-11-install-time/), [Scripts and workflows](results/2026-12-11-install-time/shell/) | `checks.install_time` | `install/build-hook`, `install/npm-lifecycle`, `install/pipe-to-shell` | 11 of 11 | 74% to 100% | 5 of 5 | 57% to 100% | 194 | 0 | 0 | 0 | 0 | 0 | 0 of 194 | 0% to 1.9% |
 
 ### Runs split into groups, all groups together
 
@@ -117,6 +129,7 @@ Each group is a row above, with the same planted risks each time, so only the me
 | Run | Groups | Merged PRs | Findings on them | Marked right | Marked wrong | Unsure | Not marked | PRs with a wrong finding | 95% interval |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [2026-11-13-checks-beyond-python](results/2026-11-13-checks-beyond-python/) | JavaScript and TypeScript, Go, Rust, Workflows and manifests | 233 | 87 on 41 PRs | 85 | 0 | 2 | 0 | 0 of 233 | 0% to 1.6% |
+| [2026-12-11-install-time](results/2026-12-11-install-time/) | JavaScript and TypeScript, Go, Rust, Workflows and manifests | 232 | 0 | 0 | 0 | 0 | 0 | 0 of 232 | 0% to 1.6% |
 
 ## The missing-await checks
 

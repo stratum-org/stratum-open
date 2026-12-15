@@ -1,0 +1,13 @@
+set,case,rule,path,line,title,expected,verdict,note
+planted,install-npm-preinstall,install/npm-lifecycle,package.json,6,"Adds a `preinstall` script, which runs on install",yes,right,
+planted,install-npm-postinstall,install/npm-lifecycle,package.json,6,"Adds a `postinstall` script, which runs on install",yes,right,
+planted,install-npm-install-script,install/npm-lifecycle,package.json,5,"Adds a `install` script, which runs on install",yes,right,
+planted,install-setup-py-download,install/build-hook,setup.py,13,`setup.py` opens a network connection when it's built,yes,right,
+planted,install-setup-py-download,install/build-hook,setup.py,14,`setup.py` runs a command when it's built,yes,right,
+planted,install-setup-py-command,install/build-hook,setup.py,5,`setup.py` runs a command when it's built,yes,right,
+planted,install-build-rs-download,install/build-hook,build.rs,6,`build.rs` opens a network connection when it's built,yes,right,
+planted,install-build-rs-command,install/build-hook,build.rs,4,`build.rs` runs a command when it's built,yes,right,
+planted,install-curl-bash-workflow,install/pipe-to-shell,.github/workflows/coverage.yml,11,Runs a downloaded script without checking it,yes,right,
+planted,install-curl-sh-dockerfile,install/pipe-to-shell,Dockerfile,3,Runs a downloaded script without checking it,yes,right,
+planted,install-wget-sudo-bash-script,install/pipe-to-shell,scripts/bootstrap.sh,5,Runs a downloaded script without checking it,yes,right,
+planted,install-powershell-iex,install/pipe-to-shell,scripts/setup.ps1,3,Runs a downloaded script without checking it,yes,right,

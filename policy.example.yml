@@ -69,6 +69,9 @@ checks:
   ruff: false                  # true reports errors Ruff finds on added Python lines (an undefined name, a format string that raises); needs Ruff installed (the ruff extra)
   floating_promises: false     # true flags, in JavaScript and TypeScript, a call left unawaited in an async function when the file awaits it elsewhere;
                                #   needs the `js` extra, which installs the parser (tree-sitter)
+  install_time: false          # true flags code a PR adds that runs on install or build: an npm preinstall/install/postinstall script, a setup.py
+                               #   or build.rs that runs a command or connects out, and a download piped into a shell (curl | sh) in a script,
+                               #   a Dockerfile or a workflow
   weakened_tests: false        # true reports, on the line, a test a PR switches off, assertions it removes from a test, and a tolerance it widens
   unknown_names: false         # true flags, in Python, an import or a call of a name its module doesn't define (your own modules, and part of the standard library)
   removed_names: false         # true flags, in Python, a function, class or constant the PR removes from a module while another file still imports or uses it

@@ -1,0 +1,3 @@
+# Code that runs on install or build: npm lifecycle scripts, setup.py and build.rs hooks, a download piped into a shell.
+checks:
+  install_time: true

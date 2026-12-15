@@ -118,6 +118,20 @@ python benchmark/planted.py checks --risks benchmark/planted/risks.yml --prs ben
 python benchmark/removed_names.py commits --repos ../repos --out benchmark/results/<name>
 ```
 
+**Code that runs on install or build.** `checks.install_time` (off by default) flags npm lifecycle scripts, a `setup.py` or
+`build.rs` that runs a command or connects out, and a download piped into a shell. Its 16 cases in risks.yml are 11
+planted and 5 controls. `--only install` keeps a run to its rules, so the other rules' findings on the same merged PRs,
+measured before, don't need marking again. Merged PRs seldom add such code, so the run also read the 43 projects' own
+scripts, Dockerfiles, workflows and manifests whole, as if every line were new
+([notes](results/2026-12-11-install-time/notes.md)).
+
+```sh
+python benchmark/planted.py checks --risks benchmark/planted/risks.yml --prs benchmark/planted/clean-shell.json \
+    --out benchmark/results/<name>/shell --policy benchmark/planted/variants/install-time.yml --only install
+python benchmark/install_time.py clone --repos ../install-repos     # shallow clones, only the files the rules read
+python benchmark/install_time.py whole --repos ../install-repos --out benchmark/results/<name>
+```
+
 **Checks that run another program.** `checks.shellcheck` and `checks.actionlint` (both off by default) keep a short list of
 what ShellCheck and actionlint report. [shell_checks.py](shell_checks.py) picks merged PRs that change a shell script or a
 workflow (`clean-shell.json`), and writes down every issue the two programs report on a line those PRs add, kept or not.

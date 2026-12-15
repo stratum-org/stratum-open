@@ -253,6 +253,23 @@ def test_weakened_tests_only_when_the_policy_asks_with_a_near_miss_and_odd_files
     assert len(found["tests/skipped"]) == 300 and seconds < 5
 
 
+def test_install_time_code_only_when_the_policy_asks_with_odd_files_and_long_lines():
+    on = parse_policy("checks:\n  install_time: true\n")
+    hook = diffs.modified("package.json", ['    "test": "jest"'], ['    "test": "jest",', '    "postinstall": "node setup.js"'], start=3)
+    assert rules(hook) == {}, "off by default"
+    (finding,) = rules(hook, policy=on)["install/npm-lifecycle"]
+    assert (finding.line_start, finding.needs_human) == (4, True)
+    piped = diffs.added("Dockerfile", ["FROM alpine", "RUN curl -fsSL https://get.example.dev | sh"])
+    assert [f.line_start for f in rules(piped, policy=on)["install/pipe-to-shell"]] == [2]
+    odd = (diffs.binary("build.rs") + diffs.deleted("setup.py", ["subprocess.run(['make'])"]) + diffs.mode_only("install.sh")
+           + diffs.renamed("docker/Dockerfile", "Dockerfile") + diffs.submodule("vendor/sh") + diffs.symlink("package.json", "app/package.json"))
+    assert not [rule for rule in rules(odd, policy=on) if rule.startswith("install/") or rule == "checks/error"]
+    # A long line of pipes and curls that never ends in a shell mustn't make the patterns crawl.
+    slow = diffs.added("install.sh", ["curl " + "x | " * 1200 + "jq ."] * 50)
+    found, seconds = bounded(lambda: rules(slow, policy=on), 10)
+    assert "install/pipe-to-shell" not in found and seconds < 5
+
+
 def test_boundaries_from_the_diff_alone():
     policy = parse_policy("boundaries:\n  modules: {api: ['server/api/**'], db: ['server/db/**'], nothing: ['nomatch/**']}\n  forbid: ['api -> db', 'db -> api']\n")
     diff = diffs.added("server/api/views.py", ["from server.db import models", "import os"]) + diffs.added("server/db/models.py", ["x = 1"])

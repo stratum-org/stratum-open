@@ -86,6 +86,7 @@ class Checks:
     go_vet: bool = False  # go vet's findings (and staticcheck's SA checks, if it's installed) on added lines of Go code; needs `go` on PATH
     clippy: bool = False  # Clippy's correctness lints on added lines of Rust code; needs `cargo` with the clippy component
     build_bot_prs: bool = False  # let those two build a PR a bot opened (Dependabot, Renovate), which runs the releases it brings in
+    install_time: bool = False  # code that runs on install or build: npm lifecycle scripts, setup.py and build.rs that run a command or connect out, a download piped into a shell
 
 
 @dataclass(frozen=True)

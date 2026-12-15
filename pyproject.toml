@@ -39,6 +39,8 @@ packages = ["stratum_open", "stratum_open.checks", "stratum_open.repo", "stratum
 [tool.setuptools.package-data]
 # The coding agents' signatures, for triage.agent_prs.
 stratum_open = ["agent_prs.yml"]
+# The registries' most-downloaded packages, which the look-alike check never flags.
+"stratum_open.checks" = ["popular/*.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

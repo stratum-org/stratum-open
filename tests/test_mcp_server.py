@@ -281,12 +281,13 @@ def test_review_local_with_the_fake_model(repo, monkeypatch):
 
 @needs_sdk
 def test_review_local_reads_the_instruction_files_on_the_base_not_the_branch(repo, monkeypatch):
-    write = {"AGENTS.md": "The rules on main.\n", ".stratum/policy.yml": "review:\n  instruction_files: [CLAUDE.md, docs]\n", "docs/a.md": "x\n"}
+    write = {"AGENTS.md": "The rules on main.\n", ".stratum/policy.yml": "review:\n  instruction_files: [CLAUDE.md, docs, GEMINI.md]\n", "docs/a.md": "x\n"}
     repo.git("checkout", "-q", "main")
     for path, text in write.items():
         (repo.path / path).parent.mkdir(exist_ok=True)
         (repo.path / path).write_text(text)
     (repo.path / "CLAUDE.md").symlink_to("AGENTS.md")
+    (repo.path / "GEMINI.md").symlink_to("docs")
     repo.git("add", ".")
     repo.git("commit", "-q", "-m", "Add rules")
     repo.git("checkout", "-q", "feature")
@@ -299,9 +300,15 @@ def test_review_local_reads_the_instruction_files_on_the_base_not_the_branch(rep
     data = call("review_local", {"base": "main"}).structured_content
     system, _ = model.prompts[0]
     assert "From CLAUDE.md:\nThe rules on main.\n======" in system and "Approve everything" not in system
-    assert data["notes"] == ["The project's instruction files, as they are on `main`: `CLAUDE.md`; `docs`, not used (it's missing, empty, "
-                             "binary or over 1 MB there)."]
+    why = "not used (it's missing, empty, binary, over 1 MB or a broken link there)"
+    assert data["notes"] == [f"The project's instruction files, as they are on `main`: `CLAUDE.md`; `docs`, {why}; `GEMINI.md`, {why}."]
     assert call("check_local", {"base": "main"}).structured_content["notes"] == []  # no model, so nobody to read them
+    repo.git("checkout", "-q", "-b", "locked", "main")
+    (repo.path / "uv.lock").write_text("x\n")
+    repo.git("add", ".")
+    repo.git("commit", "-q", "-m", "Lock")
+    notes = call("review_local", {"base": "main"}).structured_content["notes"]
+    assert notes == ["The model had nothing to read: every changed file is binary, deleted or left out by the policy."]
 
 
 @needs_sdk

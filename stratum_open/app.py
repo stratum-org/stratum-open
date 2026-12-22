@@ -329,7 +329,7 @@ class Server:
         policy = with_env_off(load_context_policy(gh, default_branch), self.env)
         checkout = self.checkout(repo, token, default_branch, policy.track_record.window_days)
         return Context(
-            gh=gh, policy=policy, model=model_from_policy(policy, self.env), bot=self.auth.bot_login(),
+            gh=gh, policy=policy, model=model_from_policy(policy, self.env), bot=self.auth.bot_login(), default_branch=default_branch,
             storage=self.storage, checkout=checkout, history_ref=checkout_ref(checkout, default_branch) if checkout else "HEAD",
             lookup=PackageLookup(), feedback=True, log=self.log,
         )

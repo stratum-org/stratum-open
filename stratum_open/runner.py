@@ -57,6 +57,7 @@ class Context:
     policy: Policy
     model: Model | None
     bot: str  # the login Stratum posts as
+    default_branch: str = "main"  # what `policy` and the files `review.instruction_files` names are read from
     storage: Storage = field(default_factory=NullStorage)
     checkout: str | None = None  # a trusted checkout of the default branch, with history
     # A checkout of the PR's head, for the checks that build its code (checks.go_vet, checks.clippy).
@@ -107,14 +108,21 @@ def read_instructions(policy: Policy, read: Callable[[str], str | None], where: 
         if room <= 0:
             said.append(f"`{path}`, left out (those before it took all the room)")
             continue
-        text = read(path)
-        if text and "\n" not in text and len(text) < 256:
+        text, at = read(path), path
+        for _ in range(5):  # a link may lead to another, or around in a circle
+            if not text or "\n" in text or len(text) > 255:
+                break
             # It may be a symlink: GitHub's API follows one, while GitLab's and git give the path it holds.
-            target = posixpath.normpath(posixpath.join(posixpath.dirname(path), text))
-            text = (read(target) or text) if plain_path(target) else None
+            at = posixpath.normpath(posixpath.join(posixpath.dirname(at), text))
+            target = read(at) if plain_path(at) else None
+            if target is None and len(text.split()) > 1:
+                break  # words, not a path: a file of one line
+            text = target
+        else:
+            text = None
         text = (text or "").strip()
         if not text or looks_binary(text) or len(text) > MAX_MOVED_BYTES:
-            said.append(f"`{path}`, not used (it's missing, empty, binary or over 1 MB there)")
+            said.append(f"`{path}`, not used (it's missing, empty, binary, over 1 MB or a broken link there)")
             continue
         guidance += f"From {path}:\n{text[:room]}\n\n"
         said.append(f"`{path}`" + (f", only its first {room:,} of {len(text):,} characters" if len(text) > room else ""))
@@ -269,10 +277,10 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     around = ctx.model is not None and effective_policy(ctx.policy, ctx.model)[0].review.context_lines > 0
     contents = _contents(ctx, files, head, around=around)
     guidance, instructions = "", ""
-    if ctx.policy.review.instruction_files and reads and (changed is None or changed):
+    if ctx.policy.review.instruction_files and reads and any(changed is None or f.path in changed for f in sent):
         try:
-            branch = gh.repository().get("default_branch") or "main"
-            guidance, instructions = read_instructions(ctx.policy, lambda path: gh.file_text(path, branch, max_bytes=MAX_MOVED_BYTES), branch)
+            guidance, instructions = read_instructions(
+                ctx.policy, lambda path: gh.file_text(path, ctx.default_branch, max_bytes=MAX_MOVED_BYTES), ctx.default_branch)
         except GitHubError as exc:
             problems.append(f"Couldn't read the project's instruction files ({exc.status}), so the model reviewed without them.")
     engine = analyze(

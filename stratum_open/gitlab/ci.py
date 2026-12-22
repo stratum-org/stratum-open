@@ -89,7 +89,7 @@ def _run(env: Mapping[str, str], gl: GitLab, iid: int, *, post: bool) -> int:
     checkout = _checkout(env.get("STRATUM_CHECKOUT"))
     ctx = Context(
         gh=gl, policy=policy, model=model_from_policy(policy, env),
-        bot=env.get("STRATUM_BOT_LOGIN") or gl.current_user().get("username") or "-",
+        bot=env.get("STRATUM_BOT_LOGIN") or gl.current_user().get("username") or "-", default_branch=default_branch,
         checkout=checkout, history_ref=checkout_ref(checkout, default_branch) if checkout else "HEAD",
         lookup=PackageLookup(), own_checks=tuple(name for name in (env.get("CI_JOB_NAME"), env.get("STRATUM_JOB_NAME")) if name),
     )

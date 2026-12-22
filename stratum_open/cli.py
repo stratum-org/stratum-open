@@ -22,7 +22,7 @@ from pathlib import Path
 import requests
 
 from stratum_open import __version__
-from stratum_open.diff import parse_diff
+from stratum_open.diff import parse_diff, sendable
 from stratum_open.findings import SEVERITIES, Finding, severity_rank
 from stratum_open.github.api import API, GitHubError
 from stratum_open.model import model_from_policy, with_env_off
@@ -176,7 +176,7 @@ def _review(args) -> int:
     _policy_notes(policy)
     bot = os.environ.get("STRATUM_BOT_LOGIN") or ((gh.get("/user") or {}).get("login") if args.post else "")
     ctx = Context(
-        gh=gh, policy=policy, model=None if args.no_model else model_from_policy(policy), bot=bot or "-",
+        gh=gh, policy=policy, model=None if args.no_model else model_from_policy(policy), bot=bot or "-", default_branch=default_branch,
         checkout=args.checkout, history_ref=checkout_ref(args.checkout, default_branch) if args.checkout else "HEAD",
         lookup=PackageLookup(), log=lambda line: print(line, file=sys.stderr),
     )
@@ -291,7 +291,7 @@ def local_review(base: str, *, make_model=model_from_policy, no_build: str = "",
         lookup = _LookupBudget(lookup)
     names_dir, notes = _name_checks_dir(policy, top, staged=staged, read=set(contents))
     guidance = ""
-    if model is not None and policy.review.instruction_files:
+    if model is not None and policy.review.instruction_files and any(sendable(f, policy.ignored) for f in files):
         # On BASE, like the policy that names them: nothing under review is there.
         guidance, line = read_instructions(policy, lambda path: _git_or_none(".", "cat-file", "blob", f"{base}:{path}"), base)
         notes.append(line)

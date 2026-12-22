@@ -221,6 +221,7 @@ def _context(env: Mapping[str, str], gh: GitHub, policy: Policy, model, default_
         policy=policy,
         model=model,
         bot=env.get("STRATUM_BOT_LOGIN") or DEFAULT_BOT,
+        default_branch=default_branch,
         checkout=checkout,
         history_ref=checkout_ref(checkout, default_branch) if checkout else "HEAD",
         head_checkout=_head_checkout(env.get("STRATUM_HEAD_CHECKOUT")),

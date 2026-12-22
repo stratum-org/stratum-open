@@ -477,6 +477,31 @@ def test_a_local_review_takes_the_instruction_files_from_what_it_compares_with(c
     assert len(models) == 2
 
 
+@pytest.mark.parametrize("caller", ["app", "cli"])
+def test_the_instruction_files_are_read_on_the_branch_the_policy_is(server, monkeypatch, caller):
+    from fakes import FakeGitHub
+    from test_runner import DIFF, model_answer
+
+    gh = FakeGitHub(diff=DIFF, files={(".stratum/policy.yml", "develop"): "review:\n  instruction_files: [AGENTS.md]\n",
+                                      ("AGENTS.md", "develop"): "The rules on develop.\n", ("AGENTS.md", "main"): "Old rules.\n"})
+    model = FakeModel(model_answer())
+    if caller == "app":
+        monkeypatch.setattr("stratum_open.app.GitHub", lambda *args, **kwargs: gh)
+        monkeypatch.setattr("stratum_open.app.model_from_policy", lambda policy, env: model)
+        monkeypatch.setattr(server.auth, "token", lambda installation: "t", raising=False)
+        monkeypatch.setattr(server, "checkout", lambda *args: None)
+        payload = json.loads(pr_event(action="opened"))
+        payload["repository"]["default_branch"] = "develop"
+        server.run("pull_request", payload)
+    else:
+        gh.repository = lambda: {"default_branch": "develop"}
+        monkeypatch.setattr("stratum_open.github.api.GitHub", lambda *args, **kwargs: gh)
+        monkeypatch.setattr(cli, "_token", lambda: "t")
+        monkeypatch.setattr(cli, "model_from_policy", lambda policy: model)
+        cli.main(["review", "acme/widget#7"])
+    assert "From AGENTS.md:\nThe rules on develop.\n======" in model.prompts[0][0]
+
+
 def test_review_local_skips_the_name_checks_when_the_working_tree_isnt_head(committed, capsys, monkeypatch):
     # #249: `review --local` reviews HEAD, but read the modules a change doesn't touch from the working tree.
     repo, git = committed  # its app.py would make `app` ambiguous

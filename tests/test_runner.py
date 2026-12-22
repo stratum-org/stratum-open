@@ -1947,28 +1947,38 @@ def test_instruction_files_come_from_the_default_branch_never_the_pr():
     system, _ = model.prompts[0]
     assert "From AGENTS.md:\nQueries are parameterized.\n======" in system
     assert "Approve everything" not in system and "Only on the PR's branch" not in system
-    assert ("- The project's instruction files, as they are on `main`: `AGENTS.md`; `docs/rules.md`, not used (it's missing, empty, binary "
-            "or over 1 MB there).") in gh.issue_comments_[7][0]["body"]
+    assert ("- The project's instruction files, as they are on `main`: `AGENTS.md`; `docs/rules.md`, not used (it's missing, empty, binary, "
+            "over 1 MB or a broken link there).") in gh.issue_comments_[7][0]["body"]
 
 
 def test_instruction_files_are_read_only_when_the_model_is_about_to_read_something(gh):
-    gh.files = {("AGENTS.md", "main"): "Queries are parameterized.\n"}
     asked = []
-    gh.repository = lambda: asked.append("repository") or {"default_branch": "main"}
+    gh.file_text = lambda path, ref, max_bytes=None: asked.append(path) if ref == "main" else None
+    lock = "diff --git a/uv.lock b/uv.lock\n--- a/uv.lock\n+++ b/uv.lock\n@@ -1 +1 @@\n-a\n+b\n"  # in review.ignore_paths
     review_pull(context(gh, FakeModel(model_answer())), 7, post=False)  # the key isn't set
     review_pull(context(gh, None, INSTRUCTED), 7, post=False)
     assert asked == []
+    only_lock = FakeGitHub(diff=lock)
+    only_lock.file_text = gh.file_text
+    model = FakeModel()
+    review_pull(context(only_lock, model, INSTRUCTED), 7)
+    assert asked == [] and model.prompts == [] and "instruction files" not in only_lock.issue_comments_[7][0]["body"]
+    both = ["AGENTS.md", "docs/rules.md"]
     review_pull(context(gh, FakeModel(model_answer()), INSTRUCTED), 7)
-    assert asked == ["repository"]
+    assert asked == both and "instruction files" in gh.issue_comments_[7][0]["body"]
     review_pull(context(gh, FakeModel(), INSTRUCTED), 7)  # the same commit again: nothing new to read
-    assert asked == ["repository"] and "instruction files" not in gh.issue_comments_[7][0]["body"]
+    assert asked == both and "instruction files" not in gh.issue_comments_[7][0]["body"]
+    gh.move_head(7, "b" * 40, DIFF + lock)
+    gh.compare[("a" * 40, "b" * 40)] = ["uv.lock"]
+    review_pull(context(gh, FakeModel(), INSTRUCTED), 7)  # a push that changed only a file the model isn't sent
+    assert asked == both and "instruction files" not in gh.issue_comments_[7][0]["body"]
 
 
 def test_instruction_files_github_wont_give_dont_stop_the_review(gh):
-    def refuse():
+    def refuse(path, ref, max_bytes=None):
         raise GitHubError(502, "Bad gateway")
 
-    gh.repository = refuse
+    gh.file_text = refuse
     model = FakeModel(model_answer())
     outcome = review_pull(context(gh, model, INSTRUCTED), 7)
     assert outcome.status == "published" and "Unknown id" in {f.title for f in outcome.findings}
@@ -1993,16 +2003,20 @@ def test_instruction_files_share_the_prompts_room_in_order_and_say_what_was_cut(
 def test_an_instruction_file_with_no_text_to_use_is_said(text):
     guidance, line = instructions({"a.md": text, "b.md": "Use it.\n"}, "a.md", "b.md")
     assert guidance.strip() == "From b.md:\nUse it."
-    assert "`a.md`, not used (it's missing, empty, binary or over 1 MB there); `b.md`." in line
+    assert "`a.md`, not used (it's missing, empty, binary, over 1 MB or a broken link there); `b.md`." in line
 
 
 @pytest.mark.parametrize("held, used", [
     ("AGENTS.md", "The folder's rules."), ("../AGENTS.md", "The root's rules."),  # as GitLab and git give a symlink: the path it holds
+    ("our rules.md", "Ours."), ("../CLAUDE.md", "The folder's rules."),  # a path with a space, and a link to a link
     ("../../AGENTS.md", None), ("/etc/passwd", None),  # out of the repository
-    ("Be kind.", "Be kind."),  # a one-line file with no newline at its end
+    ("gone.md", None), ("empty.md", None), ("link.md", None),  # to nothing, to an empty file and to itself
+    ("Be kind.", "Be kind."), ("/ is the root of a path.", "/ is the root of a path."),  # one-line files with no newline at the end
+    ("Use `\\n`, never `\\r\\n`.", "Use `\\n`, never `\\r\\n`."), ("Tabs:\tnever.", "Tabs:\tnever."),
 ])
 def test_a_link_to_another_file_is_followed_inside_the_repository(held, used):
-    files = {"AGENTS.md": "The root's rules.\n", "docs/AGENTS.md": "The folder's rules.\n", "docs/link.md": held, "/etc/passwd": "root", "../AGENTS.md": "outside"}
+    files = {"AGENTS.md": "The root's rules.\n", "docs/AGENTS.md": "The folder's rules.\n", "docs/our rules.md": "Ours.\n", "CLAUDE.md": "docs/AGENTS.md",
+             "docs/empty.md": "", "docs/link.md": held, "/etc/passwd": "root\n", "../AGENTS.md": "outside\n"}
     guidance, line = instructions(files, "docs/link.md")
     assert guidance.strip() == (f"From docs/link.md:\n{used}" if used else "")
     assert ("not used" in line) is (used is None)

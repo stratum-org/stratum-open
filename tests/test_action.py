@@ -39,6 +39,14 @@ def test_a_pr_event_reviews_the_pr(tmp_path, monkeypatch):
     assert gh.issue_comments_[7] and gh.checks
 
 
+def test_the_instruction_files_are_read_on_the_branch_the_policy_is(tmp_path, monkeypatch):
+    gh = FakeGitHub(diff=DIFF, files={(".stratum/policy.yml", "develop"): "review:\n  instruction_files: [AGENTS.md]\n",
+                                      ("AGENTS.md", "develop"): "The rules on develop.\n", ("AGENTS.md", "main"): "Old rules.\n"})
+    model = FakeModel(model_answer())
+    run(tmp_path, monkeypatch, "pull_request_target", {**pr_payload(), "repository": {"default_branch": "develop"}}, gh, model)
+    assert "From AGENTS.md:\nThe rules on develop.\n======" in model.prompts[0][0]
+
+
 def test_drafts_and_other_actions_are_skipped(tmp_path, monkeypatch, capsys):
     gh = FakeGitHub(diff=DIFF)
     run(tmp_path, monkeypatch, "pull_request_target", pr_payload(draft=True), gh)

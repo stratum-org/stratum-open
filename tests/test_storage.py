@@ -231,7 +231,7 @@ def test_token_shaped_text_never_reaches_the_database(storage):
     key = "-----BEGIN RSA PRIVATE KEY-----\nMIIEow\n-----END RSA PRIVATE KEY-----"
     secrets = [
         "ghs_" + "a1" * 18, "github_pat_" + "B2_" * 10, "sk-ant-" + "x9" * 12,
-        "eyJhbGciOiJSUzI1NiJ9.eyJpc3MiOiIxMjM0In0.c2lnbmF0dXJlLXZhbHVl", key,
+        "eyJhbGciOiJSUzI1NiJ9.eyJpc3MiOiIxMjM0In0.c2lnbmF0dXJlLXZhbHVl", key, "AKIA" + "Z7Q3XJ5K2M8N4P6R", "xoxb-" + "1234567890-abcdefABCDEF",
     ]
     for secret in secrets:
         storage.record_job(REPO, 1, "push", "failed", error=f"401 using {secret} on retry", prompt_log=f"diff\n{secret}\n")

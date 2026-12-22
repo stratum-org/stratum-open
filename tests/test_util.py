@@ -4,7 +4,8 @@ from email.utils import format_datetime
 
 import pytest
 
-from stratum_open.util import close_code, count, in_code, retry_after
+from stratum_open.checks.patterns import _token_kind
+from stratum_open.util import close_code, count, in_code, redact, retry_after
 
 
 def date_header(offset: timedelta, zone: str) -> str:
@@ -49,6 +50,28 @@ def test_a_cut_closes_the_code_span_it_opened():
     assert close_code("changes `src/ap") == "changes `src/ap`"
     assert close_code("changes `src/app.py` and") == "changes `src/app.py` and"
     assert close_code("like ```python @app.route('/`x`') …") == "like ```python @app.route('/`x`') …```"
+
+
+# One of each kind the secrets check knows, in two pieces so nothing scanning this repo takes it for a real one.
+MIXED = "aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY3zA5"
+CREDENTIALS = [
+    "ghp_" + MIXED, "github_pat_" + MIXED + MIXED, "AKIA" + "Q7R8S9T0U1V2W3X4", "sk-" + MIXED, "sk_live_" + MIXED, "xoxb-" + MIXED,
+    "AIza" + MIXED[:35], "npm_" + MIXED, "pypi-AgEIcHlwaS5vcmc" + MIXED + MIXED,
+]
+
+
+def test_redact_knows_every_token_the_secrets_check_knows():
+    for text in CREDENTIALS:
+        assert _token_kind(text) and redact(f"The key `{text}` is committed.") == "The key `[redacted]` is committed."
+
+
+@pytest.mark.parametrize("text", [
+    "ghp_" + MIXED[:20],  # cut short
+    "-----BEGIN PGP PRIVATE KEY BLOCK-----\nlQOY\n-----END PGP PRIVATE KEY BLOCK-----",
+    "-----BEGIN PGP PRIVATE KEY BLOCK-----\nlQOY",
+])
+def test_redact_knows_a_cut_token_and_a_pgp_key(text):
+    assert redact(f"key: {text}") == "key: [redacted]"
 
 
 @pytest.mark.parametrize("value", [None, "", "   "])

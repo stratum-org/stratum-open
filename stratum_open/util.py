@@ -10,12 +10,13 @@ from email.utils import parsedate_to_datetime
 
 # Credentials that must never be written down, even quoted inside an error
 # message, a log line or a finding about a diff. Matches are replaced, not
-# rejected, so a job still gets logged.
+# rejected, so a job still gets logged. `redact` takes the token shapes of the
+# checks' own list as well: GitHub's are here only to match a shorter piece of
+# one, from text that was cut.
 _SECRET = re.compile(
     r"""
-    -----BEGIN[A-Z ]*PRIVATE\ KEY-----.*?(?:-----END[A-Z ]*PRIVATE\ KEY-----|\Z)
+    -----BEGIN[A-Z0-9 ]*PRIVATE\ KEY(?:\ BLOCK)?-----.*?(?:-----END[A-Z0-9 ]*PRIVATE\ KEY(?:\ BLOCK)?-----|\Z)
     | \b(?:gh[pousr]_|github_pat_)\w{20,}
-    | \bsk-[\w-]{20,}
     | \beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{8,}
     | (?i:\bbearer\s+)\S{16,}
     | (?i:\bbasic\s+)(?=[A-Za-z]*[0-9+/=])[A-Za-z0-9+/=]{16,}  # a base64 token, not "basic responsibilities"
@@ -50,7 +51,13 @@ def close_code(text: str) -> str:
 def redact(text: str) -> str:
     """`text` with anything shaped like a credential replaced, for anything
     that's written down: the database, a log line, an error message."""
-    return _SECRET.sub(REDACTED, text or "")
+    # Imported here, since the checks import this module.
+    from stratum_open.checks.patterns import _TOKENS
+
+    text = _SECRET.sub(REDACTED, text or "")
+    for _, token in _TOKENS:
+        text = token.sub(REDACTED, text)
+    return text
 
 
 def retry_after(header: str | None, default: float) -> float:

@@ -881,6 +881,22 @@ def test_a_run_key_that_holds_no_script_is_not_one(lines):
     assert "workflow/script-injection" not in workflow_rules(lines)
 
 
+@pytest.mark.parametrize("lines", [
+    ["        with:", "          body: |", f"            To test this locally, run: `gh pr checkout {TITLE}`", "", f"            run: {TITLE}"],
+    ["        env:", "          MSG: >-", f"            Hello, script: {TITLE}"],
+    ["        with:", "          payload: |", "            {", f'              "run": "{TITLE}"', "            }"],
+    ["        with:", "          payload: |", f'            {{"title": "x", "run": "{TITLE}"}}'],
+    ["        with:", "          args:", "            - |", f"              run: {TITLE}"],
+    ["        with:", '          body: "To test this,', f'            run: {TITLE}"'],
+    ["        with: {body: 'To test this,", f"            or that, run: {TITLE}'}}"],
+    [f"      - {{env: {{TITLE: '{TITLE}'}}, run: 'echo \"$TITLE\"'}}"],
+])
+def test_text_that_only_mentions_a_script_is_not_one(lines):
+    lines = ["jobs:", "  build:", "    steps:", "      - uses: ./a", *lines, f"      - run: echo {TITLE}"]
+    findings = run(diff(WORKFLOW, lines, new=True))
+    assert [f.line_start for f in findings if f.rule == "workflow/script-injection"] == [len(lines)]
+
+
 def test_a_job_written_on_one_line_still_has_its_scripts_read():
     assert "workflow/script-injection" in workflow_rules(["jobs:", f'  run: {{runs-on: ubuntu-latest, steps: [{{name: a}}, {{run: "echo {TITLE}"}}]}}'])
 
@@ -904,6 +920,20 @@ def test_a_job_written_on_one_line_still_has_its_scripts_read():
     ['      - {name: a, run: "echo', f'                       {TITLE}"}}'],
     [f"      - {{name: don't use a#b, run: 'echo {TITLE}'}}"],
     ["      - uses: actions/github-script@" + "c" * 40, f'        with: {{script: "alert(`{TITLE}`)"}}'],
+    ['      - run: "echo', f'    {TITLE}"'],
+    ['      - {name: a, run: "echo', f'          {TITLE}"}}'],
+    ["      - {name: a, run:", f'          "echo {TITLE}"}}'],
+    ["      - {name: a,", f'         env: {{}}, run: "echo {TITLE}"}}'],
+    ["      - {? run", f'         : "echo {TITLE}"}}'],
+    ["      - ? run", f"        : echo {TITLE}"],
+    [f"      - &k run: echo {TITLE}"],
+    ["      - !!str run:", f"          echo {TITLE}"],
+    [f'      - "r\\u0075n": echo {TITLE}'],
+    # Not valid YAML, but easy to write by mistake and clear enough.
+    [f"      - run: echo Title: {TITLE}"],
+    # What looks like a block of text is inside a string, and what looks like a string is inside plain text.
+    ['      - name: "', "      x: |", '          "', f"        run: echo {TITLE}"],
+    ["      - name: a", '          "b', f"        run: echo {TITLE}"],
 ])
 def test_a_steps_script_is_found_however_it_is_written(job, lines):
     findings = run(diff(WORKFLOW, ["on: issues", "jobs:", f"  {job}:", "    steps:", *lines], new=True))
@@ -912,11 +942,11 @@ def test_a_steps_script_is_found_however_it_is_written(job, lines):
 
 
 @pytest.mark.parametrize("line", [
-    "{" * 40_000, "{" + ", " * 20_000, "{," + " " * 40_000, "{" + '"a", ' * 8_000 + '"', "{" + '\\"' * 20_000, "{" + ',"\\' * 13_000, "{" + ",'" * 13_333, "run: " + "&a " * 13_000, "run: |" + "-" * 40_000 + "x", "- " * 20_000, '"' * 40_000, "a" * 40_000,
+    "{run: a, " * 4_000, "{run: " + "a: b, " * 6_000, "a" + " " * 40_000 + "b", "{" * 40_000, "{" + ", " * 20_000, "{," + " " * 40_000, "{" + '"a", ' * 8_000 + '"', "{" + '\\"' * 20_000, "{" + ',"\\' * 13_000, "{" + ",'" * 13_333, "run: " + "&a " * 13_000, "run: |" + "-" * 40_000 + "x", "- " * 20_000, '"' * 40_000, "a" * 40_000,
 ])
 def test_a_long_line_that_may_start_a_script_is_read_fast(line):
     start = time.process_time()
-    assert "workflow/script-injection" in workflow_rules(["jobs:", "  run:", f"    {line}", f"  - run: echo {TITLE}"])
+    assert "workflow/script-injection" in workflow_rules(["jobs:", "  run:", f"  - run: echo {TITLE}", f"    {line}", "      a"])
     assert time.process_time() - start < 2
 
 
@@ -926,6 +956,12 @@ def test_a_run_block_whose_start_is_hidden_needs_the_full_file():
                 context=["          echo two", "          echo three", "          echo four"], start=6)
     assert "workflow/script-injection" not in rules(run(text))
     assert "workflow/script-injection" in rules(run(text, contents={WORKFLOW: full}))
+
+
+@pytest.mark.parametrize("context", [['          "'], ["          fi"], ["          }, {"], ["  a:", '    b"']])
+def test_the_end_of_a_string_whose_start_is_hidden_hides_no_script(context):
+    findings = run(diff(WORKFLOW, [f"      - run: echo {TITLE}"], context=context, start=30))
+    assert [f.line_start for f in findings if f.rule == "workflow/script-injection"] == [30 + len(context)]
 
 
 def test_a_gap_in_the_diff_ends_the_run_block():

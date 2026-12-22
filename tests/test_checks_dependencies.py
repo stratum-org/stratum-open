@@ -1037,13 +1037,21 @@ def test_a_withdrawn_malware_record_doesnt_count():
     assert (finding.rule, finding.severity, finding.needs_human) == ("deps/vulnerable", "high", False) and "GHSA-4x49-vf9v-38px" in finding.detail
 
 
-def test_the_cap_never_leaves_out_a_version_with_a_mal_record(monkeypatch):
+def test_a_version_with_a_mal_id_is_read_before_the_ordinary_ones(monkeypatch):
     monkeypatch.setattr(dependencies, "MAX_VULNERABLE", 1)
     session = FakeOSV(batch=[FakeResponse(200, {"results": [listed("GHSA-x84v-xcm2-53pg"), listed(*(r["id"] for r in LITELLM_1_82_8))]})],
                       query=[FakeResponse(200, {"vulns": LITELLM_1_82_8})])
     found = PackageLookup(session).advisories([("pypi", "requests", "2.19.1"), ("pypi", "litellm", "1.82.8")])
     assert list(found) == [("pypi", "litellm", "1.82.8")]
     assert [body.get("version") for _, body, _, _ in session.calls] == [None, "1.82.8"]
+
+
+@pytest.mark.parametrize("odd", [["odd"], [{"modified": "no id"}], 7])
+def test_an_odd_entry_in_the_batch_answer_doesnt_cost_the_other_pins_theirs(odd):
+    session = FakeOSV(batch=[FakeResponse(200, {"results": [listed("GHSA-x84v-xcm2-53pg"), {"vulns": odd}]})],
+                      query=[FakeResponse(200, {"vulns": REQUESTS_2_19_1}), FakeResponse(400)])
+    found = PackageLookup(session).advisories([("pypi", "requests", "2.19.1"), ("pypi", "flask", "3.1.0")])
+    assert list(found) == [("pypi", "requests", "2.19.1")]
 
 
 @pytest.mark.parametrize("records", [

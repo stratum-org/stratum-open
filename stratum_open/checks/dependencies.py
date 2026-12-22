@@ -1018,11 +1018,13 @@ class PackageLookup:
         if not isinstance(results, list) or len(results) != len(pins):
             return {}
         listed = [
-            (pin, query, any(_is_malware(entry) for entry in result.get("vulns") or ()))
+            (pin, query, result["vulns"] if isinstance(result.get("vulns"), list) else [])
             for pin, query, result in zip(pins, queries, results, strict=True)
             if isinstance(result, dict) and (result.get("vulns") or result.get("next_page_token"))
         ]
-        listed.sort(key=lambda item: not item[2])  # the malicious first, so a PR's other pins can't push one past the cap
+        # Those with a MAL id first, so a PR's ordinary pins can't push one past the cap. This answer
+        # has ids and no CWEs, so malware that only GitHub's advisory names isn't moved up.
+        listed.sort(key=lambda item: not any(isinstance(entry, dict) and str(entry.get("id")).startswith("MAL-") for entry in item[2]))
         found: dict[tuple[str, str, str], Advisories] = {}
         for pin, query, _ in listed[:MAX_VULNERABLE]:
             data = None if down else ask("query", query)

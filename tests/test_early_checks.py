@@ -182,6 +182,15 @@ def test_a_commit_already_reviewed_in_full_gets_no_early_post():
     assert gh.issue_comments_[7][0]["body"] == body and len(gh.checks) == runs
 
 
+def test_a_commit_reviewed_against_another_base_branch_gets_an_early_post():
+    gh = GitHub(diff=CLEAN)
+    gh.pulls[7]["base"] = {"ref": "main"}
+    review_pull(context(gh, FakeModel(YES)), 7)
+    assert post_early(context(gh, FakeModel()), 7).status == "skipped"
+    gh.pulls[7]["base"], gh.diff = {"ref": "release"}, DIFF
+    assert [f.rule for f in post_early(context(gh, FakeModel()), 7).findings] == ["code/sql"]
+
+
 def test_a_pr_closed_while_the_checks_run_gets_no_early_post():
     gh = GitHub(diff=DIFF)
     read = gh.pull_diff

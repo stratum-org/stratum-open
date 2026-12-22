@@ -571,7 +571,8 @@ def post_early(ctx: Context, number: int) -> Outcome:
     head = pull["head"]["sha"]
     files = parse_diff(gh.pull_diff(number))
     existing, state = publish.current_state(gh.issue_comments(number), ctx.bot)
-    if state.head == head and not state.unread:  # a re-run: the summary is this commit's full review already
+    base = (pull.get("base") or {}).get("ref") or ""
+    if state.head == head and not state.unread and state.base in ("", base):  # a re-run: the summary is this commit's full review already
         return Outcome(number, "skipped", note="this commit has been reviewed")
     muted = sorted(ctx.storage.muted_rules(gh.repo)) if ctx.feedback else []
     # What the full review will leave out, so nothing goes up here only to be taken down.

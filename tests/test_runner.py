@@ -1886,7 +1886,7 @@ def test_a_cut_off_reply_never_passes_the_check(gh):
     outcome = review_pull(context(gh, FakeModel(cut)), 7)
     assert outcome.review.salvaged_calls == 1
     assert gh.checks[-1]["conclusion"] != "success"
-    assert "were cut off; anything it found after the cut is missing" in gh.issue_comments_[7][0]["body"]
+    assert "was cut off; anything it found after the cut is missing" in gh.issue_comments_[7][0]["body"]
 
 
 def test_only_findings_that_will_be_kept_are_named_to_the_model(gh):

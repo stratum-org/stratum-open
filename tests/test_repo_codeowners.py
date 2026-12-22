@@ -102,6 +102,15 @@ def test_the_note_names_owners_in_code_style():
     assert codeowners.owners_note(codeowners.parse("/docs/ @d\n"), ["src/x.py"]) == []
 
 
+def test_the_note_counts_owner_groups_past_three_in_the_right_plural():
+    rules = codeowners.parse("a/ @a\nb/ @b\nc/ @c\nd/ @d\n")
+    [note] = codeowners.owners_note(rules, ["a/1", "b/1", "c/1", "d/1"])
+    assert note.endswith("; 1 more owner group.")
+    rules = codeowners.parse("a/ @a\nb/ @b\nc/ @c\nd/ @d\ne/ @e\n")
+    [note] = codeowners.owners_note(rules, ["a/1", "b/1", "c/1", "d/1", "e/1"])
+    assert note.endswith("; 2 more owner groups.")
+
+
 def test_the_note_keeps_a_files_name_in_its_code_span():
     [note] = codeowners.owners_note(codeowners.parse("* @acme/core\n"), ["a` @mona `.md"])
     assert note == "CODEOWNERS: `@acme/core` for `a @mona .md`."

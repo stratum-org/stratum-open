@@ -1164,6 +1164,10 @@ def _files(n: int) -> str:
     return count(n, "file")
 
 
+def _replies(n: int) -> str:
+    return "reply" if n == 1 else "replies"
+
+
 def lost_replies(failed: int, calls: int, in_part: int, covered: bool = False) -> list[str]:
     """The lines for the model calls that failed (`covered`: only per-file
     ones, on files the chunked review read) and the replies read in part."""
@@ -1172,7 +1176,12 @@ def lost_replies(failed: int, calls: int, in_part: int, covered: bool = False) -
         lines.append(f"{failed} of {calls} model calls failed; "
                      + ("the chunked review still covered those files." if covered else "some files weren't reviewed."))
     if in_part:
-        lines.append(f"{in_part} of the model's replies weren't the JSON asked for or were cut off; anything it found after the cut is missing.")
+        # "1 of the model's reply wasn't ... or was cut off"; "2 of the model's replies weren't ... or were cut off"
+        if in_part == 1:
+            verb, pronoun = "wasn't the JSON asked for or was", "it"
+        else:
+            verb, pronoun = "weren't the JSON asked for or were", "they"
+        lines.append(f"{in_part} of the model's {_replies(in_part)} {verb} cut off; anything {pronoun} found after the cut is missing.")
     return lines
 
 

@@ -11,7 +11,7 @@ import pytest
 import requests
 from fakes import FakeGitHub, FakeModel
 
-from stratum_open.checks import PackageInfo, PackageLookup, dependencies
+from stratum_open.checks import PackageInfo, PackageLookup, bandit, dependencies
 from stratum_open.github import commands, publish
 from stratum_open.policy import parse_policy
 from stratum_open.runner import Context, post_early, review_pull
@@ -299,6 +299,23 @@ def test_ignoring_what_the_model_says_of_a_line_leaves_the_checks_finding():
         pr.push(new_file("app/a.py", "def find(conn, uid):", sql, f"x = {n}") + other, "app/a.py")
         assert pr.review(*[bypass] * (n % 2)) == (["code/sql"], "triage: needs work", "neutral")
     assert pr.threads()[2:] == [("SQL built from strings", "")]
+
+
+@pytest.mark.parametrize("how", ["muted", "midway"])
+def test_bandits_copy_of_a_muted_finding_doesnt_take_its_place(monkeypatch, tmp_path, how):
+    monkeypatch.setattr(bandit, "available", lambda: True)
+    monkeypatch.setattr(bandit, "run_bandit", lambda sources: [{
+        "path": "app/a.py", "line": 2, "lines": [2], "test_id": "B602", "test_name": "subprocess_popen_with_shell_equals_true",
+        "text": "shell=True identified.", "severity": "HIGH", "confidence": "HIGH"}])
+    storage = SQLiteStorage(str(tmp_path / "s.db"))
+    pr = PR(new_file("app/a.py", *SHELL), storage=storage, feedback=True)
+    pr.gh.files["app/a.py", pr.gh.pulls[7]["head"]["sha"]] = "\n".join(SHELL) + "\n"
+    assert pr.review()[0] == ["code/shell"]
+    if how == "midway":
+        pr.ignore_midway("code/shell")
+    else:
+        storage.mute("acme/widget", "code/shell", by="erin")
+    assert pr.review() == ([], READY, "success")
 
 
 class Reply:

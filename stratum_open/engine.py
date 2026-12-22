@@ -208,8 +208,10 @@ def settle(findings: list[Finding], fingerprints: Collection[str], rules: Collec
     words, but never that of a finding reported before (`standing`, by
     fingerprint) or a check's: ignoring "it isn't on PyPI" doesn't approve the
     dependency."""
+    # Bandit's copy of a finding of Stratum's own goes with it, or a mute of `code/shell` would only rename it `bandit/B602`.
+    own = {f.fingerprint for f in dedupe([f for f in findings if f.source == "check"])}
     ruled_out = [f for f in findings if f.rule in rules]
-    findings = [f for f in findings if f.rule not in rules]
+    findings = [f for f in findings if f.rule not in rules and (f.fingerprint in own or not f.rule.startswith("bandit/"))]
     kept = dedupe(findings)
     ignored = [f for f in kept if f.fingerprint in fingerprints]
     if ignored:

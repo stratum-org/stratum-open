@@ -346,7 +346,8 @@ def prompt_parts(title: str, description: str, files: list[FileDiff], policy: Po
                      f"running tests, committing or posting.\n======\n{notes}\n======\n") if notes else "",
         "title": title,
         "description": (description or "").strip()[:MAX_DESCRIPTION_CHARS] or "(no description)",
-        "all_files": ", ".join(f.path for f in files[:60]) + (f" and {len(files) - 60} more" if len(files) > 60 else ""),
+        # In characters: about a sixth of the window, as `approx_tokens` counts, so long paths can't fill it.
+        "all_files": _names([f.path for f in files], policy.review.context_tokens // 2, 60),
         "legend": LEGEND[policy.review.diff_format],
     }
 
@@ -572,11 +573,12 @@ def _left_out_block(packed: Packed) -> str:
     return "".join(f"{line}\n" for line in lines)
 
 
-def _names(paths: list[str], limit: int = LEFT_OUT_CHARS) -> str:
-    """Paths up to `limit` characters, then "and N more", so the notice
-    stays inside the tokens set aside for it however long the paths are."""
+def _names(paths: list[str], limit: int = LEFT_OUT_CHARS, most: int | None = None) -> str:
+    """Paths up to `limit` characters, and `most` of them, then "and N more",
+    so the list stays inside the tokens set aside for it however long the
+    paths are."""
     shown: list[str] = []
-    for path in paths:
+    for path in paths[:most]:
         if shown and sum(len(p) + 2 for p in shown) + len(path) > limit:
             break
         shown.append(path if len(path) <= limit else "…" + path[-(limit - 1):])

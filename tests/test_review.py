@@ -487,6 +487,21 @@ def test_the_prompt_lists_left_out_files_and_previous_findings():
     assert "`f0.py` line 2: Unbounded loop" in user and "Not listed" not in user
 
 
+@pytest.mark.parametrize("context_tokens", [8192, 16384])
+def test_long_paths_dont_push_the_prompt_past_the_context_window(context_tokens):
+    from stratum_open.diff import approx_tokens
+    from stratum_open.review import OUTPUT_RESERVE_TOKENS
+
+    paths = ["/".join(["a" * 200] * 4) + f"/m{n}.py" for n in range(70)]
+    files = parse_diff("".join(f"diff --git a/{p} b/{p}\nnew file mode 100644\n--- /dev/null\n+++ b/{p}\n@@ -0,0 +1 @@\n+x = 1\n" for p in paths))
+    model = FakeModel()
+    policy = parse_policy(f"review:\n  context_tokens: {context_tokens}\n  logic_pass: true\n")
+    review(title="t", description="d" * 5000, files=files, policy=policy, model=model, guidance="g" * 5000)
+    assert max(approx_tokens(system + user) for system, user in model.prompts) + OUTPUT_RESERVE_TOKENS <= context_tokens
+    [listed] = [line for line in model.prompts[0][1].split("\n") if line.startswith("Files changed in this PR: ")]
+    assert listed.endswith(f" and {70 - listed.count('/m')} more")
+
+
 def test_verify_drops_the_findings_the_model_itself_rejects():
     policy = parse_policy("review:\n  verify: strict\n")
     second = {"file": "app/users.py", "code": "return cur.fetchone()", "line": 6, "severity": "medium", "category": "bug",

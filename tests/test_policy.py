@@ -41,6 +41,20 @@ def test_the_file_records_which_keys_it_set():
     assert parse_policy("commands:\n  review: everyone\n").errors == ("commands.review must be one of: anyone, author, write.",)
 
 
+@pytest.mark.parametrize("path", ["/etc/passwd", "../other/AGENTS.md", "docs/../../x", "./AGENTS.md", "docs//a.md", "docs/", "", "docs\\\\a.md", "a\\nb.md"])
+def test_an_instruction_file_is_a_plain_path_in_the_repository(path):
+    policy = parse_policy(f'review:\n  instruction_files: [AGENTS.md, "{path}"]\n')
+    assert policy.review.instruction_files == () and len(policy.errors) == 1
+    assert policy.errors[0].startswith("review.instruction_files can't include ")
+
+
+def test_instruction_files_past_the_fifth_are_left_out_and_said():
+    policy = parse_policy("review:\n  min_severity: high\n  instruction_files: [.github/copilot-instructions.md, b, c, d, e, f, ../g]\n")
+    assert policy.review.instruction_files == (".github/copilot-instructions.md", "b", "c", "d", "e")
+    assert policy.warnings == ("review.instruction_files names 7 files; only the first 5 are read.",)
+    assert policy.review.min_severity == "high" and policy.errors == ()  # the rest of the file still holds
+
+
 def test_empty_file_means_defaults_from_the_file():
     policy = parse_policy("")
     assert policy.source == "file"

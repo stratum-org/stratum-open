@@ -223,6 +223,7 @@ Every key, with its default, is in [policy.example.yml](policy.example.yml).
 - Things you'll likely want to set:
   - `triage.enabled: true` turns the labels on;
   - `review.rules` holds your project's own review rules, in plain words;
+  - `review.instruction_files` has the model read rules you've already written, in `AGENTS.md` and the like ([below](#your-instruction-files-as-review-rules));
   - `review.min_severity` sets how serious a model finding must be to be shown (default `medium`; the checks' findings always show);
   - `review.quiet: true` posts less of what the model says, and keeps it apart from what the checks found;
   - `review.learn_from_history: true` leaves out findings like ones your maintainers rejected on recent PRs (see [Commands](#commands));
@@ -231,6 +232,16 @@ Every key, with its default, is in [policy.example.yml](policy.example.yml).
   - `boundaries` holds module rules such as `api -> db`;
   - `track_record.affects_triage` lets an author's record move their PR's label.
 - `services` is used by hosted Stratum's service map (which service calls, uses, publishes to or consumes from which); Stratum Open ignores it, so the same file works for both. The example file shows it commented out.
+
+### Your instruction files as review rules
+
+`review.instruction_files: [AGENTS.md]` gives the model a file your project already keeps for contributors or coding agents (`AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `.github/copilot-instructions.md`) as rules to judge a PR by. The list is empty by default, and what it does to the findings hasn't been measured yet.
+
+- **Where they're read:** on your default branch, like the policy that names them, never in the PR. `review --local` and the MCP server's `review_local` read both on the commit they compare with, so nothing in the change they review counts. Name up to 5 files, each by its path from the repository's root.
+- **What it costs:** the files share 4,000 characters (about 1,300 tokens), in the order you list them; the rest is cut. In the 8,192-token window the Action uses with `ollama-model`, that's about 30% of the room for the diff, so a big PR takes more calls or has more files left out. In 16,384 tokens it's about 11%. Under about 6,500 tokens they don't fit beside a diff, so leave the list empty. For a few rules, `review.rules` is cheaper.
+- **What was used:** the summary names each file under "What was reviewed", and says when one was cut, left out or missing. A symlink inside the repository is followed; an import such as `@AGENTS.md` in a `CLAUDE.md` isn't, so name `AGENTS.md` itself.
+- **Which calls see them:** the review and the per-file passes. The logic pass and the verify pass don't, so `review.verify` can drop a finding that only breaks a rule of yours, as it can for `review.rules`.
+- A merged edit to one of these files changes every later review, so add them to `always_human.paths`, beside its defaults.
 
 ## Commands
 

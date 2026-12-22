@@ -52,6 +52,7 @@ class Review:
     logic_pass: bool = False  # one more call per chunk that looks only for logic errors, one decision at a time
     agent_prs_logic_pass: bool = False  # logic_pass, only on a PR a coding agent likely wrote (agent_prs.py)
     rules: tuple[str, ...] = ()  # the project's own review rules, in plain words, added to the prompt
+    instruction_files: tuple[str, ...] = ()  # files such as AGENTS.md whose text, on the default branch, is added to the prompt
     ignore_paths: tuple[str, ...] = DEFAULT_IGNORED
     log_prompts: bool = False
     check_name: str = "Stratum"  # the check run's name, as branch protection requires it
@@ -202,6 +203,11 @@ class Policy:
         return self.review.model_name or DEFAULT_MODEL
 
 
+def plain_path(path: str) -> bool:
+    """Whether this is a file's path from the repository's root, as git writes one."""
+    return path.isprintable() and "\\" not in path and not {"", ".", ".."} & set(path.split("/"))
+
+
 def matches_any(path: str, patterns: tuple[str, ...]) -> bool:
     return any(_glob(pattern).fullmatch(path.lstrip("/")) for pattern in patterns)
 
@@ -240,7 +246,10 @@ _MINIMUMS = {
     ("review", "learn_lookback"): 1,
 }
 # Day counts past a century would overflow the date arithmetic.
-_MAXIMUMS = {path: 36500 for path in _MINIMUMS if path[1].endswith("_days")} | {("review", "learn_lookback"): 500}
+_MAXIMUMS = {path: 36500 for path in _MINIMUMS if path[1].endswith("_days")} | {
+    ("review", "learn_lookback"): 500,
+    ("review", "instruction_files"): 5,  # entries: each file is an API call on every review
+}
 _MAPPINGS = {("boundaries", "modules")}  # name -> list of text values
 _META = {"source", "warnings", "errors", "explicit"}
 # Top-level sections that hosted Stratum reads from this file and this engine
@@ -273,6 +282,8 @@ def parse_policy(text: str | None) -> Policy:
         errors.extend(_boundary_errors(policy.boundaries))
         errors.extend(f"review.events can't include {e!r}; it can include: {', '.join(REVIEW_EVENTS)}."
                       for e in policy.review.events if e not in REVIEW_EVENTS)
+        errors.extend(f"review.instruction_files can't include {path!r}; name a file by its path from the repository's root, "
+                      "such as docs/review.md." for path in policy.review.instruction_files if not plain_path(path))
         if policy.review.warn_at > policy.review.fail_at:
             errors.append("review.warn_at must not be above review.fail_at.")
     if errors:
@@ -451,7 +462,10 @@ def _check(path: tuple[str, ...], value: Any, default: Any, warnings: list[str],
             errors.append(f"{name} must be text.")
     elif isinstance(default, tuple):
         if isinstance(value, list) and all(isinstance(item, str) for item in value):
-            return tuple(value)
+            maximum = _MAXIMUMS.get(path, len(value))
+            if len(value) > maximum:
+                warnings.append(f"{name} names {len(value)} files; only the first {maximum} are read.")
+            return tuple(value[:maximum])
         errors.append(f"{name} must be a list of text values.")
     return _INVALID
 

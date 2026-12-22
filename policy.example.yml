@@ -43,6 +43,9 @@ review:
                                #   For gpt-oss's faster review, set `logic_pass: false` and `context_lines: 0` here
   agent_prs_logic_pass: false  # true runs that logic pass only on a PR a coding agent likely wrote (see triage.agent_prs)
   rules: []                    # your own review rules in plain words, e.g. "Every SQL query is parameterized."
+  instruction_files: []        # up to 5 of your own instruction files, e.g. [AGENTS.md, .github/copilot-instructions.md], given to the model as
+                               #   rules to judge a PR by: read from the default branch, never from the PR, in this order, 4,000 characters in all.
+                               #   That takes about 30% of the room for the diff in an 8,192-token window, 11% in a 16,384-token one (see the README)
   ignore_paths: ["**/*.lock", "**/package-lock.json", "**/pnpm-lock.yaml", "**/go.sum",
                  "**/*.min.js", "**/*.min.css", "**/*.map", "**/*.svg", "**/*.snap",
                  "**/vendor/**", "**/node_modules/**", "**/dist/**",

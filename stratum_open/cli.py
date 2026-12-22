@@ -241,7 +241,12 @@ def local_review(base: str, *, make_model=model_from_policy, no_build: str = "",
     from stratum_open.repo.boundaries import boundary_findings
     from stratum_open.repo.removed_names import removed_name_findings
     from stratum_open.repo.unknown_names import unknown_name_findings
-    from stratum_open.runner import MAX_MOVED_BYTES, read_contents, to_read
+    from stratum_open.runner import (
+        MAX_MOVED_BYTES,
+        read_contents,
+        read_instructions,
+        to_read,
+    )
 
     try:
         # The flags keep out what the user's git config can change: an external
@@ -285,11 +290,16 @@ def local_review(base: str, *, make_model=model_from_policy, no_build: str = "",
     if staged and lookup is not None:
         lookup = _LookupBudget(lookup)
     names_dir, notes = _name_checks_dir(policy, top, staged=staged, read=set(contents))
+    guidance = ""
+    if model is not None and policy.review.instruction_files:
+        # On BASE, like the policy that names them: nothing under review is there.
+        guidance, line = read_instructions(policy, lambda path: _git_or_none(".", "cat-file", "blob", f"{base}:{path}"), base)
+        notes.append(line)
     result = analyze(
         worktree=Worktree(top, no_build) if no_build else _local_worktree(policy, files, top, staged=staged),
         title="" if staged else _git(".", "log", "-1", "--format=%s").strip(),
         description="" if staged else _git(".", "log", "-1", "--format=%b").strip(),
-        files=files, policy=policy, model=model, contents=contents or None, lookup=lookup,
+        files=files, policy=policy, model=model, contents=contents or None, lookup=lookup, guidance=guidance,
         # The working tree is HEAD, the change itself: the module baseline comes from where it branched off.
         extra_findings=boundary_findings(files, policy, ".", ref=(_git_or_none(".", "merge-base", base, "HEAD") or base).strip())
         # ... while a name is looked for in the modules as they'll be, which the working tree is when _name_checks_dir says so.

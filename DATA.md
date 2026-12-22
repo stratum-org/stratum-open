@@ -148,10 +148,13 @@ repo stays.
 
 ## What leaves the maintainers' infrastructure
 
-- **GitHub API calls:** reading the PR, its diff and the repo history; posting
-  comments, labels, the check run and the triage queue issue.
+- **GitHub API calls:** reading the PR, its diff, the repo history, and the
+  policy and the files `review.instruction_files` names (from the default
+  branch); posting comments, labels, the check run and the triage queue issue.
 - **The model endpoint in the policy file.** With `model: local`, the default,
   that's a server the maintainers run, so code stays with them. With
+  `review.instruction_files` set, it also gets the text of those files, up to
+  4,000 characters in all, with each review prompt. With
   `review.endpoint: off`, nothing goes to a model.
 - **Package registries** (PyPI, npm, crates.io): only the names of
   dependencies a PR adds, to check how new they are.

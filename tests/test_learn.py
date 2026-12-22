@@ -11,7 +11,8 @@ from test_runner import BOT, DIFF, context, model_answer
 from stratum_open.github import feedback, publish
 from stratum_open.github.api import GitHub, GitHubError
 from stratum_open.policy import parse_policy
-from stratum_open.runner import review_pull
+from stratum_open.runner import post_early, review_pull
+from stratum_open.storage import SQLiteStorage
 
 LEARN = parse_policy("review:\n  learn_from_history: true\n")
 _ids = itertools.count(1)
@@ -345,6 +346,43 @@ def test_a_check_rule_muted_by_votes_is_left_out(gh):
     body = gh.issue_comments_[7][0]["body"]
     assert "**Hidden:** 1 comment like ones maintainers rejected on #10, #11, #12, #13 and #14." in body
     assert f"Muted by maintainers' 👎: `{rule}`" in body
+
+
+@pytest.mark.parametrize("how", ["reaction", "reply", "fingerprint", "rule"])
+def test_an_unmute_in_the_app_holds_with_learning_on(gh, tmp_path, how):
+    from test_early_checks import GitHub as EarlyGitHub
+
+    gh = EarlyGitHub(diff=DIFF, permissions=gh.permissions)
+    check = next(c for c in first_review().values() if "a check (`" in c["body"])
+    rule = publish._FINDING.search(check["body"]).group(2)
+
+    def reject(since, made):
+        for pr, login in zip(range(since, since + 5), ("mona", "lisa", "otto", "rob", "sam")):
+            fp = f"{pr:012x}"
+            old = dict(stratum_comment(fp=fp, rule=rule, pr=pr, down=int(how == "reaction")), created_at="2026-01-01T00:00:00Z")
+            gh.history_review_comments.append(old)
+            if how == "reaction":
+                gh.reactions_[old["id"]] = [{"content": "-1", "user": {"login": login}, "created_at": made}]
+            elif how == "reply":
+                gh.history_review_comments.append(dict(reply(old, "/stratum ignore", login, pr=pr), created_at=made))
+            else:
+                gh.issue_comments_[pr] = [{"id": next(_ids), "body": f"/stratum ignore {fp if how == 'fingerprint' else rule}",
+                                           "user": {"login": login}, "created_at": made}]
+
+    def shown():
+        gh.move_head(7, f"{next(_ids):040x}")
+        early = {f.rule for f in post_early(ctx, 7).findings}
+        full = {f.rule for f in review_pull(ctx, 7).findings}
+        assert (rule in early) == (rule in full)
+        return rule in full
+
+    ctx = context(gh, None, policy=LEARN, storage=SQLiteStorage(str(tmp_path / "s.db")), feedback=True)
+    reject(10, "2026-01-02T00:00:00Z")
+    assert not shown()
+    ctx.storage.unmute("acme/widget", rule)
+    assert shown()
+    reject(20, "2999-01-01T00:00:00Z")  # rejected again since
+    assert not shown()
 
 
 def test_a_thumbs_down_on_this_pr_closes_the_thread_on_the_next_push(gh):

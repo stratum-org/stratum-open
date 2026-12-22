@@ -238,7 +238,8 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     logic = reads and agent is not None and agent.likely and ctx.policy.review.agent_prs_logic_pass and not ctx.policy.review.logic_pass
     review_policy = replace(ctx.policy, review=replace(ctx.policy.review, logic_pass=True)) if logic else ctx.policy
     muted = sorted(ctx.storage.muted_rules(gh.repo)) if ctx.feedback else []
-    learned = feedback.learn(gh, ctx.bot, lookback=ctx.policy.review.learn_lookback) if ctx.policy.review.learn_from_history else None
+    learned = (feedback.learn(gh, ctx.bot, lookback=ctx.policy.review.learn_lookback, resets=ctx.storage.vote_resets(gh.repo))
+               if ctx.policy.review.learn_from_history else None)
     # Whether the profile shows code around each hunk, so the files' text is worth fetching.
     around = ctx.model is not None and effective_policy(ctx.policy, ctx.model)[0].review.context_lines > 0
     contents = _contents(ctx, files, head, around=around)
@@ -543,7 +544,8 @@ def post_early(ctx: Context, number: int) -> Outcome:
         return Outcome(number, "skipped", note="this commit has been reviewed")
     muted = sorted(ctx.storage.muted_rules(gh.repo)) if ctx.feedback else []
     # What the full review will leave out, so nothing goes up here only to be taken down.
-    learned = feedback.learn(gh, ctx.bot, lookback=ctx.policy.review.learn_lookback) if ctx.policy.review.learn_from_history else None
+    learned = (feedback.learn(gh, ctx.bot, lookback=ctx.policy.review.learn_lookback, resets=ctx.storage.vote_resets(gh.repo))
+               if ctx.policy.review.learn_from_history else None)
     contents = _contents(ctx, files, head)
     engine = analyze(
         title=pull.get("title") or "", description=pull.get("body") or "", files=files, policy=ctx.policy, model=None,

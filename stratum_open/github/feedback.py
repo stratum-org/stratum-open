@@ -73,10 +73,7 @@ def collect_votes(gh: GitHub, number: int, bot: str, storage: Storage) -> int:
         unsure: dict[str, int] = {}
         # The totals come with the comment, so one with no 👍 or 👎 costs no call.
         if totals is None or totals.get("+1") or totals.get("-1"):
-            reactions = gh.reactions(comment["id"])
-            reset = max(resets.get("", ""), resets.get(rule, ""))
-            if reset:
-                reactions = [reaction for reaction in reactions if _made_after(reaction, reset)]
+            reactions = [reaction for reaction in gh.reactions(comment["id"]) if _since_reset(reaction, rule, resets)]
             votes = dict(_votes(reactions, maintainer))
             for reaction in reactions:  # after `_votes`, which asked about each voter
                 login = ((reaction.get("user") or {}).get("login") or "").lower()
@@ -87,15 +84,19 @@ def collect_votes(gh: GitHub, number: int, bot: str, storage: Storage) -> int:
     return recorded
 
 
-def _made_after(reaction: dict, moment: str) -> bool:
-    """Whether GitHub says the reaction was made after `moment`, a time as
-    storage keeps it. One with no time, or one that can't be read, can't be
-    shown to be newer than a reset, so it counts as made before."""
+def _since_reset(item: dict, rule: str, resets: dict[str, str]) -> bool:
+    """Whether GitHub says the reaction or comment was made after the rule's
+    votes were last reset (`storage.vote_resets`), if they were. One with no
+    time, or one that can't be read, can't be shown to be newer than a reset,
+    so it counts as made before."""
+    reset = max(resets.get("", ""), resets.get(rule, ""))
+    if not reset:
+        return True
     try:
-        made = datetime.fromisoformat(str(reaction.get("created_at") or ""))
+        made = datetime.fromisoformat(str(item.get("created_at") or ""))
     except ValueError:
         return False
-    return _stamp(made) > moment  # both UTC to the second, so they sort in time order
+    return _stamp(made) > reset  # both UTC to the second, so they sort in time order
 
 
 def _marked(comments: list[dict], bot: str) -> list[tuple[dict, str, str]]:
@@ -141,7 +142,7 @@ class Learned:
         return None
 
 
-def learn(gh: GitHub, bot: str, *, lookback: int = 100) -> Learned:
+def learn(gh: GitHub, bot: str, *, lookback: int = 100, resets: dict[str, str] | None = None) -> Learned:
     """Read the repo's latest `lookback` inline comments and `lookback`
     issue and PR comments, and work out what maintainers rejected:
 
@@ -154,12 +155,14 @@ def learn(gh: GitHub, bot: str, *, lookback: int = 100) -> Learned:
     commands, and each counts once per comment (or once per PR, for an ignored
     rule). A rule is muted by the App's thresholds. A model finding is hidden
     by its fingerprint once maintainers voted against it more than for it.
+    `resets`: the App's `storage.vote_resets`; what was given before a rule's
+    reset isn't counted, as in `collect_votes`.
     GitHub refusing a read (a rate limit, a token without access) hides less,
     or nothing, and `problem` says so, as it does for what is past
     MAX_REACTION_READS and MAX_PEOPLE."""
     from stratum_open.github.commands import FINGERPRINT, parse  # commands imports the runner, which imports this
 
-    learned = Learned()
+    learned, resets = Learned(), resets or {}
     try:
         comments = gh.recent_review_comments(lookback)
     except (GitHubError, requests.RequestException) as exc:
@@ -175,7 +178,7 @@ def learn(gh: GitHub, bot: str, *, lookback: int = 100) -> Learned:
     for comment in comments:
         root, login = comment.get("in_reply_to_id"), (comment.get("user") or {}).get("login") or ""
         command = parse(comment.get("body") or "")
-        if root in about and command and command[0] == "ignore" and login:
+        if root in about and command and command[0] == "ignore" and login and _since_reset(comment, about[root][1], resets):
             against.append((root, login))
 
     try:
@@ -194,10 +197,11 @@ def learn(gh: GitHub, bot: str, *, lookback: int = 100) -> Learned:
             named = command[1].split()[0]  # the rest of the line is a reason, as handle() reads it
             if FINGERPRINT.fullmatch(named.lower()):
                 root = by_fingerprint.get((number, named.lower()))
-                if root is not None:
+                if root is not None and _since_reset(comment, about[root][1], resets):
                     against.append((root, login))
                 continue  # not a rule, even when its comment is too old to be read
-            ignored.append((number, login, named))
+            if _since_reset(comment, named, resets):
+                ignored.append((number, login, named))
 
     # Reactions take a call per comment: the 👎'd ones first, then the 👍'd ones that could outvote a 👎 or an ignore.
     def totals(comment: dict) -> tuple[int, int]:
@@ -210,9 +214,10 @@ def learn(gh: GitHub, bot: str, *, lookback: int = 100) -> Learned:
     up = [m for m in marked if not totals(m[0])[1] and totals(m[0])[0] and (m[1] in contested or m[2] in contested)]
     unread = max(0, len(down + up) - MAX_REACTION_READS)
     votes: dict[tuple[int, str], int] = {}  # (comment, voter) -> vote
-    for comment, _, _ in (down + up)[:MAX_REACTION_READS]:
+    for comment, _, rule in (down + up)[:MAX_REACTION_READS]:
         try:
-            for voter, vote in _votes(gh.reactions(comment["id"]), maintainer):
+            reactions = [reaction for reaction in gh.reactions(comment["id"]) if _since_reset(reaction, rule, resets)]
+            for voter, vote in _votes(reactions, maintainer):
                 votes[(comment["id"], voter.lower())] = vote
         except (GitHubError, requests.RequestException):
             unread += 1

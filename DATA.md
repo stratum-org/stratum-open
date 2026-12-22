@@ -25,13 +25,14 @@ of what a maintainer ignored, of the paths of the files past the review's size
 limit and of those the model read only in part, as too big for one call (as many
 as fit, and how many more there are), which the summary goes on naming, and of
 the paths of any files the model hasn't read yet, each with how many reviews of
-the commit got no usable answer for it. That's how the next push reviews only
-what changed, plus those files (or
+the commit got no usable answer for it, and of the profile the review used.
+That's how the next push reviews only what changed, plus those files (or
 everything, once the base branch is another one), how
 sorting an unchanged PR again keeps the model's verdict, how an edited title or
 description has the model read the PR again (when no file is due to be read
-anyway), and how a file that never gets a usable answer stops being sent again
-on the same commit.
+anyway), how sorting it again right after such an edit runs the same checks as
+the review did, and how a file that never gets a usable answer stops being sent
+again on the same commit.
 With `review.early_checks`, while the model runs it also holds the commit, the
 check run's ID and the fingerprints of the comments the checks posted first,
 so the full review can complete them; the full review removes it. It's the same text the PR's comments

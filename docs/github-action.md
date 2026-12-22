@@ -109,6 +109,19 @@ A PR's label takes CI into account, but Stratum often finishes before CI does. T
 
 Without it, the label stays as it was until the next push or `/stratum review`.
 
+## Update labels when the description changes
+
+*(after 0.3.0)* A PR's label also depends on its description. To [sort the PR again when someone edits it](triage.md#when-someone-edits-the-description), add `edited` to the workflow's `pull_request_target` types:
+
+```yaml
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review, closed, converted_to_draft, edited]
+```
+
+If you copied the example before it mentioned `edited`, copy the `stratum` job's `concurrency` group from it too. With the old group, an edit cancels a review that's still running, and nothing starts it again.
+
+It's not on by default because every edit starts a job, even when only the base branch changed. The job doesn't start Ollama or call the model, so it's short, but a private repo pays for at least a minute, and for the `queue` job too if you have it.
+
 ## The permissions it asks for
 
 | Permission | Why |

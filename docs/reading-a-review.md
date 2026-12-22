@@ -88,7 +88,7 @@ A model finding stays open **until its code changes**, even if the model doesn't
 
 When a finding closes, Stratum resolves its thread and writes the reason in it.
 
-The model reads the whole PR again when someone edits its title or description, when its base branch changes, or when a maintainer comments `/stratum review`.
+The model reads the whole PR again when a maintainer comments `/stratum review`. It does so at the next review after the base branch changes, too. After someone edits the title or description, the next review reads the whole PR, or only the changed files if a push started it. The edit itself never starts the model, but it [can update the label](triage.md#when-someone-edits-the-description).
 
 ## Answer a finding
 

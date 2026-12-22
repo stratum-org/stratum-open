@@ -103,9 +103,25 @@ Blank lines, `<!-- comments -->` and boxes nobody ticked aren't an answer. So in
 
 Like `require_linked_issue`, this goes for every PR Stratum reviews, yours and a bot's included. `review.skip_bots` and `review.skip_authors` leave some out, but then Stratum doesn't review them at all.
 
-Editing the description doesn't start a review. The label changes at the next push, or when a maintainer comments `/stratum review`.
+Once the author fills it in, the label [can follow the edit](#when-someone-edits-the-description).
 
 To see how many of your merged PRs this would have sent back, commit the key with `enabled: false` and [run a replay](try-it.md).
+
+## When someone edits the description
+
+*(after 0.3.0)* Stratum sorts the PR again when its title or description is edited, and updates the label and the summary. It asks the model nothing.
+
+- **The GitHub App** does this by itself.
+- **The Action** does it once you [add `edited` to the workflow](github-action.md#update-labels-when-the-description-changes).
+- **On GitLab**, an edit starts no pipeline, so the label waits for the next one.
+
+Otherwise, the label changes at the next push, or when a maintainer comments `/stratum review`.
+
+Some things still wait for the next review:
+
+- **What the model said of the description.** If it said the code doesn't do what the description says, that stands until it reads the new text. If it said they match, that no longer counts.
+- **Closing a PR** that has no linked issue.
+- **An edit by a bot**, and an edit that changes the base branch.
 
 ## Say where to get help
 

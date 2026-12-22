@@ -14,6 +14,9 @@ name: Stratum
 on:
   pull_request_target:
     # closed and converted_to_draft only rebuild the triage queue: the PR leaves it.
+    # Optional, in releases after 0.3.0: add `edited`, so a PR's label follows an edit of its title
+    # or description. No model runs for it, but each edit starts the jobs below. v0.3.0 would start
+    # the model for nothing.
     types: [opened, synchronize, reopened, ready_for_review, closed, converted_to_draft]
   issue_comment:
     types: [created]
@@ -58,9 +61,10 @@ jobs:
     # On the job, not the workflow, so a comment without a command never joins
     # a group: GitHub keeps one pending run per group and cancels the others,
     # which lost queued commands. A new push cancels the review of the old one;
-    # each command gets a group of its own, so none is dropped.
+    # each command gets a group of its own, so none is dropped. So does an edit
+    # (`edited`), which would otherwise cancel a review and not start another.
     concurrency:
-      group: stratum-${{ github.event_name == 'pull_request_target' && format('review-{0}', github.event.pull_request.number) || github.event.comment.id && format('comment-{0}', github.event.comment.id) || github.run_id }}
+      group: stratum-${{ github.event_name == 'pull_request_target' && github.event.action != 'edited' && format('review-{0}', github.event.pull_request.number) || github.event.comment.id && format('comment-{0}', github.event.comment.id) || github.run_id }}
       cancel-in-progress: ${{ github.event_name == 'pull_request_target' }}
     # gpt-oss:20b's review takes a median of about 11.5 minutes a PR on the free runner, and
     # took up to 43 on the benchmark, plus a couple of minutes to download the model. A job

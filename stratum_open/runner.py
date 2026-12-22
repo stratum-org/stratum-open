@@ -27,7 +27,7 @@ from stratum_open.github import feedback, publish
 from stratum_open.github.api import GitHub, GitHubError
 from stratum_open.model import Model
 from stratum_open.policy import Policy, endpoint_off, load_policy, matches_any, plain_path
-from stratum_open.profiles import model_settings_line
+from stratum_open.profiles import PRESETS, model_settings_line
 from stratum_open.review import GUIDANCE_CHARS, ReviewResult, _worse
 from stratum_open.review_large import LargeReview
 from stratum_open.sarif import TOOL as SARIF_TOOL
@@ -222,11 +222,15 @@ def _by_fingerprint(ctx: Context, pull: dict) -> bool:
     return not ctx.fork_replies and from_fork(pull, ctx.gh.repo)
 
 
-def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = True, retry: bool = True, at: str = "") -> Outcome:
+def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = True, retry: bool = True, at: str = "",
+                edited: bool = False) -> Outcome:
     """`retry=False` makes no model call at all (a redraw, like an ignore):
     what the model hasn't read is left for the next review. `at`: the commit
     the caller checked; when the PR's head is another one by now, nothing is
-    read or posted, and the head's own review sorts it."""
+    read or posted, and the head's own review sorts it. `edited`: someone
+    edited the title or description, so the PR is sorted again with no model
+    call, and never closed. Only if its last review was of this commit and
+    base branch: otherwise that's a review's to do, and it reads the new text."""
     gh = ctx.gh
     pull = gh.pull(number)
     if pull.get("state") != "open":
@@ -234,6 +238,8 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     head = pull["head"]["sha"]
     if at and head != at:
         return Outcome(number, "superseded", note="a newer commit arrived", head=head)
+    if edited:
+        retry, at = False, head
     files = parse_diff(gh.pull_diff(number))
     # What the model judges: the title, the description, and the files it can be sent.
     sent = [f for f in files if sendable(f, ctx.policy.ignored)]
@@ -255,6 +261,12 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     # so then it's everything again.
     reads = ctx.model is not None and retry
     base = (pull.get("base") or {}).get("ref") or ""
+    if edited and (state.reviewed != head or state.head and state.base != base):  # with no `head`, it's all unread on any base
+        return Outcome(number, "skipped", note="Stratum hasn't reviewed this commit on this base branch yet; that review reads the new text", head=head)
+    # The Action doesn't start Ollama for an edit, so the model can't be asked its size, and a guess could turn checks on or off.
+    same_profile = edited and ctx.policy.review.profile == "auto" and state.profile in PRESETS
+    if same_profile:
+        ctx = replace(ctx, policy=replace(ctx.policy, review=replace(ctx.policy.review, profile=state.profile)))
     since: set[str] | None = None  # the files changed since `state.head`; None when that isn't known
     if state.head and (not full or not reads) and state.base in ("", base):
         if state.head == head:
@@ -399,7 +411,8 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     # Each on its own: a failed CI lookup mustn't cost the linked issues. A
     # failed one is unknown, never "none": CI stays None (as if pending), and
     # the linked issues None, so the PR isn't called unlinked, or closed for it.
-    facts = PRFacts.from_pull(pull, files)
+    # The title and description are read again: with the Action, nothing else sorts a PR that's edited during its review.
+    facts = PRFacts.from_pull(gh.pull(number), files)
     try:
         facts.ci = gh.ci_state(head, ignore={policy.review.check_name, SARIF_TOOL, QUEUE_JOB, *ctx.own_checks})
     except GitHubError as exc:
@@ -461,7 +474,10 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     # What the model says of the PR as a whole. While what it judges is the same, what it said stands.
     # A run that reads only some of the files replaces it with something worse, never better (as
     # between the calls of one review); one that reads them all replaces it.
-    kept = state if state.said_of == said_of else publish.State()
+    # After an edit it stands too, until the model reads the new text (`stale`),
+    # or any edit would clear a "no". Not a "yes", which was to the old text.
+    kept = state if edited or state.said_of == said_of else publish.State()
+    stale = edited and state.said_of != said_of or (facts.title, facts.body) != (pull.get("title") or "", pull.get("body") or "")
     partial = not reads or incremental and any(f.path not in changed for f in sent)
     if partial and state.lost:
         problems.append("An earlier review found more than this comment has room to keep, so some of what the model found is missing here."
@@ -471,6 +487,11 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     matches, mismatch = (result.matches_description, result.mismatch) if result else ("", "")
     if not _worse(matches, kept.matches_description if partial else ""):
         matches, mismatch = kept.matches_description, kept.mismatch
+    if stale and matches == "yes":
+        matches = ""
+    elif stale and matches:
+        problems.append("The title or description was edited after the model read it, so what it says of the description may be out of date. "
+                        f"Push a commit{publish.RETRY_COMMAND} to have it look again.")
     sorted_pr = triage(
         facts, findings, policy, matches_description=matches, mismatch=mismatch,
         record=record, agent=agent,
@@ -486,7 +507,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     if logic:
         coverage.append("The logic pass is on for this PR, since a coding agent likely wrote it (`review.agent_prs_logic_pass`).")
     if ctx.model is not None:
-        coverage.append(f"Profile: `{engine.profile}` ({engine.profile_why}).")
+        coverage.append(f"Profile: `{engine.profile}` ({'as in the last review' if same_profile else engine.profile_why}).")
         if engine.model_settings:
             coverage.append(model_settings_line(ctx.model.name, engine.model_settings))
     if learned is not None:
@@ -553,9 +574,9 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         findings=saved, cut=len(findings) + len(covered) > publish.MAX_STATE_FINDINGS or bool((state.cut or state.lost is not False) and no_diff),
         lost=any(f["source"] == "model" and not f.get("covered") for f in saved[publish.MAX_STATE_FINDINGS:]) or (partial or keep_head) and state.lost,
         # "", so the next run that can ask the model does: it's off, or all that was due is too big to send.
-        said_of=said_of if kept is state or (reads and (not partial or result.calls)) else "",
+        said_of=said_of if not stale and (kept is state or (reads and (not partial or result.calls))) else "",
         model_summary=model_summary, matches_description=matches, mismatch=mismatch,
-        ignored=state.ignored, ignored_rules=state.ignored_rules,
+        ignored=state.ignored, ignored_rules=state.ignored_rules, profile=engine.profile,
         triage={**(state.triage if held else sorted_pr.as_dict()), "additions": facts.additions, "deletions": facts.deletions},
     )
     if not post:
@@ -637,7 +658,8 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
             if not held:
                 publish.apply_label(gh, number, policy, sorted_pr.key, labels)
             # Only on a lookup that worked and found none: a failed one is no reason to close a PR.
-            if policy.triage.close_without_issue and policy.triage.require_linked_issue and facts.unlinked and sorted_pr.key != "needs_human":
+            if (policy.triage.close_without_issue and policy.triage.require_linked_issue and facts.unlinked and sorted_pr.key != "needs_human"
+                    and not edited):  # whoever is editing may be about to put a link back
                 gh.comment(number, "Closing this PR: this project asks for every PR to link an issue (`Fixes #123`), and this one doesn't. "
                                    "Link one and reopen it, or ask a maintainer. Closed by Stratum under the project's `.stratum/policy.yml`.")
                 gh.close(number)

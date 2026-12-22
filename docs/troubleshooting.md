@@ -25,7 +25,7 @@ Start with the summary comment. **Couldn't do everything** and the folded **What
 
 ## The label is out of date
 
-CI finished after Stratum did. [Set up `workflow_run`](github-action.md#update-labels-when-ci-finishes), or comment `/stratum review`.
+CI finished after Stratum did, or someone edited the description. Set up [`workflow_run`](github-action.md#update-labels-when-ci-finishes) or [`edited`](github-action.md#update-labels-when-the-description-changes), or comment `/stratum review`.
 
 ## The check is neutral, and I see no high finding
 

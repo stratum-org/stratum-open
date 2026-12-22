@@ -92,7 +92,7 @@ Each of these makes more calls.
 
 | Key | Default | What it does |
 | --- | --- | --- |
-| `review.events` | `[opened, synchronize, reopened, ready_for_review]` | What starts a review. `synchronize` is a push |
+| `review.events` | `[opened, synchronize, reopened, ready_for_review]` | What starts a review. `synchronize` is a push. An [edited description](triage.md#when-someone-edits-the-description) starts none |
 | `review.skip_drafts` | `true` | Skip drafts until they're ready |
 | `review.skip_bots` | `false` | Skip PRs opened by bots |
 | `review.skip_authors` | `[]` | Skip PRs by these logins |

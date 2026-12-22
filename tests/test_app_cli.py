@@ -956,6 +956,32 @@ def test_a_push_that_replaces_a_waiting_review_keeps_what_it_waited_for(server, 
     assert server.storage.export("acme/widget")["jobs"][-1]["outcome"] == outcome
 
 
+@pytest.mark.parametrize("sent, events, outcome", [
+    (["edited"], "opened", "edited"),
+    (["edited", "edited"], "opened, synchronize", "edited"),
+    (["synchronize", "edited"], "opened, synchronize", "reviewed"),  # it reads the new text itself
+    (["edited", "synchronize"], "opened, synchronize", "reviewed"),
+    (["edited", "reopened"], "opened", "edited"),
+])
+def test_an_edit_sorts_the_pr_again_or_joins_the_review_that_waits(server, jobs, monkeypatch, sent, events, outcome):
+    from stratum_open.policy import parse_policy
+    from stratum_open.runner import Outcome
+
+    jobs["policy"] = parse_policy(f"review:\n  events: [{events}]\n")
+    monkeypatch.setattr("stratum_open.app.review_pull", lambda ctx, number, edited=False: Outcome(number, "edited" if edited else "reviewed"))
+    for action in sent:
+        assert call(server, pr_event(action=action))[1] == {"queued": True}
+    assert server._queue.qsize() == 1
+    [(event, payload)] = server._pending.values()
+    server.run(event, payload)
+    assert server.storage.export("acme/widget")["jobs"][-1]["outcome"] == outcome and list(server._rebuilds) == ["acme/widget"]
+
+
+def test_an_edit_by_a_bot_is_never_queued(server):
+    edited = {**json.loads(pr_event(action="edited")), "sender": {"login": "describer[bot]", "type": "Bot"}}
+    assert call(server, json.dumps(edited).encode())[1] == {"queued": False}
+
+
 def test_the_review_goes_on_when_reading_reactions_fails(server, monkeypatch):
     import requests
 

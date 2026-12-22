@@ -2,6 +2,7 @@
 
 import base64
 import copy
+import dataclasses
 import json
 import time
 
@@ -16,6 +17,7 @@ from stratum_open.github.commands import handle, parse
 from stratum_open.model import Reply
 from stratum_open.platform import CI
 from stratum_open.policy import parse_policy
+from stratum_open.profiles import ModelInfo
 from stratum_open.review import GUIDANCE_CHARS
 from stratum_open.runner import Context, read_instructions, review_pull
 from stratum_open.storage import SQLiteStorage
@@ -1415,6 +1417,132 @@ def test_a_new_base_has_the_model_asked_again():
     gh.move_head(7, "a" * 40, CLEAN)  # the same commit, against another branch
     review_pull(context(gh, FakeModel(YES), policy=SPLIT), 7, at="a" * 40)
     assert said(gh)[2] == ("Converts the input.", "yes", "")
+
+
+# ── an edited title or description ───────────────────────────────────────
+
+SECTIONS = "triage:\n  enabled: true\n  require_sections: [Testing]\n"
+TESTED = "This adds a thing that the issue asked for.\n\n## Testing\npytest\n"
+
+
+def edit(gh, model=None, policy="triage:\n  enabled: true\n", **changes):
+    gh.pulls[7].update(changes)
+    return review_pull(context(gh, model or FakeModel(), parse_policy(policy)), 7, edited=True)
+
+
+def test_an_edit_sorts_the_pr_again_and_asks_the_model_nothing():
+    gh, model = FakeGitHub(diff=CLEAN), FakeModel()
+    found = {"file": "app/util.py", "code": "x = int(x)", "line": 2, "severity": "medium", "category": "bug", "title": "Floats are cut off",
+             "detail": "double(1.5) returns 2.", "fix": "Keep x as it is."}
+    review_pull(context(gh, FakeModel(model_answer(findings=[found])), parse_policy(SECTIONS)), 7)
+    threads = copy.deepcopy(gh.threads)
+    assert gh.labels[7] == ["triage: needs work"] and len(threads) == 1
+    for body, label in ((TESTED, "triage: ready"), ("Adds a thing.", "triage: needs work"), (TESTED, "triage: ready")):
+        outcome = edit(gh, model, SECTIONS, body=body)
+        [summary] = gh.issue_comments_[7]
+        assert outcome.status == "published" and gh.labels[7] == [label] and f"**Triage:** `{label}`" in summary["body"]
+        assert "**What this PR does:** Changes the user query." in summary["body"] and [f.title for f in outcome.findings] == ["Floats are cut off"]
+    assert model.prompts == [] and gh.threads == threads and gh.closed == []
+
+
+EDITED = "The title or description was edited after the model read it"
+
+
+@pytest.mark.parametrize("answer, label, verdict", [(NO, "triage: needs work", "no"), (YES, "triage: ready", "")])
+def test_an_edit_keeps_a_no_and_drops_a_yes_until_the_model_reads_the_new_text(answer, label, verdict):
+    """Otherwise any edit would clear the model's "no", and a "yes" would vouch for words it never saw."""
+    gh = FakeGitHub(diff=CLEAN)
+    review_pull(context(gh, FakeModel(answer)), 7)
+    before = said(gh)
+    for body in ("Something else entirely, in more than forty characters.", "And again, in words that are more than forty characters."):
+        outcome = edit(gh, body=body)
+        assert said(gh)[:2] == before[:2] and said(gh)[2][1] == verdict and gh.labels[7] == [label]
+        assert "The change matches its description." not in outcome.triage.evidence
+        assert (EDITED in gh.issue_comments_[7][0]["body"]) == (verdict == "no")
+    model = FakeModel(YES)
+    for _ in range(2):  # CI finished, twice
+        review_pull(context(gh, model), 7, at="a" * 40)
+        assert said(gh) == SAID_YES and len(model.prompts) == 1 and EDITED not in gh.issue_comments_[7][0]["body"]
+
+
+def test_an_edit_that_leaves_the_text_as_it_was_keeps_a_yes():
+    gh = FakeGitHub(diff=CLEAN)
+    review_pull(context(gh, FakeModel(YES)), 7)
+    assert "The change matches its description." in edit(gh).triage.evidence and said(gh) == SAID_YES
+
+
+@pytest.mark.parametrize("why", ["never reviewed", "pushed", "another base", "another base, and an older release's state"])
+def test_an_edit_leaves_what_stratum_hasnt_reviewed_to_its_review(why):
+    gh = FakeGitHub(diff=CLEAN)
+    gh.pulls[7]["base"] = {"ref": "main"}
+    if why != "never reviewed":
+        review_pull(context(gh, FakeModel(YES)), 7)
+    if why == "pushed":
+        gh.move_head(7, "b" * 40)
+    elif why.startswith("another base"):
+        gh.pulls[7]["base"] = {"ref": "release"}
+    if why.endswith("state"):
+        [summary] = gh.issue_comments_[7]
+        summary["body"] = publish.replace_state(summary["body"], dataclasses.replace(publish.State.decode(summary["body"]), base=""))
+    before = copy.deepcopy((gh.issue_comments_, gh.checks, gh.labels))
+    outcome = edit(gh, body=TESTED)
+    assert outcome.status == "skipped" and "hasn't reviewed this commit" in outcome.note
+    assert (gh.issue_comments_, gh.checks, gh.labels) == before
+
+
+def test_a_push_during_an_edits_run_is_left_to_its_own_review():
+    gh = FakeGitHub(diff=CLEAN)
+    policy = "review:\n  events: [opened]\n"  # a push starts no review, but an edit doesn't start one for it either
+    review_pull(context(gh, FakeModel(YES), parse_policy(policy)), 7)
+    gh.pull = lambda number: copy.deepcopy(gh.pulls[number])
+    linked = gh.linked_issues
+    gh.linked_issues = lambda number: gh.move_head(7, "b" * 40) or linked(number)
+    assert edit(gh, policy=policy, body=TESTED).status == "superseded" and [check["head"] for check in gh.checks] == ["a" * 40]
+
+
+def test_an_edit_that_takes_the_link_out_closes_nothing_until_the_next_review():
+    gh = FakeGitHub(diff=README_DIFF)
+    review_pull(context(gh, FakeModel(model_answer(findings=[])), CLOSE_UNLINKED), 7)
+    gh.linked = []
+    edit(gh, policy="triage:\n  enabled: true\n  require_linked_issue: true\n  close_without_issue: true\n", body="No link in here for now, sorry.")
+    assert gh.labels[7] == ["triage: needs work"] and gh.closed == [] and len(gh.issue_comments_[7]) == 1
+    review_pull(context(gh, FakeModel(model_answer(findings=[])), CLOSE_UNLINKED), 7)
+    assert gh.closed == [7]
+
+
+@pytest.mark.parametrize("answer, verdict", [(NO, "no"), (YES, "")])
+def test_an_edit_during_a_review_is_in_that_reviews_label(answer, verdict):
+    """With the Action, the edit's own run finds the commit not reviewed yet, and nothing comes after the review."""
+    gh = FakeGitHub(diff=CLEAN)
+    gh.pull = lambda number: copy.deepcopy(gh.pulls[number])  # GitHub's answer, which a later edit doesn't reach
+
+    class EditedMeanwhile(FakeModel):
+        def complete(self, system, user, **kwargs):
+            gh.pulls[7]["body"] = TESTED
+            return super().complete(system, user, **kwargs)
+
+    outcome = review_pull(context(gh, EditedMeanwhile(answer), parse_policy(SECTIONS)), 7)
+    assert not any("every section" in reason for reason in outcome.triage.reasons)
+    assert said(gh)[2][1] == verdict and "The change matches its description." not in outcome.triage.evidence
+    model = FakeModel(YES)
+    review_pull(context(gh, model), 7, at="a" * 40)  # what the model said was of the old text, so it's asked again
+    assert len(model.prompts) == 1 and said(gh) == SAID_YES
+
+
+def test_an_edit_runs_the_checks_the_review_ran_though_the_model_isnt_up():
+    """The Action doesn't start Ollama for an edit. A guess at the model's size would take `large`'s checks away, and close their comments."""
+    class Sized(FakeModel):
+        def describe(self):
+            return ModelInfo(billions=24)
+
+    gh = FakeGitHub(diff=CLEAN, title="A breaking change")
+    policy = "review:\n  walkthrough: false\n  file_reviews: 0\ntriage:\n  enabled: true\n"
+    first = review_pull(context(gh, Sized(YES, name="devstral"), parse_policy(policy)), 7)
+    again = edit(gh, FakeModel(name="devstral"), policy, body=TESTED)
+    assert [f.rule for f in again.findings] == [f.rule for f in first.findings] == ["heuristic/breaking-change"]
+    assert "Profile: `large` (as in the last review)." in gh.issue_comments_[7][0]["body"]
+    assert "Profile: `small` (set in the policy)." in edit(gh, policy="review:\n  profile: small\n").summary  # the policy's own wins
+    assert edit(gh, policy=policy, title="A change").findings == []
 
 
 def test_a_pr_the_model_can_never_read_has_no_verdict_to_wait_for():

@@ -971,12 +971,14 @@ class PackageLookup:
         """What OSV lists for each (ecosystem, name, version) that has
         advisories; one that's missing from the answer is clean, or unknown.
         Those three things are all that is sent, and a version that isn't
-        well-formed isn't sent at all. One request asks which of the versions
-        have any, and each of the first `MAX_VULNERABLE` that do costs one
-        more for the records. Never raises: a subclass built for `info`
-        alone, or a session that can't post, gets an empty answer."""
+        well-formed, or is npm's placeholder, isn't sent at all. One request
+        asks which of the versions have any, and each of the first
+        `MAX_VULNERABLE` that do costs one more for the records. Never raises:
+        a subclass built for `info` alone, or a session that can't post, gets
+        an empty answer."""
         try:
-            known = [pin for pin in pins if pin[0] in OSV_ECOSYSTEMS and version_key(pin[2], pin[0]) is not None]
+            known = [pin for pin in pins if pin[0] in OSV_ECOSYSTEMS and version_key(pin[2], pin[0]) is not None
+                     and not (pin[0] == "npm" and _PLACEHOLDER.fullmatch(pin[2]))]
             return self._advisories(list(dict.fromkeys(known)))
         except Exception:
             return {}
@@ -1066,6 +1068,9 @@ def _time(value: Any) -> datetime | None:
 
 # ── advisories ───────────────────────────────────────────────────────────
 
+# The empty version npm puts in place of a package it takes down, or on a name it keeps, like `fs`.
+# A MAL record for "every version" covers it too, but there is nothing in it to run.
+_PLACEHOLDER = re.compile(r"0\.0\.\d+-security(?:\.\d+)?")
 _OSV_SEVERITY = {"LOW": "low", "MODERATE": "medium", "MEDIUM": "medium", "HIGH": "high", "CRITICAL": "critical"}
 # (from, to, fixed): versions from `from` up to `to` are affected. `to` is the
 # fixed version itself when `fixed`, the last affected one otherwise; None is

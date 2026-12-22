@@ -1046,6 +1046,14 @@ def test_a_version_with_a_mal_id_is_read_before_the_ordinary_ones(monkeypatch):
     assert [body.get("version") for _, body, _, _ in session.calls] == [None, "1.82.8"]
 
 
+FS = [{"id": "MAL-2025-21003", "affected": [on_npm("fs", ranges=[{"type": "SEMVER", "events": [{"introduced": "0"}]}])]}]
+
+
+def test_a_pin_to_npms_empty_placeholder_is_not_malware():
+    """OSV's record for `fs` covers every version, and `"fs": "0.0.1-security"` is in thousands of package.json files."""
+    assert osv_findings("npm", "fs", "0.0.1-security", FS) == [] == osv_findings("npm", "electorn", "0.0.1-security.1", FS)
+
+
 @pytest.mark.parametrize("odd", [["odd"], [{"modified": "no id"}], 7])
 def test_an_odd_entry_in_the_batch_answer_doesnt_cost_the_other_pins_theirs(odd):
     session = FakeOSV(batch=[FakeResponse(200, {"results": [listed("GHSA-x84v-xcm2-53pg"), {"vulns": odd}]})],

@@ -44,7 +44,8 @@ long gone. The finding is critical when the records cover every version the
 registry still has, so no range avoids them, and high when they don't: ranges
 aren't resolved, so the PR's may not reach the bad version. A bad release that
 isn't the newest is missed. `deps/malicious` replaces the other findings about
-the package.
+the package, but a high one leaves `deps/young`: a record can list only some
+versions of a package that is malicious as a whole.
 
 The only thing sent to a registry is a dependency's name. OSV is sent the
 name, the ecosystem and the version.
@@ -74,7 +75,7 @@ MAX_LOOKUPS = 30  # registry calls per run; a PR adding more gets the rest unche
 USER_AGENT = f"stratum-open/{__version__} (dependency check)"
 OSV = "https://api.osv.dev/v1"
 OSV_ECOSYSTEMS = {"pypi": "PyPI", "npm": "npm", "crates": "crates.io", "go": "Go"}
-MAX_PINS = 100  # pinned versions OSV is asked about per run, in one request; the rest go unchecked
+MAX_PINS = 100  # pinned versions OSV is asked about per run, in one request with the new packages' newest; the rest go unchecked
 MAX_VULNERABLE = 20  # of those, how many have their advisories read, a request each
 MAX_ADVISORIES_NAMED = 3
 UNRATED = "medium"  # a finding's severity when OSV gives none of the advisories one
@@ -151,7 +152,8 @@ def check(
     if lookup is not None and policy.dependencies.registry_lookup and policy.dependencies.known_vulnerabilities:
         for dep, finding in _known_vulnerable(files, contents, lookup, published):
             if finding.rule == "deps/malicious":
-                about.pop((dep.path, dep.key), None)
+                others = about.pop((dep.path, dep.key), [])
+                listed += [other for other in others if other.rule == "deps/young" and finding.severity == "high"]
             listed.append(finding)
     return [finding for findings in about.values() for finding in findings] + listed
 
@@ -308,8 +310,10 @@ def _malicious(dep: Dependency, version: str, listed: Advisories, info: PackageI
         f": {', '.join(listed.malicious)}. Its code runs with the rights of whoever installs or uses it, so it can "
         "steal secrets from a developer's machine or a CI runner."
     )
-    if others and not every:
-        detail += f" OSV also lists {'another security advisory' if others == 1 else f'{others} other security advisories'} for that version."
+    if not every:
+        suggestion += f" Unless you know and trust `{dep.name}`, don't use it at all: a record can list only some versions of a package that is malicious as a whole."
+        if others:
+            detail += f" OSV also lists {'another security advisory' if others == 1 else f'{others} other security advisories'} for that version."
     similar = lookalike(dep.name, dep.ecosystem)
     if similar:
         suggestion += f" If you meant `{similar}`, fix the name."
@@ -979,7 +983,8 @@ class PackageLookup:
     anything that goes wrong (no network, a timeout, a rate limit, a reply it
     can't read) is "unknown": `info` returns None, never raises.
 
-    `advisories` asks OSV about pinned versions, and is as forgiving."""
+    `advisories` asks OSV about versions, a PR's pins and new packages'
+    newest, and is as forgiving."""
 
     def __init__(self, session: Any = None, timeout: float = 10.0):
         self.session = session or requests.Session()

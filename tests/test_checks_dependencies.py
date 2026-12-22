@@ -868,11 +868,11 @@ class FakeOSV:
         return reply
 
 
-def record(id, *, aliases=(), label=None, spans=(), name="requests", ecosystem="PyPI", kind="ECOSYSTEM", **extra):
+def record(id, *, aliases=(), label=None, spans=(), versions=(), name="requests", ecosystem="PyPI", kind="ECOSYSTEM", **extra):
     """An OSV record: `spans` are (introduced, fixed) pairs, each its own range, and `label` is the database's severity."""
     ranges = [{"type": kind, "events": [{"introduced": start}] + ([{"fixed": end}] if end else [])} for start, end in spans]
     return {
-        "id": id, "aliases": list(aliases), "affected": [{"package": {"name": name, "ecosystem": ecosystem}, "ranges": ranges}],
+        "id": id, "aliases": list(aliases), "affected": [{"package": {"name": name, "ecosystem": ecosystem}, "ranges": ranges, "versions": list(versions)}],
         **({"database_specific": {"severity": label}} if label else {}), **extra,
     }
 
@@ -883,7 +883,7 @@ def listed(*ids):
 
 REQUESTS_2_19_1 = [
     record("GHSA-x84v-xcm2-53pg", aliases=["CVE-2018-18074", "PYSEC-2018-28"], label="HIGH", spans=[("0", "2.20.0")]),
-    record("PYSEC-2018-28", aliases=["CVE-2018-18074", "GHSA-x84v-xcm2-53pg"], spans=[("0", "2.20.0")]),
+    record("PYSEC-2018-28", aliases=["CVE-2018-18074", "GHSA-x84v-xcm2-53pg"], spans=[("0", "2.20.0")], versions=["2.19.0", "2.19.1"]),
     record("GHSA-j8r2-6x86-q33q", aliases=["CVE-2023-32681"], label="MODERATE", spans=[("2.3.0", "2.31.0")]),
     record("PYSEC-2023-74", aliases=["CVE-2023-32681"], spans=[("2.3.0", "2.31.0")]),
 ]
@@ -1080,7 +1080,8 @@ LITELLM_TODAY = on_pypi_now("1.114.2", "1.82.6", "1.114.2")
 @pytest.mark.parametrize("text,data,records,registry", [
     (diff("requirements.txt", ["fontus>=0.0.1"]), on_pypi_now("0.0.3", "0.0.1", "0.0.2", "0.0.3"), FONTUS, "PyPI"),
     (diff("requirements.txt", ["fontus"]), on_pypi_now("0.0.3", "0.0.3", "0.1.0", yanked=["0.1.0"]), FONTUS, "PyPI"),  # no range installs a yanked version
-    (package_json("electorn", "^1.0.0"), on_npm_now("1.0.1", "1.0.0", "1.0.1", created="2026-11-09T00:00:00Z"), ELECTORN, "npm"),
+    (package_json("electorn", "^1.0.0"), on_npm_now("1.0.1", "1.0.0", "1.0.1", created="2026-11-09T00:00:00Z"),
+     [*ELECTORN, record("GHSA-aaaa-aaaa-aaaa", name="electorn", ecosystem="npm", kind="SEMVER", spans=[("0", None)])], "npm"),
 ])
 def test_a_new_package_whose_every_version_is_malicious_is_critical_whatever_the_range(text, data, records, registry):
     session = FakeRegistryAndOSV(data, records)
@@ -1089,6 +1090,7 @@ def test_a_new_package_whose_every_version_is_malicious_is_critical_whatever_the
     assert (finding.rule, finding.severity, finding.needs_human, finding.title) == ("deps/malicious", "critical", True, f"`{name}` is listed as malicious")
     assert f"lists every version of it on {registry} as malicious: {records[0]['id']}. " in finding.detail
     assert finding.suggestion.startswith("Don't install it. ") and ("If you meant `electron`, fix the name." in finding.suggestion) == (name == "electorn")
+    assert "Unless you know" not in finding.suggestion and "OSV also lists" not in finding.detail
     assert len(session.calls) == 2
 
 
@@ -1100,6 +1102,23 @@ def test_a_good_package_whose_newest_version_is_malicious_is_high_and_names_it()
     assert finding.title == "The newest version of `litellm` is listed as malicious"
     assert "lists 1.82.8, the newest on PyPI, as malicious: GHSA-5mg7-485q-xm76, MAL-2026-2144. " in finding.detail
     assert finding.suggestion.startswith("Don't install 1.82.8. Pin `litellm` to a version those records don't cover.")
+
+
+DPDGROUP_CSS = [{"id": "MAL-2026-13444", "affected": [on_npm("dpdgroup-css", versions=["2.0.1"])]}]  # malicious as a whole; 2.0.0 is the same publisher's
+
+
+@pytest.mark.parametrize("spec,expected", [("^2.0.0", ["deps/young", "deps/malicious"]), ("2.0.1", ["deps/malicious"])])
+def test_a_record_for_some_versions_doesnt_vouch_for_the_others(spec, expected):
+    session = FakeRegistryAndOSV(on_npm_now("2.0.1", "2.0.0", "2.0.1", created="2026-11-01T00:00:00Z"), DPDGROUP_CSS)
+    findings = check(package_json("dpdgroup-css", spec), VULNERABLE, lookup=PackageLookup(session))
+    assert rules(findings) == expected
+    assert "Unless you know and trust `dpdgroup-css`, don't use it at all: " in findings[-1].suggestion
+
+
+def test_a_package_with_every_release_yanked_isnt_called_malicious_as_a_whole():
+    session = FakeRegistryAndOSV(on_pypi_now("0.0.3", "0.0.3", yanked=["0.0.3"]), FONTUS)
+    (finding,) = check(diff("requirements.txt", ["fontus"]), VULNERABLE, lookup=PackageLookup(session))
+    assert (finding.severity, finding.title) == ("high", "The newest version of `fontus` is listed as malicious")
 
 
 def test_a_bad_release_that_is_gone_says_nothing_about_a_range():

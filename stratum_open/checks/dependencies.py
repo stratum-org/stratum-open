@@ -362,9 +362,12 @@ def _scan_requirements(lines: list[tuple[int, str]]) -> list[Entry]:
 
 
 # TOML, read a line at a time. A table's name ends in a character that isn't a space, so a long run
-# of spaces is read once, by the `\s*` after it.
-_TABLE = re.compile(r"^\s*\[\[?\s*([A-Za-z0-9_-](?:.*?\S)??)\s*\]\]?\s*(?:#.*)?$")
-_TOML_KEY = re.compile(r"""^\s*(?P<key>[A-Za-z0-9_.-]+|"[^"]*"|'[^']*')\s*=\s*(?P<value>.*)$""")
+# of spaces is read once, by the `\s*` after it. Any part of a dotted name can be quoted.
+_QUOTED_PART = r"""(?:"(?:\\.|[^"\\])*"|'[^']*')"""
+_TABLE = re.compile(rf"^\s*\[\[?\s*((?:[A-Za-z0-9_-]|{_QUOTED_PART}(?=\s*[.\]]))(?:.*?\S)??)\s*\]\]?\s*(?:#.*)?$")
+_TOML_KEY = re.compile(
+    rf"^\s*(?P<key>(?:[A-Za-z0-9_-]+|{_QUOTED_PART})(?:\s*\.\s*(?:[A-Za-z0-9_-]+|{_QUOTED_PART}))*)\s*=\s*(?P<value>.*)$"
+)
 _HIDDEN = "?"  # a section or array whose start is in a gap the diff doesn't show
 
 
@@ -374,13 +377,18 @@ _COMMENT_OR_STRING = re.compile(
 )
 
 
+def _dotted(name: str) -> str:
+    """The name of a table or a key, without its quotes and the spaces around its dots."""
+    return ".".join(part.strip() for part in name.split(".")).replace('"', "").replace("'", "")
+
+
 def _bare(text: str) -> str:
-    """A line with its strings emptied and its comment cut, to count brackets."""
+    """TOML with its strings emptied and its comments cut, so that only keys and brackets are left."""
     return _COMMENT_OR_STRING.sub(lambda match: "" if match.group().startswith("#") else '""', text)
 
 
 def _toml_depth(text: str) -> tuple[int, str]:
-    """How many brackets a line leaves open, and the quotes of a string it does."""
+    """How many brackets a line leaves open, and the quotes of a string that goes on after it."""
     bare = _bare(text)
     quote = next((match["open"] for match in _COMMENT_OR_STRING.finditer(text) if match["open"]), "")
     return bare.count("[") + bare.count("{") - bare.count("]") - bare.count("}"), quote
@@ -410,12 +418,12 @@ def _toml_lines(lines: list[tuple[int, str]]):
             continue
         header = _TABLE.match(text)
         if header:
-            table = ".".join(part.strip() for part in header.group(1).split(".")).replace('"', "").replace("'", "")
+            table = _dotted(header.group(1))
             yield number, text, table, None, None, None
             continue
         key_line = _TOML_KEY.match(text)
         if key_line:
-            key = key_line.group("key").strip("\"'")
+            key = _dotted(key_line.group("key"))
             value = key_line.group("value")
             yield number, text, table, None, key, value
             depth, quote = _toml_depth(value)
@@ -430,16 +438,8 @@ _DEPS_KEY = re.compile(
     r"(?:project\.(?:optional-)?dependencies|dependency-groups|build-system\.requires|tool\.(?:pdm|uv)\.dev-dependencies)(?:\.|$)"
 )
 _HIDDEN_DEPS_KEY = re.compile(r"(?:dev-)?dependencies|requires|optional-dependencies\.[^.]+")
-
-
-def _lists_dependencies(table: str | None, key: str, value: str) -> bool:
-    if table is None:  # `{` can be setuptools' `dependencies = {file = ["requirements.txt"]}`
-        return value.lstrip().startswith("[") and _HIDDEN_DEPS_KEY.fullmatch(key) is not None
-    return value.lstrip().startswith(("[", "{")) and _DEPS_KEY.match(f"{table}.{key}" if table else key) is not None
-
-
-_POETRY_TABLE = re.compile(r"tool\.poetry\.(?:dependencies|dev-dependencies|group\.[^.]+\.dependencies)")
-_POETRY_SUBTABLE = re.compile(_POETRY_TABLE.pattern + r"\.(.+)")
+# The package's name can have dots: `"ruamel.yaml"`.
+_POETRY_PACKAGE = re.compile(r"tool\.poetry\.(?:dependencies|dev-dependencies|group\.[^.]+\.dependencies)\.(.+)")
 
 
 def _scan_pyproject(lines: list[tuple[int, str]]) -> list[Entry]:
@@ -451,7 +451,8 @@ def _scan_pyproject(lines: list[tuple[int, str]]) -> list[Entry]:
     package = ""  # the name in [tool.uv.sources.name], worked out once and not on each line under it, as it can be very long
     poetry: dict[int, list[str]] = {}  # index in entries of each Poetry package, and its lines: where it comes from may be on a later one
     own: list[str] | None = None  # those of the package being read
-    lists = False  # whether the last key's value lists dependencies
+    subtable = False  # whether the table being read is one package's, worked out once like `package`
+    path, lists = "", False  # the last key after its table's name, and whether its value lists dependencies
     for number, text, table, array, key, value in _toml_lines(lines):
         if array is not None:
             if own is not None and table:
@@ -461,33 +462,40 @@ def _scan_pyproject(lines: list[tuple[int, str]]) -> list[Entry]:
             hidden = array == _HIDDEN
             if hidden or lists:
                 found = _strings_as_requirements(number, text, strict=hidden)
-                if array == "requires" and table in ("build-system", None):
+                if not hidden and path in ("build-system.requires", "requires"):
                     build.update(range(len(entries), len(entries) + len(found)))
                 entries.extend(found)
             continue
         if key is None:
             if table and _TABLE.match(text):
                 package = normalise(table.removeprefix("tool.uv.sources."), "pypi") if table.startswith("tool.uv.sources.") else ""
-                own = None
-                if (named := _POETRY_SUBTABLE.fullmatch(table)) and named.group(1).lower() != "python":
+                own, named = None, _POETRY_PACKAGE.fullmatch(table)
+                subtable = named is not None
+                if named and named.group(1).lower() != "python":
                     own = poetry[len(entries)] = ["{"]  # its lines are the keys of an inline table
                     entries.append((number, named.group(1), "registry"))
             if table and package and text.lstrip().startswith("[["):
                 # [[tool.uv.sources.name]] is a list of sources, one per marker: some may not be local.
                 listed.add(package)
             continue
-        lists = _lists_dependencies(table, key, value)
+        path = f"{table}.{key}" if table else key
+        if table is None:  # `{` can be setuptools' `dependencies = {file = ["requirements.txt"]}`
+            lists = value.lstrip().startswith("[") and _HIDDEN_DEPS_KEY.fullmatch(key) is not None
+        else:
+            lists = value.lstrip().startswith(("[", "{")) and _DEPS_KEY.match(path) is not None
         if lists:
             found = _strings_as_requirements(number, value, strict=False)
-            if key == "requires" and table in ("build-system", None):
+            if path in ("build-system.requires", "requires"):
                 build.update(range(len(entries), len(entries) + len(found)))
             entries.extend(found)
-        elif table and _POETRY_TABLE.fullmatch(table):
-            if key.lower() != "python":
+        elif table and subtable:
+            if own is not None:
+                own.append(_bare(text))
+        elif named := _POETRY_PACKAGE.fullmatch(path):
+            own = None
+            if named.group(1).lower() != "python":
                 own = poetry[len(entries)] = [_bare(value)]
-                entries.append((number, key, "registry"))
-        elif own is not None and table:
-            own.append(_bare(text))
+                entries.append((number, named.group(1), "registry"))
         elif table == "project" and key == "name" and (quoted := _STRING.match(value.strip())):
             project = normalise(_quoted(quoted), "pypi")
         elif uv := _uv_source(table, package, key, value):
@@ -734,7 +742,9 @@ def _loose_names(kind: str, text: str) -> list[str]:
     names = [requirement[0] for match in _STRING.finditer(text) if (requirement := _requirement(_quoted(match)))]
     key = _TOML_KEY.match(text)
     if key:
-        names.append(key.group("key").strip("\"'"))
+        parts = re.findall(rf"[A-Za-z0-9_-]+|{_QUOTED_PART}", key.group("key"))
+        # The whole key, `NAME.version = …` or `dependencies.NAME = …`.
+        names += [_dotted(key.group("key")), parts[0].strip("\"'"), parts[-1].strip("\"'")]
         package = re.search(r"""\bpackage\s*=\s*["']([^"']+)["']""", text)
         if package:
             names.append(package.group(1))
@@ -835,7 +845,7 @@ def _requirements_on(text: str) -> dict[str, str]:
     found: dict[str, str] = {}
     for match in _STRING.finditer(text):
         requirement = _requirement(_quoted(match))
-        if requirement:
+        if requirement and not _EQUALS.match(text, match.end()):  # not a quoted key
             found.setdefault(requirement[0], _quoted(match))
     return found
 

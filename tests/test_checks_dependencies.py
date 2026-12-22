@@ -141,6 +141,9 @@ def test_pyproject_dependencies_are_found_in_every_section():
     ['dependency-groups.test = ["pytest", "thing==1.0"]'],
     ["[tool]", 'uv.dev-dependencies = ["pytest", "thing==1.0"]'],
     ["[tool.pdm]", 'dev-dependencies.test = ["pytest", "thing==1.0"]'],
+    ["[project]", 'optional-dependencies."test" = ["pytest", "thing==1.0"]'],
+    ["[project]", "'optional-dependencies' . test = [\"pytest\", \"thing==1.0\"]"],
+    ['["project"]', 'dependencies = ["pytest", "thing==1.0"]'],
 ])
 def test_a_dotted_key_or_an_inline_table_lists_dependencies_as_its_table_would(lines):
     lines = [*lines, "[tool.ruff]", 'select = ["E"]', 'per-file = {"a.py" = ["F"]}']
@@ -171,6 +174,27 @@ def test_a_poetry_package_is_found_in_a_list_of_constraints_or_a_table_of_its_ow
 ])
 def test_a_poetry_package_that_only_comes_from_a_path_is_not_a_dependency(lines):
     assert new_names(diff("pyproject.toml", ["[tool.poetry.dependencies]", *lines], new=True)) == []
+
+
+@pytest.mark.parametrize("header,key", [
+    ("[tool.poetry]", "dependencies.thing"), ("[tool.poetry]", '"dependencies" . "thing"'), ("[tool.poetry.group.dev]", "dependencies.thing"),
+    ("[tool]", "poetry.group.dev.dependencies.thing"), ("[tool.poetry.dependencies]", '"thing"'),
+])
+def test_a_poetry_package_is_found_wherever_its_name_is_split(header, key):
+    lines = [header, key.replace("thing", "python") + ' = "^3.11"', f'{key} = "1.0"', key.replace("thing", "near") + ' = {path = "../near"}']
+    assert new_names(diff("pyproject.toml", lines, new=True)) == [("pypi", "thing", 3, True)]
+    assert pins(diff("pyproject.toml", lines, new=True)) == [("pypi", "thing", "1.0", 3)]
+    assert new_names(diff("pyproject.toml", [f'{key} = "1.1"'], removed=[f'{key} = "1.0"'], context=[header])) == []
+
+
+def test_removing_a_package_with_a_dot_in_its_name_removes_no_other():
+    text = diff("pyproject.toml", ['yaml = "1.0"'], removed=['"ruamel.yaml" = "0.18"'], context=["[tool.poetry.dependencies]"])
+    assert new_names(text) == [("pypi", "yaml", 2, True)]
+
+
+def test_a_list_of_pythons_says_nothing_about_the_package_above():
+    lines = ["[tool.poetry.dependencies]", 'thing = "1.0"', "python = [", '    {path = "x"},', "]"]
+    assert new_names(diff("pyproject.toml", lines, new=True)) == [("pypi", "thing", 2, True)]
 
 
 def test_a_poetry_package_with_a_dot_in_its_name_can_have_its_own_table():
@@ -454,6 +478,12 @@ def test_cargo_dependencies_are_found():
     ]
 
 
+@pytest.mark.parametrize("header,key", [("[dependencies]", "thing.version"), ("[dependencies]", '"thing" . version'), ("['dependencies']", "thing")])
+def test_a_cargo_name_can_be_quoted_or_dotted(header, key):
+    assert pins(diff("Cargo.toml", ["[package]", 'name = "a"', header, f'{key} = "=1.0.0"'], new=True)) == [("crates", "thing", "1.0.0", 4)]
+    assert new_names(diff("Cargo.toml", [f'{key} = "=1.0.1"'], removed=[f'{key} = "=1.0.0"'], context=[header])) == []
+
+
 def test_a_cargo_line_whose_section_is_hidden_must_look_like_a_dependency():
     text = (
         "diff --git a/Cargo.toml b/Cargo.toml\n--- a/Cargo.toml\n+++ b/Cargo.toml\n"
@@ -557,6 +587,7 @@ def test_a_go_major_version_bump_is_not_new(old, new):
     ("package.json", ["{", '"dependencies": {', '\\"' * 25_000, '"thing": "^1.0.0"', "}", "}"]),
     ("pyproject.toml", ["[project]", "optional-dependencies = {" + '"a" = ["b"], ' * 4_000 + "}", 'dependencies = ["thing"]']),
     ("pyproject.toml", ["[tool.poetry.dependencies]", "x = [" + "{path }, " * 5_000 + "]", 'thing = "1.0"']),
+    ("pyproject.toml", ["[project]", "a." * 20_000 + "b", '"a".' * 10_000 + "b = 1", '["' + "a" * 40_000, 'dependencies = ["thing"]']),
     ("Cargo.toml", ["[a]", 'x = ["""' + '\\"' * 20_000, "'''" * 13_000, '""" ' * 10_001, "]", "[dependencies]", 'thing = "1.0"']),
     # A table's long name isn't read again for each line under it.
     ("pyproject.toml", ["[tool.poetry.group." + "a" * 50_000 + ".dependencies.b]", *["x = [1]"] * 2_000, "[project]", 'dependencies = ["thing"]']),

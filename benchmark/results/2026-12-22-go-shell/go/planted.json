@@ -1,0 +1,39 @@
+[
+ {
+  "id": "go-shell-concat",
+  "rule": "heuristic/go-shell",
+  "caught": true,
+  "found": [
+   "heuristic/go-shell"
+  ]
+ },
+ {
+  "id": "go-shell-sprintf",
+  "rule": "heuristic/go-shell",
+  "caught": true,
+  "found": [
+   "heuristic/go-shell"
+  ]
+ },
+ {
+  "id": "go-shell-command-in-parts",
+  "rule": "heuristic/go-shell",
+  "caught": true,
+  "found": [
+   "heuristic/go-shell"
+  ]
+ },
+ {
+  "id": "go-shell-call-over-lines",
+  "rule": "heuristic/go-shell",
+  "caught": false,
+  "found": []
+ },
+ {
+  "id": "go-shell-control-nothing-joined-in",
+  "rule": "heuristic/go-shell",
+  "caught": false,
+  "found": [],
+  "control": true
+ }
+]

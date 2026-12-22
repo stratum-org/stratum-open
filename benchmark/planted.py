@@ -595,6 +595,8 @@ def _checks(args) -> int:
         print("checks.weakened_tests is off, so its cases are missed: --policy benchmark/planted/variants/weakened-tests.yml.")
     if not policy.checks.install_time:
         print("checks.install_time is off, so its cases are missed: --policy benchmark/planted/variants/install-time.yml.")
+    if not policy.checks.heuristics:
+        print("checks.heuristics is off, so the Go shell cases are missed: --policy benchmark/planted/variants/heuristics.yml.")
     if not bandit_available():
         print("Bandit isn't installed, so its cases are missed: pip install bandit.")
     if not policy.dependencies.known_vulnerabilities:
@@ -627,7 +629,7 @@ def _checks_summary(out: Path) -> str:
     names = {"code": "Secrets and risky code", "bandit": "Bandit (optional extra)", "ruff": "Ruff (optional extra, off by default)",
              "workflow": "GitHub workflows",
              "deps": "Dependencies", "agents": "Coding-agent files", "unicode": "Hidden Unicode", "tests": "Weakened tests",
-             "install": "Code that runs on install or build (off by default)"}
+             "install": "Code that runs on install or build (off by default)", "heuristic": "Shell commands built in Go (off by default)"}
     # The rules that are off by default are each measured on their own, so each gets its own line.
     for rule, title in ((UNKNOWN_NAME, "Names their module doesn't define (off by default)"),
                         (REMOVED_NAME, "Names a PR removes that are still used (off by default)")):

@@ -1,0 +1,4 @@
+set,case,rule,path,line,title,expected,verdict,note
+planted,go-shell-concat,heuristic/go-shell,internal/media/thumb.go,6,Command run through a shell,yes,right,
+planted,go-shell-sprintf,heuristic/go-shell,internal/net/ping.go,11,Command run through a shell,yes,right,
+planted,go-shell-command-in-parts,heuristic/go-shell,internal/backup/backup.go,8,Command run through a shell,yes,right,

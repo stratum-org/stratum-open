@@ -75,3 +75,7 @@ def test_an_area_sends_the_pr_to_a_maintainer_not_back_to_its_author():
     assert triage(facts, heuristics.check(files), parse_policy(None)).key == "needs_human"
     weakened = heuristics.check(parse_diff(diff("tests/test_users.py", ["pass"], ["assert a", "assert b"])))
     assert triage(facts, weakened, parse_policy(None)).key == "needs_work"  # the author can restore the tests
+    # Most shell commands built in Go are nothing to act on: worth showing, but no reason to change the label.
+    large = apply(parse_policy(None), "large")
+    shell = run_checks(parse_diff(diff("tools/unzip.go", ['exec.Command("sh", "-c", "unzip "+path).Run()'])), large)
+    assert [f.rule for f in shell] == ["heuristic/go-shell"] and triage(facts, shell, large).key == "ready"

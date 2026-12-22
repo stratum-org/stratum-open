@@ -70,7 +70,8 @@ review:
 checks:
   bandit: true                 # Bandit's Python security checks, when it's installed (the Action installs it; elsewhere, the bandit extra); false turns them off
   bandit_low: false            # profile: keep Bandit's low-severity results too (large: true)
-  heuristics: false            # profile: a finding per file in a risky area (auth, migrations, CI, dependencies) and for weakened tests (large: true)
+  heuristics: false            # profile: a finding per file in a risky area (auth, migrations, CI, dependencies) and for weakened tests, and one on the
+                               #   line where Go puts a shell command together: exec.Command("sh", "-c", "tar xf "+name) (large: true)
   ruff: false                  # true reports errors Ruff finds on added Python lines (an undefined name, a format string that raises); needs Ruff installed (the ruff extra)
   floating_promises: false     # true flags, in JavaScript and TypeScript, a call left unawaited in an async function when the file awaits it elsewhere;
                                #   needs the `js` extra, which installs the parser (tree-sitter)

@@ -96,6 +96,7 @@ class FakeGitLabServer:
         mr = {
             "id": 900 + iid, "iid": iid, "project_id": self.project_id, "title": title, "description": description, "state": state,
             "draft": draft, "work_in_progress": draft, "source_branch": source_branch, "target_branch": self.default_branch,
+            "source_project_id": self.project_id, "target_project_id": self.project_id,
             "author": {"id": 7, "username": author, "name": author.title()} if author else None,
             "labels": list(labels or []), "sha": head, "web_url": f"{self.origin}/{self.path}/-/merge_requests/{iid}",
             "diff_refs": {"base_sha": "b" * 40, "start_sha": "c" * 40, "head_sha": head},

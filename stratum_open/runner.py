@@ -158,7 +158,9 @@ def skip_reason(pull: dict, action: str | None, policy: Policy) -> str | None:
     if labels:
         return f"The PR has the label {labels[0]!r} (review.skip_labels)."
     branch = (pull.get("head") or {}).get("ref", "")
-    if branch and matches_any(branch, rules.skip_branches):
+    # Only this repository's own branches: whoever opens a PR from a fork names its branch.
+    here = ((pull.get("base") or {}).get("repo") or {}).get("full_name") or ""
+    if branch and matches_any(branch, rules.skip_branches) and not from_fork(pull, here):
         return f"PRs from {branch} aren't reviewed (review.skip_branches)."
     return None
 

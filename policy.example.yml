@@ -60,7 +60,7 @@ review:
   skip_bots: false             # true skips PRs opened by bots (dependabot and the like)
   skip_authors: []             # logins whose PRs aren't reviewed
   skip_labels: []              # PRs with any of these labels aren't reviewed
-  skip_branches: []            # globs, e.g. ["release/**"]: PRs from these branches aren't reviewed
+  skip_branches: []            # globs, e.g. ["release/**"]: PRs from these branches of this repository aren't reviewed (a fork's are)
   learn_from_history: false    # true leaves out findings like ones maintainers rejected on recent PRs, read from GitHub at review time (nothing is stored):
                                #   a rule muted once it has 5 or more votes from people with write access and 60% of them are 👎
                                #   (a `/stratum ignore` reply or `/stratum ignore <rule>` counts as a 👎), as the GitHub App does;

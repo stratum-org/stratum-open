@@ -204,8 +204,10 @@ class GitLab:
             "number": number, "state": state, "draft": bool(mr.get("draft") or mr.get("work_in_progress")),
             "title": mr.get("title") or "", "body": mr.get("description") or "",
             "user": {"login": login, "type": "Bot" if _TOKEN_BOT.match(login) or (author or {}).get("bot") else "User"} if author else None,
-            "head": {"sha": head, "ref": mr.get("source_branch") or ""},
-            "base": {"ref": mr.get("target_branch") or "", "sha": (mr.get("diff_refs") or {}).get("base_sha") or ""},
+            # An MR has its projects' ids, not their names, so a fork's has no `repo`, as when a fork was deleted on GitHub.
+            "head": {"sha": head, "ref": mr.get("source_branch") or "",
+                     "repo": {"full_name": self.repo} if mr.get("source_project_id") == mr.get("target_project_id") else None},
+            "base": {"ref": mr.get("target_branch") or "", "sha": (mr.get("diff_refs") or {}).get("base_sha") or "", "repo": {"full_name": self.repo}},
             "labels": [{"name": label if isinstance(label, str) else (label or {}).get("name", "")} for label in mr.get("labels") or []],
             "additions": sum(f.additions for f in files.values()), "deletions": sum(f.deletions for f in files.values()),
             "html_url": mr.get("web_url") or "",

@@ -17,6 +17,7 @@ from stratum_open.github import publish
 from stratum_open.gitlab import ci
 from stratum_open.gitlab.api import GitLab, GitLabError
 from stratum_open.platform import CI
+from stratum_open.runner import from_fork
 
 import diffs
 from conftest import DIFF, SQL_LINE
@@ -468,6 +469,20 @@ def test_not_an_mr_pipeline_is_nothing_to_do(gl, fake_model, capsys):
     env = env_for(gl, fake_model)
     del env["CI_MERGE_REQUEST_IID"]
     assert ci.main(env) == 0 and gl.requests == []
+
+
+def test_skip_branches_is_for_the_projects_own_branches(gl, fake_model, capsys):
+    gl.set_policy("review:\n  skip_branches: ['release/**']\n")
+    mr = gl.add_mr(7, diff=DIFF, source_branch="release/1.2")
+    assert ci.main(env_for(gl, fake_model)) == 0
+    assert "PRs from release/1.2 aren't reviewed" in capsys.readouterr().out and not gl.summary_notes(7)
+    api = client(gl)
+    api.repo = gl.path  # as ci.main sets it
+    assert not from_fork(api.pull(7), api.repo)
+    mr["source_project_id"] = 99  # a fork, whose owner named the branch
+    assert from_fork(api.pull(7), api.repo)
+    assert ci.main(env_for(gl, fake_model)) == 0
+    assert gl.summary_notes(7)
 
 
 def test_a_closed_mr_is_skipped(gl, fake_model):

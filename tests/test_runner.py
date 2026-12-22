@@ -1930,6 +1930,13 @@ def test_the_left_out_notice_stays_inside_its_budget():
         ("review:\n  skip_labels: [wip]\n", {"labels": ["docs", None, {"name": "wip"}]}, "opened", "the label 'wip'"),  # passed over, as when labelling
         ("review:\n  skip_labels: [wip]\n", {"labels": None}, "opened", None),
         ("review:\n  skip_branches: ['release/**']\n", {"head": {"ref": "release/1.2"}}, "opened", "PRs from release/1.2"),
+        ("review:\n  skip_branches: ['release/**']\n", {"head": {"ref": "release/1.2", "repo": {"full_name": "Acme/widget"}},
+                                                       "base": {"repo": {"full_name": "acme/widget"}}}, "opened", "PRs from release/1.2"),
+        # Whoever opens a PR from a fork names its branch, so it can't skip the review. A deleted fork leaves no repo.
+        ("review:\n  skip_branches: ['release/**']\n", {"head": {"ref": "release/1.2", "repo": {"full_name": "mallory/widget"}},
+                                                       "base": {"repo": {"full_name": "acme/widget"}}}, "opened", None),
+        ("review:\n  skip_branches: ['release/**']\n", {"head": {"ref": "release/1.2", "repo": None},
+                                                       "base": {"repo": {"full_name": "acme/widget"}}}, "opened", None),
     ],
 )
 def test_skip_reason(policy_text, pull, action, expected):

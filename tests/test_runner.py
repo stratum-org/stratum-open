@@ -655,6 +655,26 @@ def test_ignore_and_mute_take_the_first_word_as_the_rule_and_leave_the_reason(gh
     assert gh.issue_comments_[7][-1]["body"] == "`code/sql` is unmuted for every PR in this repo, from the next review on."
 
 
+def test_a_rule_or_fingerprint_can_be_typed_in_backticks(gh, tmp_path):
+    """An inline comment names its rule as `code/sql`, so that's how it's copied."""
+    storage = SQLiteStorage(str(tmp_path / "s.db"))
+    gh.permissions["mona"] = "write"
+    ctx = context(gh, None, storage=storage, feedback=True)
+    review_pull(ctx, 7)
+    storage.mute("acme/widget", "`code/sql`", "mona")  # as handle() stored it before
+    assert handle(ctx, *comment_event("/stratum mute `code/sql` too noisy", login="mona")) == "mute"
+    assert "code/sql" in storage.muted_rules("acme/widget")
+    assert gh.issue_comments_[7][-1]["body"] == "`code/sql` is muted for every PR in this repo, from the next review on."
+    assert handle(ctx, *comment_event("/stratum unmute `code/sql`", login="mona")) == "unmute"
+    assert storage.muted_rules("acme/widget") == set()
+
+    fp = finding_fingerprint(gh, "SQL built from strings")
+    assert handle(ctx, *comment_event(f"/stratum ignore `{fp}`", login="mona")) == "ignore"
+    assert handle(ctx, *comment_event("/stratum ignore `code/sql`", login="mona")) == "ignore"
+    state = publish.State.decode(gh.issue_comments_[7][0]["body"])
+    assert state.ignored == [fp] and state.ignored_rules == ["code/sql"]
+
+
 def test_unmute_clears_a_mute_stored_with_its_reason_before_242(gh, tmp_path):
     """Before #242 the whole line was the rule, so an App may hold a mute like
     `code/sql too noisy for this repo`. Typing the same line again must still

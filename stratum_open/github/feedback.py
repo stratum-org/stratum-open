@@ -194,7 +194,7 @@ def learn(gh: GitHub, bot: str, *, lookback: int = 100, resets: dict[str, str] |
         command = parse(comment.get("body") or "")
         if command and command[0] == "ignore" and command[1] and login and not publish._is_bot(comment, bot):
             number = _number(comment.get("issue_url"))
-            named = command[1].split()[0]  # the rest of the line is a reason, as handle() reads it
+            named = command[1].split()[0].strip("`")  # the rest of the line is a reason, as handle() reads it
             if FINGERPRINT.fullmatch(named.lower()):
                 root = by_fingerprint.get((number, named.lower()))
                 if root is not None and _since_reset(comment, about[root][1], resets):

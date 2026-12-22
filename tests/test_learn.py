@@ -184,6 +184,12 @@ def test_an_ignore_with_a_reason_after_the_rule_counts_against_the_rule(gh):
     assert learned.fingerprints == {"dddddddddddd": [6]} and learned.rules == {}
 
 
+def test_an_ignore_with_the_rule_in_backticks_counts_against_the_rule(gh):
+    gh.issue_comments_.update({pr: [{"id": next(_ids), "body": "/stratum ignore `workflow/unpinned-action`", "user": {"login": login}}]
+                               for pr, login in enumerate(("mona", "lisa", "otto", "rob", "sam"), 3)})
+    assert feedback.learn(gh, BOT).rules == {"workflow/unpinned-action": [3, 4, 5, 6, 7]}
+
+
 # ── cost and failures ────────────────────────────────────────────────────
 
 

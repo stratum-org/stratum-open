@@ -129,8 +129,9 @@ def handle(ctx: Context, event: str, payload: dict) -> str | None:
     if command in ("ignore", "mute"):
         # A rule never has a space in it and a fingerprint is 12 hex digits, so
         # anything after the first word is the maintainer's reason, not part of
-        # what's ignored or muted (#242).
-        arg = arg.split()[0] if arg else ""
+        # what's ignored or muted (#242). Inline comments show the rule in
+        # backticks, so it may be typed with them.
+        arg = arg.split()[0].strip("`") if arg else ""
     if command == "ignore":
         return _ignore(ctx, number, arg, thread_root if inline else None, reply)
     if command == "mute":

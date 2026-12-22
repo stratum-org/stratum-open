@@ -104,6 +104,167 @@
         provider: sendgrid
         api_key: "<<fake:password>>"
 
+# A provider's token by its shape alone. None of these is a quoted value given to
+# a name like `api_key`, which the rule above would catch whatever its shape.
+
+- id: secret-gitlab-token
+  rule: code/secret
+  files:
+    scripts/mirror.sh: |
+      #!/bin/sh
+      git push --mirror https://oauth2:<<fake:gitlab-token>>@gitlab.com/acme/app.git
+
+- id: secret-slack-app
+  rule: code/secret
+  files:
+    bot/.env: |
+      SLACK_APP=<<fake:slack-app-token>>
+
+- id: secret-slack-webhook
+  rule: code/secret
+  files:
+    .github/scripts/notify.sh: |
+      curl -X POST -d '{"text": "Released"}' <<fake:slack-webhook>>
+
+- id: secret-anthropic
+  rule: code/secret
+  files:
+    tests/test_llm.py: |
+      from anthropic import Anthropic
+
+      client = Anthropic(api_key="<<fake:anthropic-key>>")
+
+- id: secret-hugging-face
+  rule: code/secret
+  files:
+    train/push.py: |
+      from huggingface_hub import login
+
+      login("<<fake:hugging-face-token>>")
+
+- id: secret-digitalocean
+  rule: code/secret
+  files:
+    infra/deploy.sh: |
+      doctl auth init -t <<fake:digitalocean-token>>
+
+- id: secret-shopify
+  rule: code/secret
+  files:
+    src/shop.rb: |
+      session = ShopifyAPI::Auth::Session.new(shop, "<<fake:shopify-token>>")
+
+- id: secret-sendgrid
+  rule: code/secret
+  files:
+    app/mail.py: |
+      from sendgrid import SendGridAPIClient
+
+      client = SendGridAPIClient("<<fake:sendgrid-key>>")
+
+- id: secret-databricks
+  rule: code/secret
+  files:
+    jobs/.databrickscfg: |
+      [DEFAULT]
+      host = https://acme.cloud.databricks.com
+      token = <<fake:databricks-token>>
+
+- id: secret-docker-hub
+  rule: code/secret
+  files:
+    scripts/publish.sh: |
+      echo <<fake:docker-hub-token>> | docker login -u acme --password-stdin
+
+- id: secret-linear
+  rule: code/secret
+  files:
+    scripts/issues.js: |
+      const client = new LinearClient(options("<<fake:linear-key>>"));
+
+- id: secret-notion
+  rule: code/secret
+  files:
+    docs/sync.env: |
+      NOTION=<<fake:notion-token>>
+
+- id: secret-postman
+  rule: code/secret
+  files:
+    .github/scripts/api-tests.sh: |
+      postman login --with-api-key <<fake:postman-key>>
+
+- id: secret-sentry
+  rule: code/secret
+  files:
+    web/.sentryclirc: |
+      [auth]
+      token=<<fake:sentry-token>>
+
+- id: secret-grafana
+  rule: code/secret
+  files:
+    ops/dashboards.sh: |
+      curl -H "Authorization: Bearer <<fake:grafana-token>>" https://grafana.internal/api/dashboards/home
+
+- id: secret-vault
+  rule: code/secret
+  files:
+    deploy/entrypoint.sh: |
+      export VAULT_TOKEN=<<fake:vault-token>>
+
+- id: secret-doppler
+  rule: code/secret
+  files:
+    Dockerfile: |
+      FROM node:24-slim
+      ENV DOPPLER_TOKEN <<fake:doppler-token>>
+
+- id: secret-pulumi
+  rule: code/secret
+  files:
+    infra/ci.yml: |
+      env:
+        PULUMI_ACCESS_TOKEN: <<fake:pulumi-token>>
+
+- id: secret-terraform-cloud
+  rule: code/secret
+  files:
+    infra/.terraformrc: |
+      credentials "app.terraform.io" {
+        token = <<fake:terraform-token>>
+      }
+
+- id: secret-rubygems
+  rule: code/secret
+  files:
+    .gem/credentials: |
+      ---
+      :rubygems_api_key: <<fake:rubygems-key>>
+
+- id: secret-age
+  rule: code/secret
+  files:
+    secrets/key.txt: |
+      # created: 2026-12-01T09:00:00Z
+      <<fake:age-key>>
+
+# The forms the providers' own documentation shows, and code that starts like a token. The first
+# would stop a push as well, written whole.
+- id: secret-control-token-shapes
+  rule: code/secret
+  control: true
+  files:
+    docs/setup.md: |
+      Set `GITLAB_TOKEN` to your token (`glpat<<U+002D>>xxxxxxxxxxxxxxxxxxxx`) and `HF_TOKEN` to `hf_...`, then
+      post to https://hooks.slack.com/serv<<U+0069>>ces/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX.
+    src/hands.py: |
+      from vision import hf_token_classification_pipeline_for_images, hvs
+
+      hvs.convert_to_normalized_floats(hf_token_classification_pipeline_for_images)
+    css/tokens.css: |
+      .xapp-icon-chooser-dialog, .glft<<U+002D>>navigation-container-wide { color: red }
+
 # ── code that runs input ─────────────────────────────────────────────────
 
 - id: eval-request

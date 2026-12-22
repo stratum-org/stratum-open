@@ -103,10 +103,35 @@ _TOKENS = (
     ("an AWS access key", re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")),
     ("an API key", re.compile(r"(?<![\w-])sk-[A-Za-z0-9_-]{20,}")),
     ("a Stripe key", re.compile(r"\b[rs]k_live_[A-Za-z0-9]{20,}")),
-    ("a Slack token", re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}")),
+    ("a Slack token", re.compile(r"\b(?:xox[abeprs]-|xapp-\d-)[A-Za-z0-9-]{10,}")),
     ("a Google API key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}")),
     ("an npm token", re.compile(r"\bnpm_[A-Za-z0-9]{36}\b")),
     ("a PyPI token", re.compile(r"\bpypi-AgEIcHlwaS5vcmc[A-Za-z0-9_-]{50,}")),
+    # The prefixes and lengths below are from gitleaks (MIT, Copyright (c) 2019 Zachary Rice,
+    # https://github.com/gitleaks/gitleaks), checked against each provider's documentation where it
+    # gives them. Docker Hub's are from Docker's API reference and betterleaks (MIT), gitleaks' successor.
+    # A long class name can start with `glft-`, and a method call with `hvs.`: those two look ahead for
+    # what a random token has and such a name seldom does, a digit (or, in GitLab's, a capital).
+    # GitLab's job tokens (`glcbt-`) are left out: one stops working when its job ends.
+    ("a GitLab token", re.compile(r"\bgl(?:agent|dt|ffct|ft|imt|oas|pat|ptt|rtr?|soat)-(?=[a-z_-]{0,19}[A-Z0-9])[A-Za-z0-9_-]{20,}")),
+    ("a Slack webhook", re.compile(r"\bhooks\.slack\.com/(?:services|triggers|workflows)/T[A-Z0-9]{8,}/[A-Za-z0-9/]{30,}")),
+    ("a Hugging Face token", re.compile(r"\bhf_[A-Za-z]{34}\b")),
+    ("a DigitalOcean token", re.compile(r"\bdo[opr]_v1_[a-f0-9]{64}")),
+    ("a Shopify token", re.compile(r"\bshp(?:at|ca|pa|ss)_[A-Fa-f0-9]{32}")),
+    ("a SendGrid API key", re.compile(r"\bSG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}")),
+    ("a Databricks token", re.compile(r"\bdapi[a-f0-9]{32}")),
+    ("a Docker Hub token", re.compile(r"\bdckr_[op]at_[A-Za-z0-9_-]{27,}")),
+    ("a Linear API key", re.compile(r"\blin_api_[A-Za-z0-9]{40}")),
+    ("a Notion token", re.compile(r"\bntn_[0-9]{11}[A-Za-z0-9]{35}")),
+    ("a Postman API key", re.compile(r"\bPMAK-[a-f0-9]{24}-[a-f0-9]{34}")),
+    ("a Sentry token", re.compile(r"\bsntr(?:y[aimu]_[a-f0-9]{64}|ys_eyJ[A-Za-z0-9+/=_-]{60,})")),
+    ("a Grafana token", re.compile(r"\bgl(?:sa_[A-Za-z0-9]{32}_[A-Fa-f0-9]{8}|c_[A-Za-z0-9+/]{32,})")),
+    ("a Vault token", re.compile(r"\bhv[bs]\.(?=[A-Za-z_-]{0,23}[0-9])[A-Za-z0-9_-]{24,}")),
+    ("a Doppler token", re.compile(r"\bdp\.(?:audit|ct|pt|sa|scim|st(?:\.[a-z0-9_-]{2,35})?)\.[A-Za-z0-9]{40,}")),
+    ("a Pulumi token", re.compile(r"\bpul-[a-f0-9]{40}")),
+    ("a Terraform Cloud token", re.compile(r"\batlasv1\.[A-Za-z0-9_=-]{60,}")),
+    ("a RubyGems API key", re.compile(r"\brubygems_[a-f0-9]{48}")),
+    ("an age secret key", re.compile(r"\bAGE-SECRET-KEY-(?:PQ-)?1[02-9AC-HJ-NP-Z]{58}")),
 )
 _PRIVATE_KEY = re.compile(r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----")
 _KEY_BODY = re.compile(r"[A-Za-z0-9+/=]{40,}")

@@ -573,6 +573,27 @@ def test_a_local_review_takes_the_instruction_files_from_what_it_compares_with(c
     assert len(models) == 2
 
 
+@pytest.mark.parametrize("how", [["--staged"], ["--local", "HEAD~1"]])
+def test_a_local_review_says_what_the_model_didnt_read(committed, capsys, monkeypatch, how):
+    repo, git = committed
+    (repo / ".stratum").mkdir()
+    (repo / ".stratum" / "policy.yml").write_text("review:\n  max_chunks: 1\n")
+    git("add", ".")
+    git("commit", "-q", "-m", "Add a policy")
+    (repo / "big.py").write_text("".join(f"line_{n} = call({n})\n" for n in range(6000)))
+    (repo / "small.py").write_text("def rate(n):\n    return 10 / n\n")
+    git("add", ".")
+    if how != ["--staged"]:
+        git("commit", "-q", "-m", "Add both")
+    monkeypatch.setattr(cli, "model_from_policy", lambda policy: FakeModel('{"summary": "Adds both.", "findings": [], "matches'))
+    assert cli.main(["review", *how]) == 0
+    out, err = capsys.readouterr()
+    assert out == "What this changes: Adds both.\n\n" + ("" if how == ["--staged"] else "No findings.\n")
+    assert err.splitlines()[-3:] == [
+        "1 of the model's replies weren't the JSON asked for or were cut off; anything it found after the cut is missing.",
+        "Read in part (too big for one call): `big.py`", "Not read by the model (1 file past the review's size limit): `small.py`"]
+
+
 @pytest.mark.parametrize("caller", ["app", "cli"])
 def test_the_instruction_files_are_read_on_the_branch_the_policy_is(server, monkeypatch, caller):
     from fakes import FakeGitHub

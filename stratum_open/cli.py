@@ -314,7 +314,29 @@ def local_review(base: str, *, make_model=model_from_policy, no_build: str = "",
         + removed_name_findings(files, policy, names_dir, contents=contents, applied=True),
     )
     result.check_notes += not_read("Git shows", files, contents, policy) + notes + (lookup.notes() if isinstance(lookup, _LookupBudget) else [])
+    result.check_notes += _model_notes(result)
     return result, files, contents, model
+
+
+def _model_notes(result) -> list[str]:
+    """What the model didn't read of a local review, so "No findings" isn't
+    taken for all of it. That no call was answered is the caller's to say."""
+    from stratum_open.runner import lost_replies, not_sent
+
+    review, large = result.review, result.large
+    if review is None:
+        return []
+    parts = [review, large] if large else [review]
+    lines = lost_replies(sum(part.failed_calls for part in parts) if review.ran else 0,
+                         sum(call.get("pass") != "synthesis" for part in parts for call in part.calls),
+                         sum(part.salvaged_calls for part in parts),
+                         covered=not review.failed_calls and not (large and large.unread & result.unread))
+    if review.ran or not review.calls:  # no calls: all of it was past the size limit, or there was nothing to send
+        clipped, omitted = review.packed.clipped, review.packed.omitted
+        # A file read in a call of its own was read, or at least the part that fits in one.
+        alone = {f.path: f.clipped for f in large.files if f.status == "reviewed"} if large else {}
+        lines += not_sent([p for p in clipped + omitted if alone.get(p, p in clipped)], [p for p in omitted if p not in alone])
+    return lines
 
 
 def _print_short(findings: list[Finding]) -> None:

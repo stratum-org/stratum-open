@@ -446,6 +446,37 @@ def test_review_local_says_when_a_reply_was_read_in_part(repo, monkeypatch, poli
     assert "1 of the model's replies weren't the JSON asked for or were cut off; anything it found after the cut is missing." in notes
 
 
+PER_FILE = "profile: large\n  walkthrough: false\n  lens_files: 0\n  parallel_calls: 1\n  max_chunks: 1"  # big.py's call, app.py's, then the chunks'
+IN_PART = "Read in part (too big for one call): `big.py`"
+NOT_READ = "Not read by the model (1 file past the review's size limit): `{}`"
+FAILED = Reply("", "fake-7b", 0, error="timed out")
+
+
+@pytest.mark.parametrize("policy, replies, said", [
+    ("max_chunks: 1", [None], [IN_PART, NOT_READ.format("app.py")]),
+    ("large_patch: skip\n  ignore_paths: [app.py]", [], [NOT_READ.format("big.py")]),
+    ("max_chunks: 2", [None, FAILED], ["1 of 2 model calls failed; some files weren't reviewed.", IN_PART]),
+    (PER_FILE, [None, None, None], [IN_PART]),
+    (PER_FILE, [None, FAILED, None], ["1 of 3 model calls failed; some files weren't reviewed.", IN_PART, NOT_READ.format("app.py")]),
+    (PER_FILE.replace("chunks: 1", "chunks: 2"), [None, FAILED, None, None], ["1 of 4 model calls failed; the chunked review still covered those files.", IN_PART]),
+], ids=["past the limit", "all of it past the limit", "a call failed", "read in its own call", "its own call failed", "its own call failed but the chunk's didn't"])
+def test_review_local_says_what_the_model_didnt_read(repo, monkeypatch, policy, replies, said):
+    repo.git("checkout", "-q", "main")
+    (repo.path / ".stratum").mkdir()
+    (repo.path / ".stratum" / "policy.yml").write_text(f"review:\n  {policy}\n")
+    repo.git("add", ".")
+    repo.git("commit", "-q", "-m", "Add a policy")
+    repo.git("checkout", "-q", "feature")
+    repo.git("rebase", "-q", "main")
+    (repo.path / "big.py").write_text("".join(f"line_{n} = '{'x' * 90}'\n" for n in range(1500)))
+    repo.git("add", ".")
+    repo.git("commit", "-q", "-m", "Add big.py")
+    model = FakeModel(*[reply or model_answer() for reply in replies])
+    monkeypatch.setattr("stratum_open.mcp_server.model_from_policy", lambda policy: model)
+    assert Tools().review_local("main")["notes"] == said
+    assert len(model.prompts) == len(replies)
+
+
 @needs_sdk
 def test_review_local_answers_when_the_model_wrote_half_an_emoji(repo, monkeypatch):
     reply = model_answer(dict(EMPTY_LIST, detail="Shows \ud83d on an empty list.", replacement="    return '\ud83d'"), summary="Adds \ud83d.")

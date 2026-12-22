@@ -326,10 +326,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         if result.calls and not result.ran:  # no calls: nothing it was given could be sent
             problems.extend(model_problems(sorted({c["error"] for c in result.calls if c.get("error")})))
         else:
-            if result.failed_calls:
-                problems.append(f"{result.failed_calls} of {len(result.calls)} model calls failed; some files weren't reviewed.")
-            if result.salvaged_calls:
-                problems.append(f"{result.salvaged_calls} of the model's replies weren't the JSON asked for or were cut off; anything it found after the cut is missing.")
+            problems.extend(lost_replies(result.failed_calls, len(result.calls), result.salvaged_calls))
     elif ctx.model is None and not endpoint_off(ctx.policy.review.endpoint):  # off is the maintainers' choice, not a problem: the details say it
         problems.append("No model is configured, so this review has only the checks.")
     if engine.unanswered:
@@ -1020,10 +1017,7 @@ def _coverage(result: ReviewResult | None, incremental: bool, changed: set[str] 
             elif not all(str(c.get("error") or "").startswith("Stratum hit a bug") for c in result.calls):
                 # A bug of ours is said in the review's problems; "didn't answer" would dress it up as an outage.
                 lines.append(f"Stratum sent the model {sent}, but it didn't answer, so they weren't reviewed.")
-        if packed.clipped:
-            lines.append("Read in part (too big for one call): " + ", ".join(in_code(p) for p in packed.clipped[:10]))
-        if packed.omitted:
-            lines.append(f"Not read by the model ({_files(len(packed.omitted))} past the review's size limit): " + ", ".join(in_code(p) for p in packed.omitted[:10]))
+        lines += not_sent(packed.clipped, packed.omitted)
     lines.append(f"The checks ran on {'the' if len(files) == 1 else 'all'} {_files(len(files))} changed.")
     moved = [f.path for f in files if moved_in(f) and f.path in contents]
     unchecked = sum(unreadable(f, policy or Policy()) and f.path not in moved for f in files)
@@ -1039,6 +1033,16 @@ def _coverage(result: ReviewResult | None, incremental: bool, changed: set[str] 
             _, left_out = tool.plan(files, contents)
             if left_out:
                 lines.append(_left_out_line(name, tool, left_out, contents))
+    return lines
+
+
+def not_sent(clipped: list[str], omitted: list[str]) -> list[str]:
+    """The lines for the files the size limit kept from the model, in part or whole."""
+    lines = []
+    if clipped:
+        lines.append("Read in part (too big for one call): " + ", ".join(in_code(p) for p in clipped[:10]))
+    if omitted:
+        lines.append(f"Not read by the model ({_files(len(omitted))} past the review's size limit): " + ", ".join(in_code(p) for p in omitted[:10]))
     return lines
 
 
@@ -1114,6 +1118,18 @@ def _and(words: list[str]) -> str:
 
 def _files(n: int) -> str:
     return count(n, "file")
+
+
+def lost_replies(failed: int, calls: int, in_part: int, covered: bool = False) -> list[str]:
+    """The lines for the model calls that failed (`covered`: only per-file
+    ones, on files the chunked review read) and the replies read in part."""
+    lines = []
+    if failed:
+        lines.append(f"{failed} of {calls} model calls failed; "
+                     + ("the chunked review still covered those files." if covered else "some files weren't reviewed."))
+    if in_part:
+        lines.append(f"{in_part} of the model's replies weren't the JSON asked for or were cut off; anything it found after the cut is missing.")
+    return lines
 
 
 def model_problems(errors: list[str]) -> list[str]:

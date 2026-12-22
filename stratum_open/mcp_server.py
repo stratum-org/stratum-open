@@ -343,18 +343,13 @@ class Tools:
             review = result.review
             answered = review is not None and review.ran
             model_json = {"name": str(getattr(model, "name", "") or ""), "answered": answered, "profile": result.profile}
-            if review is None or not review.calls:
+            if review is None or not (review.calls or review.packed.omitted):
                 notes.append("The model had nothing to read: every changed file is binary, deleted or left out by the policy.")
-            elif not answered:
+            elif review.calls and not answered:
                 errors = "; ".join(sorted({c["error"] for c in review.calls if c.get("error")}))
                 notes.append(f"No model answered ({errors}), so this has only the checks. To have the model review it, point "
                              "STRATUM_MODEL_ENDPOINT (and STRATUM_MODEL_NAME) at a running OpenAI-compatible server or Ollama, "
                              f"or set review.endpoint in {POLICY_PATH}.")
-            elif review.failed_calls:
-                notes.append(f"{review.failed_calls} of {len(review.calls)} model calls failed; some files weren't reviewed.")
-            in_part = sum(each.salvaged_calls for each in (review, result.large) if each is not None)
-            if in_part:
-                notes.append(f"{in_part} of the model's replies weren't the JSON asked for or were cut off; anything it found after the cut is missing.")
             if isinstance(model, Deadline) and model.passed() and model.refused:
                 notes.append(f"The review stopped at its timeout of {count(model.seconds, 'second')}, with "
                              f"{count(model.refused, 'model call')} not made. Call review_local with a longer timeout to finish it.")

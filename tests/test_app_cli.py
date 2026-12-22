@@ -330,6 +330,26 @@ def test_fail_on_sets_the_exit_code_by_severity(committed, capsys, monkeypatch, 
     assert capsys.readouterr().out == "run.py:2: high code/eval `eval()` runs a string as code\n"
 
 
+@pytest.mark.parametrize("name, value", [("diff.submodule", "log"), ("diff.submodule", "diff"), ("diff.ignoreSubmodules", "all"),
+                                         ("submodule.lib.ignore", "all")])
+def test_a_submodule_change_is_reviewed_whatever_git_is_set_to(committed, capsys, name, value):
+    repo, git = committed
+    (repo / ".stratum").mkdir()
+    (repo / ".stratum" / "policy.yml").write_text("always_human:\n  paths: [lib]\n")
+    (repo / ".gitmodules").write_text('[submodule "lib"]\n\tpath = lib\n\turl = https://example.com/lib\n')
+    git("add", ".")
+    git("update-index", "--add", "--cacheinfo", f"160000,{'1' * 40},lib")
+    git("commit", "-q", "-m", "Add lib")
+    git("checkout", "-q", "-b", "feature")
+    git("config", name, value)
+    git("update-index", "--cacheinfo", f"160000,{'2' * 40},lib")
+    assert cli.main(["review", "--staged", "--no-model"]) == 0
+    assert capsys.readouterr().out == "lib: medium paths/always-human Protected path changed\n"
+    git("commit", "-q", "-m", "Bump lib")
+    assert cli.main(["review", "--local", "main", "--no-model"]) == 0
+    assert "[paths/always-human]" in capsys.readouterr().out
+
+
 def test_review_staged_says_once_when_bandit_and_ruff_didnt_run(committed, capsys, monkeypatch):
     repo, git = committed
     (repo / ".stratum").mkdir()

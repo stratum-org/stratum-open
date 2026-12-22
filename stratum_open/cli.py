@@ -246,9 +246,11 @@ def local_review(base: str, *, make_model=model_from_policy, no_build: str = "",
     try:
         # The flags keep out what the user's git config can change: an external
         # diff tool, textconv filters, other prefixes than a/ and b/, paths
-        # relative to a subfolder, and the number of context lines.
+        # relative to a subfolder, the number of context lines, and submodules
+        # shown as a log or left out (which .gitmodules can ask for too).
         text = _git(".", "diff", "--no-color", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/",
-                    "--no-relative", "-U3", "--find-renames", "--cached" if staged else f"{base}...HEAD")
+                    "--no-relative", "-U3", "--submodule=short", "--ignore-submodules=none", "--find-renames",
+                    "--cached" if staged else f"{base}...HEAD")
     except subprocess.CalledProcessError as exc:
         what = "read what's staged" if staged else f"compare {base} with HEAD"
         sys.exit(f"git couldn't {what}: {(exc.stderr or b'').decode('utf-8', 'replace').strip() or 'is this a git repo, and does that branch exist?'}")

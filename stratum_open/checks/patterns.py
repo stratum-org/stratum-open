@@ -182,8 +182,8 @@ _UNQUOTED = re.compile(
     rf"""(?ix)
     (?:(?P<env>^\s*env\s+)|^\#+|(?<!\S))
     (?!\w*public_|vite_|react_app_|vue_app_|nuxt_env_|gatsby_|storybook_|mix_)
-    {_NAME}(?:\s*=(?!\s+\w+=[^\s=])\s*|(?(env)\s+|(?!)))
-    (?P<q>)(?P<value>(?!pk[._]|phc_|django-insecure-)[^\s"'`]+)(?!\S)
+    {_NAME}(?:\s*=(?!\s+\w+=[^\s=])\s*|(?(env)\s+["']?|(?!)))
+    (?P<q>)(?P<value>(?!pk[._]|phc_|django-insecure-)[^\s"'`]+)(?(env)["']?)(?!\S)
     """
 )
 # The words of a password, also with digits for letters (`P@ssw0rd`): they don't make the rest of it any harder to guess.

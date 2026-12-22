@@ -225,6 +225,8 @@ def test_template_files_are_not_searched_for_secrets(path):
     (".envrc", "export API_KEY=a8f3k2l9q0w8e7r6"),
     ("Dockerfile", "ENV API_KEY=a8f3k2l9q0w8e7r6"),
     ("Dockerfile", "ENV API_KEY a8f3k2l9q0w8e7r6"),
+    ("Dockerfile", 'ENV API_KEY "a8f3k2l9q0w8e7r6"'),
+    ("Dockerfile", "ENV API_KEY 'a8f3k2l9q0w8e7r6'"),
     ("Dockerfile", "ENV PORT=80 API_KEY=a8f3k2l9q0w8e7r6 \\"),
     ("Dockerfile", "    API_KEY=a8f3k2l9q0w8e7r6 \\"),
     ("docker/Dockerfile.prod", "ARG API_KEY=a8f3k2l9q0w8e7r6"),
@@ -292,6 +294,7 @@ def test_a_value_without_quotes_is_left_alone_in_other_files(path):
     "MAPBOX_TOKEN=pk." + "eyJ1Ijoia7Qp2ZxW9mLr4TvB",
     "POSTHOG_API_KEY=phc_" + "k7Qp2ZxW9mLr4TvBk7Qp2ZxW9m",
     "API_KEY_FILE=a8f3k2l9q0w8e7r6",
+    'API_KEY "password123"',
     "ENV DESCRIPTION token a8f3k2l9q0w8e7r6",
     "RUN --mount=type=secret,id=a8f3k2l9q0w8e7r6 make",
 ])

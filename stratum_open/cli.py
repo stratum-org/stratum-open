@@ -276,8 +276,8 @@ def local_review(base: str, *, make_model=model_from_policy, no_build: str = "",
         if len(contents) >= MAX_LOCAL_CONTENTS:
             break
         text = read(file, MAX_MOVED_BYTES if file.path in is_moved else None)
-        if text is not None and looks_binary(text):
-            file.binary = True  # a move with no edits: the diff couldn't say it was binary
+        if text is not None and not file.hunks and looks_binary(text):
+            file.binary = file.path in is_moved  # a move with no edits: the diff couldn't say it was binary
         elif text is not None:
             contents[file.path] = text
     top = (_git_or_none(".", "rev-parse", "--show-toplevel") or ".").strip()

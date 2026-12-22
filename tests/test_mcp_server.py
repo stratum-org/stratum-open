@@ -135,6 +135,27 @@ def test_local_reviews_name_the_files_git_calls_binary_that_should_be_text(repo,
     assert not any("no diff" in note for note in data["notes"]) and data["conclusion"] == "success"
 
 
+@pytest.mark.parametrize("tries", [0, 60])
+def test_local_reviews_read_what_gits_diff_shows_and_leave_a_plain_move_alone(repo, monkeypatch, tries):
+    monkeypatch.setattr("stratum_open.runner.MAX_MOVED_TRIES", tries)  # with none, the moved files are read after the others
+    (repo.path / "tests").mkdir()
+    (repo.path / "lib").mkdir()
+    late = "// " + "é" * 5000 + "\n// \0\n"  # past the 8,000 bytes git looks at, not past 8,000 characters
+    (repo.path / "tests" / "late.js").write_text(late, encoding="utf-8")
+    (repo.path / "lib" / "wide.cs").write_text("class A {}\n", encoding="utf-16")
+    repo.git("add", ".")
+    repo.git("commit", "-q", "-m", "Two files with NUL bytes")
+    repo.git("branch", "-qf", "main")
+    repo.git("mv", "lib/wide.cs", "wide.cs")
+    repo.git("mv", "tests/late.js", "late.js")
+    (repo.path / "late.js").write_text(late + "eval(x)\n", encoding="utf-8")
+    repo.git("commit", "-q", "-am", "Move them, and edit one")
+    model = FakeModel(model_answer())
+    result, files, _, _ = cli.local_review("main", make_model=lambda policy: model)
+    assert [(f.path, f.status) for f in files] == [("late.js", "renamed"), ("wide.cs", "renamed")]
+    assert "eval(x)" in model.prompts[0][1] and result.complete and not any("no diff" in note for note in result.check_notes)
+
+
 @needs_sdk
 def test_check_local_reads_no_name_from_an_edit_that_isnt_committed(repo):
     # #249: the answer said it didn't read the uncommitted edit, while its finding came from that edit.

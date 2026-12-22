@@ -614,6 +614,15 @@ def test_a_file_moved_to_the_code_is_named_when_its_text_turns_out_to_be_binary(
     assert "GitHub sent no diff for `app/run.py`, as for a binary file" in pr.gh.issue_comments(7)[-1]["body"]
 
 
+def test_a_moved_file_git_calls_text_is_read_wherever_its_nul_is():
+    code = ["# " + "é" * 5000, "# \0", "eval(x)"]  # past the 8,000 bytes git looks at, not past 8,000 characters
+    pr = PR("diff --git a/tests/run.py b/app/run.py\nsimilarity index 50%\nrename from tests/run.py\nrename to app/run.py\n"
+            "--- a/tests/run.py\n+++ b/app/run.py\n@@ -0,0 +1,3 @@\n" + "".join(f"+{line}\n" for line in code))
+    pr.gh.files["app/run.py", "a" * 40] = "\n".join(code) + "\n"
+    review_pull(ctx := pr.ctx(), 7)
+    assert "eval(x)" in ctx.model.prompts[0][1]
+
+
 def test_a_lock_file_nobody_could_read_takes_nothing_from_a_pr():
     pr = PR(new_file("app/a.py", "x = 1"))
     pr.review()

@@ -740,7 +740,7 @@ def read_contents(fetch: list[FileDiff], moved: list[FileDiff], read: Callable[[
     def keep(file: FileDiff) -> bool:
         is_moved = moved_in(file)  # the size cap and the binary test apply however it's fetched
         text = read(file, MAX_MOVED_BYTES if is_moved else None)
-        if text is not None and is_moved and looks_binary(text):
+        if text is not None and is_moved and not file.hunks and looks_binary(text):
             file.binary = True
         elif text is not None:
             contents[file.path] = text

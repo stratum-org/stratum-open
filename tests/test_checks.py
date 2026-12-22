@@ -857,6 +857,69 @@ def test_untrusted_text_outside_scripts_is_fine(lines):
     assert "workflow/script-injection" not in workflow_rules(lines)
 
 
+TITLE = "${{ github.event.issue.title }}"
+
+
+@pytest.mark.parametrize("above", [["jobs:", "  run:"], ["jobs:", '  "script":'], ["jobs:", "  run: &job"], ["jobs:", "  run:", "", f"    # {TITLE}"]])
+@pytest.mark.parametrize("lines", [
+    [f"    name: {TITLE}"],
+    [f"    if: {TITLE} == 'x'"],
+    ["    env:", f"      TITLE: {TITLE}"],
+    ["    steps:", "      - env:", f"          TITLE: {TITLE}", '        run: echo "$TITLE"', f"        name: {TITLE}"],
+])
+def test_a_job_called_run_is_not_a_script(above, lines):
+    assert "workflow/script-injection" not in workflow_rules(["on: issues", *above, *lines])
+
+
+@pytest.mark.parametrize("lines", [
+    ["defaults:", "  run:", f"    working-directory: {TITLE}"],
+    ["    strategy:", "      matrix:", "        run:", f"          - {TITLE}"],
+    [f"        payload: '{{\"title\": \"It''s {TITLE}\", \"run\": \"1\"}}'"],
+    ["jobs:", "  run: {", f'    name: "{TITLE}",', "    runs-on: ubuntu-latest, steps: []", "  }"],
+])
+def test_a_run_key_that_holds_no_script_is_not_one(lines):
+    assert "workflow/script-injection" not in workflow_rules(lines)
+
+
+def test_a_job_written_on_one_line_still_has_its_scripts_read():
+    assert "workflow/script-injection" in workflow_rules(["jobs:", f'  run: {{runs-on: ubuntu-latest, steps: [{{name: a}}, {{run: "echo {TITLE}"}}]}}'])
+
+
+@pytest.mark.parametrize("job", ["run", "build"])
+@pytest.mark.parametrize("lines", [
+    [f"      - run: echo {TITLE}"],
+    [f'      - "run": echo {TITLE}'],
+    ["      - name: a", "        'run' : |2-", f"          name: {TITLE}"],
+    ["      - run:", "          # A comment, then the script.", "", f"          echo {TITLE}"],
+    ["      - run:", f'          "name: {TITLE}"'],
+    ["      - run:", "          >-", f"          name: {TITLE}"],
+    ["      - run: echo", f"          {TITLE}"],
+    ['      - run: "echo', "", f'          name: {TITLE}"'],
+    ["      - run: &greet |", f"          echo {TITLE}"],
+    ["      - run: !!str", f"          echo {TITLE}"],
+    [f'      - {{run: "echo {TITLE}"}}'],
+    [f'      - {{name: a, "run": "echo {TITLE}"}}'],
+    ["      - {", "          name: a,", f'          run: "echo {TITLE}",', "        }"],
+    ["      - {", f'          name: "a, \\"b\\"", run: "echo {TITLE}",', "        }"],
+    ['      - {name: a, run: "echo', f'                       {TITLE}"}}'],
+    [f"      - {{name: don't use a#b, run: 'echo {TITLE}'}}"],
+    ["      - uses: actions/github-script@" + "c" * 40, f'        with: {{script: "alert(`{TITLE}`)"}}'],
+])
+def test_a_steps_script_is_found_however_it_is_written(job, lines):
+    findings = run(diff(WORKFLOW, ["on: issues", "jobs:", f"  {job}:", "    steps:", *lines], new=True))
+    at = next(n for n, line in enumerate(lines, 5) if TITLE in line)
+    assert [f.line_start for f in findings if f.rule == "workflow/script-injection"] == [at]
+
+
+@pytest.mark.parametrize("line", [
+    "{" * 40_000, "{" + ", " * 20_000, "{," + " " * 40_000, "{" + '"a", ' * 8_000 + '"', "{" + '\\"' * 20_000, "{" + ',"\\' * 13_000, "{" + ",'" * 13_333, "run: " + "&a " * 13_000, "run: |" + "-" * 40_000 + "x", "- " * 20_000, '"' * 40_000, "a" * 40_000,
+])
+def test_a_long_line_that_may_start_a_script_is_read_fast(line):
+    start = time.process_time()
+    assert "workflow/script-injection" in workflow_rules(["jobs:", "  run:", f"    {line}", f"  - run: echo {TITLE}"])
+    assert time.process_time() - start < 2
+
+
 def test_a_run_block_whose_start_is_hidden_needs_the_full_file():
     full = "jobs:\n  t:\n    steps:\n      - run: |\n          echo one\n          echo two\n          echo three\n          echo four\n          echo ${{ github.event.issue.body }}\n"
     text = diff(WORKFLOW, ["          echo ${{ github.event.issue.body }}"],

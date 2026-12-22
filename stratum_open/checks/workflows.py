@@ -282,8 +282,14 @@ def _unpinned(path: str, number: int, target: str) -> list[Finding]:
 
 # ── script injection ─────────────────────────────────────────────────────
 
-_RUN_BLOCK = re.compile(r"^\s*(?:-\s+)?(?P<key>run|script)\s*:\s*(?:[|>][-+0-9]*\s*)?(?:#.*)?$")
-_RUN_INLINE = re.compile(r"^\s*(?:-\s+)?(?:run|script)\s*:\s*(?![|>])\S")
+# A `run:` or `script:` key, at the start of a line or in braces (outside any string), and whether its script starts
+# there or, after a `|` or `>`, on the next line. A tag or an anchor can come first. A `{` starts a mapping, not a script.
+_RUN = re.compile(
+    r"""^(?:\s*(?:-\s+)?|(?:[\[{,:]\s*+(?:"(?:\\.|[^"\\])*"|'(?:''|[^'])*')?+|[^\[{,:#]|(?<=\S)#)*?[\[{,]\s*)"""
+    r"""(?P<key>(["']?)(?:run|script)\2)\s*:\s*+"""
+    r"""(?:[&!]\S*(?:\s+|$))*+(?!\{)(?:(?P<block>[|>][-+0-9]*\s*(?:#.*)?$)|(?P<inline>[^\s#]))?"""
+)
+_KEY_OR_ITEM = re.compile(r"""^\s*(?:-|(["']?)[\w-]+\1\s*:)(?:\s|$)""")
 _EXPRESSION = re.compile(r"\$\{\{(.*?)\}\}")
 # Text anyone can set by opening an issue or a PR, or pushing a branch.
 _UNTRUSTED = re.compile(
@@ -298,25 +304,34 @@ _YES_OR_NO = re.compile(r"'[^']*'|\b(?:contains|startsWith|endsWith)\((?:[^()']|
 
 
 def _script_lines(lines: list[tuple[int, str]]) -> set[int]:
-    """Lines that are script text: an inline `run: cmd`, or a line inside a
-    `run: |` block. `script:` (github-script, ssh actions) counts too."""
+    """Lines that are script text: an inline `run: cmd` and the lines it goes
+    on over, or a line inside a `run: |` block. `script:` (github-script, ssh
+    actions) counts too. One with keys or a list under it is no script: a
+    job called `run`, or the `run:` in `defaults:`."""
     inside: set[int] = set()
     block_column: int | None = None
+    started = False  # whether the script has started, or what is under the `run:` is still to be seen
     previous: int | None = None
     for number, text in lines:
         if previous is not None and number != previous + 1:
             block_column = None  # a gap in what the diff shows
         previous = number
         if block_column is not None:
-            if not text.strip() or len(text) - len(text.lstrip()) > block_column:
-                inside.add(number)
-                continue
+            blank = not text.strip()
+            if blank or len(text) - len(text.lstrip()) > block_column:
+                if not started and (blank or _yaml_comment(text)):
+                    continue
+                started = started or not _KEY_OR_ITEM.match(text)
+                if started:
+                    inside.add(number)
+                    continue
             block_column = None
-        block = _RUN_BLOCK.match(text)
-        if block:
-            block_column = block.start("key")
-        elif _RUN_INLINE.match(text):
-            inside.add(number)
+        run = _RUN.match(text)
+        if run:
+            block_column = run.start("key")
+            started = bool(run["block"] or run["inline"])
+            if run["inline"]:
+                inside.add(number)
     return inside
 
 

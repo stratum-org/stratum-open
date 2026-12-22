@@ -1,0 +1,70 @@
+# Troubleshooting
+
+Start with the summary comment. **Couldn't do everything** and the folded **What was reviewed** usually say what went wrong. If there's no summary, look at the job's log in the Actions tab.
+
+## The workflow doesn't start
+
+**It fails at once on every PR in a public repo.** GitHub blocks `pull_request_target` on public repos unless you allow it. See [step 2 of the setup](github-action.md#2-on-a-public-repo-allow-its-trigger).
+
+**It doesn't run on a PR that adds the workflow.** `pull_request_target` uses the workflow from your default branch. Merge it first, then open another PR.
+
+**It runs, but there's no review.** The PR may be a draft, which is skipped by default, or match one of your [`skip_` settings](policy.md#which-prs-are-reviewed). The job's log says which. `/stratum review` reviews it anyway.
+
+## My settings do nothing
+
+**The file isn't on the default branch yet.** A change to the policy counts only after it's merged.
+
+**The file has a mistake.** One invalid value makes Stratum use the defaults for everything. The summary then says "the defaults, because `.stratum/policy.yml` couldn't be used". Run `stratum-open policy check` to find it.
+
+**Your release doesn't have that key.** 0.3.0 ignores keys that came later, with a warning in the summary. Those have a † on the [policy page](policy.md).
+
+## There's no label
+
+- "Labels are off in this project's policy": set `triage.enabled: true`.
+- Drafts don't get one.
+
+## The label is out of date
+
+CI finished after Stratum did. [Set up `workflow_run`](github-action.md#update-labels-when-ci-finishes), or comment `/stratum review`.
+
+## The check is neutral, and I see no high finding
+
+The review was incomplete: a model call failed or was cut off, or a file couldn't be read. The summary says which under "Couldn't do everything".
+
+## The model failed or didn't finish
+
+**Most calls fail.** Stratum couldn't reach the server, or the server doesn't have that model. Check the endpoint and the model's name. For a server on a private network, the runner has to be on that network too.
+
+**Answers are cut off, or aren't what Stratum asked for.** This is common with models that think first, because the thinking uses up the room for the answer. Set `review.reasoning: low` or `off`.
+
+**"Stopped sending … to the model on this commit."** The model gave no usable answer for that file twice, so Stratum stopped trying. Push a commit or comment `/stratum review` to try again.
+
+**The job was stopped at 90 minutes.** That's the example's limit, and a very large PR can reach it. Use [the faster settings](models.md#a-faster-review).
+
+## The model finds nothing useful
+
+If you didn't choose a model, you may be on `qwen2.5-coder:7b`, which found 1 of 39 planted bugs. The summary names the model it used. See [Models](models.md).
+
+On 0.3.0 with `gpt-oss:20b`, [two settings need turning on](models.md#on-030-set-two-of-them-yourself).
+
+## A finding stays after I fixed it
+
+**It's from the model.** It closes when the code it points at changes. If you fixed the problem somewhere else, the finding stays. Hide it with `/stratum ignore`.
+
+**The file's diff can't be read.** GitHub leaves out very large diffs, and git treats a file with even one NUL byte as binary. What was found there stays until the diff can be read. The summary names the file.
+
+## A command does nothing
+
+See [When nothing happens](commands.md#when-nothing-happens). If it was a reply on a PR from a fork, [use the finding's ID instead](commands.md#on-a-pr-from-a-fork).
+
+## A 👎 changes nothing
+
+With the Action, votes count only with `review.learn_from_history: true`. They also have to come from someone with write access, and they take effect on the next push. [A rule needs 5 votes](tuning.md#teach-it-what-you-reject) before it's hidden.
+
+## Some files weren't read
+
+Several checks read at most 20 files in full per PR, and the model gets at most `review.max_chunks` chunks. The summary names what was left out. Splitting the PR helps, and so does raising `max_chunks` if you can wait.
+
+## Still stuck
+
+[Open an issue](https://github.com/stratum-org/stratum-open/issues) with the text of "What was reviewed" and the job's log. Remove anything private first. For a security problem, [report it privately](security.md#report-a-vulnerability).

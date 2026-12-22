@@ -308,10 +308,9 @@ def test_the_example_keeps_the_sarif_upload_commented_until_its_pin_has_the_inpu
                              "SHA": "${{ github.event.pull_request.head.sha }}"}
     assert f"gzip -c {path} " in upload["run"] and 'ref="refs/pull/$PR/head"' in upload["run"] and 'commit_sha="$SHA"' in upload["run"]
     assert "${{" not in upload["run"]  # what the event says reaches the script as variables, never as its text
-    # The README shows the same steps.
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    section = readme[readme.index("### Findings in code scanning (SARIF)"):]
-    block = section[section.index("```yaml\n") + len("```yaml\n"):]
+    # The docs show the same steps.
+    page = (ROOT / "docs" / "code-scanning.md").read_text(encoding="utf-8")
+    block = page[page.index("```yaml\n") + len("```yaml\n"):]
     shown = yaml.safe_load(block[:block.index("```\n")])
     assert shown[0]["with"] == {"ollama-model": "gpt-oss:20b", "sarif": path} and shown[1:] == [upload]
     # The release uncomments the queue job too; the two go together.

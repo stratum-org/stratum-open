@@ -19,6 +19,7 @@ classifiers = [
 
 [project.urls]
 Source = "https://github.com/stratum-org/stratum-open"
+Documentation = "https://github.com/stratum-org/stratum-open/tree/main/docs"
 
 [project.scripts]
 stratum-open = "stratum_open.cli:main"
@@ -34,6 +35,8 @@ ruff = ["ruff>=0.16"]
 js = ["tree-sitter>=0.23", "tree-sitter-javascript>=0.23", "tree-sitter-typescript>=0.23"]
 # `stratum-open mcp`. The SDK's 2.0 renamed and reshaped its server API, so the major version is pinned.
 mcp = ["mcp>=2,<3"]
+# The docs site (docs/). Sphinx and its Markdown parser, theme, diagrams and copy buttons.
+docs = ["sphinx>=8", "myst-parser>=4", "furo", "sphinxcontrib-mermaid>=1", "sphinx-copybutton"]
 
 [tool.setuptools]
 packages = ["stratum_open", "stratum_open.checks", "stratum_open.repo", "stratum_open.github", "stratum_open.gitlab"]

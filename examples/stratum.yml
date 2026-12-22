@@ -80,14 +80,15 @@ jobs:
           # Runs the model on the runner: no server needed, but slow on CPU.
           # gpt-oss:20b found 27 of 39 planted bugs on this runner, against 1 of 39 for
           # qwen2.5-coder:7b, with about 0.4 wrong comments per clean PR for both, in
-          # about 11.5 min a PR against 2.5. Stratum sets review.reasoning: low,
-          # review.verify: strict, review.logic_pass: true and review.context_lines: 10
-          # for it unless .stratum/policy.yml sets them. With the last two set to false
-          # and 0 there, it found 16 of 39 in about 3.5 min a PR.
+          # about 11.5 min a PR against 2.5. That's with review.reasoning: low,
+          # review.verify: strict, review.logic_pass: true and review.context_lines: 10.
+          # v0.3.0 sets only the first two by itself, which found 16 of 39 in about 3.5
+          # min a PR: set the last two in .stratum/policy.yml for the slower, better
+          # review. Later releases set all four, unless .stratum/policy.yml does.
           # At 13.8 GB it's too big for the Actions cache, so it's downloaded each run
           # (a couple of minutes more), and the action frees disk space for it.
           # For the fastest run, use qwen2.5-coder:7b, which stays in the cache.
-          # See "Models" in the README.
+          # See docs/models.md.
           # To use your own server instead, remove this line and set
           # review.endpoint in .stratum/policy.yml (or model-endpoint here).
           ollama-model: gpt-oss:20b

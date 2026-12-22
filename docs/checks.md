@@ -1,0 +1,181 @@
+# Checks
+
+Checks are fixed rules that read the lines a PR adds. They need no model. This page lists every rule, what it looks for, and how serious it is.
+
+Each finding names its rule, such as `code/sql`. You use that name to [hide a rule](commands.md).
+
+A quiet run doesn't prove much. Each rule reports only shapes it's sure of, so it misses more than it gets wrong. On 184 merged Python PRs, the checks that are on by default raised no false alarm ([how that was measured](../benchmark/README.md)).
+
+## On by default
+
+### Code
+
+| Rule | Severity | Looks for |
+| --- | --- | --- |
+| `code/secret` | Critical | Tokens with a known shape (GitHub, AWS, Slack, Stripe, npm, PyPI and about 20 other providers), private keys, and a quoted value given to a name like `api_key` or `password` |
+| `code/eval` | High | A string run as code, in Python and JavaScript |
+| `code/shell` | High | A command run through a shell, in Python and JavaScript |
+| `code/sql` | High | SQL built by putting values into a string |
+| `code/cors-any` | Medium | CORS opened to every origin |
+| `code/missing-await` | Medium | A Python coroutine called without `await`, when the same call is awaited elsewhere in the file |
+| `code/await-sync-file` | High | `await` on a method of a plain Python file from `open()`, which raises an error |
+
+In test files, only the secrets with a known shape are reported. Values in files named like `config.example` are left alone.
+
+### Workflows
+
+These read GitHub Actions workflows and actions.
+
+| Rule | Severity | Looks for |
+| --- | --- | --- |
+| `workflow/pwn-request` | Critical, needs a maintainer | `pull_request_target` together with a checkout of the PR's own code |
+| `workflow/pull-request-target` | High, needs a maintainer | A workflow that starts to run on `pull_request_target` |
+| `workflow/write-all` | High, needs a maintainer | `permissions: write-all` |
+| `workflow/script-injection` | High | Text a stranger controls, such as a PR's title, pasted into a script |
+| `workflow/write-permission` | Medium, needs a maintainer | A single write permission, such as `contents: write` |
+| `workflow/self-hosted-pr` | Medium | A self-hosted runner used for pull requests |
+| `workflow/unpinned-action` | Medium, or low for GitHub's own | An action or image named by a tag its owner can move |
+
+### Dependencies
+
+These read `requirements*.txt`, `pyproject.toml`, `package.json`, `Cargo.toml` and `go.mod`. Go modules are listed as new but not looked up in a registry.
+
+| Rule | Severity | Looks for |
+| --- | --- | --- |
+| `deps/new` | Low, needs a maintainer | Any new dependency, or one that now comes from git or a URL |
+| `deps/missing` | High, needs a maintainer | A package that doesn't exist: a typo, or a name an AI made up that someone could register |
+| `deps/lookalike` | High, needs a maintainer | A name one typo away from a popular package |
+| `deps/young` | High, needs a maintainer | A package first published less than 30 days ago |
+
+A version bump isn't a new dependency. `always_human.new_dependencies: false` stops `deps/new` from asking for a maintainer, and `dependencies.min_package_age_days` changes the 30 days.
+
+### Coding agents and hidden text
+
+| Rule | Severity | Looks for |
+| --- | --- | --- |
+| `agents/instructions` | High, needs a maintainer | A change to a file that steers coding agents: `AGENTS.md`, `CLAUDE.md`, `.cursor/rules/`, `.github/copilot-instructions.md`, `.vscode/mcp.json` and others |
+| `unicode/hidden` | High, needs a maintainer | Characters that don't show on screen, or that make code read in a different order than it runs |
+
+### Your own rules
+
+| Rule | Severity | Looks for |
+| --- | --- | --- |
+| `paths/always-human` | Medium, needs a maintainer | A change to a path in `always_human.paths`. By default: `.github/workflows/**` and `.stratum/**` |
+| `boundaries/forbidden` | `boundaries.severity`, medium by default | An import your [module rules](policy.md#boundaries) forbid. Python, JavaScript and TypeScript |
+
+### Bandit
+
+`bandit/<id>` findings come from [Bandit](https://bandit.readthedocs.io), a security linter for Python. After 0.3.0 the Action installs it. On 0.3.0 and everywhere else, install the extra: `pip install "stratum-open[bandit]"`. `checks.bandit: false` *(after 0.3.0)* turns it off.
+
+It reads up to 20 files a PR. A `# nosec` comment on a line the PR adds doesn't silence it, because the PR's author wrote that comment.
+
+## Off by default
+
+These are off because they need a tool installed, cost time, or have been measured less. Turn on the ones that fit your project.
+
+| Setting | Language | Looks for | Needs |
+| --- | --- | --- | --- |
+| [`checks.unknown_names`](#names-that-dont-exist) | Python | Use of a name its module doesn't have | A copy of the repo |
+| [`checks.removed_names`](#names-that-dont-exist) | Python | A removed name that other files still use | A copy of the repo |
+| `checks.ruff` | Python | Errors that need no judgment, such as an undefined name | [Ruff](https://docs.astral.sh/ruff/) |
+| [`checks.weakened_tests`](#weakened-tests) | Several | Tests switched off or emptied | |
+| [`checks.floating_promises`](#promises-nobody-waits-for) | JavaScript, TypeScript | A promise nobody waits for | The `js` extra |
+| [`checks.install_time`](#code-that-runs-on-install) | Several | Code that runs on install or build | |
+| `dependencies.known_vulnerabilities` | Python, JavaScript, Rust, Go | Versions with published advisories, from [OSV](https://osv.dev) | Network access to osv.dev |
+| `checks.shellcheck` | Shell | Errors in scripts | [ShellCheck](https://www.shellcheck.net), which GitHub's Ubuntu runners have |
+| [`checks.actionlint`](#actionlint) | Workflows | Keys and jobs that don't exist | actionlint |
+| [`checks.heuristics`](#heuristics) | Any | Changes in risky areas | |
+| `checks.go_vet` | Go | What `go vet` reports | [A build of the PR](build-checks.md) |
+| `checks.clippy` | Rust | Clippy's `correctness` lints | [A build of the PR](build-checks.md) |
+| `boundaries.new_edges` | Python, JavaScript, TypeScript | A module that imports one it didn't before | A copy of the repo |
+
+"A copy of the repo" is the checkout of your default branch. The example workflow, the App and `review --local` all have one.
+
+**If a tool isn't installed, its check doesn't run, and nothing fails.** In the Action, that's the case for Ruff, actionlint and the `js` extra unless your workflow adds them: the Action itself installs only Bandit. GitHub's Ubuntu runners already have ShellCheck, Go and Rust.
+
+### Names that don't exist
+
+`code/unknown-name` is high for an import and medium for a use further on. It catches `from app.utils import normalize_path` when `utils.py` has no such function, a mistake AI-written code makes often. It knows your own modules and part of the standard library, not packages you install.
+
+`code/removed-name` is the reverse, with the same severities. A PR renames `parse_cookie`, and a file it doesn't touch still imports the old name. Nothing in the diff looks wrong, so a reviewer would miss it.
+
+Both say nothing when they can't be sure.
+
+### Promises nobody waits for
+
+`code/floating-promise` is medium. It flags `save();` on its own in an `async` function, when the same file awaits `save()` elsewhere or declares it `async`. The work starts, but nothing waits for it, and an error in it goes nowhere.
+
+It needs a parser, which comes with an extra: `pip install "stratum-open[js]"`.
+
+### Weakened tests
+
+| Rule | Severity | Looks for |
+| --- | --- | --- |
+| `tests/skipped` | Medium | A running test that's now switched off |
+| `tests/only` | Medium | A leftover `.only`, which stops the other tests from running |
+| `tests/assertions-removed` | Medium | Assertions removed with nothing in their place |
+| `tests/tolerance-loosened` | Medium | An assertion that now accepts a wider range |
+
+A skip that depends on a condition, such as the platform, is left alone. So is a test that's deleted outright.
+
+### Code that runs on install
+
+*(after 0.3.0)*
+
+| Rule | Severity | Looks for |
+| --- | --- | --- |
+| `install/npm-lifecycle` | Medium, needs a maintainer | A `preinstall`, `install` or `postinstall` script in `package.json` |
+| `install/build-hook` | Medium for a connection, low for a command | A `setup.py` or `build.rs` that runs a command or opens a connection |
+| `install/pipe-to-shell` | Medium | A download piped straight into a shell, such as `curl … \| sh` |
+
+Most code like this is a build doing its job. The finding says that it runs, not that it's harmful.
+
+### Known vulnerabilities
+
+`deps/vulnerable` is as severe as the advisory says, or medium if it doesn't say. It reads only versions pinned exactly (`==1.2.3`), since a range has no single answer.
+
+`deps/malicious` *(after 0.3.0)* is critical for a version OSV lists as malicious. It's high when a PR adds a package with no exact version and only the newest one is listed.
+
+### actionlint
+
+GitHub's runners don't have actionlint. Add this step before Stratum's in your workflow. It checks the download before using it:
+
+```yaml
+      - name: Install actionlint
+        run: |
+          mkdir -p "$RUNNER_TEMP/actionlint"
+          curl -fsSL -o "$RUNNER_TEMP/actionlint.tar.gz" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP/actionlint" actionlint
+          echo "$RUNNER_TEMP/actionlint" >> "$GITHUB_PATH"
+```
+
+actionlint only knows GitHub as it was when actionlint was released. If GitHub has added a key since, it reports that key as unknown.
+
+### Heuristics
+
+These say "look here", not "this is wrong". Models over about 20B turn them on by themselves (see [profiles](models.md#small-and-large-models)).
+
+| Rule | Severity | Looks for |
+| --- | --- | --- |
+| `heuristic/auth-path` | High, needs a maintainer | A change to authentication or permissions code |
+| `heuristic/cors-config` | High, needs a maintainer | A change to CORS in a configuration file |
+| `heuristic/migration` | High, needs a maintainer | A database migration or schema change |
+| `heuristic/tests-weakened` | High | A test file that loses more lines than it gains |
+| `heuristic/dependencies-changed` | Medium | A changed dependency file |
+| `heuristic/workflow-changed` | Medium | A changed CI or deployment workflow |
+| `heuristic/breaking-change` | Medium, needs a maintainer | "Breaking change" in the PR's title or description |
+| `heuristic/go-shell` | Medium | A shell command put together from text in Go *(after 0.3.0)* |
+
+`boundaries/new-edge` is low with `boundaries.new_edges: warn`, and high for a maintainer with `fail`.
+
+## When a check itself fails
+
+| Rule | Severity | Means |
+| --- | --- | --- |
+| `checks/error` | Low | A check crashed. The others still ran. If it happens twice, please [report it](https://github.com/stratum-org/stratum-open/issues) with the message. |
+| `checks/moved-unread` | Low | A file moved to where more checks apply, and Stratum couldn't read its full text |
+
+## How well the checks do
+
+The project plants known risks in test PRs and counts what's caught, then runs the same checks on real merged PRs and counts false alarms. [The results page](../benchmark/RESULTS.md) has every run, with sample sizes. Some of the checks that are off by default have only been proven on planted cases, and the page says which.

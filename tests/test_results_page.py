@@ -1,7 +1,7 @@
 """benchmark/RESULTS.md is generated from the result files, and the READMEs
-quote some of its numbers by hand. These tests keep the three in step: the
-page is what the script writes today, and each figure a README quotes is one
-the results give.
+and the docs quote some of its numbers by hand. These tests keep them in
+step: the page is what the script writes today, and each figure quoted is
+one the results give.
 
 A new folder under benchmark/results/ changes the page, and the first test
 then says which command to run. No test names a result folder, so a new one
@@ -23,6 +23,7 @@ import planted  # noqa: E402
 import results_page  # noqa: E402
 
 README = ROOT / "README.md"
+DOCS = sorted((ROOT / "docs").glob("*.md"))
 BENCHMARK_README = ROOT / "benchmark" / "README.md"
 COUNT = re.compile(r"\b(\d+) of (\d+)\b")
 NUMBERS = {word: number for number, word in enumerate("two three four five six seven eight nine ten".split(), start=2)}
@@ -352,9 +353,10 @@ def test_the_readme_models_table_agrees_with_the_results(page):
 
 
 def test_counts_the_readmes_quote_are_on_the_page(page):
-    problems = [problem for path in (README, BENCHMARK_README)
+    problems = [problem for path in (README, BENCHMARK_README, *DOCS)
                 for problem in count_problems(path.read_text(encoding="utf-8"), _pairs(page), path.relative_to(ROOT).as_posix())]
-    problems += merged_prs_problems(README.read_text(encoding="utf-8"), page, "README.md")
+    for path in (README, *DOCS):
+        problems += merged_prs_problems(path.read_text(encoding="utf-8"), page, path.relative_to(ROOT).as_posix())
     assert not problems, "\n".join(problems + ["Every figure is in benchmark/RESULTS.md. Correct the README, not the page."])
 
 

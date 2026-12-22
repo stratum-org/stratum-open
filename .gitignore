@@ -7,3 +7,4 @@ dist/
 benchmark/.cache/
 stratum.db*
 repos/
+docs/_build/

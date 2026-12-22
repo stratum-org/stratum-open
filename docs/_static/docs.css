@@ -1,0 +1,14 @@
+/* The triage explorer, in the theme's own colors so it follows light and dark. The labels' colors are triage.py's. */
+.triage-explorer { border: 1px solid var(--color-background-border); border-radius: 0.4rem; padding: 1rem; margin: 1.25rem 0; }
+.triage-fields { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 0.5rem 1rem; align-items: center; font-size: 0.9rem; }
+.triage-fields select { font: inherit; color: var(--color-foreground-primary); background: var(--color-background-secondary);
+  border: 1px solid var(--color-background-border); border-radius: 0.25rem; padding: 0.3rem 0.4rem; width: 100%; }
+.triage-result { border-top: 1px solid var(--color-background-border); margin-top: 1rem; padding-top: 1rem; min-height: 11rem; }
+.triage-result p { margin: 0.75rem 0 0; }
+.triage-result ul { margin: 0.25rem 0 0; }
+.triage-label { display: inline-block; border-radius: 1rem; padding: 0.15rem 0.75rem; font-weight: 600; color: #fff; }
+.triage-ready { background: #0e8a16; }
+.triage-needs_work { background: #d93f0b; }
+.triage-low_effort { background: #fbca04; color: #000; }
+.triage-needs_human { background: #5319e7; }
+@media (max-width: 40rem) { .triage-fields { grid-template-columns: minmax(0, 1fr); gap: 0.2rem; } .triage-fields select { margin-bottom: 0.5rem; } }

@@ -13,6 +13,9 @@ time, so it holds itself to what it asks of contributors:
 - **Keep the data page true.** If your change stores something new, or sends
   something new off the maintainers' machines, update [DATA.md](DATA.md) in
   the same PR. `tests/test_data_page.py` fails when a stored field isn't listed.
+- **Keep the docs true.** A new policy key, rule, option or variable goes on its
+  page in [docs/](docs/index.md); `tests/test_docs.py` fails when one is missing.
+  [Work on the code](docs/testing.md#change-these-docs) says how to build the site.
 - **Title commits and PRs as `type(scope): message`** ([below](#commits-and-pr-titles)).
 - **Sign the CLA** ([CLA.md](CLA.md)) on your first PR ([how](#signing-the-cla)).
 

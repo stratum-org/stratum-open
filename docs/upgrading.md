@@ -1,0 +1,46 @@
+# Upgrading
+
+## What 0.3.0 doesn't have
+
+0.3.0 is the latest release. These are on `main` and will be in the next one:
+
+| Area | After 0.3.0 |
+| --- | --- |
+| No model | `review.endpoint: off`, and `off` for the Action's `model-endpoint` |
+| `gpt-oss` | Gets `logic_pass: true` and `context_lines: 10` by itself. [On 0.3.0, set them yourself](models.md#on-030-set-two-of-them-yourself) |
+| ZAYA1.5 | Works on the runner, with its own setting |
+| Your rules | `review.instruction_files` |
+| Checks | `checks.install_time`, `checks.go_vet`, `checks.clippy`, `checks.build_bot_prs`, the rules `deps/malicious` and `heuristic/go-shell` |
+| Bandit | The Action installs it, and `checks.bandit` turns it off |
+| Triage | `triage.ready_min_evidence`, `triage.queue`, `triage.agent_prs`, `review.agent_prs_logic_pass`, and a queue that updates after each review |
+| Action inputs | `head-checkout`, `triage-queue`, `sarif`, and the separate `queue` action |
+| Command line | `mcp`, `review --staged`, `--fail-on` and `--sarif`, `replay --format`, and the pre-commit hook |
+
+To use them now, pin the Action to a commit on `main` instead of the release.
+
+## After 0.3.0
+
+When the next release is out, four things need your attention.
+
+**The queue updates more often.** If you copied [the example workflow](../examples/stratum.yml), copy these changes from it:
+
+1. `closed` and `converted_to_draft` in the `pull_request_target` types.
+2. The `stratum` job's new `if:`, which doesn't start a review for those two.
+3. The `queue` job. Keep its name, `Stratum triage queue`: Stratum uses it to leave that job out of a PR's CI.
+4. `triage-queue: false` on the review step.
+
+Uncomment the last two together. `triage-queue: false` without the `queue` job stops the daily rebuild.
+
+**A new permission.** On a private repo, the workflow needs `actions: read`. If you run the App, accept its new "Actions: read" permission. Without it, CI that's waiting for approval counts as passing.
+
+**Reviews with `gpt-oss` get slower and better.** They go from about 3.5 to 11.5 minutes. To keep the old behavior, [turn the two settings off](models.md#a-faster-review).
+
+**The output of `replay --json` changes.** `ci` becomes text (`"passed"`, `"failed"`, `"pending"`, `"held"` or `"none"`), and `linked_issues` can hold text such as `"acme/other#5"` as well as numbers.
+
+## To 0.3.0
+
+**The command is `stratum-open`.** It was `stratum`. Change your scripts and cron jobs. The Action, the policy file and the `STRATUM_*` variables keep their names.
+
+**Comment commands start with `/stratum`.** They were `@stratum`. In a copied workflow, change the job's `if:` from `contains(github.event.comment.body, '@stratum')` to `contains(github.event.comment.body, '/stratum ')`, with the space.
+
+**If you use the engine from Python:** a file that moves to where a check does more is now checked in full. [Use it from Python](embedding.md#files-that-move) says what to pass.

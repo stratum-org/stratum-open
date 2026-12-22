@@ -1,0 +1,149 @@
+"""The docs in docs/ say what the code does. These tests compare the parts a
+change most often leaves behind: every policy key with its default and
+choices, every rule, command-line option, Action input and environment
+variable, and every link between the pages.
+
+The figures the pages quote are checked in test_results_page.py, and the
+stored fields in test_data_page.py."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import fields, is_dataclass
+from pathlib import Path
+
+import pytest
+import yaml
+
+from stratum_open.policy import _CHOICES, _META, Policy
+
+ROOT = Path(__file__).parent.parent
+DOCS = ROOT / "docs"
+PAGES = sorted(DOCS.glob("*.md"))
+SOURCES = sorted((ROOT / "stratum_open").rglob("*.py"))
+CODE_BLOCK = re.compile(r"^(`{3,})[^\n]*\n.*?^\1[ \t]*$", re.M | re.S)
+
+
+def page(name: str) -> str:
+    return (DOCS / name).read_text(encoding="utf-8")
+
+
+# ── the policy ───────────────────────────────────────────────────────────
+
+
+def policy_defaults(obj=None, prefix: str = "") -> dict[str, object]:
+    obj = Policy() if obj is None else obj
+    found: dict[str, object] = {}
+    for spec in fields(obj):
+        if not prefix and spec.name in _META:
+            continue
+        value = getattr(obj, spec.name)
+        found |= policy_defaults(value, f"{prefix}{spec.name}.") if is_dataclass(value) else {f"{prefix}{spec.name}": value}
+    return found
+
+
+def written(key: str, value: object) -> str:
+    """A default as the page writes it, the way the policy file would."""
+    if key == "review.ignore_paths":
+        return "See below"  # too long for a table: `test_the_default_ignore_paths...` reads it where it is
+    if isinstance(value, bool):
+        return f"`{str(value).lower()}`"
+    if isinstance(value, tuple):
+        return "`{}`" if key == "boundaries.modules" else f"`[{', '.join(value)}]`"
+    return '`""`' if value == "" else f"`{value}`"
+
+
+def policy_rows() -> dict[str, tuple[str, str]]:
+    rows = re.findall(r"^\| `([\w.]+)`(?: †)? \| (.+?) \| (.+) \|$", page("policy.md"), re.M)
+    return {key: (default, text) for key, default, text in rows}
+
+
+def test_the_policy_page_has_every_key_with_its_default():
+    assert {key: default for key, (default, _) in policy_rows().items()} == {key: written(key, value) for key, value in policy_defaults().items()}
+
+
+def test_the_policy_page_names_every_choice_of_a_key():
+    rows = policy_rows()
+    missing = [f"{'.'.join(path)}: {choice}" for path, choices in _CHOICES.items() if path[0] != "commands"
+               for choice in choices if f"`{choice}`" not in " ".join(rows[".".join(path)])]
+    assert not missing
+
+
+@pytest.mark.parametrize("name", ["policy.md", "tuning.md"])
+def test_the_default_ignore_paths_are_the_ones_the_page_lists(name):
+    text = page(name)
+    missing = [pattern for pattern in Policy().review.ignore_paths if f'"{pattern}"' not in text]
+    assert not missing
+
+
+# ── rules, options, inputs, variables ────────────────────────────────────
+
+
+def test_the_checks_page_has_every_rule():
+    source = "\n".join(path.read_text(encoding="utf-8") for path in SOURCES)
+    rules = set(re.findall(r'"((?:agents|boundaries|checks|code|deps|heuristic|install|paths|tests|unicode|workflow)/[a-z-]+)"', source))
+    # heuristics.py puts its rules' names together.
+    heuristics = (ROOT / "stratum_open" / "checks" / "heuristics.py").read_text(encoding="utf-8")
+    rules |= {f"heuristic/{name}" for name in re.findall(r'^\s+file, "([a-z-]+)",', heuristics, re.M)}
+    text = page("checks.md")
+    assert len(rules) > 40  # the patterns above still find them
+    assert not sorted(rule for rule in rules if f"`{rule}`" not in text)
+    listed = set(re.findall(r"^\| `([a-z]+/[a-z-]+)` \|", text, re.M))
+    assert not sorted(listed - rules), "the page has rules the code doesn't"
+
+
+def test_the_command_line_page_has_every_command_and_review_option():
+    source = (ROOT / "stratum_open" / "cli.py").read_text(encoding="utf-8")
+    text = page("cli.md")
+    commands = re.findall(r'sub\.add_parser\("([a-z-]+)"', source)
+    options = re.findall(r'review\.add_argument\("(--[a-z-]+)"', source)
+    assert "review" in commands and "--local" in options
+    assert not [name for name in commands if not re.search(rf"^\|[^|]*`{name}\b", text, re.M)]
+    assert not [name for name in options if not re.search(rf"^\| `{name}\b", text, re.M)]
+
+
+def test_the_configuration_page_has_every_input_of_the_action():
+    inputs = yaml.safe_load((ROOT / "action.yml").read_text(encoding="utf-8"))["inputs"]
+    listed = set(re.findall(r"^\| `([a-z-]+)` \|", page("configuration.md"), re.M))
+    assert listed == set(inputs)
+
+
+def test_the_configuration_page_has_every_environment_variable():
+    # Names in quotes are read from the environment, or passed to it; `STRATUM_*` in a comment isn't one.
+    source = "\n".join(path.read_text(encoding="utf-8") for path in SOURCES)
+    names = set(re.findall(r'"(STRATUM_[A-Z_]*[A-Z])"', source))
+    assert "STRATUM_MODEL_ENDPOINT" in names
+    assert not sorted(name for name in names if f"`{name}`" not in page("configuration.md"))
+
+
+# ── links ────────────────────────────────────────────────────────────────
+
+
+def slug(heading: str) -> str:
+    """The anchor GitHub gives a heading."""
+    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", heading).strip().lower()
+    return re.sub(r"[^\w\- ]", "", text).replace(" ", "-")
+
+
+def anchors(path: Path) -> set[str]:
+    text = CODE_BLOCK.sub("", path.read_text(encoding="utf-8"))
+    return {slug(heading) for heading in re.findall(r"^#{1,6} (.+)$", text, re.M)}
+
+
+@pytest.mark.parametrize("path", [ROOT / "README.md", *PAGES], ids=lambda path: path.name)
+def test_links_to_files_and_headings_lead_somewhere(path):
+    text = CODE_BLOCK.sub("", path.read_text(encoding="utf-8"))
+    broken = []
+    for target in re.findall(r"\]\(([^)\s]+)\)", text):
+        if re.match(r"[a-z]+:", target):
+            continue
+        name, _, anchor = target.partition("#")
+        linked = (path.parent / name).resolve() if name else path
+        if not linked.exists() or (anchor and linked.suffix == ".md" and anchor not in anchors(linked)):
+            broken.append(target)
+    assert not broken
+
+
+def test_every_page_is_in_the_table_of_contents():
+    tree = "\n".join(re.findall(r"```\{toctree\}\n(.*?)```", page("index.md"), re.S)).split()
+    assert not sorted({path.stem for path in PAGES} - {"index"} - set(tree))

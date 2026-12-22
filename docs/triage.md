@@ -1,0 +1,129 @@
+# Triage
+
+Triage gives each PR one label, so you can see at a glance which ones are worth your time first. It's off until you turn it on:
+
+```yaml
+triage:
+  enabled: true
+```
+
+| Label | What it tells you |
+| --- | --- |
+| `triage: ready` | Nothing found that needs fixing first. Review it. |
+| `triage: needs work` | The author has something to fix first. |
+| `triage: low effort` | There's little sign the change was checked. |
+| `triage: needs a maintainer` | It touches something only a maintainer should decide on. |
+
+**`ready` doesn't mean "merge it".** It means nothing else fits. By default, a PR can be `ready` with no tests and no CI, as long as nothing counts against it. You can [ask for more](#ask-more-of-ready).
+
+The reasons are always in the summary comment, and `/stratum triage` repeats them.
+
+## How the label is picked
+
+Stratum asks these questions in order and stops at the first yes:
+
+```mermaid
+flowchart TD
+    a("Does a finding need a maintainer?") -- yes --> human["needs a maintainer"]
+    a -- no --> b("Is something wrong for the author to fix?")
+    b -- yes --> work["needs work"]
+    b -- no --> c("Three or more signs of low effort?")
+    c -- yes --> low["low effort"]
+    c -- no --> d("Is CI waiting for approval?")
+    d -- yes --> human2["needs a maintainer"]
+    d -- no --> e("Fewer good signs than you ask for?")
+    e -- yes --> low2["low effort"]
+    e -- no --> ready["ready"]
+```
+
+**A finding that needs a maintainer** is one the [checks page](checks.md) marks "needs a maintainer": a workflow change, a new dependency, a protected path. It comes first, so a PR with failing CI *and* a new dependency is `needs a maintainer`.
+
+**Something for the author to fix** is failing CI, a serious finding, a change that isn't what its description says, or a missing issue where you [require one](#require-a-linked-issue). A serious finding is any critical one, or a high one from a check. A high finding from the model alone doesn't count, since the model is wrong too often to send someone's PR back.
+
+**Signs of low effort.** It takes three. One or two change nothing:
+
+- the description is empty or under 40 characters, not counting a template's comments and checkboxes;
+- no linked issue;
+- code changed, and no test was added or updated (only taking tests out doesn't count as changing them);
+- if you allow it, a [track record](project-history.md#track-records) where half or more of the author's recent merged PRs were later reverted or fixed.
+
+**Good signs**, listed as "In its favour": CI passes, a linked issue, tests changed, the change matches its description.
+
+## Try it
+
+Choose what a PR looks like. The answers come from Stratum's own triage code, run on every combination when this site was built.
+
+```{triage-explorer}
+(This part works on the docs site only.)
+```
+
+## Ask more of ready
+
+*(after 0.3.0)* `triage.ready_min_evidence` sets how many good signs `ready` needs, out of four:
+
+```yaml
+triage:
+  enabled: true
+  ready_min_evidence: 2
+```
+
+A PR with fewer is `low effort`. What Stratum can't know yet, such as CI that's still running, isn't held against it. A docs-only PR can't get the sign for tests, so be careful with 3 or 4.
+
+Turning `label_low_effort` off turns this off too.
+
+## Require a linked issue
+
+```yaml
+triage:
+  enabled: true
+  require_linked_issue: true
+  close_without_issue: true   # optional: close the PR too, with a comment saying why
+```
+
+With `require_linked_issue`, a PR with no linked issue is `needs work`. Closing is separate, and off by default. Stratum never closes a PR that needs a maintainer, and never closes one because GitHub failed to say whether it has an issue.
+
+## PRs from first-time contributors
+
+GitHub holds their CI until a maintainer approves it. Untested code is never `ready`, so such a PR is `needs a maintainer`, unless it has something to fix or shows little effort.
+
+After you approve the workflows and they finish, the label updates if you [set up `workflow_run`](github-action.md#update-labels-when-ci-finishes). Otherwise comment `/stratum review`.
+
+## The triage queue
+
+Stratum keeps one issue, "Stratum triage queue", that lists every open PR by label. `ready` comes first. Within a label, small PRs with good signs come before large ones without. PRs that close the same issue are listed together at the top, so you can pick one before you review both.
+
+Drafts aren't listed. Rebuilding it calls no model.
+
+- On 0.3.0, the daily run rebuilds it.
+- After 0.3.0, it's also rebuilt after each review and when a PR closes, if you add [the `queue` job](upgrading.md#after-030).
+
+`triage.queue: false` *(after 0.3.0)* stops the rebuilds. Close the issue yourself.
+
+## PRs written by coding agents
+
+*(after 0.3.0)*
+
+Coding agents such as Copilot, Devin and Cursor sign the PRs they open, and Stratum can read those signatures. It doesn't guess from the code.
+
+| Sign | Example | Strength |
+| --- | --- | --- |
+| The author is an agent's account | `devin-ai-integration[bot]` | Strong |
+| A commit is by an agent, or names one as co-author | `cursoragent@cursor.com` | Strong |
+| The description has an agent's footer | A link to a Codex task | Medium |
+| The branch is named the way an agent does it | `copilot/...` | Weak |
+| The PR changes files that steer agents | `AGENTS.md` | Weak |
+
+One strong or medium sign makes the PR *likely* written by an agent. Weak signs alone only add a line to the summary.
+
+**This is for sorting, not for keeping agents out.** Anyone can remove every one of these signs, and someone who used an editor's completions leaves none.
+
+Each of these is off by default:
+
+| Key | On a PR likely written by an agent |
+| --- | --- |
+| `triage.agent_prs.label` | Adds a second label, `triage: agent-written` |
+| `triage.agent_prs.needs_maintainer` | Makes it `needs a maintainer` |
+| `triage.agent_prs.require_tests` | Makes it `needs work` if it changes code and no test |
+| `review.agent_prs_logic_pass` | Has the model look once more for logic errors |
+
+The agents it knows are in [agent_prs.yml](../stratum_open/agent_prs.yml), each with a public example. To add one, open a PR there.

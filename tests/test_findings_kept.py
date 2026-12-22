@@ -94,3 +94,37 @@ def test_a_finding_on_long_code_stays_until_any_of_it_changes():
         pr.push(moved.replace(lines[-1], lines[-1] + "  # fixed"), "app/a.py")
         assert pr.review() == ([], READY, "success")
         assert pr.threads() == [("Returns other people's rows", "Resolved: the code this was about has changed.")]
+
+
+SHELL = ["def pack(name):", '    subprocess.run("tar xf " + name, shell=True)', "    return name"]
+COVERED = "Covered by another finding on the same lines."
+
+
+def test_a_finding_that_takes_the_place_of_the_last_reviews_closes_its_thread():
+    lines = ["def total(prices, seats):", "    first = prices.get(seats)", "    return first * seats"]
+    pr = PR(new_file("app/a.py", *lines))
+    pr.review(said("\n".join(lines[1:]), "None times seats"))
+    pr.push(new_file("app/a.py", *lines, "", "x = 1"), "app/a.py")
+    assert pr.review(said(lines[1], "Crash without a price"))[0] == ["model:crash-without-a-price"]
+    assert pr.threads() == [("None times seats", COVERED), ("Crash without a price", "")]
+    pr.push(new_file("app/a.py", "x = 1"), "app/a.py")
+    assert pr.review()[0] == [] and [bool(closed) for _, closed in pr.threads()] == [True, True]
+
+
+def test_a_checks_thread_isnt_called_fixed_when_the_model_reports_the_same_line():
+    pr = PR(new_file("app/a.py", *SHELL))
+    assert pr.review()[0] == ["code/shell"]
+    pr.push(new_file("app/a.py", *SHELL, "x = 1"), "app/a.py")
+    injection = said(SHELL[1], "Command injection through name", "critical", "security")
+    assert pr.review(injection)[0] == ["model:command-injection-through-name"]
+    assert pr.threads() == [("Command run through a shell", COVERED), ("Command injection through name", "")]
+    pr.push(new_file("app/a.py", SHELL[0], SHELL[2]), "app/a.py")
+    assert pr.review()[0] == []
+    assert pr.threads() == [("Command run through a shell", COVERED), ("Command injection through name", "Resolved: the code this was about has changed.")]
+
+
+def test_a_checks_thread_is_called_fixed_once_the_check_finds_nothing():
+    pr = PR(new_file("app/a.py", *SHELL))
+    pr.review()
+    pr.push(new_file("app/a.py", SHELL[0], SHELL[2]), "app/a.py")
+    assert pr.review()[0] == [] and pr.threads() == [("Command run through a shell", "Fixed: the check no longer finds this.")]

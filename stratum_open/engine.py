@@ -38,7 +38,7 @@ MAX_SNIPPET = 300  # characters of the code a finding is on that are saved with 
 @dataclass
 class EngineResult:
     findings: list[Finding]
-    gone: dict[str, str]  # fingerprint -> why a finding from the last review is no longer reported
+    gone: dict[str, str]  # fingerprint -> why a finding from the last review is no longer reported, or why one found now isn't
     excluded: list[Finding]  # findings dropped by exclude_fingerprints / exclude_rules
     review: ReviewResult | None  # the model's part; None when it didn't run
     policy: Policy  # the policy as applied, profile defaults included
@@ -146,7 +146,7 @@ def analyze(
 
     found = anchor_to_diff(checks + list(extra_findings) + (large.findings if large else []) + (result.findings if result else []), files)
     assign_fingerprints(found, files, contents)
-    found = dedupe(found)
+    every, found = found, dedupe(found)
 
     # The paths whose model call failed or was cut off: the caller reads them
     # again next time, and their file-level findings can't be called fixed. A
@@ -167,6 +167,10 @@ def analyze(
         else:  # `review.quiet` was turned on since
             gone[finding.fingerprint] = "Hidden: this project's reviews leave out comments like this one, which don't name a defect."
     found = dedupe(found + carried)
+    reported = {f.fingerprint for f in found}
+    for finding in every + carried:
+        if finding.fingerprint not in reported:
+            gone.setdefault(finding.fingerprint, "Covered by another finding on the same lines.")
 
     excluded = [f for f in found if f.fingerprint in exclude_fingerprints or f.rule in exclude_rules]
     dropped = {id(f) for f in excluded}

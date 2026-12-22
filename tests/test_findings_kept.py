@@ -330,11 +330,13 @@ class Reply:
 
 class Internet:
     """PyPI, which has never heard of `nosuchpkg` and got `newpkg` today, and
-    OSV, with an advisory for `oldpkg` 1.0. Either can be `down`."""
+    OSV, with an advisory for `oldpkg` 1.0 and a malware record for `badpkg`
+    1.1. Either can be `down`."""
 
     def __init__(self):
         self.down, self.missing = (), {"nosuchpkg"}
         self.advisories = [{"id": "GHSA-aaaa", "database_specific": {"severity": "CRITICAL"}}]
+        self.malware = [{"id": "MAL-2026-1"}]
 
     def get(self, url, **_):
         if "pypi" in self.down:
@@ -346,7 +348,8 @@ class Internet:
     def post(self, url, json, **_):
         if "osv" in self.down or ("osv records" in self.down and url.endswith("/query")):
             raise requests.Timeout
-        answers = [{"vulns": self.advisories} if (q["package"]["name"], q["version"]) == ("oldpkg", "1.0") else {} for q in json.get("queries", [json])]
+        listed = {("oldpkg", "1.0"): self.advisories, ("badpkg", "1.1"): self.malware}
+        answers = [{"vulns": listed.get((q["package"]["name"], q["version"]), [])} for q in json.get("queries", [json])]
         return Reply({"results": answers} if "queries" in json else answers[0])
 
 
@@ -366,6 +369,8 @@ FIXED = "Fixed: the check no longer finds this."
     ("newpkg", "deps/young", "pypi", "neutral"),
     ("oldpkg==1.0", "deps/vulnerable", "osv", "failure"),
     ("oldpkg==1.0", "deps/vulnerable", "osv records", "failure"),
+    ("badpkg==1.1", "deps/malicious", "osv", "failure"),
+    ("badpkg==1.1", "deps/malicious", "osv records", "failure"),
 ])
 def test_a_dependencys_finding_stays_while_nobody_answers_about_it(line, rule, down, conclusion):
     pr, internet = PR(new_file("requirements.txt", line), OSV_ON), Internet()
@@ -391,6 +396,14 @@ def test_a_dependencys_finding_goes_once_the_answer_is_another_one():
     pr.push(new_file("requirements.txt", "nosuchpkg", "oldpkg==2.0"), "requirements.txt")
     assert "deps/vulnerable" not in asked(pr, internet, "osv")[0]  # that was about version 1.0
     assert ("oldpkg 1.0 has a known vulnerability", FIXED) in pr.threads()
+
+
+def test_a_finding_to_repeat_doesnt_take_the_place_of_a_malware_record(monkeypatch):
+    monkeypatch.setattr(dependencies, "MAX_VULNERABLE", 1)
+    pr, internet = PR(new_file("requirements.txt", "oldpkg==1.0"), OSV_ON), Internet()
+    asked(pr, internet)
+    pr.push(new_file("requirements.txt", "oldpkg==1.0", "badpkg==1.1"), "requirements.txt")
+    assert {"deps/malicious", "deps/vulnerable"} <= set(asked(pr, internet)[0])
 
 
 def test_the_checks_posted_early_keep_a_dependencys_finding_too():

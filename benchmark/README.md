@@ -51,8 +51,9 @@ Marking findings on merged PRs needs a maintainer for every row, so
   each rule of the Ruff check, and 10 controls a rule must leave alone.
   [clean.json](planted/clean.json) is 184 merged PRs as they are, where every
   finding is a possible false alarm. `--policy` takes a policy file, for a
-  rule that is off by default: the six known-advisory cases are missed
-  without [known-vulnerabilities.yml](planted/variants/known-vulnerabilities.yml).
+  rule that is off by default: the seven known-advisory cases, two of them
+  versions listed as malicious, are missed without
+  [known-vulnerabilities.yml](planted/variants/known-vulnerabilities.yml).
   [whole_files.py](whole_files.py) runs the Ruff check's rules, and the ones
   left out of it, on every line of those PRs' Python files, since on the
   added lines alone they find next to nothing to judge.

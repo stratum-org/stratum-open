@@ -282,6 +282,11 @@ def test_clippy_finds_files_named_from_the_workspace_root(monkeypatch, tmp_path)
     ('[package]\nname = "a"\n[workspace.package]\nedition = "2021"\n', '[package]\nname = "fuzz"\n[lints]\nworkspace = true\n', True),
     ('[workspace]\nmembers = ["a"]\n', '[package]\nname = "fuzz"\n\n[workspace]\n', False),
     ('[package]\nname = "a"\n', '[package]\nname = "fuzz"\n', False),
+    # Other ways to write the table, a file only TOML 1.1 allows, and one Python can't read.
+    ('workspace.members = ["fuzz"]\n', '[package]\nname = "fuzz"\n', True),
+    ('workspace = { members = ["fuzz"] }\n', '[package]\nname = "fuzz"\n', True),
+    ('[workspace]\nmembers = ["fuzz"]\n[workspace.dependencies]\nserde = {\n  version = "1",\n}\n', '[package]\nname = "fuzz"\n', True),
+    ("x = " + "[" * 5_000, '[package]\nname = "fuzz"\n', False),
 ])
 def test_only_the_lock_file_of_the_crates_own_workspace_counts(monkeypatch, tmp_path, above, crate, locked):
     installed(monkeypatch, "cargo")

@@ -33,6 +33,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import tomllib
 
 from stratum_open.checks import tools
 from stratum_open.checks.common import extension, find_program, is_test_path
@@ -82,8 +83,10 @@ def check(files: list[FileDiff], worktree: tools.Worktree | None, notes: list[st
 def _is_workspace(folder: str) -> bool:
     try:
         with open(os.path.join(folder, "Cargo.toml"), encoding="utf-8", errors="replace") as handle:
-            return re.search(r"^[ \t]*\[[ \t]*workspace[ \t]*[\].]", handle.read(), re.MULTILINE) is not None
-    except OSError:
+            text = handle.read()
+        # The header is looked for first: Cargo reads TOML 1.1, and tomllib may know only 1.0 and refuse the file.
+        return re.search(r"^[ \t]*\[[ \t]*workspace[ \t]*[\].]", text, re.MULTILINE) is not None or "workspace" in tomllib.loads(text)
+    except (OSError, ValueError, RecursionError):
         return False
 
 

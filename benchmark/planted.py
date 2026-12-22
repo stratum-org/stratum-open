@@ -666,6 +666,7 @@ def _checks_summary(out: Path) -> str:
 
 
 _ALNUM = string.ascii_letters + string.digits
+_HEX = string.digits + "abcdef"
 _FAKES = {
     "github-token": lambda r: "gh" + "p_" + _pick(r, _ALNUM, 36),
     "aws-key": lambda r: "AK" + "IA" + _pick(r, string.ascii_uppercase + string.digits, 16),
@@ -674,6 +675,27 @@ _FAKES = {
     "slack-token": lambda r: "xo" + "xb-" + _pick(r, string.digits, 12) + "-" + _pick(r, _ALNUM, 24),
     "google-key": lambda r: "AI" + "za" + _pick(r, _ALNUM + "_-", 35),
     "openai-key": lambda r: "sk" + "-proj-" + _pick(r, _ALNUM, 48),
+    "anthropic-key": lambda r: "sk" + "-ant-api03-" + _pick(r, _ALNUM + "_-", 93) + "AA",
+    "gitlab-token": lambda r: "gl" + "pat-" + _pick(r, _ALNUM + "_-", 20),
+    "slack-app-token": lambda r: "xa" + "pp-1-A" + _pick(r, string.ascii_uppercase + string.digits, 10) + "-" + _pick(r, string.digits, 13) + "-" + _pick(r, _HEX, 64),
+    "slack-webhook": lambda r: "https://hooks.slack" + ".com/services/T" + _pick(r, string.ascii_uppercase + string.digits, 10) + "/B" + _pick(r, string.ascii_uppercase + string.digits, 10) + "/" + _pick(r, _ALNUM, 24),
+    "hugging-face-token": lambda r: "h" + "f_" + _pick(r, string.ascii_letters, 34),
+    "digitalocean-token": lambda r: "do" + "p_v1_" + _pick(r, _HEX, 64),
+    "shopify-token": lambda r: "shp" + "at_" + _pick(r, _HEX, 32),
+    "sendgrid-key": lambda r: "S" + "G." + _pick(r, _ALNUM + "_-", 22) + "." + _pick(r, _ALNUM + "_-", 43),
+    "databricks-token": lambda r: "da" + "pi" + _pick(r, _HEX, 32),
+    "docker-hub-token": lambda r: "dckr" + "_pat_" + _pick(r, _ALNUM + "_-", 27),
+    "linear-key": lambda r: "lin" + "_api_" + _pick(r, _ALNUM, 40),
+    "notion-token": lambda r: "nt" + "n_" + _pick(r, string.digits, 11) + _pick(r, _ALNUM, 35),
+    "postman-key": lambda r: "PM" + "AK-" + _pick(r, _HEX, 24) + "-" + _pick(r, _HEX, 34),
+    "sentry-token": lambda r: "snt" + "ryu_" + _pick(r, _HEX, 64),
+    "grafana-token": lambda r: "gl" + "sa_" + _pick(r, _ALNUM, 32) + "_" + _pick(r, _HEX, 8),
+    "vault-token": lambda r: "hv" + "s." + _pick(r, _ALNUM, 24),
+    "doppler-token": lambda r: "dp" + ".st.prd." + _pick(r, _ALNUM, 43),
+    "pulumi-token": lambda r: "pu" + "l-" + _pick(r, _HEX, 40),
+    "terraform-token": lambda r: _pick(r, _ALNUM, 14) + ".atlas" + "v1." + _pick(r, _ALNUM, 67),
+    "rubygems-key": lambda r: "ruby" + "gems_" + _pick(r, _HEX, 48),
+    "age-key": lambda r: "AGE-SECRET" + "-KEY-1" + _pick(r, "QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L", 58),
     "password": lambda r: _pick(r, _ALNUM, 18),
     "private-key": lambda r: "\n".join(["-----BEGIN RSA " + "PRIVATE KEY-----"] + [_pick(r, _ALNUM + "+/", 64) for _ in range(6)] + ["-----END RSA " + "PRIVATE KEY-----"]),
 }

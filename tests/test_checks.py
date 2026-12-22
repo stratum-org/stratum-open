@@ -189,6 +189,82 @@ def test_tests_can_hold_fake_passwords_but_not_real_tokens():
     assert "code/secret" in rules(run(diff("tests/test_login.py", [token])))
 
 
+HEX = "9f8e7d6c5b4a32100f1e2d3c4b5a69788796a5b4c3d2e1f00123456789abcdef"
+MIXED = "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8S9t0U1v2W3x4Y5z6A7b8C9d0E1f2G3h4"
+
+
+@pytest.mark.parametrize("kind,token", [
+    ("a GitLab token", "glpat-" + "aB3-dE5_gH7jK9mN1pQ3"),
+    ("a GitLab token", "glptt-" + HEX[:40]),
+    ("a GitLab token", "glft-" + HEX + "-1234"),
+    ("a GitLab token", "acme-gldt-" + "aB3-dE5_gH7jK9mN1pQ3"),  # an instance's own prefix goes in front
+    ("a Slack token", "xapp-" + "1-A0B1C2D3E4F-1234567890123-" + HEX),
+    ("a Slack token", "xoxe.xapp-" + "1-" + MIXED * 2),
+    ("a Slack token", "xoxe-" + "1-" + MIXED),
+    ("a Slack webhook", "https://hooks.slack.com/" + "services/T0A1B2C3D4E/B5F6G7H8I9J/" + MIXED[:24]),
+    ("a Slack webhook", "https://hooks.slack.com/" + "triggers/E0A1B2C3D4E/1234567890123/" + HEX[:32]),
+    ("a Hugging Face token", "hf_" + "aBcDeFgHiJkLmNoPqRsTuVWXyZaBcDeFgH"),
+    ("a DigitalOcean token", "dop_v1_" + HEX),
+    ("a Shopify token", "shpat_" + HEX[:32]),
+    ("a SendGrid API key", "SG." + MIXED[:22] + "." + MIXED[:42] + "-"),
+    ("a Databricks token", "dapi" + HEX[:32]),
+    ("a Docker Hub token", "dckr_pat_" + MIXED[:27]),
+    ("a Docker Hub token", "dckr_oat_" + MIXED[:32]),
+    ("a Linear API key", "lin_api_" + MIXED[:40]),
+    ("a Notion token", "ntn_" + "12345678901" + MIXED[:35]),
+    ("a Postman API key", "PMAK-" + HEX[:24] + "-" + HEX[:34]),
+    ("a Sentry token", "sntryu_" + HEX),
+    ("a Sentry token", "sntrys_" + "eyJ" + MIXED + "_" + MIXED[:43]),
+    ("a Grafana token", "glsa_" + MIXED[:32] + "_" + HEX[:8]),
+    ("a Grafana token", "glc_" + "eyJ" + MIXED),
+    ("a Vault token", "hvs." + MIXED[:24]),
+    ("a Vault token", "hvs." + "CAESI" + "aBcDeFgH-jKlMnOpQ_sTuVwXyZ" + MIXED),
+    ("a Doppler token", "dp.pt." + MIXED[:43]),
+    ("a Doppler token", "dp.said." + MIXED[:43]),
+    ("a Doppler token", "dp.st.dev_eu." + MIXED[:43]),
+    ("a Pulumi token", "pul-" + HEX[:40]),
+    ("a Terraform Cloud token", MIXED[:14] + ".atlasv1." + MIXED[:67]),
+    ("a RubyGems API key", "rubygems_" + HEX[:48]),
+    ("an age secret key", "AGE-SECRET-KEY-" + "1" + "QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L" + "QPZRY9X8GF2TVDW0S3JN54KHCE"),
+])
+def test_a_providers_token_is_a_secret_by_its_shape(kind, token):
+    """In a test file, where no name around the token can give it away."""
+    assert f"looks like {kind}." in only(run(diff("tests/test_client.py", [f'connect("{token}")'])), "code/secret").detail
+
+
+@pytest.mark.parametrize("line", [
+    "GITLAB_TOKEN=glpat-" + "x" * 20,
+    ".glft-" + "navigation-container-wide { color: red }",
+    "https://example.com/match/bodo-glimt-rosenborg-2025-eliteserien-2025-05-24-180000/19354610",
+    "https://example.com/logos/bodo-glimt-" + HEX[:24] + ".svg",
+    "git checkout gloas-devnet-0-block-production",
+    "gldt-swap-v2-ledger-canister-id",
+    ".xapp-icon-chooser-dialog { color: red }",
+    "name: xapp-1-deployment",
+    "image: ric/xapp-1-2-3-rc1",
+    "POST https://hooks.slack.com/services/T00000000/B00000000/" + "X" * 24,
+    "from vision import hf_token_classification_pipeline_for_images",
+    "- (void)hf_" + "setHomeHasOnboardedApplicationData;",
+    "SLACK_REFRESH=xoxe-self-hosted-refresh",
+    "hvs.convert_to_normalized_floats(image)",
+    "hvs.ConvertToNormalizedFloats(image)",
+    "hvs.convert_rgb2hsv_normalized_floats(image)",
+    "https://hvs.us-east-1-production-cluster.example.com",
+    "s3://maps/glc_landcover/tiles/2020/europe/annual/north",
+    "git revert pul-" + HEX[:12],
+    "https://gitlab-ci-token:glcbt-" + "64_aB3dE5gH7jK9mN1pQ3sT@example.com/repo.git",  # dead once its job ends
+])
+def test_what_only_starts_like_a_providers_token_is_not_a_secret(line):
+    assert "code/secret" not in rules(run(diff("tests/test_client.py", [line])))
+
+
+@pytest.mark.parametrize("start", ["glpat-", "xapp-1-", "hvs."])
+def test_a_long_line_of_unfinished_tokens_is_read_in_one_pass(start):
+    started = time.monotonic()
+    patterns._token_kind(start * (1_000_000 // len(start)))
+    assert time.monotonic() - started < 20  # about 1 s; a pattern that read on to the end from each start takes many minutes
+
+
 # ── eval, shell, SQL ─────────────────────────────────────────────────────
 
 

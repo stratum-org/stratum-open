@@ -76,6 +76,13 @@ def test_secrets_are_critical(line):
     assert finding.category == "security"
 
 
+def test_a_long_run_of_spaces_after_a_secrets_name_is_read_once():
+    lines = ["token: a" + " " * 40_000 + "b", "token: str" + " " * 40_000 + "= '9f8e7d6c5b4a3210'"]
+    start = time.process_time()
+    assert found(lines, "docs/notes.md") == [("code/secret", 2)]
+    assert time.process_time() - start < 2
+
+
 def test_the_secret_itself_is_never_repeated():
     finding = only(run(diff("app.py", ['API_KEY = "a8f3k2l9q0w8e7r6"'])), "code/secret")
     assert "a8f3k2l9q0w8e7r6" not in finding.title + finding.detail + finding.suggestion
@@ -274,6 +281,15 @@ def test_fixed_commands_and_argument_lists_are_not_flagged(path, lines):
 ])
 def test_a_call_in_a_trailing_comment_is_not_flagged(path, line, expected):
     assert set(rules(run(diff(path, [line])))) & {"code/eval", "code/shell"} == expected
+
+
+def test_a_line_of_many_strings_and_calls_is_read_fast():
+    # Just under MAX_LINE. Only the last of the calls is one to flag, and in the second line a comment hides it.
+    python, javascript = '"#"' * 800 + "eval()" * 400, '"//"' * 700 + "eval()" * 300
+    start = time.process_time()
+    assert found([python + "eval(x)", python + " # eval(x)"]) == [("code/eval", 1)]
+    assert found([javascript + "eval(x)", javascript + " // eval(x)"], "app.js") == [("code/eval", 1)]
+    assert time.process_time() - start < 2
 
 
 DOCSTRING = [
@@ -661,6 +677,33 @@ def test_every_reference_in_an_expression_is_read_not_just_the_first():
     assert [f.line_start for f in findings] == [1, 2]
     assert "github.event.pull_request.title" in findings[0].detail
     assert "github.event.workflow_run.head_branch" in findings[1].detail
+
+
+def test_an_expression_that_quotes_another_ones_start_is_read_whole():
+    assert "workflow/script-injection" in workflow_rules(["      - run: echo ${{ github.event.issue.title || '${{' }}"])
+
+
+@pytest.mark.parametrize("line,expected", [
+    ("${{" * 30_000, set()),
+    ("${{ github.head_ref }}" + "${{" * 30_000, {"workflow/script-injection"}),
+    ("${{ " + "github.event.issue." * 4_000 + " }}", set()),
+    ("git fetch " * 10_000, set()),
+    ("git fetch " * 10_000 + "refs/pull/1/head", {"workflow/pwn-request"}),
+])
+def test_a_long_line_of_a_workflow_is_read_fast(line, expected):
+    start = time.process_time()
+    found = workflow_rules(["on: pull_request_target", "jobs:", "  a:", "    steps:", f"      - run: {line}"])
+    assert expected == set(found) & {"workflow/script-injection", "workflow/pwn-request"}
+    assert time.process_time() - start < 2
+
+
+def test_a_long_run_of_spaces_after_a_workflows_key_is_read_once():
+    spaces = " " * 20_000
+    lines = ["on:", f"  pull_request:{spaces}x", f"  pull_request_target:{spaces}", "jobs:", "  a:", "    steps:",
+             f"      - run:{spaces}x", f"      - run: |{spaces}", "          echo ${{ github.head_ref }}"]
+    start = time.process_time()
+    assert {"workflow/pull-request-target", "workflow/script-injection"} <= set(workflow_rules(lines))
+    assert time.process_time() - start < 2
 
 
 def test_untrusted_text_in_a_run_block_is_script_injection():

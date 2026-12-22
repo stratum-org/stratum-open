@@ -467,6 +467,19 @@ def test_files_that_cannot_be_read_as_python_are_left_alone(tmp_path):
     assert found(tmp_path, CHECKOUT, change("vendor/views.py", "+from app.utils import normalize_path", new=True)) == []
 
 
+@pytest.mark.parametrize("deep", [
+    "total = " + " + ".join(["1"] * 1_200),
+    "if a == 0:\n    pass\n" + "".join(f"elif a == {i}:\n    pass\n" for i in range(600)),
+    "query = q" + ".filter(1)" * 600,
+])
+def test_an_expression_too_deep_to_follow_costs_only_itself(tmp_path, deep):
+    lines = ["from app.utils import normalize_path", *deep.splitlines(), "from app.utils import reed"]
+    findings = found(tmp_path, CHECKOUT, change("app/tables.py", *[f"+{line}" for line in lines], new=True), views("from app.utils import write"))
+    assert [(f.rule, f.path, f.line_start) for f in findings] == [
+        ("code/unknown-name", "app/tables.py", 1), ("code/unknown-name", "app/tables.py", len(lines)), ("code/unknown-name", "app/views.py", 2),
+    ]
+
+
 def test_a_checkout_too_big_to_list_says_nothing(tmp_path, monkeypatch):
     diff = views("from app.utils import normalize_path")
     monkeypatch.setattr(unknown_names, "MAX_FILES", 2)

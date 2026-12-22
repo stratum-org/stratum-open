@@ -1,4 +1,5 @@
 import sys
+import time
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -417,6 +418,31 @@ def test_a_go_version_bump_is_not_new():
     assert new_names(diff("go.mod", ["\tgolang.org/x/sync v0.8.0"], removed=["\tgolang.org/x/sync v0.7.0"], context=["require ("])) == []
 
 
+# ── long lines ───────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("path,lines", [
+    ("go.mod", ["require (", "." * 20_000, "example.com/thing v1.0.0"]),
+    ("Cargo.toml", ["[dependencies]", "[a" + " " * 50_000 + "b", 'thing = "1.0"']),
+    ("Cargo.toml", ["[target.a" + " " * 50_000 + "b.dependencies]", 'thing = "1.0"']),
+    ("Cargo.toml", ["[dependencies]", "x = [" + " " * 60_000 + "1]", 'thing = "1.0"']),
+    ("pyproject.toml", ["[project]", "dependencies = [", '\\"' * 25_000, '"thing"', "]"]),
+    ("package.json", ["{", '"dependencies": {', '\\"' * 25_000, '"thing": "^1.0.0"', "}", "}"]),
+    # A table's long name isn't read again for each line under it.
+    ("Cargo.toml", ["[target." + "a." * 50_000 + "b]", *["x = 1"] * 4_000, "[dependencies]", 'thing = "1.0"']),
+    ("pyproject.toml", ["[tool.uv.sources." + "a." * 50_000 + "b]", *["path = 1"] * 2_000, "[tool.poetry.dependencies]", 'thing = "1.0"']),
+])
+def test_a_long_line_of_a_manifest_is_read_fast(path, lines):
+    start = time.process_time()
+    assert new_names(diff(path, lines, new=True))[-1][1].endswith("thing")
+    assert time.process_time() - start < 2
+
+
+def test_a_dependency_on_a_long_line_is_still_found():
+    name = "a." * 20_000 + "a/thing"
+    assert new_names(diff("go.mod", ["require (", f"{name} v1.0.0"], new=True)) == [("go", name, 2, True)]
+
+
 # ── findings for new dependencies ────────────────────────────────────────
 
 
@@ -723,6 +749,13 @@ def test_pins_in_package_json_are_whole_versions_without_a_range():
     ]
 
 
+def test_every_pin_of_a_long_line_of_requirements_is_read_fast():
+    names = [f"thing{i}" for i in range(2_000)]
+    start = time.process_time()
+    found = pins(diff("pyproject.toml", ["[project]", f"dependencies = {[f'{name}==1.0' for name in names]}"], new=True))
+    assert [name for _, name, _, _ in found] == names and time.process_time() - start < 2
+
+
 def test_a_bare_cargo_version_is_a_range_and_a_go_requirement_is_a_pin():
     cargo = ["[dependencies]", 'smallvec = "=1.6.0"', 'time = { version = "= 0.1.43", features = ["std"] }', 'tokio = "1.38.0"', 'serde = "=1"']
     assert [(name, version) for _, name, version, _ in pins(diff("Cargo.toml", cargo, new=True))] == [("smallvec", "1.6.0"), ("time", "0.1.43")]
@@ -746,6 +779,17 @@ def test_text_that_is_not_a_whole_version_has_no_key():
     assert dependencies.version_key("1.0.0+build.5", "npm") == dependencies.version_key("v1.0.0", "go")
     for ecosystem, text in [("pypi", "banana"), ("pypi", ""), ("pypi", "2.*"), ("pypi", ">=2"), ("npm", "4.17"), ("npm", "banana"), ("npm", "^1.0.0"), ("go", "")]:
         assert dependencies.version_key(text, ecosystem) is None, (ecosystem, text)
+
+
+@pytest.mark.parametrize("ecosystem,version", [("pypi", "1.{}"), ("pypi", "{}!1"), ("pypi", "1.0rc{}"), ("npm", "1.0.{}"), ("npm", "1.0.0-{}"), ("go", "v{}.0.0")])
+def test_a_number_too_long_for_python_has_no_key(ecosystem, version):
+    assert dependencies.version_key(version.format("1" * 4_300), ecosystem) is not None
+    assert dependencies.version_key(version.format("1" * 4_301), ecosystem) is None
+
+
+@pytest.mark.parametrize("ecosystem,version", [("crates", "1.0.0+{}"), ("crates", "1.0.0-a{}"), ("npm", "1.0.0-1-{}"), ("pypi", "1.0+{}")])
+def test_long_digits_that_arent_read_as_a_number_dont_cost_a_version_its_key(ecosystem, version):
+    assert dependencies.version_key(version.format("1" * 4_301), ecosystem) is not None
 
 
 # ── findings for known vulnerabilities ───────────────────────────────────
@@ -796,6 +840,14 @@ def test_the_severity_is_the_one_osv_gives(label):
     lookup = FakeAdvisories({("pypi", "pyyaml", "5.3"): Advisories(("GHSA-6757-jp84-gxfx",), label, "5.4")})
     (finding,) = [f for f in check(diff("requirements.txt", ["pyyaml==5.3"]), VULNERABLE, lookup=lookup) if f.rule == "deps/vulnerable"]
     assert finding.severity == label and f"It is rated {label}. 5.4 is the first version with it fixed." in finding.detail
+
+
+def test_a_version_too_long_to_read_costs_the_other_dependencies_nothing():
+    lookup = FakeAdvisories({("pypi", "requests", "2.19.1"): Advisories(GHSA, "high", "2.33.0")}, {"nothere": PackageInfo(exists=False)})
+    lines = ["requests==2.19.1", "nothere==1.0", "six==1." + "0" * 5_000]
+    found = run_checks(parse_diff(diff("requirements.txt", lines, context=["flask==3.0"])), VULNERABLE, lookup=lookup)
+    assert [(f.rule, f.line_start) for f in found if f.rule != "deps/new"] == [("deps/missing", 3), ("deps/vulnerable", 2)]
+    assert [f.line_start for f in found if f.rule == "deps/new"] == [2, 3, 4]
 
 
 def test_a_range_a_clean_pin_and_a_git_dependency_get_no_finding():

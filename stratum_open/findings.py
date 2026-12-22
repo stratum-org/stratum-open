@@ -196,8 +196,8 @@ def dedupe(findings: list[Finding]) -> list[Finding]:
     on: dict[tuple[str, str, int, str | None], set[tuple[str, bool]]] = {}
     for finding in sorted(findings, key=lambda f: (-severity_rank(f.severity), not f.anchored, -f.confidence)):
         rule = finding.rule if finding.source == "check" else ""
-        if rule.startswith("sarif/"):  # read from a linter's file: two of its rules on a line are two things found
-            rule = "/".join(rule.split("/")[:2])
+        if rule.startswith("sarif/"):  # read from linters' files: two of their results on a line are two things found
+            rule = "sarif"
         named = re.search(r"`.*?`", finding.title) if rule.startswith("deps/") else None  # the package comes first in the title
         package = named[0] if named else ""
         spots = [(finding.path, finding.category, n) for n in range(finding.line_start, finding.line_end + 1)] if finding.anchored else []

@@ -70,7 +70,7 @@ MAX_DESCRIPTION = 1_024
 # categories, far under the 25,000 rules a run may have. Rules have no `name` (255 characters),
 # so code scanning shows their id.
 
-# The largest file `read` takes: a second to parse, in about 250 MB. Ruff with every rule on writes 26 MB for this repository.
+# The largest file `read` takes. Of Ruff's results that's a second to parse, in about 250 MB; with every rule on, it writes 26 MB for this repository.
 MAX_READ_BYTES = 50_000_000
 # A linter's level -> ours, at most medium: anyone can write a file that says `error`, and Ruff says it of a long line.
 SEVERITY = {"error": "medium", "warning": "medium", "note": "low"}
@@ -227,6 +227,8 @@ def read(path: str | Path, files: list[FileDiff], top: str) -> tuple[list[Findin
             if _path((bases.get("%SRCROOT%") or {}).get("uri") or "", None, {}, top) is None:
                 del bases["%SRCROOT%"]
             results = run.get("results")
+            if not isinstance(results, list | None):  # `{}` would look like no findings
+                raise TypeError
             total += len(results or [])
         except (AttributeError, KeyError, TypeError, ValueError):
             raise ValueError("a run in it doesn't have SARIF 2.1.0's shape.") from None
@@ -265,7 +267,7 @@ def _read_result(result: dict[str, Any], run: dict[str, Any], rules: dict[str, d
     code = (result.get("ruleId") or (result.get("rule") or {}).get("id")
             or (run["tool"]["driver"]["rules"][index]["id"] if index >= 0 else ""))
     rule = rules.get(code) or {}
-    level = result.get("level") or ("none" if result.get("kind", "fail") != "fail"
+    level = result.get("level") or ("none" if (result.get("kind") or "fail") != "fail"
                                     else (rule.get("defaultConfiguration") or {}).get("level", "warning"))
     if level == "none" or result.get("baselineState") == "absent":  # a rule that passed, or a problem that's gone
         return ""
@@ -307,8 +309,8 @@ def _read_result(result: dict[str, Any], run: dict[str, Any], rules: dict[str, d
         title=f"{tool}: {in_code(text, 80)}",
         detail=f"{tool} reports {in_code(code or 'a problem')}: {in_code(text, 1000)}. Read from its SARIF file; Stratum didn't check it.",
         severity=SEVERITY.get(level, "medium"),
-        category=next((tag for tag in (rule.get("properties") or {}).get("tags") or [] if tag in CATEGORIES), "maintainability"),
-        path=path, line_start=line, line_end=line, source="check", confidence=0.5,
+        category=next((tag for tag in ((rule.get("properties") or {}).get("tags") or [])[:100] if tag in CATEGORIES), "maintainability"),
+        path=path, line_start=line, line_end=line, source="check", confidence=0.3,
         rule=f"sarif/{slug(tool)}/{code.removeprefix(f'{tool}/')}".rstrip("/"),
     )
 

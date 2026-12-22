@@ -393,7 +393,8 @@ NO_RESULTS = {"tool": {"driver": {"name": "Lint"}}}
     (b'{"version": "2.1.0"}', "it has no runs"),
     (b'{"version": "2.1.0", "runs": ["x"]}', "a run in it doesn't have SARIF 2.1.0's shape"),
     (b'{"version": "2.1.0", "runs": [{"tool": {}, "results": []}]}', "a run in it doesn't have SARIF 2.1.0's shape"),
-    (json.dumps({"version": "2.1.0", "runs": [{**NO_RESULTS, "results": 5}]}).encode(), "a run in it doesn't have SARIF 2.1.0's shape"),
+    *((json.dumps({"version": "2.1.0", "runs": [{**NO_RESULTS, "results": wrong}]}).encode(), "a run in it doesn't have SARIF 2.1.0's shape")
+      for wrong in (5, 0, False, "", {})),
     (json.dumps({"version": "2.1.0", "runs": [NO_RESULTS]}).encode(), "no results from Lint, not even an empty list"),
     (json.dumps({"version": "2.1.0", "runs": [{**NO_RESULTS, "results": None}]}).encode(), "no results from Lint, not even an empty list"),
     (b" " * 60_000, "it's over 0 MB"),
@@ -565,6 +566,7 @@ def test_what_a_result_leaves_to_the_run_is_looked_up(tmp_path):
     ({"level": "error"}, "medium"), ({"level": "warning"}, "medium"), ({"level": "note"}, "low"), ({}, "medium"), ({"level": "critical"}, "medium"),
     ({"level": "error", "properties": {"severity": "critical", "security-severity": "9.8"}}, "medium"),
     ({"level": "none"}, None), ({"kind": "pass"}, None), ({"kind": "notApplicable"}, None), ({"kind": "open"}, None), ({"kind": "fail"}, "medium"),
+    ({"kind": None}, "medium"),
     ({"kind": "review", "level": "note"}, "low"),  # zizmor's informational results
 ])
 def test_a_level_is_a_severity_of_medium_at_most(tmp_path, more, severity):
@@ -592,7 +594,8 @@ def own(severity="medium", line=7, category="security", rule="code/eval", source
 
 @pytest.mark.parametrize("ours, theirs, kept", [
     (own("critical"), "error", ["code/eval"]), (own("medium"), "error", ["code/eval"]), (own("medium", source="model", rule=""), "error", ["model:ours"]),
-    (own("low"), "note", ["code/eval"]), (own("low"), "error", ["sarif/lint/R1"]),  # the more serious one, as for the checks and the model
+    (own("low"), "note", ["code/eval"]), (own("low", rule="bandit/B608", confidence=0.4), "note", ["bandit/B608"]),  # the least sure of ours
+    (own("low"), "error", ["sarif/lint/R1"]),  # the more serious one, as for the checks and the model
     (own("critical", category="bug"), "error", ["code/eval", "sarif/lint/R1"]), (own("critical", line=6), "error", ["code/eval", "sarif/lint/R1"]),
 ])
 def test_stratums_own_finding_of_the_same_kind_on_the_line_stays_unless_its_less_serious(tmp_path, ours, theirs, kept):
@@ -602,12 +605,20 @@ def test_stratums_own_finding_of_the_same_kind_on_the_line_stays_unless_its_less
     assert [f.rule for f in dedupe(findings)] == kept
 
 
-def test_two_rules_of_a_linter_on_a_line_are_two_findings_and_two_linters_that_agree_are_one(tmp_path):
+def test_whatever_linters_find_on_a_line_is_shown_and_once_each(tmp_path):
+    """Most say no more of a rule than its id, so a type error and a style rule have the same category."""
     files = files_adding({"app.py": [5, 6, 7]})
     both = read(tmp_path, log_of(result_at(), result_at(rule="R2", text="And this."), result_at()))[0]
-    other = read(tmp_path, log_of(result_at(), tool="Other"))[0]
+    other = read(tmp_path, log_of(result_at(text="Not a number."), tool="Types"))[0]
     assign_fingerprints(both + other, files)
-    assert [f.rule for f in dedupe(both + other)] == ["sarif/lint/R1", "sarif/lint/R2"]
+    assert [f.rule for f in dedupe(both + other)] == ["sarif/lint/R1", "sarif/lint/R2", "sarif/types/R1"]
+
+
+def test_a_rule_with_endless_tags_isnt_searched_again_for_each_result(tmp_path):
+    def category(before):
+        return read(tmp_path, log_of(result_at(), rules=[{"id": "R1", "properties": {"tags": ["x"] * before + ["security"]}}]))[0][0].category
+
+    assert (category(20), category(1000)) == ("security", "maintainability")
 
 
 def test_what_stratum_writes_reads_back_the_same(tmp_path):

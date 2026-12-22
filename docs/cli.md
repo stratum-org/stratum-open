@@ -78,8 +78,8 @@ app/load.py:6  MEDIUM maintainability  ruff: `Do not use mutable data structures
 ```
 
 - A linter's `error` or `warning` is medium and its `note` is low. They count for `--fail-on`, and go in the `--json` and `--sarif` files.
-- When Stratum finds the same kind of problem on the same line, you see the more serious of the two, or Stratum's if they're equal. The same problem on several identical lines of a file is shown once.
-- A line for each file says how many findings it had and what was left out, such as those a comment suppressed. A linter that found nothing doesn't prove much either.
+- When Stratum finds the same kind of problem on the same line, you see the more serious of the two, or Stratum's if they're equal. What several linters found on one line is all shown. The same problem on several identical lines of a file is shown once.
+- A line for each file says how many findings it had and what was left out, such as those a comment suppressed.
 - A file that's missing, empty or broken stops the review and exits 1, so a linter that crashed doesn't pass for a clean run.
 - The line numbers have to match, so lint what you've committed (or staged, with `--staged`).
 - The model never sees these findings.

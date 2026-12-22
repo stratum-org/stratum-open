@@ -212,6 +212,10 @@ def test_path_and_description_helpers():
     for path in (".github/workflows/tests.yml", ".github/workflows/release_tests.yml", "requirements/tests.txt", "src/werkzeug/test.py"):
         assert not is_test(path), path
     assert is_doc("docs/guide/intro.md") and is_doc("README.rst") and not is_doc("src/doc.py")
+    for path in ("LICENSE", "LICENSE-MIT", "vendor/LICENSE.APACHE", "License", "debian/changelog", "CHANGELOG.old", "AUTHORS.md"):
+        assert is_doc(path), path
+    for path in ("src/license.go", "app/models/authors.py", "app/authors_controller.rb", "lib/changelog.js", "src/LicenseValidator.java"):
+        assert not is_doc(path), path
     assert description_length("<!-- template -->\n- [ ] I ran the tests\n\n") == 0
 
 

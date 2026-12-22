@@ -6,7 +6,7 @@ import pytest
 
 from stratum_open.checks import agents, patterns, run_checks, unreadable, workflows
 from stratum_open.diff import parse_diff
-from stratum_open.policy import AlwaysHuman, Dependencies, Policy
+from stratum_open.policy import AlwaysHuman, Checks, Dependencies, Policy
 
 
 def diff(path, added=(), removed=(), context=(), *, start=1, new=False):
@@ -316,6 +316,42 @@ def test_shell_commands_built_at_run_time_are_high(path, lines):
 ])
 def test_fixed_commands_and_argument_lists_are_not_flagged(path, lines):
     assert "code/shell" not in rules(run(diff(path, lines)))
+
+
+HEURISTICS = Policy(checks=Checks(heuristics=True))
+
+
+@pytest.mark.parametrize("lines", [
+    ['out, err := exec.Command("sh", "-c", "tar xf "+name).Output()'],
+    ['exec.CommandContext(r.Context(), "/bin/bash", "-lc", fmt.Sprintf("ping -c %d %s", n, host)).Run()'],
+    ['exec.Command("bash", "-c", fmt.Sprintf(`grep "x" %v | wc -l`, path)).Run() // count'],
+    ['line := "git clone " + url', 'exec.Command("sh", "-c", line).Run()'],
+    ['line += " > " + out', 'exec.Command("sh", "-c", line).Run()'],
+])
+def test_shell_commands_put_together_in_go_are_found_with_heuristics_on(lines):
+    finding = only(run(diff("tools/run.go", lines), HEURISTICS), "heuristic/go-shell")
+    assert finding.line_start == len(lines) and "exec.Command" in finding.suggestion
+    assert rules(run(diff("tools/run.go", lines))) == []
+    assert "heuristic/go-shell" not in rules(run(diff("tools/run_test.go", lines), HEURISTICS))
+
+
+@pytest.mark.parametrize("lines", [
+    ['exec.Command("sh", "-c", "make clean").Run()'],
+    ['exec.Command("git", "log", "origin/"+ref).Run()'],
+    ['exec.Command("sh", "-c", `rm -- "$1"`, "sh", dir+name).Run()'],
+    ['exec.Command("sh", "-c", fmt.Sprintf("ulimit -t %d; du -h | grep 90%%s", seconds)).Run()'],
+    ['exec.Command("sh", "-c", "rm "+shellescape.Quote(name)).Run()'],
+    ['exec.Command("sh", "-c", "kill -9 "+strconv.Itoa(pid)).Run()'],
+    # A whole command, or one that starts with a program: the tool's user chose what runs.
+    ['exec.Command("sh", "-c", hook).Run()'],
+    ['exec.Command("sh", "-c", editor+" "+file).Run()'],
+    ['exec.Command("sh", "-c", fmt.Sprintf("%s %s", editor, file)).Run()'],
+    ['exec.Command("sh", "-c", "set -e; "+step.Command).Run()'],
+    ['other := "git clone " + url', 'exec.Command("sh", "-c", line).Run()'],
+    ['run(name) // was exec.Command("sh", "-c", "ls "+name)'],
+])
+def test_other_shell_commands_in_go_are_not_flagged(lines):
+    assert rules(run(diff("tools/run.go", lines), HEURISTICS)) == []
 
 
 @pytest.mark.parametrize("path,line,expected", [
@@ -1237,6 +1273,10 @@ def test_a_moved_workflow_with_one_edit_is_still_checked_in_full():
 def test_code_moved_out_of_the_tests_is_checked_in_full():
     findings = run(moved("tests/helper.py", "app/helper.py"), contents={"app/helper.py": RISKY_PY})
     assert {"code/eval", "code/shell"} <= set(rules(findings))
+
+
+def test_a_file_renamed_to_go_gains_no_rule_that_is_on_by_default():
+    assert rules(run(moved("tools/run.rs", "tools/run.go"))) == []  # with one, its old lines would be read as new
 
 
 def test_a_file_moved_to_a_manifest_counts_its_dependencies_as_new():

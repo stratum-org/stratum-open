@@ -75,6 +75,8 @@ def test_github_refuses_the_diff_so_the_file_patches_stand_in(fake_github, make_
         {"filename": "app/big.py", "status": "added", "additions": 25_000, "deletions": 0, "changes": 25_000},
         {"filename": "app/moved.py", "previous_filename": "app/was.py", "status": "renamed", "additions": 900, "deletions": 900, "changes": 1800},
         {"filename": "img/logo.png", "status": "added", "additions": 0, "deletions": 0, "changes": 0},
+        {"filename": "src/__init__.py", "status": "added", "additions": 0, "deletions": 0, "changes": 0, "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"},
+        {"filename": "src/nul.py", "status": "added", "additions": 0, "deletions": 0, "changes": 0, "sha": "1" * 40},
         {"filename": "old.py", "status": "removed", "patch": "@@ -1,1 +0,0 @@\n-gone = 1", "additions": 0, "deletions": 1, "changes": 1},
         {"filename": "old_big.py", "status": "removed", "additions": 0, "deletions": 25_000, "changes": 25_000},
         {"filename": "new_name.py", "previous_filename": "old_name.py", "status": "renamed", "additions": 0, "deletions": 0, "changes": 0},
@@ -84,10 +86,11 @@ def test_github_refuses_the_diff_so_the_file_patches_stand_in(fake_github, make_
     assert {f.rule for f in outcome.findings} >= {"code/eval"}
     assert any(r["accept"].endswith("diff") for r in fake_github.requests_to("GET", r"/pulls/7$"))
     assert fake_github.requests_to("GET", r"/pulls/7/files")
-    # The files with changes and no patch are named; a binary, a deleted or a moved one isn't.
+    # The files with changes and no patch are named; an image, an empty, a deleted or a moved one isn't.
     body = fake_github.summary_comments(7)[0]["body"]
     assert "- GitHub sent no diff for `dist/big.min.js`, `app/big.py`, `app/moved.py`, so neither the checks nor the model read them." in body
-    assert "The checks ran on 5 of the 8 files changed." in body
+    assert "- GitHub sent no diff for `src/nul.py`, as for a binary file" in body
+    assert "The checks ran on 6 of the 10 files changed." in body
 
 
 def test_a_pr_whose_only_file_has_no_diff_doesnt_pass(fake_github, make_context, fake_model, logs):

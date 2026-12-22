@@ -312,8 +312,8 @@ def test_a_moved_file_whose_diff_gitlab_leaves_out_is_still_checked_in_full(gl, 
     assert "The checks ran on 2 of the 3 files changed." in body
 
 
-@pytest.mark.parametrize("sent", [{"collapsed": True}, {"too_large": True}, {}, {"diff": "Binary files a/app/users.py and b/app/users.py differ\n"}],
-                         ids=["collapsed", "too-large", "binary", "binary-with-gits-line"])
+@pytest.mark.parametrize("sent", [{"collapsed": True}, {"too_large": True}, {"diff": "Binary files a/app/users.py and b/app/users.py differ\n"}],
+                         ids=["collapsed", "too-large", "binary"])
 def test_a_finding_stays_while_gitlab_leaves_out_its_files_diff(gl, fake_model, sent):
     gl.set_policy("triage:\n  enabled: true\n")
     gl.add_mr(7, diff=DIFF)
@@ -328,6 +328,19 @@ def test_a_finding_stays_while_gitlab_leaves_out_its_files_diff(gl, fake_model, 
         seen.append((list(gl.mrs[7]["labels"]), status["status"], publish.RESOLVED_MARKER in thread["notes"][0]["body"]))
     assert seen[0] == seen[1] == (["triage: needs work"], "failed", False)
     assert seen[2] == (["triage: ready"], "success", True)
+
+
+def test_an_empty_file_is_not_a_binary_one_so_emptying_it_clears_its_finding(gl, fake_model):
+    gl.set_policy("triage:\n  enabled: true\n")
+    gl.add_mr(7, diff=diffs.added("app/run.py", ["def run(x):", "    return eval(x)"]))
+    assert ci.main(env_for(gl, fake_model)) == 0
+    assert gl.mrs[7]["labels"] == ["triage: needs work"]
+    gl.move_head(7, "2" * 40, "diff --git a/app/run.py b/app/run.py\nnew file mode 100644\nindex 0000000..e69de29\n")
+    assert gl.diffs[7][0]["diff"] == ""
+    assert ci.main(env_for(gl, fake_model)) == 0
+    [thread], body = gl.threads(7), gl.summary_notes(7)[0]["body"]
+    assert gl.mrs[7]["labels"] == ["triage: ready"] and publish.RESOLVED_MARKER in thread["notes"][0]["body"]
+    assert "sent no diff" not in body and "The checks ran on the 1 file changed." in body
 
 
 def test_deleting_the_summary_note_clears_a_finding_on_a_file_gitlab_leaves_out(gl, fake_model):

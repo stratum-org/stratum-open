@@ -495,8 +495,9 @@ def _escape_quick_actions(body: str) -> str:
 
 def _git_diff(item: dict) -> str:
     """One file of GitLab's diff list as `git diff` writes it. GitLab sends
-    the hunks without the header; an empty diff that isn't a plain move is a
-    binary file, or one GitLab leaves out for its size, which it flags."""
+    the hunks without the header, and git's own line for a binary file. An
+    empty diff is a plain move, an empty file or a change of mode, unless it's
+    flagged as one GitLab leaves out for its size."""
     if not item.get("diff") and (item.get("too_large") or item.get("collapsed")) and not item.get("deleted_file"):
         item = {**item, "diff": WITHHELD}
     old, new = item.get("old_path") or item.get("new_path") or "", item.get("new_path") or item.get("old_path") or ""
@@ -512,8 +513,6 @@ def _git_diff(item: dict) -> str:
         header += f"deleted file mode {item.get('a_mode') or '100644'}\n--- a/{old}\n+++ /dev/null\n"
     else:
         header += f"--- a/{old}\n+++ b/{new}\n"
-    if not text.strip():
-        text = "Binary files differ\n"
     return header + text + ("" if text.endswith("\n") else "\n")
 
 

@@ -25,6 +25,7 @@ RETRIES = 2  # extra tries on 5xx and rate limits
 WRITE = {"admin", "write"}  # the permission() roles with write access
 _NEXT = re.compile(r'<([^>]+)>;\s*rel="next"')
 _COMMENTS = "pageInfo{hasNextPage endCursor} nodes{databaseId body author{login __typename}}"  # a page of a PR's comments, in GraphQL
+EMPTY_FILE = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"  # git's hash of a file with nothing in it
 PULL_PAGES = (50, 10)  # open PRs a query asks for, with their comments; the next size after GitHub gives up on one
 
 
@@ -247,7 +248,7 @@ class GitHub:
                 header += f"deleted file mode 100644\n--- a/{old}\n+++ /dev/null\n"
             else:
                 header += f"--- a/{old}\n+++ b/{file['filename']}\n"
-            parts.append(header + (file.get("patch") or "Binary files differ") + "\n")
+            parts.append(header + (file.get("patch") or ("" if file.get("sha") == EMPTY_FILE else "Binary files differ")) + "\n")
         return "".join(parts)
 
     def pull_commits(self, number: int) -> list[dict]:

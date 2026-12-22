@@ -15,10 +15,11 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Callable
 
 from stratum_open import agent_prs
+from stratum_open.checks.dependencies import OSV_RULES, REGISTRY_RULES
 from stratum_open.checks.tools import Worktree
 from stratum_open.diff import FileDiff, parse_diff, sendable
-from stratum_open.engine import EngineResult, analyze, default_conclusion, effective_policy, snippet_of  # noqa: F401  (effective_policy: re-exported)
-from stratum_open.findings import Finding, placeable, risk_score
+from stratum_open.engine import COVERED, EngineResult, analyze, default_conclusion, effective_policy, reported, settle, snippet_of  # noqa: F401  (effective_policy: re-exported)
+from stratum_open.findings import Finding, placeable, rank, risk_score
 from stratum_open.github import feedback, publish
 from stratum_open.github.api import GitHub, GitHubError
 from stratum_open.model import Model
@@ -29,7 +30,7 @@ from stratum_open.review_large import LargeReview
 from stratum_open.storage import NullStorage, Storage
 from stratum_open.track_record import AuthorRecord, author_identity, build_records, describe_subprocess_error
 from stratum_open.triage import PRFacts, Triage, triage
-from stratum_open.util import count, redact
+from stratum_open.util import count, in_code, redact
 
 MAX_BANDIT_FILES = 20
 MAX_CONTEXT_FILES = 20
@@ -48,6 +49,7 @@ MAX_UNREAD_BYTES = 4000
 # repeat for the same input, so after these the file waits for a push or for `/stratum review`.
 # A server that couldn't be reached, or kept failing (429, 5xx), doesn't count: an outage passes.
 MAX_UNUSABLE_TRIES = 2
+LOOKUP_RULES = REGISTRY_RULES + OSV_RULES  # checks' findings the state keeps, as the model's: nothing may answer about them next time
 
 
 @dataclass
@@ -68,6 +70,7 @@ class Context:
     # that can write. Not with the Action: GitHub gives that run a read-only one.
     fork_replies: bool = True
     own_checks: tuple[str, ...] = ()  # check runs of Stratum's own job, which aren't CI
+    early: publish.Early | None = None  # the check run the Action's early step started, for when its comment couldn't be posted
     log: Callable[[str], None] = print
 
 
@@ -85,7 +88,7 @@ class Outcome:
     review: ReviewResult | None = None
     summary: str = ""
     note: str = ""
-    early: publish.Early | None = None  # what `post_early` left for the full review to complete
+    early: publish.Early | None = None  # what `post_early` left for the full review to complete, or what that review completed
     head: str = ""  # the commit the review read, which can be newer than the event's
 
 
@@ -200,15 +203,20 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     comments = gh.issue_comments(number)
     existing, state = publish.current_state(comments, ctx.bot)
     early = publish.Early.decode(existing["body"], head) if existing else None  # `review.early_checks` posted the checks first
+    if early is None and ctx.early is not None and ctx.early.head == head:
+        early = ctx.early
     problems: list[str] = []
 
     # What the model reads this time: everything, or only what changed since
     # the head it last reviewed, plus what it couldn't read there. With no
     # model or `retry=False` it reads nothing, and what changed since that
     # head is what's left unread, so that's worked out on a full review too.
+    # Another base branch can bring files into the diff that no push changed,
+    # so then it's everything again.
     reads = ctx.model is not None and retry
+    base = (pull.get("base") or {}).get("ref") or ""
     since: set[str] | None = None  # the files changed since `state.head`; None when that isn't known
-    if state.head and (not full or not reads):
+    if state.head and (not full or not reads) and state.base in ("", base):
         if state.head == head:
             since = set()
         else:
@@ -241,13 +249,14 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     # Whether the profile shows code around each hunk, so the files' text is worth fetching.
     around = ctx.model is not None and effective_policy(ctx.policy, ctx.model)[0].review.context_lines > 0
     contents = _contents(ctx, files, head, around=around)
+    ignored = set(state.ignored) | set(learned.fingerprints if learned else ())
+    ignored_rules = set(state.ignored_rules) | set(muted) | set(learned.rules if learned else ())
     engine = analyze(
         title=pull.get("title") or "", description=pull.get("body") or "", files=files, policy=review_policy, model=ctx.model,
         contents=contents, lookup=ctx.lookup, only_paths=changed if retry else set(), first=retried, worktree=worktree_for(ctx, pull),
         previous=state.findings,
         notes=notes, hotspots=hotspots, file_notes=file_notes, extra_findings=boundary,
-        exclude_fingerprints=set(state.ignored) | set(learned.fingerprints if learned else ()),
-        exclude_rules=set(state.ignored_rules) | set(muted) | set(learned.rules if learned else ()),
+        exclude_fingerprints=ignored, exclude_rules=ignored_rules,
         log=(lambda prompt, reply: ctx.storage.record_job(gh.repo, number, "prompt", "logged", prompt_log=f"{prompt}\n\n---\n\n{reply}")),
     )
     policy, findings, result, gone = engine.policy, engine.findings, engine.review, dict(engine.gone)
@@ -274,9 +283,13 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
             if result.failed_calls:
                 problems.append(f"{result.failed_calls} of {len(result.calls)} model calls failed; some files weren't reviewed.")
             if result.salvaged_calls:
-                problems.append(f"{result.salvaged_calls} of the model's replies were cut off; anything it found after the cut is missing.")
+                problems.append(f"{result.salvaged_calls} of the model's replies weren't the JSON asked for or were cut off; anything it found after the cut is missing.")
     elif ctx.model is None and not endpoint_off(ctx.policy.review.endpoint):  # off is the maintainers' choice, not a problem: the details say it
         problems.append("No model is configured, so this review has only the checks.")
+    if engine.unanswered:
+        names = list(dict.fromkeys(engine.unanswered))
+        problems.append("Not checked at the package registry or OSV: " + ", ".join(in_code(name) for name in names[:10])
+                        + (f" and {len(names) - 10} more" if len(names) > 10 else "") + ". What an earlier review found about them stays.")
     large = engine.large
     # The files sent this time whose answer came back cut off or not the JSON asked for, each
     # with the reviews of this commit that have now had such an answer for it.
@@ -294,7 +307,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
                                else "the next review reads again the ones the chunked review didn't read in full either." if again
                                else "the chunked review didn't read those files in full either."))
         if large.salvaged_calls:
-            problems.append(f"{large.salvaged_calls} of the per-file replies were cut off; anything found after the cut is missing.")
+            problems.append(f"{large.salvaged_calls} of the per-file replies weren't the JSON asked for or were cut off; anything found after the cut is missing.")
 
     # What the model read this time, and what's left for the next review: the
     # files whose call failed or was cut off, and those it was to read again
@@ -319,7 +332,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     if waiting:
         problems.append(f"The model hasn't read {_files(waiting)} yet; the next review reads {'it' if waiting == 1 else 'them'}.")
     if stopped:
-        named = ", ".join(f"`{p}`" for p in stopped[:10]) + (f" and {len(stopped) - 10} more" if len(stopped) > 10 else "")
+        named = ", ".join(in_code(p) for p in stopped[:10]) + (f" and {len(stopped) - 10} more" if len(stopped) > 10 else "")
         problems.append(f"Stopped sending {named} to the model on this commit: {MAX_UNUSABLE_TRIES} reviews of it got no usable "
                         "answer (cut off, not the JSON asked for, timed out, or refused by the model server). "
                         f"Push a commit{publish.RETRY_COMMAND} to try again.")
@@ -329,7 +342,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     # Each on its own: a failed CI lookup mustn't cost the linked issues. A
     # failed one is unknown, never "none": CI stays None (as if pending), and
     # the linked issues None, so the PR isn't called unlinked, or closed for it.
-    facts = PRFacts.from_pull(pull, paths)
+    facts = PRFacts.from_pull(pull, files)
     try:
         facts.ci = gh.ci_state(head, ignore={policy.review.check_name, QUEUE_JOB, *ctx.own_checks})
     except GitHubError as exc:
@@ -364,12 +377,15 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
             added = [fp for fp in fresh.ignored if fp not in state.ignored]
             added_rules = [rule for rule in fresh.ignored_rules if rule not in state.ignored_rules]
             state.ignored, state.ignored_rules = state.ignored + added, state.ignored_rules + added_rules
-            for finding in findings:
-                if finding.fingerprint in added or finding.rule in added_rules:
+            if added or added_rules:
+                ignored.update(added)
+                ignored_rules.update(added_rules)
+                kept, left_out = settle(engine.found, ignored, ignored_rules, reported(state.findings))
+                for finding in left_out:
                     gone.setdefault(finding.fingerprint, "Ignored on this PR.")
-            kept = [f for f in findings if f.fingerprint not in added and f.rule not in added_rules]
-            if len(kept) < len(findings):
-                findings = kept
+                for finding in engine.found:  # with a rule out of the way, one it covered can cover another
+                    gone.setdefault(finding.fingerprint, COVERED)
+                findings = rank(kept)
                 score = max(0, min(100, risk_score(findings)))
                 conclusion = default_conclusion(findings, complete, policy, score)
             existing = latest  # edit the summary that's there now, never post a second one
@@ -403,7 +419,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
                         "rejected with 👎 or `/stratum ignore` is left out (review.learn_from_history).")
         if hidden:
             coverage.append("Left out for that: " + "; ".join(
-                f"{f.title} (`{f.path}`" + (f" line {f.line_start}" if f.line_start else "") + ")" if f.path else f.title for f in hidden[:10])
+                f"{f.title} ({in_code(f.path)}" + (f" line {f.line_start}" if f.line_start else "") + ")" if f.path else f.title for f in hidden[:10])
                 + (f"; and {len(hidden) - 10} more." if len(hidden) > 10 else "."))
     summary = publish.Summary(
         findings=findings, inline=set(), policy=policy, model_name=ctx.model.name if ctx.model else None,
@@ -414,6 +430,14 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         agent=agent.line() if agent is not None else "", model_off=ctx.model is None and endpoint_off(ctx.policy.review.endpoint),
         same_issue=same_issue,
     )
+    current = {f.fingerprint for f in findings}
+    saved = [publish.state_finding(f, snippet_of(f, files)) for f in findings if f.source == "model" or f.rule in LOOKUP_RULES]
+    # One left out for another is saved too: the other may be fixed, ignored or muted while this one's code is still
+    # there, and nobody is asked again. Not one that only says what was ignored in other words.
+    before, ignored_here = reported(state.findings), [f for f in engine.found if f.fingerprint in ignored]
+    covered = {f.fingerprint: f for f in engine.found if (f.source == "model" or f.rule in LOOKUP_RULES) and f.fingerprint not in current
+               and settle([*ignored_here, f], ignored, ignored_rules, before)[0]}
+    saved += [{**publish.state_finding(f, snippet_of(f, files)), "covered": True, "reported": fp in before} for fp, f in covered.items()]
     # The next review reads what changed since this head, plus `unread`, so
     # it reads those again rather than calling a review it never finished
     # complete. A list too long for the summary comment keeps the old head
@@ -423,9 +447,11 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     keep_head = len(json.dumps(unread)) + len(json.dumps(unread_tries)) > MAX_UNREAD_BYTES
     new_state = publish.State(
         head=state.head if keep_head else head,
+        reviewed=head if retry else state.reviewed,
+        base=state.base if keep_head else base,
         unread=state.unread if keep_head else unread,
         tries=state.tries if keep_head else unread_tries,
-        findings=[publish.state_finding(f, snippet_of(f, files)) for f in findings if f.source == "model"],
+        findings=saved,
         # "", so the next run that can ask the model does: it's off, or all that was due is too big to send.
         said_of=said_of if kept is state or (reads and (not partial or result.calls)) else "",
         model_summary=model_summary, matches_description=matches, mismatch=mismatch,
@@ -435,8 +461,13 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     if not post:
         return Outcome(number, "dry-run", findings, sorted_pr, result, publish.render_summary(summary, new_state), head=head)
 
-    # Don't publish a review of a commit that's no longer the PR's head.
-    if gh.pull(number)["head"]["sha"] != head:
+    # Don't publish a review of a PR that closed meanwhile, or of a commit that's no longer its head.
+    latest_pull = gh.pull(number)
+    if latest_pull.get("state") != "open":
+        return Outcome(number, "skipped", findings, review=result, note="the PR isn't open", head=head)
+    if latest_pull["head"]["sha"] != head:
+        if not at and "synchronize" not in ctx.policy.review.events:  # the push starts no review of its own
+            return review_pull(ctx, number, full=full, retry=retry)
         return Outcome(number, "superseded", findings, sorted_pr, result, note="a newer commit arrived", head=head)
 
     # Each publishing step is its own attempt: GitHub refusing one (a token
@@ -449,11 +480,18 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         # The early post's threads are left out, so what's chosen below is what it would be without them.
         posted_early = _early_threads(threads, early, ctx.bot) if early else {}
         threads = [t for t in threads if not any(t is e for e in posted_early.values())]
-        current = {f.fingerprint for f in findings}
+        saved_before = {f.get("fingerprint") for f in state.findings}
         for thread in threads:  # checks run on every push, so a check's finding that's gone is fixed
             marker = publish.thread_marker(thread, ctx.bot)
+            if (marker and marker[1] in LOOKUP_RULES and marker[0] not in saved_before
+                    and any(f"{in_code(name)} " in thread["comments"][0]["body"] for name in engine.unanswered)):
+                continue  # it wasn't there to be repeated (an older release's state, or a full one), so nothing says it's fixed
             if marker and not marker[1].startswith("model:") and marker[0] not in current:
-                gone.setdefault(marker[0], "Fixed: the check no longer finds this.")
+                worse = marker[1] == "deps/vulnerable" and any(  # OSV now lists that same version as malicious
+                    f.rule == "deps/malicious" and f.path == thread["path"]
+                    and f.title.removesuffix("is listed as malicious") in thread["comments"][0]["body"] for f in findings)
+                gone.setdefault(marker[0], COVERED if worse else "Fixed: the check no longer finds this.")
+        gone = {fp: why for fp, why in gone.items() if fp not in current}  # one that was covered may be back, the other ignored meanwhile
         publish.update_threads(gh, number, threads, gone, bot=ctx.bot, log=ctx.log)
         # A check's finding on a moved file can be on a line the diff doesn't show: it's listed in the summary.
         inline = placeable(findings, files)
@@ -473,14 +511,14 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     except GitHubError as exc:
         ctx.log(f"couldn't post the summary comment: {exc}")
     try:
-        publish.publish_check(gh, head, findings, body.split("<details>")[0], conclusion=conclusion, name=policy.review.check_name,
+        publish.publish_check(gh, head, findings, publish.check_text(body), conclusion=conclusion, name=policy.review.check_name,
                               quiet_inline=summary.inline if policy.review.quiet else None,
                               **({"run_id": early.check_run} if early and early.check_run else {}))
     except GitHubError as exc:
         ctx.log(f"couldn't publish the check run: {exc}")
 
     if policy.triage.enabled and not facts.draft:
-        labels = label_names(pull)
+        labels = label_names(latest_pull)  # a command or a CI re-sort may have changed them during the review
         if agent is not None and policy.triage.agent_prs.label:
             try:
                 publish.apply_agent_label(gh, number, policy, agent.likely, agent.commits_read, labels)
@@ -501,7 +539,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         ctx.storage.record_review(gh.repo, number, head, score, summary.model_summary, findings)  # the summary as posted
     except Exception as exc:  # the review is on GitHub already; a broken database loses only the App's copy
         ctx.log(redact(f"couldn't store the review: {type(exc).__name__}: {exc}"))
-    return Outcome(number, "published", findings, sorted_pr, result, body, head=head)
+    return Outcome(number, "published", findings, sorted_pr, result, body, early=early, head=head)
 
 
 def _early_threads(threads: list[dict], early: publish.Early, bot: str) -> dict[str, dict]:
@@ -533,7 +571,8 @@ def post_early(ctx: Context, number: int) -> Outcome:
     head = pull["head"]["sha"]
     files = parse_diff(gh.pull_diff(number))
     existing, state = publish.current_state(gh.issue_comments(number), ctx.bot)
-    if state.head == head and not state.unread:  # a re-run: the summary is this commit's full review already
+    base = (pull.get("base") or {}).get("ref") or ""
+    if state.head == head and not state.unread and state.base in ("", base):  # a re-run: the summary is this commit's full review already
         return Outcome(number, "skipped", note="this commit has been reviewed")
     muted = sorted(ctx.storage.muted_rules(gh.repo)) if ctx.feedback else []
     # What the full review will leave out, so nothing goes up here only to be taken down.
@@ -542,11 +581,15 @@ def post_early(ctx: Context, number: int) -> Outcome:
     engine = analyze(
         title=pull.get("title") or "", description=pull.get("body") or "", files=files, policy=ctx.policy, model=None,
         contents=contents, lookup=ctx.lookup, extra_findings=_repo_findings(ctx, files), worktree=worktree_for(ctx, pull),
+        previous=[f for f in state.findings if f.get("source") == "check"],
         exclude_fingerprints=set(state.ignored) | set(learned.fingerprints if learned else ()),
         exclude_rules=set(state.ignored_rules) | set(muted) | set(learned.rules if learned else ()),
     )
     policy, findings = engine.policy, engine.findings
-    if gh.pull(number)["head"]["sha"] != head:
+    latest_pull = gh.pull(number)
+    if latest_pull.get("state") != "open":
+        return Outcome(number, "skipped", findings, note="the PR isn't open")
+    if latest_pull["head"]["sha"] != head:
         return Outcome(number, "superseded", findings, note="a newer commit arrived")
 
     threads: list[dict] = []
@@ -569,9 +612,9 @@ def post_early(ctx: Context, number: int) -> Outcome:
     # Read the summary again just before writing it, as `review_pull` does, so an `ignore` that landed meanwhile is kept.
     latest = publish.find_summary(gh.issue_comments(number), ctx.bot) or existing
     raw_state = publish.state_text(latest["body"]) if latest else ""
-    text = publish.render_early(summary, state, raw_state, early).split("<details>")[0]
+    text = publish.check_text(publish.render_early(summary, state, raw_state, early))
     try:
-        early.check_run = int(gh.start_check_run(head, policy.review.check_name, publish.early_check_title(findings), text[:2000])["id"])
+        early.check_run = int(gh.start_check_run(head, policy.review.check_name, publish.early_check_title(findings), text)["id"])
     except (GitHubError, KeyError, TypeError, ValueError) as exc:
         ctx.log(f"couldn't start the check run: {exc}")
     body = publish.render_early(summary, state, raw_state, early)
@@ -600,8 +643,8 @@ def stop_early(gh: GitHub, number: int, head: str, *, bot: str, name: str, run_i
         title = (gh.check_run_output(run_id).get("title") or "").replace("Model: still running.", "Model: didn't finish.")
         if "Model: didn't finish." not in title:
             title = "Checks only: the model's review didn't finish."
-        text = body.split("<details>")[0] if body is not None else "The model's review didn't finish, so this has only the checks."
-        gh.check_run(head, name, conclusion, title, text[:2000], "", [], run_id=run_id)
+        text = publish.check_text(body) if body is not None else "The model's review didn't finish, so this has only the checks."
+        gh.check_run(head, name, conclusion, title, text, "", [], run_id=run_id)
     return body is not None
 
 
@@ -734,7 +777,8 @@ def _history(ctx: Context, files: list[FileDiff], pull: dict) -> tuple[list[str]
         window = ctx.policy.track_record.window_days
         for name, step in (
             ("imports", imports),
-            ("codeowners", lambda: notes.extend(codeowners.owners_note(codeowners.parse(codeowners.read(ctx.checkout) or ""), current))),
+            ("codeowners", lambda: notes.extend(codeowners.owners_note(
+                codeowners.parse(codeowners.read(ctx.checkout) or "", gitlab=getattr(ctx.gh, "platform", "") == "GitLab"), current))),
             ("ownership", lambda: notes.extend(bus_factor_notes(
                 owners(ctx.checkout, ctx.history_ref, window_days=window, exclude=ctx.policy.track_record.exclude),
                 changed, _identities(ctx, (pull.get("user") or {}).get("login", ""))))),
@@ -744,10 +788,10 @@ def _history(ctx: Context, files: list[FileDiff], pull: dict) -> tuple[list[str]
             except Exception as exc:  # history is extra context; a review never fails on it
                 ctx.log(f"{name}: {type(exc).__name__}: {exc}")
         try:
-            found = hotspots(ctx.checkout, ctx.history_ref, window_days=window)
-            hot = {path for path in hotspot_paths(found) if not ctx.policy.ignored(path)}
+            found = [h for h in hotspots(ctx.checkout, ctx.history_ref, window_days=window) if not ctx.policy.ignored(h.path)]
+            hot = hotspot_paths(found)
             hot |= {new_path[path] for path in hot if path in new_path}  # a hotspot the PR renames stays one
-            notes.extend(hotspot_note(found, changed))
+            notes.extend(hotspot_note(found, [path for path in changed if not ctx.policy.ignored(new_path.get(path, path))]))
         except Exception as exc:
             ctx.log(f"hotspots: {type(exc).__name__}: {exc}")
     return notes, hot, _repo_findings(ctx, files), file_notes
@@ -879,13 +923,13 @@ def _coverage(result: ReviewResult | None, incremental: bool, changed: set[str] 
                 # A bug of ours is said in the review's problems; "didn't answer" would dress it up as an outage.
                 lines.append(f"Stratum sent the model {sent}, but it didn't answer, so they weren't reviewed.")
         if packed.clipped:
-            lines.append("Read in part (too big for one call): " + ", ".join(f"`{p}`" for p in packed.clipped[:10]))
+            lines.append("Read in part (too big for one call): " + ", ".join(in_code(p) for p in packed.clipped[:10]))
         if packed.omitted:
-            lines.append(f"Not read by the model ({_files(len(packed.omitted))} past the review's size limit): " + ", ".join(f"`{p}`" for p in packed.omitted[:10]))
+            lines.append(f"Not read by the model ({_files(len(packed.omitted))} past the review's size limit): " + ", ".join(in_code(p) for p in packed.omitted[:10]))
     lines.append(f"The checks ran on {'the' if len(files) == 1 else 'all'} {_files(len(files))} changed.")
     moved = [f.path for f in files if moved_in(f) and f.path in contents]
     if moved:
-        lines.append("Checked in full, since they moved to where the checks do more: " + ", ".join(f"`{p}`" for p in moved[:10]))
+        lines.append("Checked in full, since they moved to where the checks do more: " + ", ".join(in_code(p) for p in moved[:10]))
     for on, tool, name in ((policy is None or policy.checks.bandit, bandit, "Bandit"),
                            (policy is not None and policy.checks.ruff, ruff, "Ruff"),
                            (policy is not None and policy.checks.shellcheck, shellcheck, "ShellCheck"),
@@ -906,7 +950,7 @@ def _left_out_line(name: str, tool: Any, left_out: list[str], contents: dict[str
     too_long = [p for p in left_out if p in contents and longest is not None and len(contents[p]) > longest]
     past = [p for p in left_out if p not in untexted and p not in too_long]
     parts = [
-        f"{_files(len(paths))} {reason} (" + ", ".join(f"`{p}`" for p in paths[:10]) + (", …" if len(paths) > 10 else "") + ")"
+        f"{_files(len(paths))} {reason} (" + ", ".join(in_code(p) for p in paths[:10]) + (", …" if len(paths) > 10 else "") + ")"
         for paths, reason in ((past, f"past its limit of {tool.MAX_FILES}"), (too_long, f"over {longest or 0:,} characters"),
                               (untexted, "whose text Stratum didn't have"))
         if paths
@@ -941,7 +985,7 @@ def _large_coverage(large: LargeReview | None) -> list[str]:
                      + (f", {len(focused)} of them again for {_and(lenses)}." if focused else "."))
     failed = [f.path for f in large.files if f.status == "failed"]
     if failed:
-        lines.append("Per-file review failed for: " + ", ".join(f"`{p}`" for p in failed[:10]))
+        lines.append("Per-file review failed for: " + ", ".join(in_code(p) for p in failed[:10]))
     return lines
 
 

@@ -60,6 +60,21 @@ def test_forbidden_import_is_a_finding_and_an_allowed_one_is_not(tmp_path):
     assert finding.confidence == 0.9
 
 
+def test_a_new_folders_name_stays_in_its_code_span(tmp_path):
+    new = change("x` @acme `y/views.py", "+from server.db.models import User", new=True)
+    [finding] = boundary_findings([new], parse_policy("boundaries:\n  new_edges: warn\n"), write(tmp_path, CHECKOUT))
+    assert finding.title == "New dependency: `x @acme y` now imports `server`"
+    for text in (finding.title, finding.detail, finding.suggestion):
+        assert "@acme" not in "".join(text.split("`")[::2])
+
+
+def test_a_new_files_name_stays_in_its_code_span(tmp_path):
+    store = change("web/db/x` @acme `y/store.ts", "+export const get = 1", new=True)
+    client = change("web/api/client.ts", "+import { get } from '../db/x` @acme `y/store'", new=True)
+    [finding] = boundary_findings([store, client], POLICY, write(tmp_path, CHECKOUT))
+    assert "This line imports `web/db/x @acme y/store.ts`, which is in `db`." in finding.detail
+
+
 def test_a_module_can_be_named_by_its_folder(tmp_path):
     repo = write(tmp_path, CHECKOUT)
     diff = change("server/api/views.py", " import os", "+from server.db.models import User")
@@ -75,6 +90,12 @@ def test_relative_and_multiline_imports(tmp_path):
 
     findings = boundary_findings([python, js], POLICY, repo)
     assert [(f.path, f.line_start) for f in findings] == [("server/api/jobs.py", 2), ("web/api/client.ts", 3)]
+
+
+def test_a_triple_quote_in_a_string_above_doesnt_hide_a_forbidden_import(tmp_path):
+    repo = write(tmp_path, CHECKOUT)
+    lines = ['+"""API views. Escape \'\'\' in templates."""', "+from server.db import models"]
+    assert [f.line_start for f in boundary_findings([change("server/api/quotes.py", *lines, new=True)], POLICY, repo)] == [2]
 
 
 def test_an_import_continued_with_a_backslash(tmp_path):

@@ -52,7 +52,7 @@ def test_same_issue_pulls_asks_each_issue_for_the_other_open_mrs(monkeypatch):
     gl._mrs[7] = mr(7)  # as `pull` read it, so it isn't asked for again
     pages = {
         "/projects/acme%2Fwidget/merge_requests/7/closes_issues": [
-            {"iid": 12, "project_id": 42}, {"iid": 14, "project_id": 42}, {"iid": 15, "project_id": 8}],
+            {"iid": 12, "project_id": 42}, {"iid": 14, "project_id": 42}, {"iid": 15, "project_id": 8, "web_url": "https://gitlab.example/acme/other/-/issues/15"}],
         "/projects/acme%2Fwidget/issues/12/closed_by": [mr(7), mr(9), mr(4), mr(5, "merged"), mr(3, project=8)],
         "/projects/acme%2Fwidget/issues/14/closed_by": [mr(7), mr(6, "closed")],
         "/projects/acme%2Fwidget/issues/15/closed_by": [mr(7), mr(2)],
@@ -60,7 +60,8 @@ def test_same_issue_pulls_asks_each_issue_for_the_other_open_mrs(monkeypatch):
     monkeypatch.setattr(gl, "paginate", lambda path, **params: iter(pages[path]))
     # Not this MR, nor one merged or closed, nor one in another project (8); and that project's issue 15 isn't this one's.
     assert gl.same_issue_pulls(7) == {12: ["!4", "!9"]}
-    assert gl.linked_issues(7) == [12, 14, 15]  # triage asks only whether the MR links an issue, wherever it is
+    # Triage asks whether the MR links an issue, wherever it is, and names it.
+    assert gl.linked_issues(7) == [12, 14, "https://gitlab.example/acme/other/-/issues/15"]
 
 
 def test_the_suggestion_takes_gitlabs_header():
@@ -83,15 +84,30 @@ def test_a_suggestion_gitlab_could_run_as_a_quick_action_is_left_out():
     assert out.startswith("**High · bug:** T") and "stratum:finding" in out
 
 
-def test_slash_lines_are_escaped_outside_code_blocks_only():
-    body = "/approve\n  /close now\n```\n/not escaped\n```\n~~~\n/nor this\n~~~\n/label ~x\n// a comment\npath /a"
+def test_slash_lines_are_escaped_in_code_blocks_too():
+    body = "/approve\n  /close now\n```\n/in a block\n```\n~~~\n/and this\n~~~\n/label ~x\n// a comment\npath /a"
     out = gitlab_body(body)
-    assert out.split("\n") == ["\\/approve", "  \\/close now", "```", "/not escaped", "```", "~~~", "/nor this", "~~~",
+    assert out.split("\n") == ["\\/approve", "  \\/close now", "```", "\\/in a block", "```", "~~~", "\\/and this", "~~~",
                                "\\/label ~x", "// a comment", "path /a"]
 
 
-def test_an_unclosed_fence_runs_to_the_end():
-    assert gitlab_body("```\n/merge") == "```\n/merge"
+@pytest.mark.parametrize("text", [
+    "```\n/merge",  # never closed
+    "```id``` goes in the query as it is.\n\n/merge",  # code in a line, not a fence
+    "As in:\n\n    ```\n\n/merge",  # indented code
+    "- see:\n  ```\n/merge",  # a fence that ends with its list item
+    "```\ncode\n    ```\nmore\n```\n/merge",  # the indented one doesn't close it
+    "Fix it.\n\r/merge",  # GitLab drops the carriage return, and the slash is then first
+    "Fix it.\r\n/merge\r\n",
+])
+def test_no_line_gitlab_could_run_is_left_whatever_looks_like_a_code_block(text):
+    for out in (gitlab_body(text), gitlab_body(publish.comment_body(_finding("x = 1"), feedback=False) + "\n" + text, suggestion_above=0)):
+        assert "\r" not in out and not re.search(r"^\s*/[a-z]", out, re.MULTILINE) and "\\/merge" in out
+
+
+def test_a_suggestion_with_a_quick_action_after_a_carriage_return_is_left_out():
+    out = gitlab_body(publish.comment_body(_finding("x = 1\n\r/merge"), feedback=False), suggestion_above=0)
+    assert "suggestion" not in out and "/merge" not in out
 
 
 def test_the_hints_name_no_command_and_running_twice_changes_nothing():
@@ -150,6 +166,14 @@ def test_each_kind_of_file_parses_as_git_would_write_it(item, status, binary):
         assert file.old_path == "a.py"
     if item["diff"]:
         assert file.hunks
+
+
+@pytest.mark.parametrize("name", ["db/1\n+++ b/docs/x.sql", "db/1\ndiff --git a/x b/x", "db/a\tb.sql", "db/a\rb", 'db/"a\\nb"', " x ", "db/é b/x"])
+@pytest.mark.parametrize("kind", ["new_file", "deleted_file", "renamed_file", "edited"])
+@pytest.mark.parametrize("diff", ["@@ -1 +1 @@\n-a\n+b\n", ""])
+def test_a_files_name_is_read_as_the_forge_gave_it(name, kind, diff):
+    [file] = parse_diff(_git_diff({"old_path": name, "new_path": name, kind: True, "diff": diff}))
+    assert file.path == name and file.old_path in (None, name)
 
 
 def test_the_example_pipeline_checks_out_nothing_of_the_mr():

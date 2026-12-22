@@ -15,6 +15,7 @@ from typing import Any, Callable, Iterator
 
 import requests
 
+from stratum_open.diff import quote_path
 from stratum_open.platform import CI
 from stratum_open.util import retry_after
 
@@ -232,18 +233,19 @@ class GitHub:
                 raise
         parts = []
         for file in self.paginate(f"{self._r}/pulls/{number}/files"):
-            old = file.get("previous_filename") or file["filename"]
-            header = f"diff --git a/{old} b/{file['filename']}\n"
+            old, new = file.get("previous_filename") or file["filename"], file["filename"]
+            a, b = quote_path(f"a/{old}"), quote_path(f"b/{new}")
+            header = f"diff --git {a} {b}\n"
             if file["status"] == "renamed" and not file.get("patch") and not file.get("changes"):
                 # A move with no edits has no patch, and isn't binary: write it as git does.
-                parts.append(f"{header}similarity index 100%\nrename from {old}\nrename to {file['filename']}\n")
+                parts.append(f"{header}similarity index 100%\nrename from {quote_path(old)}\nrename to {quote_path(new)}\n")
                 continue
             if file["status"] == "added":
-                header += f"new file mode 100644\n--- /dev/null\n+++ b/{file['filename']}\n"
+                header += f"new file mode 100644\n--- /dev/null\n+++ {b}\n"
             elif file["status"] == "removed":
-                header += f"deleted file mode 100644\n--- a/{old}\n+++ /dev/null\n"
+                header += f"deleted file mode 100644\n--- {a}\n+++ /dev/null\n"
             else:
-                header += f"--- a/{old}\n+++ b/{file['filename']}\n"
+                header += f"--- {a}\n+++ {b}\n"
             parts.append(header + (file.get("patch") or "Binary files differ") + "\n")
         return "".join(parts)
 
@@ -258,18 +260,20 @@ class GitHub:
         commits = self.request("GET", f"{self._r}/commits", params={"author": login, "per_page": 100}, ok404=True) or []
         return {((c.get("commit") or {}).get("author") or {}).get("email") or "" for c in commits} - {""}
 
-    def linked_issues(self, number: int) -> list[int]:
+    def linked_issues(self, number: int) -> list[int | str]:
+        """The issues PR `number` closes: this repository's by number, another
+        one's as `owner/repo#5`, since #5 alone names something else here."""
         owner, name = self.repo.split("/", 1)
         data = self.graphql(
             "query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number)"
-            "{closingIssuesReferences(first:10){nodes{number}}}}}",
+            "{closingIssuesReferences(first:10){nodes{number repository{nameWithOwner}}}}}}",
             owner=owner, name=name, number=number,
         )
         closes = ((data.get("repository") or {}).get("pullRequest") or {}).get("closingIssuesReferences") or {}
-        numbers = _numbers(closes)
-        if closes.get("nodes") and not numbers:  # it links issues the token can't read: not the same as linking none
+        issues = [node for node in closes.get("nodes") or [] if isinstance(node, dict) and isinstance(node.get("number"), int)]
+        if closes.get("nodes") and not issues:  # it links issues the token can't read: not the same as linking none
             raise GitHubError(200, "the issues it closes can't be read")
-        return numbers
+        return [issue["number"] if _repository(issue) == self.repo.lower() else f"{_repository(issue)}#{issue['number']}" for issue in issues]
 
     def same_issue_pulls(self, number: int) -> dict[int, list[str]]:
         """For each issue of this repository that PR `number` closes, the
@@ -543,12 +547,12 @@ def _repository(node: dict) -> str:
     return ((node.get("repository") or {}).get("nameWithOwner") or "").lower()
 
 
-def _numbers(connection: dict | None, repo: str | None = None) -> list[int]:
+def _numbers(connection: dict | None, repo: str) -> list[int]:
     """The `number` of each node of a GraphQL connection, such as the issues
-    a PR closes. With `repo`, only that repository's: a number from another
-    one names something else here."""
+    a PR closes. Only this repository's: a number from another one names
+    something else here."""
     return [node["number"] for node in (connection or {}).get("nodes") or [] if isinstance(node, dict) and isinstance(node.get("number"), int)
-            and (repo is None or _repository(node) == repo.lower())]
+            and _repository(node) == repo.lower()]
 
 
 def _login(author: dict | None) -> str:

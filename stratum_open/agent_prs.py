@@ -24,6 +24,7 @@ import yaml
 
 from stratum_open.checks.agents import instruction_file
 from stratum_open.policy import Policy, matches_any
+from stratum_open.util import in_code
 
 DATA = "agent_prs.yml"
 LIKELY, POSSIBLE, NO = "likely", "possible", "no"
@@ -122,16 +123,16 @@ def detect(pull: dict, paths: list[str], commits: list[dict] | None, agents: tup
     if by_marker:
         agent, marker = by_marker[0]
         shown = marker.removeprefix("<!--").removesuffix("-->").strip()  # a comment in the summary would be one there too
-        found("description", MEDIUM, f"the description carries {agent.name}'s footer (`{_code(shown)}`)")
+        found("description", MEDIUM, f"the description carries {agent.name}'s footer ({in_code(shown, 80)})")
 
     branch = ((pull.get("head") or {}).get("ref") or "")
     by_branch = [a for a in agents if branch and matches_any(branch.lower(), _lower(a.branches))]
     if by_branch:
-        found("branch", WEAK, f"its branch `{_code(branch)}` is named the way {by_branch[0].name} names its own")
+        found("branch", WEAK, f"its branch {in_code(branch, 80)} is named the way {by_branch[0].name} names its own")
 
     steering = [p for p in paths if instruction_file(p)]
     if steering:
-        found("instructions", WEAK, f"it changes a file that steers coding agents (`{_code(steering[0])}`)")
+        found("instructions", WEAK, f"it changes a file that steers coding agents ({in_code(steering[0], 80)})")
 
     verdict = LIKELY if any(s.strength != WEAK for s in signals) else POSSIBLE if signals else NO
     return AgentResult(verdict, signals, commits_read=commits is not None)
@@ -158,13 +159,6 @@ def _addresses(commit: dict) -> set[str]:
 @cache
 def _lower(values: tuple[str, ...]) -> tuple[str, ...]:
     return tuple(value.lower() for value in values)
-
-
-def _code(text: str) -> str:
-    """Text a contributor chose (a branch, a path) for one code span: one line,
-    no backticks, at most 80 characters."""
-    text = " ".join(text.replace("`", "").split())
-    return text if len(text) <= 80 else text[:79] + "…"
 
 
 def _and(words: list[str]) -> str:

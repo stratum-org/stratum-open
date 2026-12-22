@@ -229,6 +229,19 @@ def test_superseded_review_is_not_published(gh):
     assert outcome.status == "superseded" and moving.issue_comments_[7] == []
 
 
+def test_a_pr_merged_while_the_model_reads_it_gets_nothing():
+    gh = FakeGitHub(diff=README_DIFF, linked=[])
+
+    class MergedMeanwhile(FakeModel):
+        def complete(self, system, user, **kwargs):
+            gh.pulls[7]["state"] = "closed"
+            return super().complete(system, user, **kwargs)
+
+    outcome = review_pull(context(gh, MergedMeanwhile(model_answer(findings=[])), CLOSE_UNLINKED), 7)
+    assert (outcome.status, outcome.note) == ("skipped", "the PR isn't open")
+    assert gh.issue_comments_[7] == [] and gh.checks == [] and gh.labels[7] == [] and gh.closed == []  # nor "Closing this PR"
+
+
 def test_a_review_of_the_commit_the_caller_checked_leaves_a_newer_head_alone(gh):
     """`at`: a CI run re-sorts the commit it checked Stratum had reviewed. A push since is that commit's own review."""
     review_pull(context(gh, FakeModel(model_answer())), 7)

@@ -453,8 +453,11 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     if not post:
         return Outcome(number, "dry-run", findings, sorted_pr, result, publish.render_summary(summary, new_state), head=head)
 
-    # Don't publish a review of a commit that's no longer the PR's head.
-    if gh.pull(number)["head"]["sha"] != head:
+    # Don't publish a review of a PR that closed meanwhile, or of a commit that's no longer its head.
+    latest_pull = gh.pull(number)
+    if latest_pull.get("state") != "open":
+        return Outcome(number, "skipped", findings, review=result, note="the PR isn't open", head=head)
+    if latest_pull["head"]["sha"] != head:
         return Outcome(number, "superseded", findings, sorted_pr, result, note="a newer commit arrived", head=head)
 
     # Each publishing step is its own attempt: GitHub refusing one (a token
@@ -569,7 +572,10 @@ def post_early(ctx: Context, number: int) -> Outcome:
         exclude_rules=set(state.ignored_rules) | set(muted) | set(learned.rules if learned else ()),
     )
     policy, findings = engine.policy, engine.findings
-    if gh.pull(number)["head"]["sha"] != head:
+    latest_pull = gh.pull(number)
+    if latest_pull.get("state") != "open":
+        return Outcome(number, "skipped", findings, note="the PR isn't open")
+    if latest_pull["head"]["sha"] != head:
         return Outcome(number, "superseded", findings, note="a newer commit arrived")
 
     threads: list[dict] = []

@@ -180,6 +180,20 @@ def test_a_commit_already_reviewed_in_full_gets_no_early_post():
     assert gh.issue_comments_[7][0]["body"] == body and len(gh.checks) == runs
 
 
+def test_a_pr_closed_while_the_checks_run_gets_no_early_post():
+    gh = GitHub(diff=DIFF)
+    read = gh.pull_diff
+
+    def closed_meanwhile(number):
+        gh.pulls[number]["state"] = "closed"
+        return read(number)
+
+    gh.pull_diff = closed_meanwhile
+    outcome = post_early(context(gh, FakeModel()), 7)
+    assert (outcome.status, outcome.note, outcome.early) == ("skipped", "the PR isn't open", None)
+    assert gh.issue_comments_[7] == [] and gh.checks == [] and gh.reviews == []
+
+
 def test_quiet_and_early_checks_together():
     gh = GitHub(diff=DIFF)
     post_early(context(gh, FakeModel(), "review:\n  early_checks: true\n  quiet: true\n"), 7)

@@ -60,6 +60,12 @@ class EngineResult:
     found: list[Finding] = field(default_factory=list)  # every finding, before `settle` left out any for another, or as ignored or muted
     unanswered: list[str] = field(default_factory=list)  # dependencies no registry, or OSV, answered about; what `previous` says of them stays
 
+    @property
+    def answered(self) -> bool:
+        """Whether the model reviewed anything. A server can refuse the chunked
+        review's long prompts, or time out on them, and answer the per-file ones."""
+        return bool(self.review and self.review.ran or self.large and self.large.reviewed)
+
 
 def analyze(
     *,

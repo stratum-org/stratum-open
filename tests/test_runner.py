@@ -383,6 +383,11 @@ def test_model_problems_name_a_bug_and_an_outage_each_as_what_it_was():
         "Stratum hit a bug during the model step (KeyError), so this review has only the checks.",
         f"The model also didn't answer: {outage}",
     ]
+    # The chunked review's calls alone: the per-file ones answered.
+    assert model_problems([outage], per_file=True) == [
+        f"The model didn't answer the chunked review, so this review has only the checks and the per-file reviews: {outage}"]
+    assert model_problems([bug], per_file=True) == [
+        "Stratum hit a bug during the model step (KeyError), so this review has only the checks and the per-file reviews."]
 
 
 def test_forged_state_from_someone_else_is_ignored(gh):
@@ -1196,7 +1201,7 @@ def test_a_file_whose_answer_is_never_json_is_sent_twice_on_one_commit(gh):
     assert (state.unread, state.tries) == (["app/users.py"], [2])
 
 
-STOPPED = ("Stopped sending `{}` to the model on this commit: 2 reviews of it got no usable answer (cut off, not the JSON "
+STOPPED = ("Stopped sending `{}` to the model on this commit: 2 reviews of it had a call with no usable answer (cut off, not the JSON "
            "asked for, timed out, or refused by the model server). Push a commit, or comment `/stratum review`, to try again.")
 CLEAN = ("diff --git a/app/util.py b/app/util.py\n--- a/app/util.py\n+++ b/app/util.py\n@@ -1,2 +1,3 @@\n def double(x):\n"
          "+    x = int(x)\n     return x * 2\n")
@@ -1754,6 +1759,48 @@ def test_the_coverage_line_says_the_model_did_not_answer_when_a_bug_came_with_an
     body = gh.issue_comments_[7][0]["body"]
     assert "but it didn't answer, so they weren't reviewed" in body
     assert "Stratum hit a bug during the model step (RuntimeError), so this review has only the checks." in body
+
+
+@pytest.mark.parametrize("alone, problem, sent", [
+    (["app/alpha.py", "app/beta.py"], "The model didn't answer the chunked review, so this review has only the checks and the per-file reviews: timed out", "."),
+    (["app/beta.py"], "The model didn't answer the chunked review, so this review has only the checks and the per-file reviews: timed out", ", so 1 of them got no review."),
+    ([], "The model didn't answer, so this review has only the checks: timed out", ", so they weren't reviewed."),
+], ids=["both files read alone", "one", "none"])
+def test_the_summary_doesnt_say_no_model_answered_when_the_per_file_calls_did(alone, problem, sent):
+    class ShortPromptsOnly(FakeModel):
+        def complete(self, system, user, **kwargs):
+            for path in alone:
+                if f"File to review: {path}." in user:
+                    return Reply(json.dumps({"risk_score": 40, "change_summary": "Adds values.", "findings": [
+                        {"file": path, "line": 1, "code": f"{path[4:-3]}_value_000 = compute(0)", "severity": "high", "category": "bug",
+                         "title": "Undefined compute", "detail": "Nothing defines compute, so importing this raises NameError."}]}), "m", 0)
+            return Reply("", "m", 0, error="timed out")
+
+    gh = FakeGitHub(diff=two_files())
+    per_file = parse_policy("review:\n  profile: large\n  lens_files: 0\n  walkthrough: false\n  verify: none\n")
+    outcome = review_pull(context(gh, ShortPromptsOnly(), policy=per_file), 7)
+    assert sorted(f.path for f in outcome.findings if f.source == "model") == alone
+    lines = gh.issue_comments_[7][0]["body"].splitlines()
+    assert [line for line in lines if "only the checks" in line] == [f"- {problem}"]
+    assert [line for line in lines if "didn't answer" in line] == [f"- {problem}", f"- Stratum sent the model 2 files in 1 call, but it didn't answer{sent}"]
+    # The chunked review is still owed: the check says the review isn't complete, and the next one reads the files again.
+    assert gh.checks[-1]["conclusion"] == "neutral"
+    assert publish.State.decode(gh.issue_comments_[7][0]["body"]).unread == ["app/alpha.py", "app/beta.py"]
+
+
+@pytest.mark.parametrize("profile, replies, said", [
+    ("large", [model_answer(findings=[]), DOWN], ["- Read in part (too big for one call): `app/big.py`"]),
+    ("large", [DOWN, DOWN], []),
+    ("small", [DOWN], []),
+], ids=["its own call answered", "neither call did", "no call of its own"])
+def test_a_file_is_read_in_part_only_by_a_call_that_answered(profile, replies, said):
+    lines = "".join(f"+big_value_{i:03} = compute({i})\n" for i in range(2000))
+    gh = FakeGitHub(diff=f"diff --git a/app/big.py b/app/big.py\nnew file mode 100644\n--- /dev/null\n+++ b/app/big.py\n@@ -0,0 +1,2000 @@\n{lines}")
+    model = FakeModel(*replies)
+    review_pull(context(gh, model, policy=parse_policy(f"review:\n  profile: {profile}\n  lens_files: 0\n  walkthrough: false\n")), 7)
+    assert len(model.prompts) == len(replies)
+    body = gh.issue_comments_[7][0]["body"]
+    assert [line for line in body.splitlines() if "Read in part" in line] == said
 
 
 def test_a_per_file_pass_that_raises_is_logged_with_its_traceback(gh):

@@ -210,7 +210,8 @@ def _review_local(args, base: str) -> int:
         if result.model_settings:
             print(model_settings_line(model.name, result.model_settings), file=sys.stderr)
         if result.review is not None and result.review.calls and not result.review.ran:
-            print("The model didn't answer: " + "; ".join(sorted({c['error'] for c in result.review.calls if c.get('error')})), file=sys.stderr)
+            print(f"The model didn't answer{' the chunked review' if result.answered else ''}: "
+                  + "; ".join(sorted({c['error'] for c in result.review.calls if c.get('error')})), file=sys.stderr)
         elif result.review is not None and result.review.summary:
             print(f"What this changes: {result.review.summary}\n")
     (_print_short if args.staged else _print_findings)(result.findings)
@@ -320,22 +321,22 @@ def local_review(base: str, *, make_model=model_from_policy, no_build: str = "",
 
 def _model_notes(result) -> list[str]:
     """What the model didn't read of a local review, so "No findings" isn't
-    taken for all of it. That no call was answered is the caller's to say."""
+    taken for all of it. That no call, or no chunked one, was answered is the
+    caller's to say."""
     from stratum_open.runner import lost_replies, not_sent
 
     review, large = result.review, result.large
-    if review is None:
+    if review is None or review.calls and not result.answered:
         return []
     parts = [review, large] if large else [review]
-    lines = lost_replies(sum(part.failed_calls for part in parts) if review.ran else 0,
+    # A file read in a call of its own was read, or at least the part that fits in one.
+    alone = {f.path: f.clipped for f in large.files if f.status == "reviewed"} if large else {}
+    lines = lost_replies(sum(part.failed_calls for part in parts) if review.ran or result.unread - alone.keys() else 0,
                          sum(call.get("pass") != "synthesis" for part in parts for call in part.calls),
                          sum(part.salvaged_calls for part in parts),
                          covered=not review.failed_calls and not (large and large.unread & result.unread))
-    if review.ran or not review.calls:  # no calls: all of it was past the size limit, or there was nothing to send
-        clipped, omitted = review.packed.clipped, review.packed.omitted
-        # A file read in a call of its own was read, or at least the part that fits in one.
-        alone = {f.path: f.clipped for f in large.files if f.status == "reviewed"} if large else {}
-        lines += not_sent([p for p in clipped + omitted if alone.get(p, p in clipped)], [p for p in omitted if p not in alone])
+    clipped, omitted = (review.packed.clipped, review.packed.omitted) if review.packed else ([], [])  # None after a bug of ours
+    lines += not_sent([p for p in (clipped + omitted if review.ran else alone) if alone.get(p, p in clipped)], [p for p in omitted if p not in alone])
     return lines
 
 

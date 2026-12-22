@@ -608,10 +608,37 @@ def test_a_local_review_says_what_the_per_file_calls_didnt_read():
     calls = [{"pass": "file", "path": path} for path in paths[:12]] + [{"pass": "file", "path": "big12.py", "error": "timed out"}, {"pass": "synthesis"}]
     large = LargeReview([FileReview(path, "reviewed", clipped=True) for path in paths[:12]] + [FileReview("big12.py", "failed")], calls=calls, failed_calls=1)
     review = ReviewResult(packed=Packed(["the diff"], [], paths[:1], paths[1:], []), calls=[{}])
-    assert cli._model_notes(SimpleNamespace(review=review, large=large, unread={"big12.py"})) == [
+    assert cli._model_notes(SimpleNamespace(review=review, large=large, unread={"big12.py"}, answered=True)) == [
         "1 of 14 model calls failed; some files weren't reviewed.",
         "Read in part (too big for one call): " + ", ".join(f"`{path}`" for path in paths[:10]) + " and 2 more",
         "Not read by the model (1 file past the review's size limit): `big12.py`"]
+
+
+@pytest.mark.parametrize("answers, breaks, said, why", [
+    (True, False, "The model didn't answer the chunked review: ", "timed out"),
+    (True, True, "The model didn't answer the chunked review: ", "Stratum hit a bug during the model step (KeyError)"),
+    (False, False, "The model didn't answer: ", "timed out"),
+], ids=["the chunked call fails", "the chunked review breaks", "every call fails"])
+def test_a_local_review_says_which_calls_the_model_didnt_answer(committed, capsys, monkeypatch, answers, breaks, said, why):
+    from stratum_open.model import Reply
+
+    repo, git = committed
+    (repo / ".stratum").mkdir()
+    (repo / ".stratum" / "policy.yml").write_text("review:\n  profile: large\n  lens_files: 0\n  walkthrough: false\n  verify: none\nchecks:\n  bandit: false\n")
+    git("add", ".")
+    git("commit", "-q", "-m", "Add a policy")
+    (repo / "rate.py").write_text("def rate(n):\n    return 10 / n\n")
+    git("add", ".")
+    git("commit", "-q", "-m", "Add rate()")
+    failed = Reply("", "fake-7b", 0, error="timed out")
+    finding = {"file": "rate.py", "line": 2, "code": "return 10 / n", "severity": "medium", "category": "bug", "title": "Divides by zero", "detail": "rate(0) raises."}
+    monkeypatch.setattr(cli, "model_from_policy", lambda policy: FakeModel(json.dumps({"findings": [finding]}) if answers else failed, failed))
+    if breaks:
+        monkeypatch.setattr("stratum_open.engine.review", lambda **kwargs: {}["file"])
+    assert cli.main(["review", "--local", "HEAD~1"]) == 0
+    out, err = capsys.readouterr()
+    assert ("Divides by zero" in out) == answers
+    assert err.splitlines()[1:] == [said + why]
 
 
 def test_a_local_review_leaves_the_commits_signature_out_of_the_prompt(committed, monkeypatch):

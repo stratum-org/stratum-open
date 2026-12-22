@@ -327,7 +327,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         ctx.log(redact(f"model review failed: {error}\n{trace}"))
     if result is not None:
         if result.calls and not result.ran:  # no calls: nothing it was given could be sent
-            problems.extend(model_problems(sorted({c["error"] for c in result.calls if c.get("error")})))
+            problems.extend(model_problems(sorted({c["error"] for c in result.calls if c.get("error")}), per_file=engine.answered))
         else:
             problems.extend(lost_replies(result.failed_calls, len(result.calls), result.salvaged_calls))
     elif ctx.model is None and not endpoint_off(ctx.policy.review.endpoint):  # off is the maintainers' choice, not a problem: the details say it
@@ -383,8 +383,8 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         problems.append(f"The model hasn't read {_files(waiting)} yet; the next review reads {'it' if waiting == 1 else 'them'}.")
     if stopped:
         named = ", ".join(in_code(p) for p in stopped[:10]) + (f" and {len(stopped) - 10} more" if len(stopped) > 10 else "")
-        problems.append(f"Stopped sending {named} to the model on this commit: {MAX_UNUSABLE_TRIES} reviews of it got no usable "
-                        "answer (cut off, not the JSON asked for, timed out, or refused by the model server). "
+        problems.append(f"Stopped sending {named} to the model on this commit: {MAX_UNUSABLE_TRIES} reviews of it had a call with no "
+                        "usable answer (cut off, not the JSON asked for, timed out, or refused by the model server). "
                         f"Push a commit{publish.RETRY_COMMAND} to try again.")
     no_diff = _no_diff(gh, files, contents or {}, policy, state)
     problems += no_diff
@@ -462,7 +462,8 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     )
 
     coverage = _large_coverage(large) + _coverage(result, incremental, changed - retried if changed is not None else None, state.head, files,
-                                                 contents or {}, retried & read, engine.unread, policy=policy, omitted=omitted, omitted_more=omitted_more) + engine.check_notes
+                                                 contents or {}, retried & read, engine.unread, policy=policy, omitted=omitted, omitted_more=omitted_more,
+                                                 large=large) + engine.check_notes
     if instructions:
         coverage.append(instructions)
     if logic:
@@ -1021,14 +1022,16 @@ def not_read(who: str, files: list[FileDiff], contents: dict[str, str], policy: 
 
 def _coverage(result: ReviewResult | None, incremental: bool, changed: set[str] | None, previous_head: str, files: list[FileDiff],
               contents: dict[str, str], read_again: set[str] = frozenset(), unread: set[str] = frozenset(),
-              policy: Policy | None = None, omitted: list[str] | None = None, omitted_more: int = 0) -> list[str]:
+              policy: Policy | None = None, omitted: list[str] | None = None, omitted_more: int = 0,
+              large: LargeReview | None = None) -> list[str]:
     """`changed`: the files changed since `previous_head`; `contents`: the
     files' text, for what the checks couldn't read; `read_again`: the ones the
     last review couldn't read that the model read this time; `unread`: the
     ones whose call failed or was cut off this time; `policy`: for the checks
     that run only when it says so; `omitted`: the files past the size limit in
     this review and the ones before it (this one's alone when not given), and
-    `omitted_more`: about how many more there are."""
+    `omitted_more`: about how many more there are; `large`: the per-file calls,
+    which can have read what the chunked review didn't."""
     from stratum_open.checks import actionlint, bandit, moved_in, ruff, shellcheck
 
     lines = []
@@ -1056,9 +1059,13 @@ def _coverage(result: ReviewResult | None, incremental: bool, changed: set[str] 
                 lines.append(f"Stratum sent the model {sent}; it read {read or 'none'} of them in full.")
             elif not all(str(c.get("error") or "").startswith("Stratum hit a bug") for c in result.calls):
                 # A bug of ours is said in the review's problems; "didn't answer" would dress it up as an outage.
-                lines.append(f"Stratum sent the model {sent}, but it didn't answer, so they weren't reviewed.")
+                missed = len(set(paths) - set(large.reviewed if large else []))
+                lines.append(f"Stratum sent the model {sent}, but it didn't answer"
+                             + (", so they weren't reviewed." if missed == len(paths) else f", so {missed} of them got no review." if missed else "."))
         omitted = packed.omitted if omitted is None else omitted
-    lines += not_sent(result.packed.clipped if result and result.packed else [], omitted or [], omitted_more)
+    # A call that failed read nothing, but a file's own call can have read its first part.
+    clipped = result.packed.clipped if result and result.ran else [f.path for f in large.files if f.clipped and f.status == "reviewed"] if large else []
+    lines += not_sent(clipped, omitted or [], omitted_more)
     lines.append(f"The checks ran on {'the' if len(files) == 1 else 'all'} {_files(len(files))} changed.")
     moved = [f.path for f in files if moved_in(f) and f.path in contents]
     unchecked = sum(unreadable(f, policy or Policy()) and f.path not in moved for f in files)
@@ -1176,17 +1183,19 @@ def lost_replies(failed: int, calls: int, in_part: int, covered: bool = False) -
     return lines
 
 
-def model_problems(errors: list[str]) -> list[str]:
-    """The summary's lines for a model step that produced nothing: a bug of
+def model_problems(errors: list[str], per_file: bool = False) -> list[str]:
+    """The summary's lines for a chunked review that produced nothing: a bug of
     ours is named as one (as the Action does), the model not answering as an
-    outage, and when the calls failed for both reasons, both are said."""
+    outage, and when the calls failed for both reasons, both are said.
+    `per_file`: the per-file calls did answer."""
+    left = "only the checks" + (" and the per-file reviews" if per_file else "")
     bugs = [e for e in errors if e.startswith("Stratum hit a bug")]
     outages = [e for e in errors if not e.startswith("Stratum hit a bug")]
     lines = []
     if bugs:
-        lines.append(f"{bugs[0].split(':', 1)[0]}, so this review has only the checks.")
+        lines.append(f"{bugs[0].split(':', 1)[0]}, so this review has {left}.")
     if outages or not bugs:
-        lead = "The model also didn't answer" if bugs else "The model didn't answer, so this review has only the checks"
+        lead = "The model also didn't answer" if bugs else f"The model didn't answer{' the chunked review' if per_file else ''}, so this review has {left}"
         lines.append(lead + (f": {outages[0]}" if outages else "."))
     return lines
 

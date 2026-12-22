@@ -274,7 +274,7 @@ class SQLiteStorage:
                 "INSERT INTO findings (review_id, fingerprint, rule, severity, category, path, line_start, line_end, title, detail)"
                 " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 [
-                    (review_id, f.fingerprint, f.rule, f.severity, f.category, f.path, f.line_start, f.line_end, _clean(f.title), _clean(f.detail))
+                    (review_id, f.fingerprint, f.rule, f.severity, f.category, _clean(f.path), f.line_start, f.line_end, _clean(f.title), _clean(f.detail))
                     for f in findings
                 ],
             )

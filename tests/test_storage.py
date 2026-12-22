@@ -237,7 +237,8 @@ def test_token_shaped_text_never_reaches_the_database(storage):
         storage.record_job(REPO, 1, "push", "failed", error=f"401 using {secret} on retry", prompt_log=f"diff\n{secret}\n")
     storage.record_job(REPO, 1, "push", "failed", error="Authorization: Bearer abcdefghijklmnop1234 rejected")
     storage.record_job(REPO, 1, "push", "failed", error="GET https://api.example.com/v1?api_key=hunter2hunter2&x=1")
-    storage.record_review(REPO, 1, "abc", 5, f"summary {secrets[0]}", [finding(detail=f"Hard-coded token {secrets[1]}.")])
+    storage.record_review(REPO, 1, "abc", 5, f"summary {secrets[0]}", [
+        finding(title=f"Key {secrets[5]} is committed", rule="", path=f"keys/{secrets[0]}.txt", detail=f"Hard-coded token {secrets[1]}.")])
 
     held = json.dumps(storage.export(REPO))
     for secret in secrets + ["abcdefghijklmnop1234", "hunter2hunter2", "MIIEow"]:
@@ -245,7 +246,9 @@ def test_token_shaped_text_never_reaches_the_database(storage):
     jobs = storage.export(REPO)["jobs"]
     assert jobs[0]["error"] == f"401 using {REDACTED} on retry"
     assert jobs[-1]["error"].endswith("&x=1")
-    assert storage.latest_findings(REPO, 1)[0]["detail"] == f"Hard-coded token {REDACTED}."
+    [row] = storage.latest_findings(REPO, 1)
+    assert (row["detail"], row["path"]) == (f"Hard-coded token {REDACTED}.", f"keys/{REDACTED}.txt")
+    assert row["rule"] == "model:key-redacted-is-committed"
 
 
 def test_delete_pr_removes_that_prs_rows_only(storage):

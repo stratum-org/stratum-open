@@ -74,6 +74,11 @@ def test_low_effort_needs_three_signals():
     assert triage(bare, [], off).key == "ready"
 
 
+def test_a_change_to_djangos_tests_py_is_a_test_change():
+    result = triage(facts(body="", linked_issues=[], paths=["polls/views.py", "polls/tests.py"]), [], POLICY)
+    assert result.key == "ready" and result.evidence == ["CI passes.", "Changes tests."]
+
+
 def test_ready_can_ask_for_evidence():
     """B3 in #50: with `triage.ready_min_evidence`, a PR nothing else fits is
     `ready` only with that many things in its favour, and `low effort` with
@@ -191,6 +196,11 @@ def test_a_clean_track_record_is_evidence():
 
 def test_path_and_description_helpers():
     assert is_test("tests/test_x.py") and is_test("src/x.test.ts") and is_test("pkg/x_test.go") and not is_test("src/latest.py")
+    # Django's tests.py, a *_tests file or folder, and Rust's tests.rs; not the workflow that runs them, or a module about testing.
+    for path in ("polls/tests.py", "tests.py", "test.js", "app/user_tests.py", "src/tests.rs", "integration_tests/api.py", "unit_test/a.cpp"):
+        assert is_test(path), path
+    for path in (".github/workflows/tests.yml", ".github/workflows/release_tests.yml", "requirements/tests.txt", "src/werkzeug/test.py"):
+        assert not is_test(path), path
     assert is_doc("docs/guide/intro.md") and is_doc("README.rst") and not is_doc("src/doc.py")
     assert description_length("<!-- template -->\n- [ ] I ran the tests\n\n") == 0
 

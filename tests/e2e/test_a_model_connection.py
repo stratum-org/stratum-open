@@ -4,6 +4,7 @@ check run completes, and nothing crashes."""
 
 from __future__ import annotations
 
+import json
 import socket
 import threading
 import time
@@ -181,6 +182,22 @@ def test_ollama_gets_num_ctx_and_json_format(pr, fake_model, make_context, make_
     [call] = fake_model.chat_calls
     assert call["path"] == "/api/chat"
     assert call["body"]["options"]["num_ctx"] == 8192 and call["body"]["format"] == "json" and call["body"]["stream"] is False
+
+
+def test_ollama_says_how_much_of_the_prompt_was_cached_and_how_long_it_took(fake_model, make_model):
+    # The numbers of the example reply in Ollama's docs/api/usage.mdx: 11 prompt tokens, 8 of them cached.
+    sent = {"message": {"content": "{}"}, "prompt_eval_count": 11, "prompt_eval_cached_count": 8, "prompt_eval_duration": 13074791,
+            "eval_count": 18, "eval_duration": 52479709}
+    fake_model.queue(Response.raw(json.dumps(sent)), Response.raw(json.dumps({**sent, "prompt_eval_cached_count": 0})),
+                     Response.raw(json.dumps({"message": {"content": "{}"}, "prompt_eval_duration": "fast"})))
+    model = make_model()
+    calls = [model.complete("s", "u").as_dict() for _ in range(3)]
+    numbers = ("prompt_tokens", "cached_tokens", "output_tokens", "read_seconds", "write_seconds")
+    assert [tuple(call[key] for key in numbers) for call in calls] == [
+        (11, 8, 18, 0.013, 0.052),
+        (11, 0, 18, 0.013, 0.052),  # nothing cached, which isn't the same as not saying
+        (None, None, None, None, None),
+    ]
 
 
 def test_two_prs_reviewed_concurrently_against_one_model(fake_github, fake_model, make_context, make_model, logs):

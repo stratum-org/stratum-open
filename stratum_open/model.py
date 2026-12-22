@@ -41,6 +41,10 @@ class Reply:
     # but didn't answer within the time limit, or refused it (REFUSED_STATUSES). Not a server
     # that couldn't be reached, or one that kept failing (an outage, which passes).
     repeats: bool = False
+    # From Ollama only. Its prompt_tokens includes the cached ones, which it had no need to read again.
+    cached_tokens: int | None = None
+    read_seconds: float | None = None  # on the rest of the prompt
+    write_seconds: float | None = None
 
     @property
     def ok(self) -> bool:
@@ -50,6 +54,7 @@ class Reply:
         return {
             "model": self.model, "seconds": round(self.seconds, 1), "ok": self.ok, "error": self.error,
             "prompt_tokens": self.prompt_tokens, "output_tokens": self.output_tokens, "repeats": self.repeats,
+            "cached_tokens": self.cached_tokens, "read_seconds": self.read_seconds, "write_seconds": self.write_seconds,
         }
 
 
@@ -159,7 +164,8 @@ class Model:
         content = message.get("content") if isinstance(message, dict) else message if isinstance(message, str) else ""
         return Reply(
             content if isinstance(content, str) else "", str(data.get("model") or self.name), 0,
-            _count(data.get("prompt_eval_count")), _count(data.get("eval_count")),
+            _count(data.get("prompt_eval_count")), _count(data.get("eval_count")), cached_tokens=_count(data.get("prompt_eval_cached_count")),
+            read_seconds=_seconds(data.get("prompt_eval_duration")), write_seconds=_seconds(data.get("eval_duration")),
         )
 
     def _openai_chat(self, system: str, user: str, max_tokens: int, json_mode: bool) -> Reply:
@@ -241,6 +247,11 @@ def is_model_failure(exc: BaseException, model: Any = None) -> bool:
 
 def _count(value: Any) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def _seconds(nanoseconds: Any) -> float | None:
+    count = _count(nanoseconds)
+    return None if count is None else round(count / 1e9, 3)
 
 
 def _excerpt(text: str, limit: int = 160) -> str:

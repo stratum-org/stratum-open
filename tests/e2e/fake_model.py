@@ -56,6 +56,7 @@ class Response:
     content_type: str = "application/json"
     prompt_tokens: int = 1200
     output_tokens: int = 80
+    cached_tokens: int = 0  # of the prompt's, the ones Ollama says it didn't have to read again
 
     @classmethod
     def ok(cls, text: str, **kwargs: Any) -> Response:
@@ -235,6 +236,10 @@ def _handler(fake: FakeModelServer) -> type[BaseHTTPRequestHandler]:
                 return {
                     "model": model, "created_at": "2026-01-01T00:00:00Z", "done": True, "done_reason": "stop", **answer,
                     "prompt_eval_count": response.prompt_tokens, "eval_count": response.output_tokens,
+                    # The count includes the cached tokens; the time is for the others, here 20 read and 10 written a second.
+                    "prompt_eval_cached_count": response.cached_tokens,
+                    "prompt_eval_duration": (response.prompt_tokens - response.cached_tokens) * 50_000_000,
+                    "eval_duration": response.output_tokens * 100_000_000,
                     "total_duration": 1_000_000_000,
                 }
             return {

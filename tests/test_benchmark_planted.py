@@ -15,9 +15,10 @@ from fakes import FakeModel
 from stratum_open.diff import parse_diff, render, with_context
 
 BENCHMARK = Path(__file__).resolve().parent.parent / "benchmark"
-sys.path.insert(0, str(BENCHMARK))
+sys.path[:0] = [str(BENCHMARK), str(BENCHMARK.parent / "tests" / "e2e")]
 
 import planted  # noqa: E402
+from fake_model import FakeModelServer, Response  # noqa: E402
 
 CASE_FILES = sorted(path.name for path in (BENCHMARK / "planted").glob("bugs*.json"))
 
@@ -302,8 +303,18 @@ def rows(path: Path) -> list[dict]:
         return list(csv.DictReader(handle))
 
 
+def run_cases(tmp_path, monkeypatch, bugs: list[dict], out: Path, **options) -> None:
+    """`planted.py run` on cases of a made-up PR."""
+    monkeypatch.setattr(planted, "_fetch", lambda repo, number: ({"title": "Retry a failed fetch", "body": "Retries three times."}, DIFF))
+    monkeypatch.setattr(planted, "_head_contents", lambda repo, number, files: {"app/client.py": NEW})
+    (tmp_path / "bugs.json").write_text(json.dumps(bugs), encoding="utf-8")
+    args = {"bugs": str(tmp_path / "bugs.json"), "model": "fake-7b@http://localhost:1/v1", "out": str(out), "shard": "1/1",
+            "context_tokens": 8192, "set": "all", "clean": False, "policy": None, "variant": "", **options}
+    assert planted._run(argparse.Namespace(**args)) == 0
+
+
 def run(tmp_path, monkeypatch, bug: dict, reply: str, *, clean: bool = False) -> tuple[dict, str]:
-    """`planted.py run` on one case of a made-up PR, with a fake model."""
+    """One case, with a fake model."""
     models = []
 
     class Model(FakeModel):
@@ -311,14 +322,9 @@ def run(tmp_path, monkeypatch, bug: dict, reply: str, *, clean: bool = False) ->
             super().__init__(reply, name=name)
             models.append(self)
 
-    monkeypatch.setattr(planted, "_fetch", lambda repo, number: ({"title": "Retry a failed fetch", "body": "Retries three times."}, DIFF))
-    monkeypatch.setattr(planted, "_head_contents", lambda repo, number, files: {"app/client.py": NEW})
     monkeypatch.setattr(planted, "Model", Model)
-    (tmp_path / "bugs.json").write_text(json.dumps([bug]), encoding="utf-8")
     out = tmp_path / ("clean" if clean else "planted")
-    args = argparse.Namespace(bugs=str(tmp_path / "bugs.json"), model="fake-7b@http://localhost:1/v1", out=str(out), shard="1/1",
-                              context_tokens=8192, set="all", clean=clean, policy=None, variant="")
-    assert planted._run(args) == 0
+    run_cases(tmp_path, monkeypatch, [bug], out, clean=clean)
     return rows(out / "reviews.csv")[0], models[0].prompts[0][1]
 
 
@@ -340,6 +346,63 @@ def test_run_reviews_a_dropped_line_as_a_pr_that_never_wrote_it(tmp_path, monkey
     review, prompt = run(tmp_path, monkeypatch, bug, finding("        attempts += 1"), clean=True)
     assert "    10 +          attempts += 1" in prompt
     assert (review["version"], review["shown"], review["near"]) == ("clean", "yes", "1")
+
+
+def test_run_records_each_model_call_and_score_sums_them_up_by_pass(tmp_path, monkeypatch):
+    found = finding("        if response.ok or attempts >= 3:")
+    policy = tmp_path / "policy.yml"
+    policy.write_text("review:\n  logic_pass: true\n  verify: strict\n", encoding="utf-8")
+    raw = tmp_path / "results" / "raw"
+    with FakeModelServer() as fake:
+        for cached in (0, 600):  # the second case's prompts start as the first's did
+            fake.queue(Response.ok(found, prompt_tokens=2600, cached_tokens=cached, output_tokens=300),
+                       Response.ok(finding("no such line"), prompt_tokens=2800, cached_tokens=40, output_tokens=200),
+                       Response.ok('{"real": "yes"}', prompt_tokens=640, cached_tokens=cached, output_tokens=20))
+        fake.queue(Response.status(400))
+        bugs = [{**case(10, "        attempts += 1", None), "pr": number} for number in (7, 8, 9)]
+        run_cases(tmp_path, monkeypatch, bugs, raw / "1", model=f"fake-7b@{fake.url}", policy=str(policy), variant="logic")
+    calls = rows(raw / "1" / "calls.csv")
+    numbers = ("pass", "ok", "prompt_tokens", "read_tokens", "output_tokens", "read_seconds", "write_seconds")
+    assert [tuple(call[key] for key in numbers) for call in calls] == [
+        ("review", "yes", "2600", "2600", "300", "130.0", "30.0"),
+        ("logic", "yes", "2800", "2760", "200", "138.0", "20.0"),
+        ("verify", "yes", "640", "640", "20", "32.0", "2.0"),
+        ("review", "yes", "2600", "2000", "300", "100.0", "30.0"),
+        ("logic", "yes", "2800", "2760", "200", "138.0", "20.0"),
+        ("verify", "yes", "640", "40", "20", "2.0", "2.0"),
+        ("review", "", "", "", "", "", ""),  # refused: a row, and no part in the medians
+    ]
+    assert {(call["model"], call["variant"], call["version"]) for call in calls} == {("fake-7b", "logic", "planted")}
+    assert [call["case"] for call in calls] == ["acme/widget#7"] * 3 + ["acme/widget#8"] * 3 + ["acme/widget#9"]
+
+    # A folder from before calls.csv, and PR-Agent's, whose calls.csv is its own, are scored as they were.
+    for name in ("old", "pr-agent"):
+        (raw / name).mkdir()
+        for file in ("reviews.csv", "findings.csv"):
+            (raw / name / file).write_bytes((raw / "1" / file).read_bytes().replace(b",logic,", f",{name},".encode()))
+    (raw / "pr-agent" / "calls.csv").write_text("case,version,tool,seconds,ok,prompt_tokens,output_tokens,done,shown,error\n"
+                                                "acme/widget#7,planted,review,123.7,yes,2858,292,stop,yes,\n", encoding="utf-8")
+    summary = planted._model_summary(tmp_path / "results")
+    assert [line for line in summary.split("\n") if line.startswith("| `fake-7b` |") and line.endswith("s |") and " of " not in line] == [
+        "| `fake-7b` | logic | review | 2 | 2300 | 300 | 0s |",
+        "| `fake-7b` | logic | logic | 2 | 2760 | 200 | 0s |",
+        "| `fake-7b` | logic | verify | 2 | 340 | 20 | 0s |",
+    ]
+    (raw / "1" / "calls.csv").unlink()
+    old = planted._model_summary(tmp_path / "results")
+    assert "Tokens read" in summary and "Tokens read" not in old
+    assert set(old.split("\n")) < set(summary.split("\n"))  # nothing else in it changes
+
+
+def test_the_large_profiles_calls_are_recorded_and_a_server_that_doesnt_say_what_it_cached_gets_a_dash(tmp_path, monkeypatch):
+    policy = tmp_path / "policy.yml"
+    policy.write_text("review:\n  profile: large\n", encoding="utf-8")
+    with FakeModelServer(ollama=False) as fake:
+        run_cases(tmp_path, monkeypatch, [case(10, "        attempts += 1", None)], tmp_path / "raw", model=f"fake-7b@{fake.url}", policy=str(policy))
+        assert len(rows(tmp_path / "raw" / "calls.csv")) == len(fake.chat_calls)
+    summary = planted._model_summary(tmp_path)
+    for kind, calls in (("review", 1), ("lens", 3), ("synthesis", 1)):
+        assert f"| `fake-7b` | - | {kind} | {calls} | - | 80 | 0s |" in summary
 
 
 def test_score_leaves_out_the_invalid_cases_of_the_case_file_a_run_used(tmp_path, monkeypatch):

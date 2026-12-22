@@ -97,6 +97,13 @@ def test_a_marked_run_gives_a_plain_count(tmp_path):
     assert "| 1 of 2 |" in text and "at least" not in text.split("| Model |", 1)[1]
 
 
+def test_a_run_with_its_calls_beside_its_reviews_isnt_taken_for_one_of_bench_py(tmp_path):
+    _run(tmp_path / "run", [_review("o/r#1")], [])
+    bench._write(tmp_path / "run" / "calls.csv", planted.CALL_COLUMNS, [{"case": "o/r#1", "model": "m:7b", "version": "planted", "pass": "review"}])
+    page = results_page.collect(tmp_path)
+    assert ([row["run"] for row in page["models"]], page["merged"], page["left_out"]) == (["run"], [], [])
+
+
 def test_a_build_check_run_gets_its_own_table(tmp_path):
     import build_checks
 

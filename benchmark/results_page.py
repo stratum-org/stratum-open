@@ -114,7 +114,7 @@ def _read_folder(folder: Path) -> dict:
         run["awaits"], run["as_new"] = _promises_run(folder)
     elif (folder / "cases.json").exists():
         run["awaits"] = [_awaits_run(folder)]
-    if (folder / "calls.csv").exists():
+    if (folder / "calls.csv").exists() and not (folder / "reviews.csv").exists():  # beside a reviews.csv it's planted.py's, a row per call
         run["merged"] = _merged_runs(folder)
     if (folder / "whole.json").exists():
         run["shell"] = shell_checks.scores(folder)

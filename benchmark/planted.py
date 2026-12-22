@@ -15,8 +15,9 @@ answer is known before the model reads it.
     python benchmark/planted.py validate --bugs benchmark/planted/bugs.json --bugs benchmark/planted/bugs-2.json
 
 `run` reviews each case the way the Action does (the `small` profile, an
-8,192-token window) and writes reviews.csv and findings.csv. A finding counts
-as near the bug when it's on the planted file within LINES_NEAR lines of it.
+8,192-token window) and writes reviews.csv, findings.csv and calls.csv (a row
+per model call: its pass, tokens and seconds). A finding counts as near the
+bug when it's on the planted file within LINES_NEAR lines of it.
 A case whose `replace` is null drops its line instead of changing it (a
 statement the PR should have written): the diff is numbered as if the line
 were never there, and a finding is near within LINES_NEAR lines of the gap.
@@ -90,6 +91,7 @@ from stratum_open.repo.unknown_names import RULE as UNKNOWN_NAME, unknown_name_f
 LINES_NEAR = 3
 POLICY = "review:\n  profile: small\n  context_tokens: {tokens}\n"  # what the Action runs with Ollama
 REVIEW_COLUMNS = ["case", "set", "kind", "path", "line", "model", "variant", "version", "seconds", "shown", "calls", "failed_calls", "findings", "near", "error"]
+CALL_COLUMNS = ["case", "model", "variant", "version", "pass", "ok", "seconds", "prompt_tokens", "read_tokens", "output_tokens", "read_seconds", "write_seconds"]
 FINDING_COLUMNS = ["case", "model", "variant", "version", "severity", "category", "path", "line", "near", "title", "detail", "verdict", "note"]
 BUGS = Path(__file__).resolve().parent / "planted" / "bugs.json"
 CASE_KEYS = ("repo", "pr", "path", "line", "kind", "set", "find", "replace", "why")  # and `invalid`, on a case found not to be a bug
@@ -244,7 +246,7 @@ def _run(args) -> int:
     model = Model(endpoint or "http://localhost:11434/v1", name, api_key=os.environ.get("STRATUM_MODEL_API_KEY"), context_tokens=args.context_tokens)
     policy = policy_for(args.context_tokens, Path(args.policy).read_text(encoding="utf-8") if args.policy else None)
     version = "clean" if args.clean else "planted"
-    reviews, findings = [], []
+    reviews, findings, made = [], [], []
     for bug in bugs:
         case = f"{bug['repo']}#{bug['pr']}"
         pull, text = _fetch(bug["repo"], int(bug["pr"]))
@@ -273,10 +275,19 @@ def _run(args) -> int:
                 "line": f.line_start or "", "near": "yes" if f in hits else "", "title": f.title,
                 "detail": " ".join(f.detail.split()), "verdict": "", "note": "",
             })
+        for call in calls + (result.large.calls if result.large else []):
+            prompt, cached = call["prompt_tokens"], call["cached_tokens"]
+            made.append({
+                "case": case, "model": name, "variant": args.variant, "version": version, "pass": call.get("pass", "review"),
+                "ok": "yes" if call["ok"] else "", "seconds": call["seconds"], "prompt_tokens": prompt,
+                "read_tokens": None if prompt is None or cached is None else prompt - cached, "output_tokens": call["output_tokens"],
+                "read_seconds": call["read_seconds"], "write_seconds": call["write_seconds"],
+            })
         print(f"{case} {name} {args.variant} {version}: {len(mine)} finding(s), {len(hits)} near the bug, {seconds:.0f}s"
               + (f", error: {reviews[-1]['error']}" if reviews[-1]["error"] else ""), flush=True)
         _write(out / "reviews.csv", REVIEW_COLUMNS, reviews)
         _write(out / "findings.csv", FINDING_COLUMNS, findings)
+        _write(out / "calls.csv", CALL_COLUMNS, made)
     return 0
 
 
@@ -519,6 +530,21 @@ def _model_summary(out: Path) -> str:
     for row in scores["rows"]:
         cells = [f"{hit} of {total}" for hit, total in (row["by_kind"][kind] for kind in kinds)]
         lines.append(f"| `{row['model']}` | {row['variant'] or '-'} | " + " | ".join(cells) + " |")
+    passes: dict[tuple[str, str, str], list[dict]] = defaultdict(list)
+    for path in sorted(out.rglob("calls.csv")):
+        for row in _read(path):
+            if row.get("pass") and row["ok"] and row["case"] not in scores["invalid"]:  # PR-Agent's calls.csv has no `pass`
+                passes[(row["model"], row["variant"], row["pass"])].append(row)
+    if passes:
+        lines += ["", "The calls the model answered, by kind of pass (medians). Tokens read are the prompt's without those the server",
+                  "still had cached, so unlike the time they don't depend on the machine's speed; `-` where the server doesn't say.", "",
+                  "| Model | Variant | Pass | Calls | Tokens read | Tokens written | Time |", "| --- | --- | --- | --- | --- | --- | --- |"]
+    for (model, variant, kind), rows in sorted(passes.items(), key=lambda item: (_size(item[0][0]), item[0][:2])):
+        cells = []
+        for column in ("read_tokens", "output_tokens", "seconds"):
+            values = [float(row[column]) for row in rows if row[column]]
+            cells.append(f"{statistics.median(values):.0f}" if values else "-")
+        lines.append(f"| `{model}` | {variant or '-'} | {kind} | {len(rows)} | " + " | ".join(cells) + "s |")
     if scores["unmarked"]:
         lines += ["", f"**{scores['unmarked']} finding(s) not marked yet**, so Found and the marked counts are incomplete."]
     for case, why in sorted(scores["invalid"].items()):

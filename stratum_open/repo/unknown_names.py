@@ -98,6 +98,7 @@ from stratum_open.policy import Policy
 from stratum_open.repo.graph import MAX_BYTES, MAX_FILES, SKIP_DIRS, _minified, _read
 from stratum_open.repo.stdlib_names import NAMES as STDLIB
 from stratum_open.repo.stdlib_names import NEWEST as STDLIB_NEWEST
+from stratum_open.util import in_code
 
 RULE = "code/unknown-name"
 MAX_ENTRIES = 200_000  # files and folders walked in the checkout; past it, nothing is said
@@ -1051,7 +1052,7 @@ def _nearest(name: str, names: set[str]) -> tuple[str, list[str]]:
 def _finding(hits: list[_Missing]) -> Finding:
     first = hits[0]
     name = first.name
-    what = f"`{first.module}`"
+    what = in_code(first.module)
     if first.stdlib:
         versions = f"3.8 to 3.{STDLIB_NEWEST}"
         defined = f"The standard library's {what} has no `{name}`: not in Python {versions}, and not in the Python this review ran on."

@@ -5,6 +5,7 @@ from __future__ import annotations
 from stratum_open.diff import FileDiff
 from stratum_open.findings import Finding
 from stratum_open.policy import Policy
+from stratum_open.util import in_code
 
 
 def check(files: list[FileDiff], policy: Policy) -> list[Finding]:
@@ -18,7 +19,7 @@ def check(files: list[FileDiff], policy: Policy) -> list[Finding]:
         findings.append(Finding(
             title="Protected path changed",
             detail=(
-                f"`{protected[0]}` is protected by this project's policy (`always_human.paths`), "
+                f"{in_code(protected[0])} is protected by this project's policy (`always_human.paths`), "
                 "so a maintainer must review this change before it merges."
             ),
             severity="medium",

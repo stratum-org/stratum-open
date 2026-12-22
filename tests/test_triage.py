@@ -1,5 +1,7 @@
 from datetime import datetime, timezone
 
+import pytest
+
 from stratum_open.findings import Finding
 from stratum_open.platform import CI
 from stratum_open.policy import parse_policy
@@ -270,7 +272,36 @@ def test_the_queue_pings_nobody_named_in_a_title():
     assert "Ping `@acme`/security-team and `@octocat`" in text and "#6 cc `@mona`" in text
 
 
+@pytest.mark.parametrize("title, shown", [
+    ("Fix ` thing @octocat", "Fix ` thing ``@octocat``"),
+    ("Fix typo, thanks @a@octocat", "Fix typo, thanks `@a@octocat`"),
+    ("`` @a-@octocat fix", "`` `@a-@octocat` fix"),
+    ("_Thanks to all_@octocat", "_Thanks to all_`@octocat`"),
+    ("<b title='`'>@octocat`", "&lt;b title='`'>@octocat`"),  # with the tag gone, the backticks are a code span
+    ("<details> fold the rest", "&lt;details> fold the rest"),
+    ("<!-- hide the rest", "&lt;!-- hide the rest"),
+    ("Make `Vec<T>` Send", "Make `Vec<T>` Send"),
+])
+def test_a_title_in_the_queue_pings_nobody_and_folds_nothing(title, shown):
+    titled = facts(number=5, title=title)
+    text = render_queue([(titled, triage(titled, [], POLICY)), (facts(number=6, title=title, linked_issues=[]), None)], POLICY)
+    assert f"- #5 {shown} · +20/−4" in text and f"- #6 {shown}\n" in text
+
+
 def test_the_queue_pings_nobody_named_in_the_reasons():
     pr = facts(number=5)
     result = triage(pr, [], POLICY, matches_description="no", mismatch="It also emails @octocat.")
     assert "emails `@octocat`." in render_queue([(pr, result)], POLICY)
+
+
+def test_text_cut_short_closes_its_code_span():
+    """A cut inside a file's name would leave the rest of the name as Markdown."""
+    path = f"db/{'a ' * 80}**x**.sql"
+    protected = Finding("Protected path changed", "x", "medium", "workflow", path, source="check", rule="paths/always-human", needs_human=True)
+    result = triage(facts(), [protected], POLICY)
+    assert result.reasons == [f"Protected path changed (`{path}`)."]
+    [line] = [line for line in render_queue([(facts(), result)], POLICY).splitlines() if line.startswith("- #1 ")]
+    assert line.count("`") == 2 and line.endswith("`")
+    named = Finding(f"New dependency: `{'n' * 190}`", "x", "critical", "security", "a.py", source="check", rule="deps/new")
+    [reason, *_] = triage(facts(), [named], POLICY).reasons
+    assert reason.count("`") == 2 and reason.endswith("`.")

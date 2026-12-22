@@ -231,13 +231,14 @@ def test_token_shaped_text_never_reaches_the_database(storage):
     key = "-----BEGIN RSA PRIVATE KEY-----\nMIIEow\n-----END RSA PRIVATE KEY-----"
     secrets = [
         "ghs_" + "a1" * 18, "github_pat_" + "B2_" * 10, "sk-ant-" + "x9" * 12,
-        "eyJhbGciOiJSUzI1NiJ9.eyJpc3MiOiIxMjM0In0.c2lnbmF0dXJlLXZhbHVl", key,
+        "eyJhbGciOiJSUzI1NiJ9.eyJpc3MiOiIxMjM0In0.c2lnbmF0dXJlLXZhbHVl", key, "AKIA" + "Z7Q3XJ5K2M8N4P6R", "xoxb-" + "1234567890-abcdefABCDEF",
     ]
     for secret in secrets:
         storage.record_job(REPO, 1, "push", "failed", error=f"401 using {secret} on retry", prompt_log=f"diff\n{secret}\n")
     storage.record_job(REPO, 1, "push", "failed", error="Authorization: Bearer abcdefghijklmnop1234 rejected")
     storage.record_job(REPO, 1, "push", "failed", error="GET https://api.example.com/v1?api_key=hunter2hunter2&x=1")
-    storage.record_review(REPO, 1, "abc", 5, f"summary {secrets[0]}", [finding(detail=f"Hard-coded token {secrets[1]}.")])
+    storage.record_review(REPO, 1, "abc", 5, f"summary {secrets[0]}", [
+        finding(title=f"Key {secrets[5]} is committed", rule="", path=f"keys/{secrets[0]}.txt", detail=f"Hard-coded token {secrets[1]}.")])
 
     held = json.dumps(storage.export(REPO))
     for secret in secrets + ["abcdefghijklmnop1234", "hunter2hunter2", "MIIEow"]:
@@ -245,7 +246,9 @@ def test_token_shaped_text_never_reaches_the_database(storage):
     jobs = storage.export(REPO)["jobs"]
     assert jobs[0]["error"] == f"401 using {REDACTED} on retry"
     assert jobs[-1]["error"].endswith("&x=1")
-    assert storage.latest_findings(REPO, 1)[0]["detail"] == f"Hard-coded token {REDACTED}."
+    [row] = storage.latest_findings(REPO, 1)
+    assert (row["detail"], row["path"]) == (f"Hard-coded token {REDACTED}.", f"keys/{REDACTED}.txt")
+    assert row["rule"] == "model:key-redacted-is-committed"
 
 
 def test_delete_pr_removes_that_prs_rows_only(storage):
@@ -302,6 +305,24 @@ def test_deleting_a_repo_by_hand_leaves_its_votes_reset(storage):
     assert storage.rule_votes(REPO) == {}
 
 
+def test_a_renamed_repos_rows_move_to_its_new_name(storage):
+    storage.record_review(REPO, 7, "abc123", 70, "s", [finding()])
+    storage.record_job(REPO, 7, "review", "published")
+    for repo in (REPO, OTHER):
+        storage.record_vote(repo, "model:x", "fp1", 11, "mona", -1 if repo == REPO else 1)
+        storage.mute(repo, "code/sql", "mona")
+    storage.record_vote(REPO, "model:x", "fp1", 12, "mona", -1)
+    storage.unmute(REPO, "code/eval")
+    storage.delete_feedback("no/feedback")
+    assert storage.repos() == ["no/feedback", OTHER, "octo/widgets"]
+
+    storage.rename_repo(REPO, "Octo/Gadgets")
+    assert counts(storage, OTHER) == {"reviews": 1, "findings": 1, "jobs": 1, "votes": 2, "mutes": 1, "vote_resets": 1}
+    assert storage.rule_votes(OTHER) == {"model:x": (1, 1)}  # the vote read again under the new name is the newer one
+    storage.delete_repo(REPO)
+    assert storage.repos() == ["no/feedback", OTHER]
+
+
 def test_export_covers_every_table(tmp_path):
     path = str(tmp_path / "stratum.db")
     SQLiteStorage(path).close()
@@ -350,7 +371,7 @@ def _protocol_methods():
 @pytest.mark.parametrize("cls", [NullStorage, SQLiteStorage])
 def test_storages_match_the_protocol(cls):
     names = _protocol_methods()
-    assert len(names) == 15
+    assert len(names) == 17
     for name in names:
         assert inspect.signature(getattr(cls, name)) == inspect.signature(getattr(Storage, name)), name
 
@@ -363,6 +384,8 @@ def test_null_storage_stores_nothing():
     null.replace_votes(REPO, "rule", "fp", 1, {"alice": -1}, unsure={"bob": 1})
     null.mute(REPO, "rule", by="maintainer")
     null.unmute(REPO, "rule")
+    null.rename_repo(REPO, OTHER)
+    assert null.repos() == []
     assert null.rule_votes(REPO) == {}
     assert null.muted_rules(REPO) == set()
     assert null.latest_findings(REPO, 1) == []

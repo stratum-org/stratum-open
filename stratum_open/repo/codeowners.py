@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from typing import Iterable
 
 from stratum_open.policy import glob_regex
+from stratum_open.util import in_code
 
 LOCATIONS = (".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS")
 MAX_BYTES = 3 * 1024 * 1024  # GitHub ignores a larger CODEOWNERS
@@ -87,7 +88,7 @@ def owners_note(rules: list[Rule], paths: Iterable[str]) -> list[str]:
     for owners, paths_ in owned[:MAX_GROUPS]:
         names = " and ".join(f"`{o}`" for o in owners)
         more = f" and {len(paths_) - 1} more" if len(paths_) > 1 else ""
-        parts.append(f"{names} for `{paths_[0]}`{more}")
+        parts.append(f"{names} for {in_code(paths_[0])}{more}")
     if len(owned) > MAX_GROUPS:
         parts.append(f"{len(owned) - MAX_GROUPS} more owner groups")
     unowned = groups.get((), [])
@@ -102,4 +103,4 @@ def _compile(pattern: str) -> re.Pattern:
     direct = pattern.endswith("/*")  # src/*/ names folders, so it covers their contents
     prefix = "" if anchored else "(?:.*/)?"
     suffix = "" if direct else "/.*" if folder else "(?:/.*)?"
-    return re.compile(f"^{prefix}{glob_regex(body)}{suffix}$")
+    return re.compile(f"^{prefix}{glob_regex(body)}{suffix}$", re.DOTALL)  # a path can hold a newline

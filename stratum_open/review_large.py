@@ -35,6 +35,7 @@ from stratum_open.review import (
     FINDING_REST, GUIDANCE_CHARS, MAX_DESCRIPTION_CHARS, OUTPUT_RESERVE_TOKENS, _kept, _one_per_claim, _one_per_title, _text,
     call_model, demention, one_line, prompt_parts, read_reply, widened,
 )
+from stratum_open.util import in_code
 
 REVIEW_MODES = {
     "general": "General code review with balanced focus on correctness, quality, and maintainability.",
@@ -379,17 +380,17 @@ def _score(value: Any) -> int:
 def fallback_walkthrough(reviewed: list[FileReview]) -> str:
     if not reviewed:
         return "No files were reviewed one at a time in this PR."
-    return "This PR touches:\n" + "\n".join(f"- {f.path}: {f.change_summary or 'Changed in this PR.'}" for f in reviewed[:10])
+    return "This PR touches:\n" + "\n".join(f"- {in_code(f.path)}: {f.change_summary or 'Changed in this PR.'}" for f in reviewed[:10])
 
 
 def fallback_priorities(findings: list[Finding]) -> list[str]:
     ordered = sorted(findings, key=lambda f: (severity_rank(f.severity), f.confidence), reverse=True)
-    return [f"{f.title} in {f.path or 'the PR'}" for f in ordered[:3]] or ["No single critical hotspot surfaced above the baseline review noise."]
+    return [f"{f.title} in {in_code(f.path) if f.path else 'the PR'}" for f in ordered[:3]] or ["No single critical hotspot surfaced above the baseline review noise."]
 
 
 def fallback_summary(title: str, mode: str, findings: list[Finding], reviewed: list[FileReview]) -> str:
     severe = sum(1 for f in findings if f.blocking)
-    return (f"This review analyzed {len(reviewed)} prioritized files for '{title}' in {mode} mode and found {len(findings)} "
+    return (f"This review analyzed {len(reviewed)} prioritized files for {in_code(title)} in {mode} mode and found {len(findings)} "
             f"total issues, including {severe} high-severity items. The strongest risks come from the highest-priority findings, "
             "and any skipped coverage should be reviewed before merge.")
 

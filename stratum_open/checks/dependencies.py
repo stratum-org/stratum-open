@@ -59,6 +59,7 @@ from stratum_open.checks.popular import BY_ECOSYSTEM, ESTABLISHED, KNOWN
 from stratum_open.diff import FileDiff
 from stratum_open.findings import SEVERITIES, Finding
 from stratum_open.policy import Policy
+from stratum_open.util import in_code
 
 REGISTRY_NAMES = {"pypi": "PyPI", "npm": "npm", "crates": "crates.io", "go": "the Go module proxy"}
 LOOKUP_ECOSYSTEMS = ("pypi", "npm", "crates")  # Go modules have no first-published date to ask for
@@ -153,7 +154,7 @@ def check(
 def _earlier(previous: Sequence[dict[str, Any]], dep: Dependency, rules: tuple[str, ...], version: str = "") -> list[Finding]:
     """What the last review found under `rules` about `dep`, or this version of it, on the line it's on now. That was
     about the package, so it holds however the name is written and in another manifest too."""
-    name, key = normalise(f"`{dep.name}`", dep.ecosystem), version_key(version, dep.ecosystem)
+    name, key = normalise(in_code(dep.name), dep.ecosystem), version_key(version, dep.ecosystem)
 
     def said(data: dict[str, Any]) -> bool:
         title = re.match(r"(`.*?`) (\S+)", data["title"])
@@ -196,6 +197,8 @@ def _known_vulnerable(files: list[FileDiff], contents: dict[str, str] | None, lo
 
 def _finding(dep: Dependency, rule: str, title: str, detail: str, suggestion: str, severity: str,
              needs_human: bool, confidence: float) -> Finding:
+    # The name is the PR's own text: it can hold a backtick or an @name.
+    title, detail, suggestion = (text.replace(f"`{dep.name}`", in_code(dep.name)) for text in (title, detail, suggestion))
     return Finding(
         title=title, detail=detail, severity=severity, category="supply-chain", path=dep.path,
         line_start=dep.line, line_end=dep.line, suggestion=suggestion, source="check", rule=rule,

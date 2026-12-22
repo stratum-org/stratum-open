@@ -774,6 +774,10 @@ def test_a_workflow_is_read_the_same_however_its_yaml_is_written(rule, lines):
     [*CHECKOUT, "      - run: |", f"          ref: {HEAD}", "          uses: evil/action@main", "          - self-hosted"],
     [*CHECKOUT, "      - run: |", "          # Never `gh pr checkout`, or git fetch refs/pull/1/head.", "          make"],
     [*CHECKOUT, "      - env:", "          HELP: |", "            # contents: write", "            # gh pr checkout 1"],
+    [*CHECKOUT, "      - run: |", "          cat > a.yml <<EOF", "          permissions:", "            contents: write", "          EOF"],
+    [*CHECKOUT, "      - run: |", "          echo 'The job needs contents: write, not permissions: write-all.'"],
+    [*CHECKOUT, "      - name: 'Check that no job has contents: write'", "        env:", "          NOTE: 'issues: write is needed'"],
+    [*CHECKOUT, "      - {name: 'Look for permissions: write-all', run: make}  # permissions: write-all"],
 ])
 def test_text_that_only_looks_like_a_setting_is_not_one(lines):
     found = {rule for rule in workflow_rules(lines) if rule.startswith("workflow/")}
@@ -839,6 +843,11 @@ def test_a_write_scope_is_medium():
     finding = only(findings, "workflow/write-permission")
     assert finding.severity == "medium" and finding.needs_human and finding.line_start == 2
     assert "`contents: write`" in finding.detail
+
+
+def test_only_the_scopes_a_line_grants_are_named():
+    lines = ["jobs:", "  a: {name: 'Not contents: write or permissions: write-all', uses: ./.github/workflows/b.yml, permissions: {issues: write, id-token: write}}"]
+    assert "token `issues: write`, `id-token: write`." in only(run(diff(WORKFLOW, lines, new=True)), "workflow/write-permission").detail
 
 
 def test_read_permissions_are_fine():

@@ -183,12 +183,12 @@ def _pull_request_target(path: str, plain: dict[int, str], added: set[int]) -> l
 
 # ── permissions ──────────────────────────────────────────────────────────
 
-_WRITE_ALL = re.compile(r"\bpermissions\s*:\s*[\"']?write-all\b")
+_WRITE_ALL = re.compile(r"^permissions: write-all\b", re.MULTILINE)
 _SCOPES = (
     "actions", "attestations", "checks", "contents", "deployments", "discussions", "id-token", "issues",
     "models", "packages", "pages", "pull-requests", "repository-projects", "security-events", "statuses",
 )
-_WRITE_SCOPE = re.compile(rf"(?<![\w-])({'|'.join(map(re.escape, _SCOPES))})\s*:\s*[\"']?write\b")
+_WRITE_SCOPE = re.compile(rf"^({'|'.join(map(re.escape, _SCOPES))}): write\b", re.MULTILINE)
 
 
 def _permissions(path: str, number: int, text: str) -> list[Finding]:

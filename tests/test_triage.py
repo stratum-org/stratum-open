@@ -243,6 +243,9 @@ def test_the_queue_pings_nobody_named_in_a_title():
 
 @pytest.mark.parametrize("title, shown", [
     ("Fix ` thing @octocat", "Fix ` thing ``@octocat``"),
+    ("Fix typo, thanks @a@octocat", "Fix typo, thanks `@a@octocat`"),
+    ("`` @a-@octocat fix", "`` `@a-@octocat` fix"),
+    ("_Thanks to all_@octocat", "_Thanks to all_`@octocat`"),
     ("<b title='`'>@octocat`", "&lt;b title='`'>@octocat`"),  # with the tag gone, the backticks are a code span
     ("<details> fold the rest", "&lt;details> fold the rest"),
     ("<!-- hide the rest", "&lt;!-- hide the rest"),

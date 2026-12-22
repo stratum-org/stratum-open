@@ -807,11 +807,12 @@ def _match_path(name: str, by_path: dict[str, FileDiff]) -> str | None:
 
 # An @name, as GitHub would link it. GitHub links any @name that doesn't
 # follow an ASCII letter, digit or "_" (so "user@example.com" isn't one, but
-# "x-@name", "x/@name" and "é@name" are). An "_" that starts italics or bold,
-# as in "_@name_", isn't part of the text, so it doesn't count; one inside a
-# word, as in "a_@name", does.
+# "x-@name", "x/@name" and "é@name" are). An "_" that starts or ends italics or
+# bold, as in "_@name_" or "_x_@name", isn't part of the text, so a name after
+# any "_" counts here. Names that touch, as in "@a@b", are one match: with only
+# the first in code, the second would follow a code span instead of a letter.
 # And "/stratum " at the start of a line, where it starts a command, or after a space.
-_TO_CODE = re.compile(r"(?<![A-Za-z0-9])(?<![A-Za-z0-9]_)@[A-Za-z0-9][A-Za-z0-9-]{0,38}(?![A-Za-z0-9])|(?<!\S)(?i:/stratum)(?= )")
+_TO_CODE = re.compile(r"(?<![A-Za-z0-9])(?:@[A-Za-z0-9][A-Za-z0-9-]{0,38})+(?![A-Za-z0-9])|(?<!\S)(?i:/stratum)(?= )")
 
 
 # A `/stratum` command, as the command parser reads it (github/commands.py runs

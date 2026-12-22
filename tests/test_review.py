@@ -524,8 +524,6 @@ def test_the_verifier_is_shown_the_flagged_line_even_in_a_long_hunk():
     ("@some-org/security-team", "`@some-org`/security-team"),
     # GitHub doesn't link these, so they stay as they are.
     ("user@example.com", "user@example.com"),
-    ("a_@alice_b", "a_@alice_b"),
-    ("1_@alice", "1_@alice"),
     ("x `@alice` y", "x `@alice` y"),
     ("x ` @alice ` y", "x ` @alice ` y"),
     # A backtick with no closing one opens no code span, so GitHub links what follows.
@@ -538,6 +536,14 @@ def test_the_verifier_is_shown_the_flagged_line_even_in_a_long_hunk():
     ("@alice` x", "``@alice`` ` x"),
     ("\\@alice", "\\ `@alice`"),
     ("`` @alice ` ``", "`` @alice ` ``"),
+    # An "_" that ends italics isn't part of the text. One in a word is, but the two look alike, so both are put in code.
+    ("_thanks to all_@alice", "_thanks to all_`@alice`"),
+    ("a_@alice_b", "a_`@alice`_b"),
+    ("1_@alice", "1_`@alice`"),
+    # GitHub links only the first of these, until that one is in code and the next follows it.
+    ("@bob@alice", "`@bob@alice`"),
+    ("`` @bob-@alice x", "`` `@bob-@alice` x"),
+    ("@bob_@alice_", "`@bob`_`@alice`_"),
     # A command in the model's words, in either form, so it never runs as one.
     ("@stratum review", "`@stratum` review"),
     ("ok\n  /Stratum review", "ok\n  `/Stratum` review"),

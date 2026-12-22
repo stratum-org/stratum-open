@@ -61,6 +61,14 @@ def test_importing_a_name_the_module_does_not_define_is_a_high_finding(tmp_path)
     assert finding.suggestion == "Use `normalise_path`."
 
 
+def test_a_folders_name_stays_in_its_code_span(tmp_path):
+    folder = "x` @acme `y"
+    added = change(f"{folder}/app/views.py", " import os", "+from app.utils import normalize_path")
+    [finding] = found(tmp_path, {f"{folder}/{path}": text for path, text in CHECKOUT.items()}, added)
+    assert finding.title == "`x @acme y/app/utils.py` has no `normalize_path`"
+    assert "`app.utils` is `x @acme y/app/utils.py`, which" in finding.detail
+
+
 def test_a_module_attribute_that_is_not_there_is_a_medium_finding(tmp_path):
     for bind, use in (
         ("from app import utils", "utils.normalize_path(p)"),

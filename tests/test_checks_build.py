@@ -292,6 +292,16 @@ def test_a_crate_that_doesnt_build_is_a_coverage_line_not_a_finding(monkeypatch,
     assert notes == ["Clippy couldn't build the crate (`error: no such command: 'clippy'`), so its findings there are missing."]
 
 
+def test_the_folder_of_a_crate_that_doesnt_build_stays_in_its_code_span(monkeypatch, tmp_path):
+    installed(monkeypatch, "cargo")
+    folder = "x` @acme `y"
+    write(tmp_path, {f"{folder}/Cargo.toml": "[package]\n", f"{folder}/src/lib.rs": RUST_FILE})
+    fake_run(monkeypatch, (101, "", "error: no such command\n"))
+    notes = []
+    clippy.check(parse_diff(new_file(f"{folder}/src/lib.rs", RUST_FILE)), Worktree(str(tmp_path)), notes)
+    assert notes == ["Clippy couldn't build the crate in `x @acme y` (`error: no such command`), so its findings there are missing."]
+
+
 def test_without_cargo_or_in_time_clippy_says_so(monkeypatch, tmp_path):
     files = parse_diff(new_file("src/lib.rs", RUST_FILE))
     installed(monkeypatch)

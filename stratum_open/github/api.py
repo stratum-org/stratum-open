@@ -353,11 +353,11 @@ class GitHub:
         maintainer's approval, pending while one runs, none when there are
         none or every job was skipped, else passed. Stratum's own checks
         (`ignore`, by name) and workflow don't count, nor does a cancelled
-        run when a later one has its name."""
+        run when a later one has its name, unless that's another workflow's."""
         runs = [r for r in self.paginate(f"{self._r}/commits/{sha}/check-runs") if r.get("name") not in ignore]
         status = self.get(f"{self._r}/commits/{sha}/status")
         # The statuses come 30 to a page; `state` sums them all up. With none it says pending, which isn't one running.
-        return _ci_verdict(runs, [status.get("state")] if status.get("statuses") else [], lambda: self._held(sha))
+        return _ci_verdict(runs, [status.get("state")] if status.get("statuses") else [], lambda: self._workflows(sha))
 
     def ci_state_at(self, sha: str, when: str, *, ignore: set[str]) -> CI:
         """`ci_state` as it stood at `when`, a time as GitHub writes one: of
@@ -379,16 +379,16 @@ class GitHub:
         for status in self.paginate(f"{self._r}/commits/{sha}/statuses"):  # newest first
             if (status.get("created_at") or "") <= when:
                 states.setdefault(status.get("context") or "", status.get("state") or "")
-        return _ci_verdict(runs, list(states.values()), lambda: self._held(sha, when=when))
+        return _ci_verdict(runs, list(states.values()), lambda: self._workflows(sha, when=when))
 
-    def _held(self, sha: str, *, when: str | None = None) -> bool:
+    def _workflows(self, sha: str, *, when: str | None = None) -> tuple[bool, dict]:
         """Whether a `pull_request` workflow on the commit waits for a
         maintainer to approve it, as GitHub has a first-time contributor's
-        fork PR wait. Such a run makes no check runs, so only the workflow
-        runs show it. Of each workflow the last run counts (created by
-        `when`, if given). Stratum's own workflow runs on
-        `pull_request_target`, which GitHub never holds, so the event leaves
-        it out.
+        fork PR wait, and the workflow of each check suite. A run that waits
+        makes no check runs, so only the workflow runs show it. Of each
+        workflow the last run counts (created by `when`, if given).
+        Stratum's own workflow runs on `pull_request_target`, which GitHub
+        never holds, so the event leaves it out.
 
         Listing the runs takes `actions: read` on a private repo. Without it
         the answer is the checks' alone, as before, and a line says why. A
@@ -400,15 +400,16 @@ class GitHub:
                 raise
             self.log(f"Couldn't list the workflow runs (GitHub answered {exc.status}), so CI waiting for a maintainer's "
                      "approval can't be told from CI that passed. The workflow's token needs `actions: read`.")
-            return False
+            return False, {}
         last: dict[object, dict] = {}
+        workflow = {}
         for run in found:
             created = run.get("created_at") or ""
-            key = run.get("workflow_id") or run.get("path") or run.get("name")
+            key = workflow[run.get("check_suite_id")] = run.get("workflow_id") or run.get("path") or run.get("name")
             if (when is None or created <= when) and (
                     key not in last or (created, run.get("id") or 0) >= (last[key].get("created_at") or "", last[key].get("id") or 0)):
                 last[key] = run
-        return any(self._attempt_at(run, when).get("conclusion") == "action_required" for run in last.values())
+        return any(self._attempt_at(run, when).get("conclusion") == "action_required" for run in last.values()), workflow
 
     def _attempt_at(self, run: dict, when: str | None) -> dict:
         """The attempt of a workflow run that stood at `when`. Approving a held
@@ -574,26 +575,40 @@ class GitHub:
         return self.request("PATCH", f"{self._r}/issues/{number}", json={"body": body})
 
 
-def _ci_verdict(runs: list[dict], states: list[str | None], held: Callable[[], bool]) -> CI:
-    """A failure counts first, whatever else is held or running, so `held`
+def _ci_verdict(runs: list[dict], states: list[str | None], workflows: Callable[[], tuple[bool, dict]]) -> CI:
+    """A failure counts first, whatever else is held or running, so `workflows`
     (which reads the workflow runs) is asked only when nothing failed: a
     failing PR costs no request, and a read that fails can't lose it."""
-    # With `cancel-in-progress`, a newer run of a workflow cancels the one before it, and the commit keeps both. So a
-    # cancelled run counts only when no other run of that name started after it (or in the same second, or is queued).
-    runs = [r for r in runs if r.get("conclusion") != "cancelled" or not any(
-        o.get("name") == r.get("name") and o.get("conclusion") != "cancelled"
-        and (not o.get("started_at") or o["started_at"] >= (r.get("started_at") or "")) for o in runs)]
-    if any(r.get("conclusion") in ("failure", "timed_out", "cancelled", "action_required") for r in runs) or any(
+    current = _current(runs, {})
+    if any(r.get("conclusion") in ("failure", "timed_out", "cancelled", "action_required") for r in current) or any(
         s in ("failure", "error") for s in states
     ):
         return CI.FAILED
-    if held():
+    held, workflow = workflows()
+    if any(r.get("conclusion") == "cancelled" for r in _current(runs, workflow)):
+        return CI.FAILED
+    if held:
         return CI.HELD
-    if not states and all(r.get("conclusion") == "skipped" for r in runs):
+    if not states and all(r.get("conclusion") == "skipped" for r in current):
         return CI.NONE
-    if any(r.get("status") != "completed" for r in runs) or any(s == "pending" for s in states):
+    if any(r.get("status") != "completed" for r in current) or any(s == "pending" for s in states):
         return CI.PENDING
     return CI.PASSED
+
+
+def _current(runs: list[dict], workflow: dict) -> list[dict]:
+    """`runs` without the cancelled ones that a newer run replaced. With
+    `cancel-in-progress`, a newer run of a workflow cancels the one before
+    it, and the commit keeps both. So a cancelled run counts only when no
+    other run of that name started after it (or in the same second, or is
+    queued). One of another workflow replaces nothing: `workflow` has each
+    check suite's, as far as it's known."""
+    def known(*pair: dict) -> set:
+        return {workflow.get((r.get("check_suite") or {}).get("id")) for r in pair} - {None}
+
+    return [r for r in runs if r.get("conclusion") != "cancelled" or not any(
+        o.get("name") == r.get("name") and o.get("conclusion") != "cancelled"
+        and (not o.get("started_at") or o["started_at"] >= (r.get("started_at") or "")) and len(known(o, r)) < 2 for o in runs)]
 
 
 def _repository(node: dict) -> str:

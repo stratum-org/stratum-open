@@ -310,6 +310,32 @@ def test_a_run_that_a_newer_one_cancelled_isnt_a_failure(monkeypatch):
     assert ci(first, {**first, "started_at": "2026-03-02T09:02:00Z", "completed_at": "2026-03-02T09:03:00Z"}) == CI.FAILED
 
 
+def test_another_workflows_job_of_the_same_name_doesnt_replace_a_cancelled_one(monkeypatch):
+    # ci.yml's `build` was stopped part-way; docs.yml has a `build` too, and it passed.
+    stopped = {**check_run("build", "cancelled", started="09:00", completed="09:30"), "check_suite": {"id": 1}}
+    docs = {**check_run("build", started="09:00", completed="09:02"), "check_suite": {"id": 2}}
+    again = {**check_run("build", started="09:30", completed="09:40"), "check_suite": {"id": 3}}
+    ran = [{**workflow_run(name, "success", run_id=suite), "check_suite_id": suite} for suite, name in ((1, "ci"), (2, "docs"), (3, "ci"))]
+    found = {"check-runs": [], "statuses": [], "runs": ran}
+    gh, asked, _ = ci_reader(monkeypatch, found)
+
+    def ci(*runs):
+        found["check-runs"] = list(runs)
+        now, then = gh.ci_state("a" * 40, ignore=set()), gh.ci_state_at("a" * 40, "2026-03-02T10:00:00Z", ignore=set())
+        assert now == then
+        return now
+
+    assert ci(stopped, docs) == ci(stopped, {**docs, "started_at": "2026-03-02T09:01:00Z"}) == CI.FAILED
+    assert ci(stopped, docs, again) == ci(stopped, again) == CI.PASSED  # its own workflow did run again
+    del asked[:]
+    assert gh.ci_state("a" * 40, ignore=set()) == CI.PASSED
+    assert [path for path, _ in asked].count("runs") == 1  # the list that's read for a held workflow anyway
+    # Where a run's workflow isn't known, as on `push` or without `actions: read`, the name decides.
+    for runs in (ran[:1], ran[1:2], [], GitHubError(403, "Resource not accessible by integration")):
+        found["runs"] = runs
+        assert ci(stopped, docs) == CI.PASSED
+
+
 def test_ci_whose_every_job_was_skipped_isnt_a_pass(monkeypatch):
     # Jobs whose `if:` is false, such as tests that need secrets on a fork's PR: nothing ran.
     skipped = [check_run("tests", "skipped"), check_run("e2e", "skipped")]

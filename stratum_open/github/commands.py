@@ -455,9 +455,12 @@ def _ask_prompt(ctx: Context, number: int, question: str, thread_root: int | Non
     if root:
         path = str(root.get("path") or "")
         raw_line = root.get("line") or root.get("original_line")
-        line = raw_line if isinstance(raw_line, int) else None
         fp = _fingerprint(root, ctx.bot)
         finding = next((f for f in state.findings if fp and f.get("fingerprint") == fp), None)
+        # GitHub leaves a comment at its old place when its file moves or its line is outdated; the saved finding has the new one.
+        if finding is not None and (finding.get("path") != path or not root.get("line")):
+            path, raw_line = str(finding.get("path") or path), finding.get("line_start") or raw_line
+        line = raw_line if isinstance(raw_line, int) else None
         if finding is not None:
             about = f"{finding.get('title', '')}\n{finding.get('detail', '')}\nSuggested fix: {finding.get('suggestion', '')}"
         else:

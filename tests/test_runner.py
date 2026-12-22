@@ -1529,8 +1529,8 @@ def test_an_edit_during_a_review_is_in_that_reviews_label(answer, verdict):
     assert len(model.prompts) == 1 and said(gh) == SAID_YES
 
 
-def test_an_edit_runs_the_checks_the_review_ran_though_the_model_isnt_up():
-    """The Action doesn't start Ollama for an edit. A guess at the model's size would take `large`'s checks away, and close their comments."""
+def test_an_edit_or_an_ignore_runs_the_checks_the_review_ran_though_the_model_isnt_up():
+    """The Action doesn't start Ollama for either. A guess at the model's size would take `large`'s checks away, and close their comments."""
     class Sized(FakeModel):
         def describe(self):
             return ModelInfo(billions=24)
@@ -1538,8 +1538,9 @@ def test_an_edit_runs_the_checks_the_review_ran_though_the_model_isnt_up():
     gh = FakeGitHub(diff=CLEAN, title="A breaking change")
     policy = "review:\n  walkthrough: false\n  file_reviews: 0\ntriage:\n  enabled: true\n"
     first = review_pull(context(gh, Sized(YES, name="devstral"), parse_policy(policy)), 7)
+    ignored = review_pull(context(gh, FakeModel(name="devstral"), parse_policy(policy)), 7, retry=False)
     again = edit(gh, FakeModel(name="devstral"), policy, body=TESTED)
-    assert [f.rule for f in again.findings] == [f.rule for f in first.findings] == ["heuristic/breaking-change"]
+    assert [[f.rule for f in outcome.findings] for outcome in (first, ignored, again)] == [["heuristic/breaking-change"]] * 3
     assert "Profile: `large` (as in the last review)." in gh.issue_comments_[7][0]["body"]
     assert "Profile: `small` (set in the policy)." in edit(gh, policy="review:\n  profile: small\n").summary  # the policy's own wins
     assert edit(gh, policy=policy, title="A change").findings == []

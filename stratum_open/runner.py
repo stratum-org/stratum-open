@@ -263,8 +263,8 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     base = (pull.get("base") or {}).get("ref") or ""
     if edited and (state.reviewed != head or state.head and state.base != base):  # with no `head`, it's all unread on any base
         return Outcome(number, "skipped", note="Stratum hasn't reviewed this commit on this base branch yet; that review reads the new text", head=head)
-    # The Action doesn't start Ollama for an edit, so the model can't be asked its size, and a guess could turn checks on or off.
-    same_profile = edited and ctx.policy.review.profile == "auto" and state.profile in PRESETS
+    # The Action doesn't start Ollama for an edit or an ignore, so the model can't be asked its size, and a guess could turn checks on or off.
+    same_profile = not retry and ctx.policy.review.profile == "auto" and state.profile in PRESETS
     if same_profile:
         ctx = replace(ctx, policy=replace(ctx.policy, review=replace(ctx.policy.review, profile=state.profile)))
     since: set[str] | None = None  # the files changed since `state.head`; None when that isn't known

@@ -304,6 +304,17 @@ def test_long_names_leave_room_for_the_summary_and_its_state(letter):
     assert state.triage["key"] == "needs_human" and len(state.triage["reasons"]) == 8
 
 
+def test_the_state_is_kept_small_when_names_arent_ascii():
+    reasons = [f"New dependency: `{'😀' * 200}` (`{'é' * 200}`)."] * 8
+    state = publish.State(triage={"key": "needs_human", "reasons": reasons}, model_summary="😀" * 400, mismatch="😀" * 400)
+    assert len(state.encode()) < publish.COMMENT_LIMIT / 2 and publish.State.decode(state.encode()) == state
+
+
+def test_the_state_keeps_text_utf8_has_no_form_for():
+    state = publish.State(head="a", model_summary="é 😀 \ud800")
+    assert publish.State.decode(state.encode()) == state
+
+
 def test_model_down_still_publishes_the_checks(gh):
     from stratum_open.model import Reply
 

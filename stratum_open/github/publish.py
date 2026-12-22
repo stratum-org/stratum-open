@@ -122,7 +122,9 @@ class State:
     def encode(self) -> str:
         data = asdict(self)
         data["findings"] = data["findings"][:MAX_STATE_FINDINGS]
-        raw = json.dumps(data, separators=(",", ":")).encode("utf-8")
+        # In UTF-8, since escapes take up to three times the room and names from the PR in here could then fill the
+        # comment. A lone surrogate has no UTF-8 form, so it stays an escape.
+        raw = json.dumps(data, separators=(",", ":"), ensure_ascii=False).encode("utf-8", "backslashreplace")
         return f"<!-- stratum:state {base64.b64encode(raw).decode('ascii')} -->"
 
     @classmethod

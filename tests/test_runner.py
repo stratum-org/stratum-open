@@ -332,7 +332,7 @@ def test_the_coverage_lines_name_files_only_as_code():
     old, new = quote_path("a/tests/a.py"), quote_path(f"b/{path}")
     files = parse_diff(f"diff --git {old} {new}\nsimilarity index 100%\nrename from tests/a.py\nrename to {quote_path(path)}\n")
     result = SimpleNamespace(packed=Packed(chunks=["x"], reviewed=[], clipped=[path], omitted=[path], skipped=[]), ran=True, calls=[])
-    lines = _coverage(result, False, None, "", files, {path: "x = 1\n"}) + _large_coverage(SimpleNamespace(files=[SimpleNamespace(path=path, status="failed")]))
+    lines = _coverage(result, False, None, "", files, {path: "x = 1\n"}, clipped=[path]) + _large_coverage(SimpleNamespace(files=[SimpleNamespace(path=path, status="failed")]))
     lines.append(_left_out_line("Bandit", bandit, [path], {}))
     lines += not_read("GitHub sent", [FileDiff(path, binary=True)], {}, parse_policy(""))
     assert sum("acme" in line for line in lines) == 6
@@ -1801,6 +1801,33 @@ def test_a_file_is_read_in_part_only_by_a_call_that_answered(profile, replies, s
     assert len(model.prompts) == len(replies)
     body = gh.issue_comments_[7][0]["body"]
     assert [line for line in body.splitlines() if "Read in part" in line] == said
+
+
+@pytest.mark.parametrize("policy, replies, named", [
+    ("large\n  max_chunks: 1", ["{}"] * 4, ["app/b.py"]),
+    ("large\n  max_chunks: 2", ["{}"] * 5, []),
+    ("large\n  max_chunks: 2", ["{}"] * 4 + [DOWN], ["app/b.py"]),
+    ("large\n  max_chunks: 1", ["{}", DOWN, "{}", "{}"], []),
+    ("small\n  max_chunks: 3", ["{}"] * 3, ["app/a.py", "app/b.py"]),
+    ("small\n  max_chunks: 3", [DOWN, "{}", "{}"], ["app/b.py"]),
+], ids=["one past the chunks", "all in the chunks", "one's chunk failed", "one's own call failed", "no calls of their own", "none, and one's chunk failed"])
+def test_the_pr_and_a_local_review_name_the_same_files_as_read_in_part(policy, replies, named):
+    """app/a.py and app/b.py fill a chunk each, and are too long for a call of their own, or for one with the small profile."""
+    from stratum_open.cli import _model_notes
+    from stratum_open.diff import parse_diff
+    from stratum_open.engine import analyze
+
+    diff = "".join(f"diff --git a/{path} b/{path}\nnew file mode 100644\n--- /dev/null\n+++ b/{path}\n@@ -0,0 +1,{length} @@\n"
+                   + "".join(f"+value_{i:04} = compute({i})  # one of the many steps\n" for i in range(length))
+                   for path, length in (("app/a.py", 800), ("app/b.py", 790), ("app/c.py", 9)))
+    rules = parse_policy(f"review:\n  profile: {policy}\n  lens_files: 0\n  walkthrough: false\n  parallel_calls: 1\n")
+    line = ["Read in part (too big for one call): " + ", ".join(f"`{path}`" for path in named)] * bool(named)
+    gh, model = FakeGitHub(diff=diff), FakeModel(*replies)
+    review_pull(context(gh, model, policy=rules), 7)
+    assert len(model.prompts) == len(replies)
+    assert [said for said in gh.issue_comments_[7][0]["body"].splitlines() if "Read in part" in said] == [f"- {said}" for said in line]
+    local = analyze(title="t", description="d", files=parse_diff(diff), policy=rules, model=FakeModel(*replies))
+    assert [said for said in _model_notes(local) if "Read in part" in said] == line
 
 
 def test_a_per_file_pass_that_raises_is_logged_with_its_traceback(gh):

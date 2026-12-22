@@ -323,20 +323,20 @@ def _model_notes(result) -> list[str]:
     """What the model didn't read of a local review, so "No findings" isn't
     taken for all of it. That no call, or no chunked one, was answered is the
     caller's to say."""
-    from stratum_open.runner import lost_replies, not_sent
+    from stratum_open.runner import lost_replies, not_sent, read_in_part
 
     review, large = result.review, result.large
     if review is None or review.calls and not result.answered:
         return []
     parts = [review, large] if large else [review]
     # A file read in a call of its own was read, or at least the part that fits in one.
-    alone = {f.path: f.clipped for f in large.files if f.status == "reviewed"} if large else {}
-    lines = lost_replies(sum(part.failed_calls for part in parts) if review.ran or result.unread - alone.keys() else 0,
+    alone = set(large.reviewed) if large else set()
+    lines = lost_replies(sum(part.failed_calls for part in parts) if review.ran or result.unread - alone else 0,
                          sum(call.get("pass") != "synthesis" for part in parts for call in part.calls),
                          sum(part.salvaged_calls for part in parts),
                          covered=not review.failed_calls and not (large and large.unread & result.unread))
-    clipped, omitted = (review.packed.clipped, review.packed.omitted) if review.packed else ([], [])  # None after a bug of ours
-    lines += not_sent([p for p in (clipped + omitted if review.ran else alone) if alone.get(p, p in clipped)], [p for p in omitted if p not in alone])
+    omitted = review.packed.omitted if review.packed else []  # None after a bug of ours
+    lines += not_sent(read_in_part(review, large), [p for p in omitted if p not in alone])
     return lines
 
 

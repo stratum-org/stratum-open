@@ -265,7 +265,7 @@ def test_a_walkthrough_that_doesnt_answer_falls_back():
     result = analyze(title="Sessions", description="", files=parse_diff(DIFF),
                      policy=parse_policy("review:\n  profile: large\n  parallel_calls: 1\n  lens_files: 0\n"), model=model)
     assert not result.large.synthesized and result.complete  # a missing walkthrough leaves no code unreviewed
-    assert result.large.walkthrough.startswith("This PR touches:\n- app/auth/session.py: Adds check().")
+    assert result.large.walkthrough.startswith("This PR touches:\n- `app/auth/session.py`: Adds check().")
 
 
 def test_the_summary_shows_priorities_and_a_walkthrough():
@@ -289,8 +289,27 @@ def test_a_failed_walkthrough_still_publishes_its_fallbacks():
                         model=model, bot="stratum[bot]", log=lambda line: None), 7)
     body = gh.issue_comments_[7][0]["body"]
     assert "**What this PR does:** Adds token checks." in body  # the chunked review's, not the fallback's generic sentence
-    assert "**Check first:**" in body and "\n- Signature not verified in app/auth/session.py" in body
-    assert "<details><summary>Walkthrough</summary>\n\nThis PR touches:\n- app/auth/session.py: Adds check()." in body
+    assert "**Check first:**" in body and "\n- Signature not verified in `app/auth/session.py`" in body
+    assert "<details><summary>Walkthrough</summary>\n\nThis PR touches:\n- `app/auth/session.py`: Adds check()." in body
+
+
+@pytest.mark.parametrize("answer", ["not json", json.dumps({"summary": "", "top_priorities": [], "walkthrough": ""})])
+def test_the_fallbacks_put_names_and_the_title_from_the_pr_in_code(answer):
+    from fakes import FakeGitHub
+
+    from stratum_open.runner import Context, review_pull
+
+    name, title = "app/auth/@acme/admins/session.py", "Ping @acme/admins ` **now**"
+    code = '    return jwt.decode(token, options={"verify_signature": False})'
+    gh = FakeGitHub(diff=DIFF.replace("app/auth/session.py", name), title=title)
+    model = FakeModel(file_answer([finding(name, code)], summary="Adds check()."), file_answer(), file_answer(),
+                      json.dumps({"summary": "", "findings": []}), answer)
+    review_pull(Context(gh=gh, policy=parse_policy("review:\n  profile: large\n  parallel_calls: 1\n  lens_files: 0\n"),
+                        model=model, bot="stratum[bot]", log=lambda line: None), 7)
+    body = gh.issue_comments_[7][0]["body"]
+    assert f"- `{name}`: Adds check()." in body and f"- Signature not verified in `{name}`" in body
+    assert ("files for `Ping @acme/admins **now**` in" in body) == (answer != "not json")
+    assert "@acme" not in "".join(body.split("`")[::2])
 
 
 def _posted_summary(*replies):
@@ -319,7 +338,7 @@ def test_mentions_in_a_files_change_summary_are_neutralised():
     # The walkthrough call fails, so the fallback lists each file's change_summary.
     body = _posted_summary(file_answer(summary="Adds check(), cc @octocat."), file_answer(), file_answer(),
                            json.dumps({"summary": "", "findings": []}), "not json")
-    assert "- app/auth/session.py: Adds check(), cc `@octocat`." in body
+    assert "- `app/auth/session.py`: Adds check(), cc `@octocat`." in body
     assert not re.search(r"(?<!`)@octocat", body)
 
 

@@ -352,6 +352,9 @@ class Tools:
                              f"or set review.endpoint in {POLICY_PATH}.")
             elif review.failed_calls:
                 notes.append(f"{review.failed_calls} of {len(review.calls)} model calls failed; some files weren't reviewed.")
+            in_part = sum(each.salvaged_calls for each in (review, result.large) if each is not None)
+            if in_part:
+                notes.append(f"{in_part} of the model's replies weren't the JSON asked for or were cut off; anything it found after the cut is missing.")
             if isinstance(model, Deadline) and model.passed() and model.refused:
                 notes.append(f"The review stopped at its timeout of {count(model.seconds, 'second')}, with "
                              f"{count(model.refused, 'model call')} not made. Call review_local with a longer timeout to finish it.")

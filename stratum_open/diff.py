@@ -391,21 +391,26 @@ def pack(
 
 def _clip(file: FileDiff, budget_tokens: int, count: Callable[[str], int], style: str = "interleaved") -> str:
     """The whole hunks that fit, then as many lines of the next one as fit:
-    a new file is a single hunk, and it shouldn't vanish for being long."""
+    a new file is a single hunk, and it shouldn't vanish for being long. That
+    one is cut from its new side, and a note says what it removed: git lists a
+    rewritten block's removed lines first, and they alone could fill the budget."""
     kept: list[Hunk] = []
     for hunk in file.hunks:
         if count(render(file, kept + [hunk], style)) <= budget_tokens:
             kept.append(hunk)
             continue
-        low, high = 0, len(hunk.lines)
+        lines = [line for line in hunk.lines if line.kind != "-"]
+        header = f"{hunk.header} {_removal_note(hunk)}".strip() if len(lines) < len(hunk.lines) else hunk.header
+        low, high = 0, len(lines)
         while low < high:
             middle = (low + high + 1) // 2
-            part = Hunk(hunk.old_start, hunk.new_start, hunk.header, hunk.lines[:middle])
+            part = Hunk(hunk.old_start, hunk.new_start, header, lines[:middle])
             if count(render(file, kept + [part], style)) <= budget_tokens:
                 low = middle
             else:
                 high = middle - 1
-        if low:
-            kept.append(Hunk(hunk.old_start, hunk.new_start, hunk.header, hunk.lines[:low]))
-        break
+        if any(line.kind == "+" for line in lines[:low]):
+            kept.append(Hunk(hunk.old_start, hunk.new_start, header, lines[:low]))
+        if low < len(lines):
+            break
     return render(file, kept, style) if kept else ""

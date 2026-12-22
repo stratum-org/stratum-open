@@ -208,9 +208,12 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     # the head it last reviewed, plus what it couldn't read there. With no
     # model or `retry=False` it reads nothing, and what changed since that
     # head is what's left unread, so that's worked out on a full review too.
+    # Another base branch can bring files into the diff that no push changed,
+    # so then it's everything again.
     reads = ctx.model is not None and retry
+    base = (pull.get("base") or {}).get("ref") or ""
     since: set[str] | None = None  # the files changed since `state.head`; None when that isn't known
-    if state.head and (not full or not reads):
+    if state.head and (not full or not reads) and state.base in ("", base):
         if state.head == head:
             since = set()
         else:
@@ -442,6 +445,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     new_state = publish.State(
         head=state.head if keep_head else head,
         reviewed=head if retry else state.reviewed,
+        base=state.base if keep_head else base,
         unread=state.unread if keep_head else unread,
         tries=state.tries if keep_head else unread_tries,
         findings=saved,

@@ -15,13 +15,15 @@ test fails when a stored field isn't listed here.
 | CLI | A maintainer's machine | Nothing; results go to the terminal or a JSON file |
 
 **The Action keeps its memory on GitHub.** Stratum's summary comment on each PR
-carries the commit it reviewed and a hidden copy of the last review's findings (title, detail, file,
-lines, the code they're on), of what the model said about the PR as a whole
+carries the commit it reviewed, the PR's base branch, and a hidden copy of
+the last review's findings (title, detail, file, lines, the code they're on),
+of what the model said about the PR as a whole
 (its summary, whether the change matches its description, and if not, why, with
 a hash of the title, description and diff it said it about),
 of what a maintainer ignored, and of the paths of any files the model hasn't
 read yet, each with how many reviews of the commit got no usable answer for
-it. That's how the next push reviews only what changed, plus those files, how
+it. That's how the next push reviews only what changed, plus those files (or
+everything, once the base branch is another one), how
 sorting an unchanged PR again keeps the model's verdict, how an edited title or
 description has the model read the PR again (when no file is due to be read
 anyway), and how a file that never gets a usable answer stops being sent again

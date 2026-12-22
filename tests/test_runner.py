@@ -1393,6 +1393,43 @@ def test_too_many_unread_files_keep_the_old_head(gh, monkeypatch):
     assert len(model.prompts) == 1
 
 
+@pytest.mark.parametrize("redrawn, limit", [(False, None), (True, None), (True, 0)])
+def test_a_new_base_branch_has_the_next_review_read_the_whole_pr(gh, monkeypatch, redrawn, limit):
+    """It brings app/beta.py into the diff, which no push changed. An ignore in between reads nothing and mustn't hide that."""
+    alpha, both = two_files().split("diff --git a/app/beta.py")[0], two_files()
+    gh.pulls[7]["base"] = {"ref": "feature-base"}
+    gh.diff = alpha
+    review_pull(context(gh, FakeModel(model_answer(findings=[])), policy=SPLIT), 7)
+    gh.pulls[7]["base"] = {"ref": "main"}
+    gh.diff = both
+    if redrawn:
+        if limit is not None:
+            monkeypatch.setattr("stratum_open.runner.MAX_UNREAD_BYTES", limit)
+        review_pull(context(gh, FakeModel(), policy=SPLIT), 7, retry=False)
+        monkeypatch.undo()
+    gh.move_head(7, "b" * 40)
+    gh.compare[("a" * 40, "b" * 40)] = ["app/alpha.py"]
+    second = review_pull(context(gh, FakeModel(*[model_answer(findings=[])] * 2), policy=SPLIT), 7)
+    assert sorted(second.review.packed.reviewed) == ["app/alpha.py", "app/beta.py"]
+
+    gh.move_head(7, "c" * 40)
+    gh.compare[("b" * 40, "c" * 40)] = ["app/alpha.py"]
+    third = review_pull(context(gh, FakeModel(model_answer(findings=[])), policy=SPLIT), 7)
+    assert third.review.packed.reviewed == ["app/alpha.py"]  # the same base again: only what changed
+
+
+def test_a_state_from_before_the_base_branch_was_kept_counts_as_the_same_base(gh):
+    gh.diff = two_files()
+    review_pull(context(gh, FakeModel(*[model_answer(findings=[])] * 2), policy=SPLIT), 7)
+    assert publish.State.decode(gh.issue_comments_[7][0]["body"]).base == ""
+    gh.pulls[7]["base"] = {"ref": "main"}
+    gh.move_head(7, "b" * 40)
+    gh.compare[("a" * 40, "b" * 40)] = ["app/alpha.py"]
+    second = review_pull(context(gh, FakeModel(model_answer(findings=[])), policy=SPLIT), 7)
+    assert second.review.packed.reviewed == ["app/alpha.py"]
+    assert publish.State.decode(gh.issue_comments_[7][0]["body"]).base == "main"
+
+
 def test_a_file_level_finding_on_a_file_the_model_didnt_answer_for_isnt_called_fixed(gh):
     gh.diff = two_files()
     about_beta = [{"file": "app/beta.py", "severity": "medium", "category": "bug", "title": "No tests",

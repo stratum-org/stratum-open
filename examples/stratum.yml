@@ -1,13 +1,13 @@
 # Copy to .github/workflows/stratum.yml in your repo. On a public repo, also add
 # an Actions policy that allows every event under `on:` below for this file
 # (Settings > Actions > Policies): GitHub blocks pull_request_target without one.
-# https://github.com/stratum-org/stratum-open#quick-start-the-github-action
+# https://stratum-open.readthedocs.io/en/latest/github-action.html
 #
 # It runs on pull_request_target so it can comment on PRs from forks. That's
 # safe here because the workflow checks out your default branch, never the
 # PR, and Stratum reads the PR only through the API: no code from the PR runs.
 # Don't add a step that checks out or runs the PR's code, unless you opt in to
-# the checks that build it (checks.go_vet, checks.clippy): the README says how,
+# the checks that build it (checks.go_vet, checks.clippy): https://stratum-open.readthedocs.io/en/latest/build-checks.html says how,
 # for PRs from your own branches and not from bots.
 name: Stratum
 
@@ -88,7 +88,7 @@ jobs:
           # At 13.8 GB it's too big for the Actions cache, so it's downloaded each run
           # (a couple of minutes more), and the action frees disk space for it.
           # For the fastest run, use qwen2.5-coder:7b, which stays in the cache.
-          # See docs/models.md.
+          # See https://stratum-open.readthedocs.io/en/latest/models.html
           # To use your own server instead, remove this line and set
           # review.endpoint in .stratum/policy.yml (or model-endpoint here).
           ollama-model: gpt-oss:20b
@@ -97,7 +97,7 @@ jobs:
           # Uncomment together with `security-events: write` above and the step below.
           # sarif: stratum.sarif
 
-      # The findings in Security > Code scanning: "Findings in code scanning" in the README.
+      # The findings in Security > Code scanning: https://stratum-open.readthedocs.io/en/latest/code-scanning.html
       # Commented out until the release after 0.3.0: v0.3.0 has no `sarif` input, so it would
       # write no file and the upload would never run. That release's commit uncomments this
       # step, `sarif` and `security-events: write`, along with the pin bump.

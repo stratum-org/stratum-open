@@ -10,7 +10,7 @@
 # access token (Settings > Access tokens) with the Developer role and the api
 # scope, masked and hidden. CI_JOB_TOKEN can't post MR notes.
 #
-# Read docs/gitlab.md first. On GitLab an MR's pipeline runs the
+# Read https://stratum-open.readthedocs.io/en/latest/gitlab.html first. On GitLab an MR's pipeline runs the
 # .gitlab-ci.yml of the MR's own branch, so anyone who can push a branch here
 # can change this job and read the token. MRs from forks run in the fork and
 # get no token: the job says so and posts nothing.
@@ -22,7 +22,7 @@ stratum:
   # With "Auto-cancel redundant pipelines" on, a new push cancels the review of the old one.
   interruptible: true
   # A review that couldn't finish never blocks the MR. The status Stratum posts is
-  # what blocks it, and only with "Pipelines must succeed" on (see docs/gitlab.md).
+  # what blocks it, and only with "Pipelines must succeed" on (see https://stratum-open.readthedocs.io/en/latest/gitlab.html).
   allow_failure: true
   timeout: 60m
   variables:
@@ -47,7 +47,7 @@ stratum:
   script:
     - |
       if [ -z "$STRATUM_GITLAB_TOKEN" ] && [ "$CI_PROJECT_ID" != "$CI_MERGE_REQUEST_PROJECT_ID" ]; then
-        echo "A fork's pipeline can't see STRATUM_GITLAB_TOKEN, so there's nothing to post. See docs/gitlab.md."
+        echo "A fork's pipeline can't see STRATUM_GITLAB_TOKEN, so there's nothing to post. See https://stratum-open.readthedocs.io/en/latest/gitlab.html."
         exit 0
       fi
     - apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates curl git zstd > /dev/null

@@ -1,4 +1,4 @@
-# .stratum/policy.yml: every key with its default.
+# .stratum/policy.yml: every key with its default. Explained at https://stratum-open.readthedocs.io/en/latest/policy.html
 # It's read from the default branch, so a PR can't change the rules it's judged by.
 #
 # Copy only the keys you want to change. A key you set is fixed: the profile
@@ -45,7 +45,7 @@ review:
   rules: []                    # your own review rules in plain words, e.g. "Every SQL query is parameterized."
   instruction_files: []        # up to 5 of your own instruction files, e.g. [AGENTS.md, .github/copilot-instructions.md], given to the model as
                                #   rules to judge a PR by: read from the default branch, never from the PR, in this order, 4,000 characters in all.
-                               #   That takes about 30% of the room for the diff in an 8,192-token window, 11% in a 16,384-token one (see the README)
+                               #   That takes about 30% of the room for the diff in an 8,192-token window, 11% in a 16,384-token one
   ignore_paths: ["**/*.lock", "**/package-lock.json", "**/pnpm-lock.yaml", "**/go.sum",
                  "**/*.min.js", "**/*.min.css", "**/*.map", "**/*.svg", "**/*.snap",
                  "**/vendor/**", "**/node_modules/**", "**/dist/**",
@@ -84,10 +84,11 @@ checks:
   shellcheck: false            # true reports ShellCheck's errors, and the few warnings that name a real bug, on lines a PR adds to a shell script;
                                #   needs `shellcheck` on PATH (GitHub's Ubuntu runners have it)
   actionlint: false            # true reports actionlint's errors on lines a PR adds to a workflow (a key GitHub doesn't know, a `needs:` with no such job);
-                               #   needs `actionlint` on PATH, which GitHub's runners don't have (see the README)
+                               #   needs `actionlint` on PATH, which GitHub's runners don't have: https://stratum-open.readthedocs.io/en/latest/checks.html#actionlint
   # The two below build the PR's code, and building runs it (cgo; build scripts and macros). They need a checkout
   # of the PR's head: `stratum-open review --local`, or the Action's `head-checkout` input, which Stratum refuses
-  # for a PR from a fork. Without one, the review's coverage says they didn't run. See the README first.
+  # for a PR from a fork. Without one, the review's coverage says they didn't run.
+  # Read this first: https://stratum-open.readthedocs.io/en/latest/build-checks.html
   go_vet: false                # true reports go vet's findings (a Printf that doesn't fit its arguments, a lost cancel func, a
                                #   copied lock), and staticcheck's SA checks if it's installed, on lines a PR adds to Go code; needs `go`
   clippy: false                # true reports Clippy's correctness lints (`a == a`, an index past the end) on lines a PR adds to
@@ -123,7 +124,7 @@ triage:
   require_linked_issue: false  # true labels PRs with no linked issue "needs work"
   close_without_issue: false   # true closes them, with a comment saying why
   queue: true                  # the "Stratum triage queue" issue; false stops rebuilding it (close the issue yourself)
-  agent_prs:                   # PRs a coding agent likely wrote, by the signatures agents leave (README: PRs written by coding agents).
+  agent_prs:                   # PRs a coding agent likely wrote, by the signatures agents leave (https://stratum-open.readthedocs.io/en/latest/triage.html#prs-written-by-coding-agents).
                                #   Any key here, or review.agent_prs_logic_pass, adds a line on it to the summary and reads the PR's
                                #   commits (one more API call). Weak signals alone (the branch name, an agent file) change nothing.
     label: false               # true adds labels.agent_written to such a PR (with enabled: true)

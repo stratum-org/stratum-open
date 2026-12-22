@@ -1,5 +1,5 @@
 # The hook for pre-commit (https://pre-commit.com): Stratum Open's checks that need
-# no model, on what's staged. README.md, "Other ways to run it", has the snippet.
+# no model, on what's staged. https://stratum-open.readthedocs.io/en/latest/cli.html#before-each-commit has the snippet.
 - id: stratum-open-checks
   name: Stratum Open checks
   description: Secrets, workflows, dependencies, hidden Unicode and coding-agent files (Bandit and Ruff when installed) in the staged changes.

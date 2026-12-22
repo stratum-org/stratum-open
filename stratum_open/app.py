@@ -543,7 +543,7 @@ def from_env(env: Mapping[str, str] = os.environ) -> Server:
     if not key:
         missing.append("STRATUM_APP_PRIVATE_KEY")
     if missing:
-        raise SystemExit("Missing settings: " + ", ".join(missing) + ". See the README's GitHub App section.")
+        raise SystemExit("Missing settings: " + ", ".join(missing) + ". See https://stratum-open.readthedocs.io/en/latest/github-app.html#run-the-server")
     if "PRIVATE KEY-----" not in key:
         raise SystemExit("STRATUM_APP_PRIVATE_KEY doesn't look like a PEM private key (it should start with -----BEGIN RSA PRIVATE KEY-----). "
                          "Download the App's private key from GitHub and point STRATUM_APP_PRIVATE_KEY_FILE at it.")

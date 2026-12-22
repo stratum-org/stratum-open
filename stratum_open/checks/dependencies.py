@@ -1132,8 +1132,9 @@ def _time(value: Any) -> datetime | None:
 
 # ── advisories ───────────────────────────────────────────────────────────
 
-# The empty version npm puts in place of a package it takes down, or on a name it keeps, like `fs`.
-# A MAL record for "every version" covers it too, but there is nothing in it to run.
+# The empty version npm puts in place of a package it takes down, or on a name it keeps: 0.0.1-security
+# for `fs`, 0.0.2-security for `crossenv`. A record for "every version" covers it too, but there is nothing
+# in it to run. npm doesn't reserve the form, so anyone else's version that looks like this isn't looked up either.
 _PLACEHOLDER = re.compile(r"0\.0\.\d+-security(?:\.\d+)?")
 _OSV_SEVERITY = {"LOW": "low", "MODERATE": "medium", "MEDIUM": "medium", "HIGH": "high", "CRITICAL": "critical"}
 # (from, to, fixed): versions from `from` up to `to` are affected. `to` is the

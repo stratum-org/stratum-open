@@ -1152,9 +1152,14 @@ def test_the_newest_version_is_the_registrys_own_choice():
 FS = [{"id": "MAL-2025-21003", "affected": [on_npm("fs", ranges=[{"type": "SEMVER", "events": [{"introduced": "0"}]}])]}]
 
 
+CROSSENV = [{"id": "GHSA-c2m4-w5hm-vqjw", "aliases": ["CVE-2017-16074"], "database_specific": github("HIGH", "CWE-506"),
+             "affected": [on_npm("crossenv", ranges=[{"type": "SEMVER", "events": [{"introduced": "0"}, {"last_affected": "1.0.1"}]}])]}]
+
+
 def test_a_pin_to_npms_empty_placeholder_is_not_malware():
     """OSV's record for `fs` covers every version, and `"fs": "0.0.1-security"` is in thousands of package.json files."""
     assert osv_findings("npm", "fs", "0.0.1-security", FS) == [] == osv_findings("npm", "electorn", "0.0.1-security.1", FS)
+    assert osv_findings("npm", "crossenv", "0.0.2-security", CROSSENV) == [], "npm's own placeholder isn't always 0.0.1"
 
 
 @pytest.mark.parametrize("odd", [["odd"], [{"modified": "no id"}], 7])

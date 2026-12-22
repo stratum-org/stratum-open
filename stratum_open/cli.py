@@ -452,14 +452,21 @@ def _print_findings(findings: list[Finding]) -> None:
 
 def _write_json(path: str | None, findings: list[Finding]) -> None:
     if path:
-        Path(path).write_text(json.dumps([f.to_dict() for f in findings], indent=2), encoding="utf-8")
+        try:
+            Path(path).parent.mkdir(parents=True, exist_ok=True)
+            Path(path).write_text(json.dumps([f.to_dict() for f in findings], indent=2), encoding="utf-8")
+        except OSError as exc:
+            sys.exit(f"Couldn't write {path}: {exc}")
 
 
 def _write_sarif(path: str | None, findings: list[Finding]) -> None:
     if path:
         from stratum_open.sarif import write
 
-        print(write(path, findings), file=sys.stderr)  # stdout is the review
+        try:
+            print(write(path, findings), file=sys.stderr)  # stdout is the review
+        except OSError as exc:
+            sys.exit(f"Couldn't write {path}: {exc}")
 
 
 # ── the rest ─────────────────────────────────────────────────────────────

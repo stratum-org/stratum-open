@@ -350,6 +350,19 @@ def test_a_submodule_change_is_reviewed_whatever_git_is_set_to(committed, capsys
     assert "[paths/always-human]" in capsys.readouterr().out
 
 
+@pytest.mark.parametrize("flag", ["--json", "--sarif"])
+def test_review_makes_the_output_files_folder_or_says_it_couldnt(committed, capsys, flag):
+    repo, git = committed
+    (repo / "app.py").write_text("x = 2\n")
+    git("add", ".")
+    assert cli.main(["review", "--staged", "--no-model", flag, "out/new/findings.json"]) == 0
+    assert json.loads((repo / "out/new/findings.json").read_text()) is not None
+    for path in ("out", "app.py/findings.json"):  # a folder, and a file where the folder would go
+        with pytest.raises(SystemExit) as exit_:
+            cli.main(["review", "--staged", "--no-model", flag, path])
+        assert str(exit_.value.code).startswith(f"Couldn't write {path}: ")
+
+
 def test_review_staged_says_once_when_bandit_and_ruff_didnt_run(committed, capsys, monkeypatch):
     repo, git = committed
     (repo / ".stratum").mkdir()

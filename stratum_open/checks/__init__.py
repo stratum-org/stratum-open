@@ -21,7 +21,7 @@ from stratum_open.diff import FileDiff
 from stratum_open.findings import Finding
 from stratum_open.policy import Policy
 
-__all__ = ["PackageInfo", "PackageLookup", "Worktree", "gained", "looks_binary", "moved_in", "run_checks"]
+__all__ = ["PackageInfo", "PackageLookup", "Worktree", "gained", "looks_binary", "moved_in", "run_checks", "unseen"]
 
 # The checks here whose rules depend on a file's path. Of the others, hidden
 # Unicode looks at every path, and protected paths and coding-agent files at
@@ -46,6 +46,12 @@ def gained(file: FileDiff) -> int:
     if not moved_in(file):
         return 0
     return sum(len(scope(file.path) - scope(file.old_path or "")) for scope in _SCOPES)
+
+
+def unseen(file: FileDiff, contents: dict[str, str]) -> bool:
+    """Whether no check could read the file: its diff wasn't sent, and it
+    isn't one they read in full from `contents`, since it moved in."""
+    return file.withheld and not (moved_in(file) and file.path in contents)
 
 
 def run_checks(

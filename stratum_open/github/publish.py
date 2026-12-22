@@ -99,8 +99,8 @@ def stopped_body(body: str) -> str | None:
 @dataclass
 class State:
     head: str = ""  # the last commit reviewed; the model read it all except `unread`
-    # The model's findings, and the checks' that take a registry's or OSV's answer, with "snippet". Last, with "covered", those
-    # left out for another on the same lines, and whether they were on the PR before that ("reported").
+    # The model's findings, and the checks' that take a registry's or OSV's answer, with "snippet". Then, with "covered", those
+    # left out for another on the same lines, and whether they were on the PR before that ("reported"). Last, the other checks'.
     findings: list[dict[str, Any]] = field(default_factory=list)
     # What the model said of the PR as a whole, as in `Summary`; "" when it hasn't answered. `said_of`: a hash
     # of what it said it of (the title, the description, and the diff of the files it can be sent).

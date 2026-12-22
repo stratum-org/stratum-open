@@ -15,6 +15,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Callable
 
 from stratum_open import agent_prs
+from stratum_open.checks import unseen
 from stratum_open.checks.dependencies import OSV_RULES, REGISTRY_RULES
 from stratum_open.checks.tools import Worktree
 from stratum_open.diff import FileDiff, parse_diff, sendable
@@ -50,7 +51,7 @@ MAX_UNREAD_BYTES = 4000
 # repeat for the same input, so after these the file waits for a push or for `/stratum review`.
 # A server that couldn't be reached, or kept failing (429, 5xx), doesn't count: an outage passes.
 MAX_UNUSABLE_TRIES = 2
-LOOKUP_RULES = REGISTRY_RULES + OSV_RULES  # checks' findings the state keeps, as the model's: nothing may answer about them next time
+LOOKUP_RULES = REGISTRY_RULES + OSV_RULES  # checks' findings the state keeps first, as the model's: nothing may answer about them next time
 
 
 @dataclass
@@ -439,6 +440,12 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     covered = {f.fingerprint: f for f in engine.found if (f.source == "model" or f.rule in LOOKUP_RULES) and f.fingerprint not in current
                and settle([*ignored_here, f], ignored, ignored_rules, before)[0]}
     saved += [{**publish.state_finding(f, snippet_of(f, files)), "covered": True, "reported": fp in before} for fp, f in covered.items()]
+    # The other checks' are needed only if the next review isn't sent their file's diff, so they're the first to go when there's no room.
+    others = [f for f in findings if f.source == "check" and f.rule not in LOOKUP_RULES]
+    saved += [publish.state_finding(f, snippet_of(f, files)) for f in others[:publish.MAX_STATE_FINDINGS]]
+    code = {f.get("fingerprint"): f["snippet"] for f in state.findings if isinstance(f.get("snippet"), str)}
+    for data in saved:  # with no diff to take the code from, it's what was saved before
+        data["snippet"] = data["snippet"] or code.get(data["fingerprint"], "")
     # The next review reads what changed since this head, plus `unread`, so
     # it reads those again rather than calling a review it never finished
     # complete. A list too long for the summary comment keeps the old head
@@ -475,11 +482,14 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         posted_early = _early_threads(threads, early, ctx.bot) if early else {}
         threads = [t for t in threads if not any(t is e for e in posted_early.values())]
         saved_before = {f.get("fingerprint") for f in state.findings}
+        unread_paths = {path for f in files if unseen(f, contents or {}) for path in (f.path, f.old_path)}
         for thread in threads:  # checks run on every push, so a check's finding that's gone is fixed
             marker = publish.thread_marker(thread, ctx.bot)
             if (marker and marker[1] in LOOKUP_RULES and marker[0] not in saved_before
                     and any(f"`{name}` " in thread["comments"][0]["body"] for name in engine.unanswered)):
                 continue  # it wasn't there to be repeated (an older release's state, or a full one), so nothing says it's fixed
+            if thread["path"] in unread_paths:  # nor does a file nobody could read
+                continue
             if marker and not marker[1].startswith("model:") and marker[0] not in current:
                 worse = marker[1] == "deps/vulnerable" and any(  # OSV now lists that same version as malicious
                     f.rule == "deps/malicious" and f.path == thread["path"]
@@ -881,14 +891,14 @@ def _withheld(gh: GitHub, files: list[FileDiff], contents: dict[str, str]) -> li
     """The problem lines for the changed files GitHub or GitLab listed without
     their diff: the ones nothing read, and the ones the checks read in full
     from `contents`, since they moved to where the checks do more."""
-    from stratum_open.checks import moved_in
-
     lines = []
-    for checked, unread in ((False, "neither the checks nor the model read"), (True, "the model didn't read")):
-        paths = [f.path for f in files if f.withheld and (moved_in(f) and f.path in contents) == checked]
+    for checked, unread, stays in ((False, "neither the checks nor the model read", "an earlier review found there"),
+                                   (True, "the model didn't read", "the model found there before")):
+        paths = [f.path for f in files if f.withheld and unseen(f, contents) != checked]
         if paths:
             named = ", ".join(f"`{p}`" for p in paths[:10]) + (f" and {len(paths) - 10} more" if len(paths) > 10 else "")
-            lines.append(f"{getattr(gh, 'platform', 'GitHub')} sent no diff for {named}, so {unread} {'it' if len(paths) == 1 else 'them'}.")
+            lines.append(f"{getattr(gh, 'platform', 'GitHub')} sent no diff for {named}, so {unread} {'it' if len(paths) == 1 else 'them'}. "
+                         f"What {stays} stays.")
     return lines
 
 
@@ -934,7 +944,7 @@ def _coverage(result: ReviewResult | None, incremental: bool, changed: set[str] 
             lines.append(f"Not read by the model ({_files(len(packed.omitted))} past the review's size limit): " + ", ".join(f"`{p}`" for p in packed.omitted[:10]))
     lines.append(f"The checks ran on {'the' if len(files) == 1 else 'all'} {_files(len(files))} changed.")
     moved = [f.path for f in files if moved_in(f) and f.path in contents]
-    withheld = sum(f.withheld and f.path not in moved for f in files)
+    withheld = sum(unseen(f, contents) for f in files)
     if withheld:
         lines[-1] = f"The checks ran on {len(files) - withheld or 'none'} of the {_files(len(files))} changed."
     if moved:

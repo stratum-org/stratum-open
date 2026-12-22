@@ -312,6 +312,23 @@ def test_a_moved_file_whose_diff_gitlab_leaves_out_is_still_checked_in_full(gl, 
     assert "The checks ran on 2 of the 3 files changed." in body
 
 
+@pytest.mark.parametrize("flag", ["collapsed", "too_large"])
+def test_a_finding_stays_while_gitlab_leaves_out_its_files_diff(gl, fake_model, flag):
+    gl.set_policy("triage:\n  enabled: true\n")
+    gl.add_mr(7, diff=DIFF)
+    fake_model.queue(Response.ok(json_reply([sql_finding()])))
+    seen = []
+    for n, diff in enumerate((DIFF, DIFF, FIXED)):
+        gl.move_head(7, head := str(n) * 40, diff)
+        if n == 1:
+            gl.diffs[7][0].update({"diff": "", flag: True})
+        assert ci.main(env_for(gl, fake_model)) == 0
+        [status], [thread] = gl.posted_statuses(head), gl.threads(7)
+        seen.append((list(gl.mrs[7]["labels"]), status["status"], publish.RESOLVED_MARKER in thread["notes"][0]["body"]))
+    assert seen[0] == seen[1] == (["triage: needs work"], "failed", False)
+    assert seen[2] == (["triage: ready"], "success", True)
+
+
 def test_an_old_gitlab_without_diffs_falls_back_to_changes(gl):
     gl.has_diffs_endpoint = False
     gl.add_mr(7, diff=DIFF)

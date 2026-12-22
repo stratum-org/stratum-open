@@ -12,7 +12,9 @@ import requests
 from fakes import FakeGitHub, FakeModel
 
 from stratum_open.checks import PackageInfo, PackageLookup, bandit, dependencies
+from stratum_open.diff import WITHHELD
 from stratum_open.github import commands, publish
+from stratum_open.gitlab.api import _git_diff
 from stratum_open.policy import parse_policy
 from stratum_open.runner import Context, post_early, review_pull
 from stratum_open.storage import SQLiteStorage
@@ -499,3 +501,106 @@ def test_no_answer_about_one_dependency_doesnt_keep_the_thread_of_one_taken_out(
 def test_every_rule_that_takes_an_answer_is_one_that_outlasts_an_outage():
     rules = set(re.findall(r'"(deps/\w+)"', inspect.getsource(dependencies)))
     assert rules - {"deps/new", "deps/lookalike"} == {*dependencies.REGISTRY_RULES, *dependencies.OSV_RULES}
+
+
+# ── a file GitHub or GitLab sends no diff for ────────────────────────────
+
+
+def unsent(path, old="", gitlab=False):
+    """The file's part of the diff when its hunks are left out, as each client writes it."""
+    if gitlab:
+        return _git_diff({"old_path": old or path, "new_path": path, "renamed_file": bool(old), "diff": "", "too_large": True})
+    return f"diff --git a/{old or path} b/{path}\n--- a/{old or path}\n+++ b/{path}\n{WITHHELD}\n"
+
+
+@pytest.mark.parametrize("gitlab", [False, True])
+@pytest.mark.parametrize("path, lines, model, rules, label, conclusion", [
+    ("requirements.txt", ["badpkg==1.1"], [], {"deps/malicious"}, HUMAN, "failure"),
+    ("requirements.txt", ["leftpadx"], [], {"deps/new"}, HUMAN, "success"),
+    ("app/a.py", SHELL, [], {"code/shell"}, "triage: needs work", "neutral"),
+    ("app/a.py", TOTAL, [said(TOTAL[4], "Division by zero", "critical")], {"model:division-by-zero"}, "triage: needs work", "failure"),
+])
+def test_a_finding_stays_while_nobody_is_sent_the_files_diff(gitlab, path, lines, model, rules, label, conclusion):
+    pr = PR(new_file(path, *lines), OSV_ON, lookup=PackageLookup(Internet()))
+    found, *verdict = pr.review(*model)
+    assert set(found) == rules and verdict == [label, conclusion]
+    threads = pr.threads()
+    for _ in range(2):  # the second time, it's known from a review that couldn't read the file either
+        pr.push(unsent(path, gitlab=gitlab), path)
+        assert pr.review() == (found, label, conclusion.replace("success", "neutral")) and pr.threads() == threads
+        assert "read it. What an earlier review found there stays." in pr.gh.issue_comments(7)[-1]["body"]
+    pr.push(new_file(path, "# moved", *lines), path)
+    assert pr.review() == (found, label, conclusion) and pr.threads() == threads
+    pr.push(unsent(path, gitlab=gitlab), path)
+    pr.review()
+    pr.push(new_file(path, "# nothing"), path)
+    assert pr.review() == ([], READY, "success") and all(closed for _, closed in pr.threads())
+
+
+@pytest.mark.parametrize("gitlab", [False, True])
+def test_a_finding_stays_when_its_file_is_renamed_too_but_not_when_its_gone(gitlab):
+    edited = new_file("app/a.py", *SHELL).replace("new file mode 100644\n--- /dev/null", "--- a/app/a.py")
+    injection = said(SHELL[2], "Returns the wrong name", "critical")
+    pr = PR(edited)
+    first = pr.review(injection)
+    threads = pr.threads()
+    pr.push(unsent("app/pack.py", old="app/a.py", gitlab=gitlab), "app/a.py", "app/pack.py")
+    assert pr.review() == first and pr.threads() == threads
+    assert {f["path"] for f in publish.State.decode(pr.gh.issue_comments(7)[-1]["body"]).findings} == {"app/pack.py"}
+    pr.push(unsent("app/other.py", gitlab=gitlab), "app/pack.py", "app/other.py")
+    assert pr.review() == ([], READY, "neutral") and all(closed for _, closed in pr.threads())
+
+
+def test_the_checks_judge_a_file_they_read_in_full_without_its_diff():
+    pr = PR(new_file("app/run.py", *SHELL, "print(name)"))
+    first = pr.review(said("print(name)", "Prints the name", "critical", path="app/run.py"))
+    assert first == (["model:prints-the-name", "code/shell"], "triage: needs work", "failure")
+    for lines, rules in ((SHELL, first[0]), ([SHELL[0], SHELL[2]], first[0][:1])):  # it moved to where they do more
+        pr.push(unsent("app/run.py", old="docs/run.txt", gitlab=True), "app/run.py")
+        pr.gh.files["app/run.py", pr.gh.pulls[7]["head"]["sha"]] = "\n".join(lines) + "\n"
+        assert pr.review()[0] == rules
+        assert "so the model didn't read it. What the model found there before stays." in pr.gh.issue_comments(7)[-1]["body"]
+    assert pr.threads() == [("Prints the name", ""), ("Command run through a shell", FIXED)]
+
+
+def test_a_thread_the_state_says_nothing_of_stays_open_while_nobody_can_read_the_file():
+    pr = PR(new_file("app/a.py", *SHELL))
+    pr.review()
+    comment = pr.gh.issue_comments(7)[-1]  # as an older release saved it: only the model's findings
+    state = publish.State.decode(comment["body"])
+    state.findings = []
+    comment["body"] = publish.replace_state(comment["body"], state)
+    pr.push(unsent("app/a.py"), "app/a.py")
+    pr.review()
+    assert pr.threads() == [("Command run through a shell", "")]
+    pr.push(new_file("app/a.py", SHELL[0], SHELL[2]), "app/a.py")
+    pr.review()
+    assert pr.threads() == [("Command run through a shell", FIXED)]
+
+
+def test_the_checks_posted_early_keep_what_they_found_in_a_file_nobody_can_read():
+    pr = PR(new_file("app/a.py", *SHELL))
+    pr.review()
+    pr.push(unsent("app/a.py"), "app/a.py")
+    pr.gh.start_check_run = lambda *_: {"id": 1}
+    early = post_early(pr.ctx(), 7)
+    assert [f.rule for f in early.findings] == ["code/shell"] and "**Found by the checks:** 1 high" in early.summary
+    assert pr.threads() == [("Command run through a shell", "")]
+
+
+def test_a_finding_kept_for_a_file_nobody_can_read_can_be_ignored():
+    pr = PR(new_file("app/a.py", *SHELL))
+    pr.review()
+    pr.push(unsent("app/a.py"), "app/a.py")
+    pr.review()
+    pr.comment("/stratum ignore", reply_to="Command run through a shell")
+    assert pr.review() == ([], READY, "neutral") and pr.threads() == [("Command run through a shell", "Ignored on this PR.")]
+
+
+def test_the_models_findings_have_the_first_places_in_the_state():
+    shells = [f'    subprocess.run("tar xf " + name{n}, shell=True)' for n in range(publish.MAX_STATE_FINDINGS)]
+    pr = PR(new_file("app/a.py", "def pack():", *shells, "    return name"))
+    pr.review(said("    return name", "Returns the wrong name", "medium"))
+    pr.push(unsent("app/a.py"), "app/a.py")
+    rules = pr.review()[0]
+    assert "model:returns-the-wrong-name" in rules and "code/shell" in rules

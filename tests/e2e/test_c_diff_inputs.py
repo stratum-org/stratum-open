@@ -103,6 +103,23 @@ def test_a_pr_whose_only_file_has_no_diff_doesnt_pass(fake_github, make_context,
     assert_contract(fake_github, number=7, head=HEAD, logs=logs)
 
 
+def test_padding_a_file_past_what_github_sends_doesnt_clear_its_finding(fake_github, make_context, logs):
+    found, fixed = diffs.added("app/run.py", ["def run(x):", "    return eval(x)"]), diffs.added("app/run.py", ["def run(x):", "    return int(x)"])
+    fake_github.add_pull(7, diff=found)
+    ctx, seen = make_context(model=None), []
+    for head, diff in (("1" * 40, found), ("2" * 40, None), ("3" * 40, fixed)):
+        fake_github.move_head(7, head, diff, changed=["app/run.py"])
+        if diff is None:
+            fake_github.diffs[7] = None
+            fake_github.pr_files[7] = [{"filename": "app/run.py", "status": "added", "additions": 25_000, "deletions": 0, "changes": 25_000}]
+        outcome = review_pull(ctx, 7)
+        [run], [comment] = fake_github.check_runs_for(head), fake_github.inline_comments(7)
+        seen.append(([f.rule for f in outcome.findings], fake_github.labels_on(7), run["conclusion"], publish.RESOLVED_MARKER in comment["body"]))
+    assert seen[0] == seen[1] == (["code/eval"], ["triage: needs work"], "neutral", False)
+    assert seen[2] == ([], ["triage: ready"], "success", True)
+    assert_contract(fake_github, number=7, head=head, logs=logs)
+
+
 @pytest.mark.parametrize("diff", [
     diffs.binary("img/logo.png", new=True),
     diffs.binary("img/logo.png"),

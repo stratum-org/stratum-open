@@ -53,7 +53,7 @@ from stratum_open.diff import parse_diff
 from stratum_open.github.api import GitHub, GitHubError
 from stratum_open.platform import CI
 from stratum_open.policy import POLICY_PATH, Policy
-from stratum_open.review import plain, put_in_code
+from stratum_open.review import demention, plain, put_in_code
 from stratum_open.runner import QUEUE_JOB, Context, check_pull, load_context_policy, skip_reason
 from stratum_open.triage import COLORS, KEYS, PRFacts, label_for, triage
 from stratum_open.util import close_code, count
@@ -480,7 +480,8 @@ def _cell(text: str, limit: int, *, references: bool = True) -> str:
     if len(text) > limit:
         text = close_code(text[:limit - 1].rstrip() + "…")
     text = plain(text)
-    return (text if references else put_in_code(text, _REFERENCE)).replace("|", "\\|")
+    # demention() again: the name in "#12@name" isn't a mention until #12 is in code.
+    return (text if references else demention(put_in_code(text, _REFERENCE))).replace("|", "\\|")
 
 
 # What GitHub links to an issue or a PR, outside code: #12, owner/repo#12, GH-12, and their URLs.

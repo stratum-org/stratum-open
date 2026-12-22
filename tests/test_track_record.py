@@ -38,13 +38,13 @@ class Repo:
     def squash(self, number, title, *, email, day, body=""):
         return self.commit(f"{title} (#{number})" + (f"\n\n{body}" if body else ""), email=email, day=day)
 
-    def merge(self, number, title, branch, commits, *, day, base="main", body=""):
+    def merge(self, number, title, branch, commits, *, day, base="main", body="", subject=""):
         """`commits` is a list of (email, message) on a new branch from `base`."""
         self.git("checkout", "-q", "-b", branch, base)
         for offset, (email, message) in enumerate(commits):
             self.commit(message, email=email, day=day - 1 + offset * 0.01)
         self.git("checkout", "-q", "main")
-        message = f"Merge pull request #{number} from someone/{branch}\n\n{title}" + (f"\n\n{body}" if body else "")
+        message = (subject or f"Merge pull request #{number} from someone/{branch}\n\n{title}") + (f"\n\n{body}" if body else "")
         self.git("merge", "-q", "--no-ff", branch, "-m", message, day=day)
         return self.git("rev-parse", "HEAD")
 
@@ -83,6 +83,18 @@ def test_merge_commit_pr_belongs_to_whoever_wrote_it_not_the_merger(repo):
     result = records(repo)
     assert [pr.title for pr in result["bob@example.com"].merged] == ["Add cache"]
     assert MAINTAINER not in result
+
+
+def test_a_merge_commit_titled_like_the_pr_counts_as_its_merge(repo):
+    """As in pallets/flask and rust-lang/cargo, whose merge commits read "Add cache (#20)"."""
+    sha = repo.merge(20, "", "cache", [(BOB, "cache")], day=10, subject="Add cache (#20)")
+    repo.merge(21, "", "undo", [(ALICE, f"Revert\n\nThis reverts commit {sha}, reversing\nchanges made to abc1234.")],
+               day=11, subject='Revert "Add cache (#20)" (#21)')
+
+    result = records(repo)
+    assert [(pr.number, pr.title) for pr in result["bob@example.com"].merged] == [(20, "Add cache")]
+    assert [(s.pr.number, s.kind) for s in result["bob@example.com"].strikes] == [(20, "revert")]
+    assert [pr.number for pr in result["alice"].merged] == [21] and MAINTAINER not in result
 
 
 def test_github_revert_pr_is_counted_once(repo):

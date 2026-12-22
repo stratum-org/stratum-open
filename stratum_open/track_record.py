@@ -181,7 +181,7 @@ def _brought_in(landing: _Commit, by_sha: dict[str, _Commit], seen: set[str]) ->
 
 
 def _landed_pr(commit: _Commit, brought: list[_Commit]) -> tuple[int | None, str]:
-    merge = _MERGE_SUBJECT.match(commit.subject)
+    merge = _MERGE_SUBJECT.match(commit.subject) or _SQUASH_SUBJECT.search(commit.subject)  # a repo can title merges as it does squashes
     if merge and len(commit.parents) > 1:
         authors = Counter(author_identity(c.email) for c in brought if len(c.parents) < 2)
         author = authors.most_common(1)[0][0] if authors else author_identity(commit.email)

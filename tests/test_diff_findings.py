@@ -156,6 +156,20 @@ def test_two_check_findings_on_one_line_stay_apart():
     assert a.fingerprint != b.fingerprint and dedupe([a, b]) == [a, b]
 
 
+def test_a_finding_that_needs_a_maintainer_is_dropped_only_for_another_that_does():
+    files = parse_diff(DIFF)
+
+    def on_line_2(severity, source, rule, needs_human=False):
+        return Finding(rule, "x", severity, "supply-chain", "app/users.py", 2, source=source, rule=rule, needs_human=needs_human)
+
+    new = on_line_2("low", "check", "deps/new", True)
+    model, vulnerable = on_line_2("medium", "model", "model:not-pinned"), on_line_2("high", "check", "deps/vulnerable")
+    missing = on_line_2("high", "check", "deps/missing", True)
+    assign_fingerprints([new, model, vulnerable, missing], files)
+    assert dedupe([new, model]) == [model, new] and dedupe([new, vulnerable]) == [vulnerable, new]
+    assert dedupe([new, missing]) == [missing] and dedupe([model, missing]) == [missing]
+
+
 def test_a_hunk_that_only_removes_lines_is_one_note():
     diff = (
         "diff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n"

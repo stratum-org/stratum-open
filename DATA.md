@@ -29,7 +29,9 @@ on the same commit.
 With `review.early_checks`, while the model runs it also holds the commit, the
 check run's ID and the fingerprints of the comments the checks posted first,
 so the full review can complete them; the full review removes it. It's the same text the PR's comments
-already show, it's deleted with the comment, and Stratum only reads it from a
+already show, plus any finding left out because another covers the same lines,
+with whether it was shown before that (it's shown again if the other one is
+fixed, ignored or muted first). It's deleted with the comment, and Stratum only reads it from a
 comment it wrote itself. With `review.learn_from_history` on, each review also
 reads the repo's latest comments, and the 👍/👎 and access of the people who
 reacted to Stratum's, from GitHub; it keeps none of it. With `ollama-model` set, GitHub's Actions cache also

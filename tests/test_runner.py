@@ -8,6 +8,7 @@ import pytest
 import requests
 from fakes import FakeGitHub, FakeModel
 
+from stratum_open.checks.dependencies import PackageLookup
 from stratum_open.github import publish
 from stratum_open.github.commands import handle, parse
 from stratum_open.model import Reply
@@ -834,6 +835,29 @@ def test_a_failed_linked_issue_lookup_still_labels_where_no_linked_issue_is_requ
     gh = LinkedIssuesFail(diff=README_DIFF, linked=[3])
     review_pull(context(gh, None, parse_policy("triage:\n  enabled: true\n")), 7)
     assert gh.labels[7] == ["triage: ready"] and "(not applied" not in gh.issue_comments_[7][0]["body"]
+
+
+def test_a_pin_osv_lists_as_malicious_fails_the_check_and_goes_to_a_maintainer():
+    record = {"id": "MAL-2026-2144", "aliases": ["PYSEC-2026-2"], "affected": [
+        {"package": {"name": "litellm", "ecosystem": "PyPI"}, "versions": ["1.82.7", "1.82.8", "1.107.0"]}]}
+
+    class Osv:  # and no `get`, so the registries are out of reach
+        def post(self, url, **kwargs):
+            reply = requests.Response()
+            reply.status_code = 200
+            reply._content = json.dumps({"results": [{"vulns": [{"id": record["id"]}]}]} if url.endswith("querybatch") else {"vulns": [record]}).encode()
+            return reply
+
+    gh = FakeGitHub(diff="diff --git a/requirements.txt b/requirements.txt\n--- a/requirements.txt\n+++ b/requirements.txt\n@@ -1 +1 @@\n"
+                         "-litellm==1.82.6\n+litellm==1.82.8\n", linked=[3])
+    policy = parse_policy("triage:\n  enabled: true\ndependencies:\n  known_vulnerabilities: true\n")
+    outcome = review_pull(context(gh, None, policy, lookup=PackageLookup(Osv())), 7)
+    assert gh.labels[7] == ["triage: needs a maintainer"]
+    assert outcome.triage.reasons == ["`litellm` 1.82.8 is listed as malicious (`requirements.txt`)."]
+    assert (gh.checks[-1]["conclusion"], gh.checks[-1]["title"]) == ("failure", "1 critical")
+    [annotation] = gh.checks[-1]["annotations"]
+    assert (annotation["annotation_level"], annotation["title"]) == ("failure", "`litellm` 1.82.8 is listed as malicious")
+    assert "Don't install it." in gh.reviews[0]["comments"][0]["body"]
 
 
 def test_the_summary_names_the_other_open_prs_that_close_the_same_issue():

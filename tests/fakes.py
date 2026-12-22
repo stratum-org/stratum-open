@@ -183,7 +183,8 @@ class FakeGitHub:
                 thread["resolved"] = True
 
     def permission(self, login):
-        return self.permissions.get(login, "read")
+        role = self.permissions.get(login, "read")
+        return {"maintain": "write", "triage": "read"}.get(role, role)  # GitHub's `permission` has only the base roles
 
     def ci_state(self, sha, *, ignore):
         return self.ci

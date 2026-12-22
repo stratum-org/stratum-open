@@ -2,7 +2,7 @@ import pytest
 
 from stratum_open.findings import Finding
 from stratum_open.github import publish
-from stratum_open.github.api import GitHub, GitHubError, _login
+from stratum_open.github.api import WRITE, GitHub, GitHubError, _login
 from stratum_open.platform import CI
 
 
@@ -66,6 +66,18 @@ def test_an_issue_the_token_cant_read_costs_neither_the_queue_nor_the_pr(monkeyp
     del answer["errors"]
     with pytest.raises(GitHubError):  # [] would say it links no issue, and `close_without_issue` closes a PR for that
         gh.linked_issues(7)
+
+
+@pytest.mark.parametrize("base, role, writes", [
+    ("admin", "admin", True), ("write", "maintain", True), ("write", "write", True), ("read", "triage", False), ("read", "read", False), ("none", "none", False),
+    ("write", "release-manager", True),  # a custom role that inherits Write or Maintain
+    ("read", "issue-helper", False), ("read", "maintain", False),  # one that inherits Read, whatever it's called
+])
+def test_write_access_follows_the_base_role_github_reports(monkeypatch, base, role, writes):
+    # "Get repository permissions for a user": `permission` is admin, write, read or none; `role_name` is the assigned role's own name.
+    gh = GitHub("t", "acme/widget")
+    monkeypatch.setattr(gh, "request", lambda method, url, **kw: {"permission": base, "role_name": role, "user": {"login": "mona", "role_name": role}})
+    assert (gh.permission("mona") in WRITE) == writes
 
 
 def test_a_label_with_a_slash_stays_one_path_segment(monkeypatch):

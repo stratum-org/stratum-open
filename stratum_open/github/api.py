@@ -21,7 +21,7 @@ from stratum_open.util import retry_after
 API = "https://api.github.com"
 TIMEOUT = 30  # seconds, per call
 RETRIES = 2  # extra tries on 5xx and rate limits
-WRITE = {"admin", "maintain", "write"}  # the permission() roles with write access
+WRITE = {"admin", "write"}  # the permission() roles with write access
 _NEXT = re.compile(r'<([^>]+)>;\s*rel="next"')
 _COMMENTS = "pageInfo{hasNextPage endCursor} nodes{databaseId body author{login __typename}}"  # a page of a PR's comments, in GraphQL
 PULL_PAGES = (50, 10)  # open PRs a query asks for, with their comments; the next size after GitHub gives up on one
@@ -455,11 +455,11 @@ class GitHub:
         self.graphql("mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{id}}}", id=thread_id)
 
     def permission(self, login: str) -> str:
-        """admin | maintain | write | triage | read | none."""
+        """admin | write | read | none: the base of the person's role, so
+        maintain is write, and triage is read. A custom role has a name of
+        its own (`role_name`), which says nothing about what it allows."""
         data = self.request("GET", f"{self._r}/collaborators/{login}/permission", ok404=True)
-        if not data:
-            return "none"
-        return (data.get("user") or {}).get("role_name") or data.get("permission") or "none"
+        return (data or {}).get("permission") or "none"
 
     # ── checks, labels, issues ───────────────────────────────────────────
 

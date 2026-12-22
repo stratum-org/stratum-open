@@ -447,8 +447,11 @@ def _handler(fake: FakeGitHubServer) -> type[BaseHTTPRequestHandler]:
                 login = urllib.parse.unquote(m.group(1))
                 role = fake.permissions.get(login)
                 if role is None:
-                    return None if login == "ghost" else (200, {"permission": "read", "user": {"login": login, "role_name": "read"}}, {})
-                return 200, {"permission": role, "user": {"login": login, "role_name": role}}, {}
+                    if login == "ghost":
+                        return None
+                    role = "read"
+                base = {"maintain": "write", "triage": "read"}.get(role, role)
+                return 200, {"permission": base, "role_name": role, "user": {"login": login, "role_name": role}}, {}
             if re.fullmatch(f"{r}/commits", path):
                 return self._page(fake.commits_by_author.get(query.get("author", ""), []), query, path)
             if m := re.fullmatch(f"{r}/check-runs/(\\d+)", path):

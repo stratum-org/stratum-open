@@ -306,6 +306,20 @@ def test_review_staged_reads_only_what_is_staged(committed, capsys, monkeypatch)
     assert sent[0]["load.py"] == staged  # the index's copy, not the working tree's
 
 
+@pytest.mark.parametrize("after", [b" ", b"+"])
+def test_a_lone_carriage_return_hides_no_line(committed, capsys, after):
+    # Read as the end of a line, it left the rest of its own line as one more line of the hunk, and the hunk's last one out.
+    repo, git = committed
+    (repo / "keys.py").write_bytes(b'a = 1\nSPIN = "x\r' + after + b'y"\nAPI_KEY = "sk-live-0123456789abcdef0123"\n')
+    git("add", ".")
+    assert cli.main(["review", "--staged", "--no-model"]) == 1
+    assert capsys.readouterr().out == "keys.py:3: critical code/secret Possible secret in the code\n"
+    git("checkout", "-q", "-b", "feature")
+    git("commit", "-q", "-m", "Add a key")
+    assert cli.main(["review", "--local", "main", "--no-model"]) == 1
+    assert "keys.py:3  CRITICAL" in capsys.readouterr().out
+
+
 @pytest.mark.parametrize("fail_on, code", [(None, 0), ("low", 1), ("medium", 1), ("high", 1), ("critical", 0)])
 def test_fail_on_sets_the_exit_code_by_severity(committed, capsys, monkeypatch, fail_on, code):
     repo, git = committed

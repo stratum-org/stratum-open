@@ -260,6 +260,24 @@ def test_explain_finding_shows_the_code_around_it_and_the_fix(repo):
 
 
 @needs_sdk
+def test_code_from_a_crlf_file_is_quoted_without_its_carriage_returns(repo):
+    (repo.path / "ci.yml").write_bytes(b"on: pull_request_target\r\njobs: {}\r\n")
+    repo.git("add", ".")
+    repo.git("commit", "-q", "-m", "Add a file")
+    (repo.path / ".github" / "workflows").mkdir(parents=True)
+    repo.git("mv", "ci.yml", ".github/workflows/ci.yml")  # now a workflow, and the diff shows none of its lines
+    repo.git("commit", "-q", "-m", "Move it")
+
+    async def work(client):
+        found = (await client.call_tool("check_local", {"base": "HEAD~1"})).structured_content["findings"][0]
+        return (await client.call_tool("explain_finding", {"fingerprint": found["fingerprint"]})).structured_content
+
+    explained = session(work)
+    assert explained["code"] == "on: pull_request_target"
+    assert explained["context"] == "1  on: pull_request_target\n2  jobs: {}"
+
+
+@needs_sdk
 def test_review_local_with_the_fake_model(repo, monkeypatch):
     model = FakeModel(model_answer(EMPTY_LIST))
     monkeypatch.setattr("stratum_open.mcp_server.model_from_policy", lambda policy: model)

@@ -243,7 +243,7 @@ class Tools:
                 start = max(1, finding.line_start - AROUND)
                 end = min(len(lines), (finding.line_end or finding.line_start) + AROUND, start + MAX_CONTEXT_LINES - 1)
                 width = len(str(end))
-                context = "\n".join(f"{n:>{width}}  {lines[n - 1]}" for n in range(start, end + 1))
+                context = "\n".join(f"{n:>{width}}  {lines[n - 1]}".rstrip("\r") for n in range(start, end + 1))
         return {**_as_json(finding, code), "replacement": finding.replacement, "head": head, "context": context,
                 "context_start": start if context else None}
 
@@ -413,7 +413,7 @@ def _quote(finding: Finding, files: list, contents: dict[str, str]) -> str:
         return ""
     code = snippet_of(finding, files)
     if not code and finding.path in contents:
-        code = "\n".join(contents[finding.path].split("\n")[finding.line_start - 1:finding.line_end or finding.line_start])
+        code = "\n".join(line.rstrip("\r") for line in contents[finding.path].split("\n")[finding.line_start - 1:finding.line_end or finding.line_start])
     return code
 
 

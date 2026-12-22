@@ -251,7 +251,7 @@ def local_review(base: str, *, make_model=model_from_policy, no_build: str = "",
                     "--no-relative", "-U3", "--find-renames", "--cached" if staged else f"{base}...HEAD")
     except subprocess.CalledProcessError as exc:
         what = "read what's staged" if staged else f"compare {base} with HEAD"
-        sys.exit(f"git couldn't {what}: {(exc.stderr or '').strip() or 'is this a git repo, and does that branch exist?'}")
+        sys.exit(f"git couldn't {what}: {(exc.stderr or b'').decode('utf-8', 'replace').strip() or 'is this a git repo, and does that branch exist?'}")
     files = parse_diff(text)
     if not files:
         return None
@@ -649,7 +649,8 @@ def _token() -> str:
 
 
 def _git(repo: str, *args: str) -> str:
-    return subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True, encoding="utf-8", errors="replace", check=True).stdout
+    # Not `text=True`: Python would read a lone \r in a file as the end of a line, and the rest of the line as the diff's next one.
+    return subprocess.run(["git", "-C", repo, *args], capture_output=True, check=True).stdout.decode("utf-8", "replace")
 
 
 def _git_or_none(repo: str, *args: str) -> str | None:

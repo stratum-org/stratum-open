@@ -1143,6 +1143,91 @@ def test_a_steps_script_is_found_however_it_is_written(job, lines):
     assert [f.line_start for f in findings if f.rule == "workflow/script-injection"] == [at]
 
 
+PR_CODE = "${{ github.event.pull_request.head.sha }}"
+
+
+@pytest.mark.parametrize("lines,rule", [
+    ([f'env: {{X: &x "echo {TITLE}"}}', "jobs:", "      - run: *x"], "script-injection"),
+    ([f"env: {{X: &x 'echo {TITLE}', Y: a}}", "jobs:", "      - {name: a, run: *x}"], "script-injection"),
+    (["env:", "  X: &x", f"    echo {TITLE}", "jobs:", "      - run:", "          *x  # the script"], "script-injection"),
+    (["env:", "  X: &x !!str |", "    # A comment.", "", f"    # {TITLE}", "jobs:", "      - run: *x"], "script-injection"),
+    (["env:", '  X: &x "echo', f'    {TITLE}"', "jobs:", "      - run: *x"], "script-injection"),
+    ([f"env: {{X: &x 'a({TITLE})'}}", "jobs:", "        with: {script: *x}"], "script-injection"),
+    (["name: &x run", "jobs:", f"      - *x : echo {TITLE}"], "script-injection"),
+    (["      - &x run: echo", f"      - {{*x : 'echo {TITLE}'}}"], "script-injection"),
+    (["on: pull_request_target", f"env: {{X: &x '{PR_CODE}'}}", "jobs:", "          ref: *x"], "pwn-request"),
+    (["on: pull_request_target", "env:", "  X: &x >-", f"    {PR_CODE}", "jobs:", "        with: {Ref: *x}"], "pwn-request"),
+    (["env: {X: &x someone/thing@v1}", "jobs:", "      - uses: *x"], "unpinned-action"),
+    (["name: &x write-all", "permissions: *x"], "write-all"),
+    (["name: &x write", "permissions:", "  contents: *x"], "write-permission"),
+    (["name: &x pull_request_target", "on: *x"], "pull-request-target"),
+    (["name: &x pull_request_target", "on: [push, *x]"], "pull-request-target"),
+    (["name: &x pull_request_target", "on:", "  *x :", "    types: [opened]"], "pull-request-target"),
+    (["jobs: {a: {strategy: {matrix: {x: &x [push,", "  pull_request_target]}}}}", "on: *x"], "pull-request-target"),
+    (["on: pull_request", "env: {X: &x self-hosted}", "jobs:", "    runs-on: *x"], "self-hosted-pr"),
+])
+def test_an_alias_reads_as_the_text_it_stands_for(lines, rule):
+    # The rule names the line that uses the text; where the anchor is, it does no harm.
+    at = max(n for n, line in enumerate(lines, 1) if "*x" in line)
+    findings = [f for f in run(diff(WORKFLOW, lines, new=True)) if f.rule == f"workflow/{rule}"]
+    assert [f.line_start for f in findings] == [at]
+
+
+@pytest.mark.parametrize("lines,rule", [
+    (["      - &x", f"        run: echo {TITLE}", "      - *x"], "script-injection"),
+    (["    steps: &x", f"      - run: echo {TITLE}", "    steps: *x"], "script-injection"),
+    ([f"      - &x {{run: 'echo {TITLE}'}}", "      - *x"], "script-injection"),
+    (["on: pull_request_target", "env: &x", f"  ref: {PR_CODE}", "        with: *x"], "pwn-request"),
+    (["env: &x {contents: write}", "permissions: *x"], "write-permission"),
+])
+def test_an_aliased_block_is_read_once_where_its_lines_are(lines, rule):
+    at = next(n for n, line in enumerate(lines, 1) if TITLE in line or PR_CODE in line or "write" in line)
+    findings = [f for f in run(diff(WORKFLOW, lines, new=True)) if f.rule == f"workflow/{rule}"]
+    assert [f.line_start for f in findings] == [at]
+
+
+@pytest.mark.parametrize("above,below,rule", [
+    ([], [f"  X: &x echo {TITLE}", "jobs:", "      - run: *x"], "script-injection"),
+    (["on: pull_request_target"], [f"  X: &x {PR_CODE}", "jobs:", "          ref: *x"], "pwn-request"),
+])
+def test_a_new_text_under_an_old_anchor_counts_where_it_is_used(above, below, rule):
+    lines = [*above, "env:", *below]
+    text = diff(WORKFLOW, [below[0]], removed=["  X: &x a"], context=[*above, "env:"])
+    assert f"workflow/{rule}" not in rules(run(text))
+    findings = [f for f in run(text, contents={WORKFLOW: "\n".join(lines)}) if f.rule == f"workflow/{rule}"]
+    assert [f.line_start for f in findings] == [len(lines)]
+
+
+@pytest.mark.parametrize("lines", [
+    ["on: *x", "permissions: *x", "jobs:", "      - run: *x", "      - uses: *x", "        with: {ref: *x, *x : *x}"],
+    [f"env: {{X: &x '{TITLE}', Y: *x}}", "jobs:", '      - run: echo "$X" *x', "      - name: *x", "      - run: '*x'"],
+    [f"env: {{X: &x echo, Y: '{TITLE}'}}", "jobs:", "      - run: *x"],
+    ["env:", "  X: &x echo", f"  Y: {TITLE}", "jobs:", "      - run: *x"],
+    [f"env: {{X: &x '{TITLE}', Y: &x echo}}", "jobs:", "      - run: *x"],
+    ["on: issues", "jobs:", f"  build: &x {{name: '{TITLE}', runs-on: a}}", "  run: *x"],
+    ["on: issues", "jobs:", "  build: &x", f"    name: {TITLE}", "    runs-on: a", "  run: *x"],
+    # A script that writes a workflow, and one with a command commented out.
+    ["on: pull_request_target", "env:", "  X: &x |", "    cat > a.yml <<EOF", "    uses: someone/thing@v1", "    ref: refs/pull/1/head", "    EOF",
+     "    # git fetch origin refs/pull/1/head", "    git fetch", "    echo ${{ github.event.number }}", "jobs:", "      - run: *x"],
+])
+def test_an_alias_says_no_more_than_the_text_it_stands_for(lines):
+    assert not set(workflow_rules(lines)) & {f"workflow/{rule}" for rule in ("script-injection", "pwn-request", "unpinned-action", "write-all", "write-permission")}
+
+
+@pytest.mark.parametrize("lines", [
+    ["env:", f"  X: &x {'a' * 40_000} {TITLE}", *["      - run: *x"] * 4_000],
+    ["env:", "  X: &x |", *["    a"] * 4_000, *["      - run: *x"] * 4_000],
+    ["env: {X: &x " + "a" * 40_000 + "}", "b: [" + "*x, " * 10_000 + "]"],
+    [f"b{n}: &b{n} [" + (f"*b{n - 1}, " * 9 if n else "a") + "]" for n in range(40)],
+    ["b: &b [a, " + "*b, " * 10_000 + "]"],
+    ["b: [" + "&x a, " * 6_666 + "]", "c: " + "&x " * 13_333, "d: [" + "*" * 40_000, "e: *x" + " " * 40_000 + "b"],
+])
+def test_a_long_text_used_many_times_is_read_fast(lines):
+    start = time.process_time()
+    workflow_rules(lines)
+    assert time.process_time() - start < 2
+
+
 @pytest.mark.parametrize("line", [
     "{run: a, " * 4_000, "{run: " + "a: b, " * 6_000, "a" + " " * 40_000 + "b", "{" * 40_000, "{" + ", " * 20_000, "{," + " " * 40_000, "{" + '"a", ' * 8_000 + '"', "{" + '\\"' * 20_000, "{" + ',"\\' * 13_000, "{" + ",'" * 13_333, "run: " + "&a " * 13_000, "run: |" + "-" * 40_000 + "x", "- " * 20_000, '"' * 40_000, "a" * 40_000,
     "{uses: a@b, " * 3_333, "{contents: write, " * 2_222, "{" + '"\\x61": ' * 5_000, "{with: {ref: " * 3_000, "ref: github.head_ref " * 2_000, "\\x4" * 10_000,
@@ -1181,6 +1266,16 @@ def test_a_gap_in_the_diff_ends_the_run_block():
         "+          title: ${{ github.event.issue.title }}",
     ]) + "\n"
     assert [f.line_start for f in run(text) if f.rule == "workflow/script-injection"] == [6]
+
+
+def test_a_gap_in_the_diff_ends_an_anchored_text():
+    # The title is under a key the diff doesn't show, not under `X`; and nothing shows what `y` stands for.
+    text = "\n".join([
+        f"diff --git a/{WORKFLOW} b/{WORKFLOW}", f"--- a/{WORKFLOW}", f"+++ b/{WORKFLOW}",
+        "@@ -4,2 +4,2 @@", "   env:", "+    X: &x",
+        "@@ -20,3 +20,3 @@", f"+        {TITLE}", "+      - run: *x", "+      - run: *y",
+    ]) + "\n"
+    assert "workflow/script-injection" not in rules(run(text))
 
 
 def test_self_hosted_runners_on_pull_requests_are_medium():

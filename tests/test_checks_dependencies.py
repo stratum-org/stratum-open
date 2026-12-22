@@ -149,6 +149,36 @@ def test_a_dotted_key_or_an_inline_table_lists_dependencies_as_its_table_would(l
     assert [(name, version) for _, name, version, _ in pins(diff("pyproject.toml", lines, new=True))] == [("thing", "1.0")]
 
 
+@pytest.mark.parametrize("lines,registry", [
+    (['thing = [{version = "1.0", python = "<3.12"}, {version = "2.0", python = ">=3.12"}]'], True),
+    (["thing = [", '    {version = "1.0", python = "<3.12"},', '    {version = "2.0", python = ">=3.12"},', "]"], True),
+    (["thing = [", '    {path = "../thing", develop = true},', '    {version = "2.0", python = ">=3.12"},  # path = "x"', "]"], True),
+    (["thing = [", '    {url = "https://example.com/a.whl", platform = "linux"},', '    {path = "../thing"},', "]"], False),
+    (["[tool.poetry.dependencies.thing]", 'version = "1.0"', 'python = "<3.12"'], True),
+    (["[tool.poetry.group.dev.dependencies.thing]", 'version = "1.0"', "extras = [", '    "path = 1",', "]"], True),
+    (["[tool.poetry.dependencies.thing]", 'git = "https://github.com/me/thing.git"'], False),
+])
+def test_a_poetry_package_is_found_in_a_list_of_constraints_or_a_table_of_its_own(lines, registry):
+    lines = ["[tool.poetry.dependencies]", 'python = "^3.11"', *lines, "[tool.other]", 'path = "x"']
+    assert new_names(diff("pyproject.toml", lines, new=True)) == [("pypi", "thing", 3, registry)]
+
+
+@pytest.mark.parametrize("lines", [
+    ['thing = [{path = "a.whl", platform = "linux"}, {path = "b.whl", platform = "darwin"}]'],
+    ["thing = [", '    {path = "a.whl", platform = "linux"},', '    {path = "b.whl", platform = "darwin"},', "]"],
+    ["[tool.poetry.dependencies.thing]", "develop = true", 'path = "../thing"'],
+    ["[tool.poetry.dependencies.python]", 'version = "^3.11"'],
+])
+def test_a_poetry_package_that_only_comes_from_a_path_is_not_a_dependency(lines):
+    assert new_names(diff("pyproject.toml", ["[tool.poetry.dependencies]", *lines], new=True)) == []
+
+
+def test_a_poetry_package_with_a_dot_in_its_name_can_have_its_own_table():
+    lines = ['[tool.poetry.dependencies."ruamel.yaml"]', 'version = "0.18.6"']
+    assert new_names(diff("pyproject.toml", lines, new=True)) == [("pypi", "ruamel.yaml", 1, True)]
+    assert new_names(diff("pyproject.toml", ['version = "0.18.7"'], removed=['version = "0.18.6"'], context=lines[:1])) == []
+
+
 def test_a_dotted_extra_whose_table_is_hidden_is_still_an_extra():
     assert new_names(diff("pyproject.toml", ['    "anyio",'], context=["optional-dependencies.test = ["], start=30)) == [("pypi", "anyio", 31, True)]
 
@@ -483,7 +513,10 @@ def test_a_go_major_version_bump_is_not_new(old, new):
     ("Cargo.toml", ["[dependencies]", "x = [" + " " * 60_000 + "1]", 'thing = "1.0"']),
     ("pyproject.toml", ["[project]", "dependencies = [", '\\"' * 25_000, '"thing"', "]"]),
     ("package.json", ["{", '"dependencies": {', '\\"' * 25_000, '"thing": "^1.0.0"', "}", "}"]),
+    ("pyproject.toml", ["[project]", "optional-dependencies = {" + '"a" = ["b"], ' * 4_000 + "}", 'dependencies = ["thing"]']),
+    ("pyproject.toml", ["[tool.poetry.dependencies]", "x = [" + "{path }, " * 5_000 + "]", 'thing = "1.0"']),
     # A table's long name isn't read again for each line under it.
+    ("pyproject.toml", ["[tool.poetry.group." + "a" * 50_000 + ".dependencies.b]", *["x = [1]"] * 2_000, "[project]", 'dependencies = ["thing"]']),
     ("Cargo.toml", ["[target." + "a." * 50_000 + "b]", *["x = 1"] * 4_000, "[dependencies]", 'thing = "1.0"']),
     ("pyproject.toml", ["[tool.uv.sources." + "a." * 50_000 + "b]", *["path = 1"] * 2_000, "[tool.poetry.dependencies]", 'thing = "1.0"']),
 ])

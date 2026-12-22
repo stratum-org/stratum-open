@@ -430,6 +430,7 @@ def _pyproject_deps_array(table: str | None, key: str) -> bool:
 
 
 _POETRY_TABLE = re.compile(r"tool\.poetry\.(?:dependencies|dev-dependencies|group\.[^.]+\.dependencies)")
+_POETRY_SUBTABLE = re.compile(_POETRY_TABLE.pattern + r"\.(.+)")
 
 
 def _scan_pyproject(lines: list[tuple[int, str]]) -> list[Entry]:
@@ -439,8 +440,12 @@ def _scan_pyproject(lines: list[tuple[int, str]]) -> list[Entry]:
     listed: set[str] = set()  # names with a [[tool.uv.sources.name]] list of sources
     project: str | None = None
     package = ""  # the name in [tool.uv.sources.name], worked out once and not on each line under it, as it can be very long
+    poetry: dict[int, list[str]] = {}  # index in entries of each Poetry package, and its lines: where it comes from may be on a later one
+    own: list[str] | None = None  # those of the package being read
     for number, text, table, array, key, value in _toml_lines(lines):
         if array is not None:
+            if own is not None and table:
+                own.append(_bare(text))
             # Inside a multi-line array: its items, if it's one of dependencies.
             # When even the array's key is hidden, only clear requirements count.
             hidden = array == _HIDDEN
@@ -453,6 +458,10 @@ def _scan_pyproject(lines: list[tuple[int, str]]) -> list[Entry]:
         if key is None:
             if table and _TABLE.match(text):
                 package = normalise(table.removeprefix("tool.uv.sources."), "pypi") if table.startswith("tool.uv.sources.") else ""
+                own = None
+                if (named := _POETRY_SUBTABLE.fullmatch(table)) and named.group(1).lower() != "python":
+                    own = poetry[len(entries)] = []
+                    entries.append((number, named.group(1), "registry"))
             if table and package and text.lstrip().startswith("[["):
                 # [[tool.uv.sources.name]] is a list of sources, one per marker: some may not be local.
                 listed.add(package)
@@ -462,12 +471,18 @@ def _scan_pyproject(lines: list[tuple[int, str]]) -> list[Entry]:
             if key == "requires" and table in ("build-system", None):
                 build.update(range(len(entries), len(entries) + len(found)))
             entries.extend(found)
-        elif table and _POETRY_TABLE.fullmatch(table) and key.lower() != "python":
-            entries.append((number, key, _inline_source(value)))
+        elif table and _POETRY_TABLE.fullmatch(table):
+            if key.lower() != "python":
+                own = poetry[len(entries)] = [_bare(value)]
+                entries.append((number, key, "registry"))
+        elif own is not None and table:
+            own.append(_bare(text))
         elif table == "project" and key == "name" and (quoted := _STRING.match(value.strip())):
             project = normalise(_quoted(quoted), "pypi")
         elif uv := _uv_source(table, package, key, value):
             sources[uv[0]] = uv[1]
+    for index, own in poetry.items():
+        entries[index] = (*entries[index][:2], _inline_source(" ".join(own)))
     # uv lists a package from the workspace, a path, git or a URL by its bare
     # name and says where it comes from in [tool.uv.sources]. And a
     # requirement that names the project itself, like `all = ["me[test,docs]"]`,
@@ -527,13 +542,15 @@ def _strings_as_requirements(number: int, text: str, strict: bool) -> list[Entry
 
 
 def _inline_source(value: str) -> str:
-    """Where a Poetry or Cargo entry comes from, by the keys of its inline table."""
+    """Where a Poetry or Cargo entry comes from, by the keys of its inline
+    table. Poetry takes a list of them, one per marker: that's from the
+    registry if any of them is."""
     value = _bare(value)  # `path =` in a string or a comment is no key
-    if re.search(r"\b(?:path|workspace)\s*=", value):
-        return "local"
-    if re.search(r"\b(?:git|url)\s*=", value):
-        return "remote"
-    return "registry"
+    sources = {
+        "local" if re.search(r"\b(?:path|workspace)\s*=", item) else "remote" if re.search(r"\b(?:git|url)\s*=", item) else "registry"
+        for item in re.findall(r"\{[^{}]*\}", value) or [value]
+    }
+    return next(source for source in ("registry", "remote", "local") if source in sources)
 
 
 _CARGO_TABLE = re.compile(r"(?:target\..+\.|workspace\.)?(?:dev-|build-)?dependencies")

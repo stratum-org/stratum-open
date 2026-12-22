@@ -398,6 +398,31 @@ def test_a_dependencys_finding_goes_once_the_answer_is_another_one():
     assert ("oldpkg 1.0 has a known vulnerability", FIXED) in pr.threads()
 
 
+@pytest.mark.parametrize("before, path, line, stays", [
+    ("badpkg==1.1", "requirements.txt", "BadPkg==1.1", True),
+    ("badpkg==1.1", "requirements.txt", "badpkg==1.1.0", True),
+    ("badpkg==1.1", "requirements/prod.txt", "badpkg==1.1", True),
+    ("badpkg==1.1", "requirements/prod.txt", "badpkg==1.0", False),
+    ("nosuchpkg", "requirements/prod.txt", "NoSuchPkg", True),
+    ("nosuchpkg", "package.json", '{\n"dependencies": {\n"nosuchpkg": "^1.0.0"\n}\n}', False),  # npm's is another package
+])
+def test_a_dependencys_finding_stays_however_and_wherever_the_pr_writes_it(before, path, line, stays):
+    pr, internet = PR(new_file("requirements.txt", before), OSV_ON), Internet()
+    first = asked(pr, internet)
+    pr.push(new_file(path, *line.split("\n")), path)
+    now = asked(pr, internet, "pypi", "osv")
+    assert now == first if stays else now == (["deps/new"], HUMAN, "success")
+
+
+def test_an_advisorys_thread_isnt_called_fixed_when_its_version_turns_out_to_be_malicious():
+    pr, internet = PR(new_file("requirements.txt", "oldpkg==1.0"), OSV_ON), Internet()
+    assert "deps/vulnerable" in asked(pr, internet)[0]
+    internet.advisories = internet.malware
+    rules, _, conclusion = asked(pr, internet)
+    assert "deps/malicious" in rules and conclusion == "failure"
+    assert ("oldpkg 1.0 has a known vulnerability", COVERED) in pr.threads()
+
+
 def test_a_finding_to_repeat_doesnt_take_the_place_of_a_malware_record(monkeypatch):
     monkeypatch.setattr(dependencies, "MAX_VULNERABLE", 1)
     pr, internet = PR(new_file("requirements.txt", "oldpkg==1.0"), OSV_ON), Internet()

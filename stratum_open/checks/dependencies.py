@@ -150,10 +150,19 @@ def check(
 
 
 def _earlier(previous: Sequence[dict[str, Any]], dep: Dependency, rules: tuple[str, ...], version: str = "") -> list[Finding]:
-    """What the last review found under `rules` about `dep`, or this version of it, on the line it's on now."""
-    about = f"`{dep.name}` {version} " if version else f"`{dep.name}` "
-    return [replace(Finding.from_dict(data), line_start=dep.line, line_end=dep.line) for data in previous
-            if data.get("rule") in rules and data.get("path") == dep.path and about in data["title"]]
+    """What the last review found under `rules` about `dep`, or this version of it, on the line it's on now. That was
+    about the package, so it holds however the name is written and in another manifest too."""
+    name, key = normalise(f"`{dep.name}`", dep.ecosystem), version_key(version, dep.ecosystem)
+
+    def said(data: dict[str, Any]) -> bool:
+        title = re.match(r"(`.*?`) (\S+)", data["title"])
+        if not title or normalise(title[1], dep.ecosystem) != name or _ECOSYSTEM.get(manifest_kind(data["path"]) or "") != dep.ecosystem:
+            return False
+        return title[2] == version or not version or (key is not None and version_key(title[2], dep.ecosystem) == key)
+
+    found = [data for data in previous if data.get("rule") in rules and said(data)]
+    here = [data for data in found if data["path"] == dep.path]
+    return [replace(Finding.from_dict(data), path=dep.path, line_start=dep.line, line_end=dep.line) for data in here or found]
 
 
 def _known_vulnerable(files: list[FileDiff], contents: dict[str, str] | None, lookup: Any,

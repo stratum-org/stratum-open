@@ -474,7 +474,10 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
                     and any(f"`{name}` " in thread["comments"][0]["body"] for name in engine.unanswered)):
                 continue  # it wasn't there to be repeated (an older release's state, or a full one), so nothing says it's fixed
             if marker and not marker[1].startswith("model:") and marker[0] not in current:
-                gone.setdefault(marker[0], "Fixed: the check no longer finds this.")
+                worse = marker[1] == "deps/vulnerable" and any(  # OSV now lists that same version as malicious
+                    f.rule == "deps/malicious" and f.path == thread["path"]
+                    and f.title.removesuffix("is listed as malicious") in thread["comments"][0]["body"] for f in findings)
+                gone.setdefault(marker[0], COVERED if worse else "Fixed: the check no longer finds this.")
         gone = {fp: why for fp, why in gone.items() if fp not in current}  # one that was covered may be back, the other ignored meanwhile
         publish.update_threads(gh, number, threads, gone, bot=ctx.bot, log=ctx.log)
         # A check's finding on a moved file can be on a line the diff doesn't show: it's listed in the summary.

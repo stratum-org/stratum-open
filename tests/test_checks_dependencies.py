@@ -487,6 +487,18 @@ def test_a_source_in_a_comment_or_a_string_is_not_the_packages(path, table):
     assert [(name, registry) for _, name, _, registry in new_names(diff(path, lines, new=True))] == [("one", True), ("two", True)]
 
 
+@pytest.mark.parametrize("extra", [
+    'x-path = "y"', 'x.path = "y"', 'x . workspace = true', 'x = { path = "y" }', 'x = { a = 1, path = "y" }', 'x = [{ path = "y" }]',
+    "x = 'a\\', y = ', path = 1'", 'x-git = "y"', '"x".url = "y"',
+])
+def test_a_key_that_only_ends_like_a_source_is_not_one(extra):
+    lines = [f'thing = {{ version = "1.0", {extra} }}', 'local = { version = "1.0", path = "../local" }']
+    assert new_names(diff("Cargo.toml", ["[dependencies]", *lines], new=True)) == [("crates", "thing", 2, True)]
+    assert new_names(diff("pyproject.toml", ["[tool.poetry.dependencies]", *lines], new=True)) == [("pypi", "thing", 2, True)]
+    lines = ["[tool.poetry.dependencies.thing]", 'version = "1.0"', extra]
+    assert new_names(diff("pyproject.toml", lines, new=True)) == [("pypi", "thing", 1, True)]
+
+
 @pytest.mark.parametrize("lines", [
     ["x = {a = 'C:\\', b = '{'}"],
     ["x = ['\\', '[']"],

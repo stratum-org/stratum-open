@@ -468,7 +468,7 @@ def _scan_pyproject(lines: list[tuple[int, str]]) -> list[Entry]:
                 package = normalise(table.removeprefix("tool.uv.sources."), "pypi") if table.startswith("tool.uv.sources.") else ""
                 own = None
                 if (named := _POETRY_SUBTABLE.fullmatch(table)) and named.group(1).lower() != "python":
-                    own = poetry[len(entries)] = []
+                    own = poetry[len(entries)] = ["{"]  # its lines are the keys of an inline table
                     entries.append((number, named.group(1), "registry"))
             if table and package and text.lstrip().startswith("[["):
                 # [[tool.uv.sources.name]] is a list of sources, one per marker: some may not be local.
@@ -490,7 +490,7 @@ def _scan_pyproject(lines: list[tuple[int, str]]) -> list[Entry]:
         elif uv := _uv_source(table, package, key, value):
             sources[uv[0]] = uv[1]
     for index, own in poetry.items():
-        entries[index] = (*entries[index][:2], _inline_source(" ".join(own)))
+        entries[index] = (*entries[index][:2], _inline_source(",".join(own)))
     # uv lists a package from the workspace, a path, git or a URL by its bare
     # name and says where it comes from in [tool.uv.sources]. And a
     # requirement that names the project itself, like `all = ["me[test,docs]"]`,
@@ -552,13 +552,15 @@ def _strings_as_requirements(number: int, text: str, strict: bool) -> list[Entry
 def _inline_source(value: str) -> str:
     """Where a Poetry or Cargo entry comes from, by the keys of its inline
     table. Poetry takes a list of them, one per marker: that's from the
-    registry if any of them is."""
-    value = _bare(value)  # `path =` in a string or a comment is no key
+    registry if any of them is. Only whole keys of the table itself count:
+    Cargo ignores one it doesn't know, like `x-path`, `x.path` or
+    `x = { path = "y" }`, and takes the package from the registry."""
+    # A table is read up to the first one inside it: no key that a package can have holds one.
     sources = {
-        "local" if re.search(r"\b(?:path|workspace)\s*=", item) else "remote" if re.search(r"\b(?:git|url)\s*=", item) else "registry"
-        for item in re.findall(r"\{[^{}]*\}", value) or [value]
+        "local" if re.search(r"(?:^|,)\s*(?:path|workspace)\s*=", item) else "remote" if re.search(r"(?:^|,)\s*(?:git|url)\s*=", item) else "registry"
+        for item in re.findall(r"(?:^|[\[,])\s*\{([^{}]*)", _bare(value))
     }
-    return next(source for source in ("registry", "remote", "local") if source in sources)
+    return next((source for source in ("registry", "remote", "local") if source in sources), "registry")
 
 
 _CARGO_TABLE = re.compile(r"(?:target\..+\.|workspace\.)?(?:dev-|build-)?dependencies")

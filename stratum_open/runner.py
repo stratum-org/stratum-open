@@ -783,9 +783,10 @@ def stop_early(gh: GitHub, number: int, head: str, *, bot: str, name: str, run_i
     """The model's review of `head` won't come: its step failed, timed out or
     was cancelled, or the PR moved on. The early summary says the review
     didn't finish (unless a newer one has replaced it), and the check run it
-    left in progress is completed with what the checks found. `run_id` and
-    `conclusion` are the early step's, for when the summary no longer says
-    them. Returns whether the summary was changed."""
+    left in progress is completed with what the checks found (unless a later
+    run has completed it). `run_id` and `conclusion` are the early step's,
+    for when the summary no longer says them. Returns whether the summary
+    was changed."""
     latest = publish.find_summary(gh.issue_comments(number), bot)
     early = publish.Early.decode(latest["body"], head) if latest else None
     body = publish.stopped_body(latest["body"]) if latest and early else None
@@ -795,6 +796,8 @@ def stop_early(gh: GitHub, number: int, head: str, *, bot: str, name: str, run_i
     conclusion = (early.conclusion if early else "") or conclusion or "neutral"
     if run_id:
         title = (gh.check_run_output(run_id).get("title") or "").replace("Model: still running.", "Model: didn't finish.")
+        if title and "finish" not in title:  # a later run, such as a command's, has completed it with its own result
+            return body is not None
         if "Model: didn't finish." not in title:
             title = "Checks only: the model's review didn't finish."
         text = publish.check_text(body) if body is not None else "The model's review didn't finish, so this has only the checks."

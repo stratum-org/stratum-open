@@ -539,6 +539,25 @@ def test_a_failing_review_step_completes_the_early_run_instead_of_adding_one(tmp
     assert run["status"] == "completed" and run["title"] == "Stratum couldn't finish"
 
 
+@pytest.mark.parametrize("fails", [False, True])
+def test_the_result_of_a_command_stays_when_the_opening_job_stops_after_it(tmp_path, monkeypatch, fails):
+    """`/stratum review` runs in a job of its own. The opening job, stopped later, made its failing check run neutral."""
+    gh = GitHub(diff=DIFF, files={(".stratum/policy.yml", "main"): EARLY})
+    monkeypatch.setattr(action, "model_from_policy", lambda policy, env: FakeModel())
+    env = event_env(tmp_path, monkeypatch, gh, pr_payload())
+    action.early(env)
+    env |= {"STRATUM_EARLY_CHECK_RUN": outputs(env)["check-run"], "STRATUM_EARLY_CONCLUSION": outputs(env)["conclusion"]}
+    critical = {**json.loads(model_answer())["findings"][1], "severity": "critical"}
+    review_pull(context(gh, FakeModel(model_answer(findings=[critical]))), 7, full=True)
+    reviewed = end_state(gh)
+    assert [(run["conclusion"], run["title"]) for run in reviewed["checks"]] == [("failure", "1 critical, 1 high")]
+    if fails:
+        monkeypatch.setattr(action, "review_pull", lambda ctx, number: 1 / 0)
+        assert action.main(env) == 1
+    assert action.stopped(env) == 0
+    assert end_state(gh) == reviewed
+
+
 @pytest.mark.parametrize("pushed", [False, True])
 def test_the_review_completes_the_early_run_when_the_early_comment_was_refused(tmp_path, monkeypatch, pushed):
     """The comment names the check run for the review to complete. Without it the run stayed in progress, beside the review's own.

@@ -98,6 +98,8 @@ def _fail_check(gh: GitHub, payload: dict, message: str, name: str = publish.CHE
     if not head or not gh.repo or payload.get("action") == "edited":  # the check run is for the commit's review to post
         return
     try:
+        if run_id and "still running" not in (gh.check_run_output(run_id).get("title") or "still running"):
+            return  # a later run, such as a command's, has completed it with its own result
         gh.check_run(head, name, "neutral", "Stratum couldn't finish", redact(message)[:1000], "", [], **({"run_id": run_id} if run_id else {}))
     except (GitHubError, requests.RequestException) as exc:
         print(f"::warning::Stratum couldn't post its check run either: {_describe(exc)}")

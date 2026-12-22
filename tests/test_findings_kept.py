@@ -854,6 +854,13 @@ def test_a_finding_about_a_whole_file_moves_with_it():
     assert pr.state().findings[0]["path"] == "app/b.py"
 
 
+def test_a_finding_about_a_whole_file_the_model_no_longer_says_is_closed_as_the_file_moves():
+    pr = PR(new_file("app/a.py", "x = 1").replace("new file mode 100644\n--- /dev/null", "--- a/app/a.py"))
+    pr.review(said("", "Nothing closes the socket", "critical"))
+    pr.push(renamed("app/a.py", "app/b.py", "x = 1"), "app/a.py", "app/b.py")
+    assert pr.review() == ([], READY, "success")
+
+
 def test_a_finding_on_long_code_moves_with_its_file():
     lines = [f"    total_{n} = rate_{n} * {'x' * 60}" for n in range(6)]
     pr = PR(new_file("app/a.py", "def f():", *lines))
@@ -1076,6 +1083,19 @@ def test_what_another_review_found_meanwhile_stays(second):
         pr.review()
     pr.push(new_file("app/a.py", *TOTAL[:2]), "app/a.py", "c.txt")
     assert pr.review()[0] == ["model:crash-without-a-price"] and dict(pr.threads())["Division by zero"] == CHANGED
+
+
+def test_what_another_review_says_of_the_same_code_meanwhile_stands_when_its_worse_or_the_other_is_ignored():
+    known = said(TOTAL[4], "Rounds the share")
+    for last, now, ignored in (([known], [], ""), ([known], [known], ""), ([], [said(TOTAL[4], "Unsafe division", "critical")], "/stratum ignore model:unsafe-division")):
+        pr = PR(new_file("app/a.py", *TOTAL))
+        pr.review(*last)
+        if ignored:
+            pr.comment(ignored)
+        pr.midway(lambda: pr.review(DIVISION, full=True))
+        for said_now in (now, []):
+            assert pr.review(*said_now, full=True) == (["model:division-by-zero"], "triage: needs work", "failure")
+            assert [why for _, why in pr.threads()] == [""]
 
 
 def test_what_a_review_of_the_commit_before_found_meanwhile_moves_or_goes_with_its_code():

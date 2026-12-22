@@ -428,13 +428,13 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     if post:
         latest, fresh = publish.current_state(gh.issue_comments(number), ctx.bot)
         if latest is not None:
-            # What another run found meanwhile stands, as what the last review found does. Not what it says of a registry's or OSV's
-            # answer, since this run asked too.
-            known = {f.get("fingerprint") for f in state.findings}
-            late = [f for f in fresh.findings if moved.get(f.get("fingerprint"), f.get("fingerprint")) not in known and f.get("rule") not in LOOKUP_RULES]
+            # What another run found meanwhile, or rates otherwise, stands as what the last review found does (`settle` keeps the most
+            # severe copy). Not what it says of a registry's or OSV's answer, since this run asked too.
+            known = {f.get("fingerprint"): f.get("severity") for f in state.findings}
+            late = [f for f in fresh.findings if known.get(moved.get(f.get("fingerprint"), f.get("fingerprint"))) != f.get("severity") and f.get("rule") not in LOOKUP_RULES]
             if late:
                 moved.update(_follow(ctx, replace(fresh, findings=late), files, since))
-                carried, closed = carry(late, files, {f.fingerprint for f in engine.found}, set())
+                carried, closed = carry(late, files, set(), set())
                 engine.found.extend(carried)
                 gone = {**closed, **gone}
                 state.findings = state.findings + late

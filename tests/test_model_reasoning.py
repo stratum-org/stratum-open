@@ -95,6 +95,28 @@ def test_a_server_that_refuses_json_mode_and_temperature_is_asked_again_without_
     assert session.bodies[-1].keys() == {"model", "messages", "max_tokens"}
 
 
+class ReasoningModel(Recorder):
+    """OpenAI's rules for its reasoning models, with the errors it sends."""
+
+    def post(self, url, json=None, **kwargs):
+        response = super().post(url, json, **kwargs)
+        if "max_tokens" in json:
+            message = "Unsupported parameter: 'max_tokens' is not supported with this model. Use 'max_completion_tokens' instead."
+            return Response({"error": {"message": message, "type": "invalid_request_error", "param": "max_tokens", "code": "unsupported_parameter"}}, 400)
+        if json.get("temperature", 1) != 1:
+            message = "Unsupported value: 'temperature' does not support 0.1 with this model. Only the default (1) value is supported."
+            return Response({"error": {"message": message, "type": "invalid_request_error", "param": "temperature", "code": "unsupported_value"}}, 400)
+        return response
+
+
+def test_an_openai_reasoning_model_gets_the_limit_under_its_new_name():
+    session = ReasoningModel(OPENAI_REPLY)
+    reply = Model("https://api.example.com/v1", "o3", session=session).complete("s", "u", max_tokens=700)
+    assert reply.ok and reply.text == '{"findings": []}'
+    # Renamed at the first refusal, and no call goes without a limit, which could run up a bill.
+    assert [(body.get("max_tokens"), body.get("max_completion_tokens")) for body in session.bodies] == [(700, None)] + [(None, 700)] * 3
+
+
 @pytest.mark.parametrize("status", [400, 422])
 def test_a_request_refused_whatever_its_fields_is_likely_to_be_refused_again(status):
     session = Recorder(OPENAI_REPLY, refuse={"messages"}, status=status)  # too big for its context, say

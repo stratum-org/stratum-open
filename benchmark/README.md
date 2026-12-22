@@ -48,7 +48,7 @@ Marking findings on merged PRs needs a maintainer for every row, so
   planted risks (secrets, code that runs input, a dropped promise, a weakened test, workflow holes, typosquatted
   and made-up packages, versions with known advisories, coding-agent files,
   hidden Unicode), after real incidents where there was one, an error for
-  each rule of the Ruff check, and 56 controls a rule must leave alone.
+  each rule of the Ruff check, and 57 controls a rule must leave alone.
   [clean.json](planted/clean.json) is 184 merged PRs as they are, where every
   finding is a possible false alarm. `--policy` takes a policy file, for a
   rule that is off by default: the seven known-advisory cases, two of them

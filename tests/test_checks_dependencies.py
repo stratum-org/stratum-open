@@ -1,4 +1,5 @@
 import sys
+import time
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -417,6 +418,31 @@ def test_a_go_version_bump_is_not_new():
     assert new_names(diff("go.mod", ["\tgolang.org/x/sync v0.8.0"], removed=["\tgolang.org/x/sync v0.7.0"], context=["require ("])) == []
 
 
+# ── long lines ───────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("path,lines", [
+    ("go.mod", ["require (", "." * 20_000, "example.com/thing v1.0.0"]),
+    ("Cargo.toml", ["[dependencies]", "[a" + " " * 50_000 + "b", 'thing = "1.0"']),
+    ("Cargo.toml", ["[target.a" + " " * 50_000 + "b.dependencies]", 'thing = "1.0"']),
+    ("Cargo.toml", ["[dependencies]", "x = [" + " " * 60_000 + "1]", 'thing = "1.0"']),
+    ("pyproject.toml", ["[project]", "dependencies = [", '\\"' * 25_000, '"thing"', "]"]),
+    ("package.json", ["{", '"dependencies": {', '\\"' * 25_000, '"thing": "^1.0.0"', "}", "}"]),
+    # A table's long name isn't read again for each line under it.
+    ("Cargo.toml", ["[target." + "a." * 50_000 + "b]", *["x = 1"] * 4_000, "[dependencies]", 'thing = "1.0"']),
+    ("pyproject.toml", ["[tool.uv.sources." + "a." * 50_000 + "b]", *["path = 1"] * 2_000, "[tool.poetry.dependencies]", 'thing = "1.0"']),
+])
+def test_a_long_line_of_a_manifest_is_read_fast(path, lines):
+    start = time.process_time()
+    assert new_names(diff(path, lines, new=True))[-1][1].endswith("thing")
+    assert time.process_time() - start < 2
+
+
+def test_a_dependency_on_a_long_line_is_still_found():
+    name = "a." * 20_000 + "a/thing"
+    assert new_names(diff("go.mod", ["require (", f"{name} v1.0.0"], new=True)) == [("go", name, 2, True)]
+
+
 # ── findings for new dependencies ────────────────────────────────────────
 
 
@@ -710,6 +736,13 @@ def test_pins_in_package_json_are_whole_versions_without_a_range():
     ]
 
 
+def test_every_pin_of_a_long_line_of_requirements_is_read_fast():
+    names = [f"thing{i}" for i in range(2_000)]
+    start = time.process_time()
+    found = pins(diff("pyproject.toml", ["[project]", f"dependencies = {[f'{name}==1.0' for name in names]}"], new=True))
+    assert [name for _, name, _, _ in found] == names and time.process_time() - start < 2
+
+
 def test_a_bare_cargo_version_is_a_range_and_a_go_requirement_is_a_pin():
     cargo = ["[dependencies]", 'smallvec = "=1.6.0"', 'time = { version = "= 0.1.43", features = ["std"] }', 'tokio = "1.38.0"', 'serde = "=1"']
     assert [(name, version) for _, name, version, _ in pins(diff("Cargo.toml", cargo, new=True))] == [("smallvec", "1.6.0"), ("time", "0.1.43")]
@@ -733,6 +766,17 @@ def test_text_that_is_not_a_whole_version_has_no_key():
     assert dependencies.version_key("1.0.0+build.5", "npm") == dependencies.version_key("v1.0.0", "go")
     for ecosystem, text in [("pypi", "banana"), ("pypi", ""), ("pypi", "2.*"), ("pypi", ">=2"), ("npm", "4.17"), ("npm", "banana"), ("npm", "^1.0.0"), ("go", "")]:
         assert dependencies.version_key(text, ecosystem) is None, (ecosystem, text)
+
+
+@pytest.mark.parametrize("ecosystem,version", [("pypi", "1.{}"), ("pypi", "{}!1"), ("pypi", "1.0rc{}"), ("npm", "1.0.{}"), ("npm", "1.0.0-{}"), ("go", "v{}.0.0")])
+def test_a_number_too_long_for_python_has_no_key(ecosystem, version):
+    assert dependencies.version_key(version.format("1" * 4_300), ecosystem) is not None
+    assert dependencies.version_key(version.format("1" * 4_301), ecosystem) is None
+
+
+@pytest.mark.parametrize("ecosystem,version", [("crates", "1.0.0+{}"), ("crates", "1.0.0-a{}"), ("npm", "1.0.0-1-{}"), ("pypi", "1.0+{}")])
+def test_long_digits_that_arent_read_as_a_number_dont_cost_a_version_its_key(ecosystem, version):
+    assert dependencies.version_key(version.format("1" * 4_301), ecosystem) is not None
 
 
 # ── findings for known vulnerabilities ───────────────────────────────────
@@ -783,6 +827,14 @@ def test_the_severity_is_the_one_osv_gives(label):
     lookup = FakeAdvisories({("pypi", "pyyaml", "5.3"): Advisories(("GHSA-6757-jp84-gxfx",), label, "5.4")})
     (finding,) = [f for f in check(diff("requirements.txt", ["pyyaml==5.3"]), VULNERABLE, lookup=lookup) if f.rule == "deps/vulnerable"]
     assert finding.severity == label and f"It is rated {label}. 5.4 is the first version with it fixed." in finding.detail
+
+
+def test_a_version_too_long_to_read_costs_the_other_dependencies_nothing():
+    lookup = FakeAdvisories({("pypi", "requests", "2.19.1"): Advisories(GHSA, "high", "2.33.0")}, {"nothere": PackageInfo(exists=False)})
+    lines = ["requests==2.19.1", "nothere==1.0", "six==1." + "0" * 5_000]
+    found = run_checks(parse_diff(diff("requirements.txt", lines, context=["flask==3.0"])), VULNERABLE, lookup=lookup)
+    assert [(f.rule, f.line_start) for f in found if f.rule != "deps/new"] == [("deps/missing", 3), ("deps/vulnerable", 2)]
+    assert [f.line_start for f in found if f.rule == "deps/new"] == [2, 3, 4]
 
 
 def test_a_range_a_clean_pin_and_a_git_dependency_get_no_finding():
@@ -946,6 +998,126 @@ def test_the_fixed_version_is_clear_of_every_advisory():
     ]
     session = FakeOSV(batch=[FakeResponse(200, {"results": [listed("GHSA-aaaa-aaaa-aaaa")]})], query=[FakeResponse(200, {"vulns": records})])
     assert PackageLookup(session).advisories([("pypi", "django", "3.2.20")])[("pypi", "django", "3.2.20")].fixed == "4.2.11"
+
+
+# Records of malware as api.osv.dev gave them on 2026-12-22, without their text, links and credits. MAL records
+# have no severity, and their CWE sits under `affected`; GitHub's advisories list theirs at the top.
+def on_npm(name, **affected):
+    return {"package": {"name": name, "ecosystem": "npm", "purl": f"pkg:npm/{name}"}, **affected}
+
+
+def on_pypi(name, **affected):
+    return {"package": {"name": name, "ecosystem": "PyPI", "purl": f"pkg:pypi/{name}"}, **affected}
+
+
+def github(severity, *cwes):
+    return {"cwe_ids": list(cwes), "severity": severity, "github_reviewed": True}
+
+
+CWE_506 = {"cwes": [{"cweId": "CWE-506", "name": "Embedded Malicious Code"}]}
+LITELLM_1_82_8 = [
+    {"id": "GHSA-53mr-6c8q-9789", "aliases": ["CVE-2026-35029", "PYSEC-2026-2597"], "database_specific": github("HIGH", "CWE-863"),
+     "affected": [on_pypi("litellm", ranges=[{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "1.83.0"}]}])]},
+    {"id": "GHSA-5mg7-485q-xm76", "database_specific": github("CRITICAL", "CWE-506"),
+     "affected": [on_pypi("litellm", ranges=[{"type": "ECOSYSTEM", "events": [{"introduced": "1.82.7"}, {"last_affected": "1.82.8"}]}])]},
+    {"id": "MAL-2026-2144", "aliases": ["PYSEC-2026-2"], "database_specific": {"malicious-packages-origins": []},
+     "affected": [on_pypi("litellm", versions=["1.82.7", "1.82.8", "1.107.0"], database_specific=CWE_506)]},
+    {"id": "PYSEC-2026-2", "aliases": ["MAL-2026-2144"],
+     "affected": [on_pypi("litellm", versions=["1.82.7", "1.82.8"], ranges=[{"type": "ECOSYSTEM", "events": [{"introduced": "1.82.7"}, {"last_affected": "1.82.8"}]}])]},
+    {"id": "PYSEC-2026-2597", "aliases": ["CVE-2026-35029", "GHSA-53mr-6c8q-9789"],
+     "affected": [on_pypi("litellm", ranges=[{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "1.83.0"}]}])]},
+]
+DEBUG_4_4_2 = [
+    {"id": "GHSA-4x49-vf9v-38px", "aliases": ["CVE-2025-59144", "GHSA-8mgj-vmr8-frr6", "MAL-2025-46974"], "database_specific": github("HIGH", "CWE-506"),
+     "affected": [on_npm("debug", versions=["4.4.2"], ranges=[{"type": "SEMVER", "events": [{"introduced": "4.4.2"}, {"fixed": "4.4.3"}]}])]},
+    {"id": "MAL-2025-46974", "aliases": ["CVE-2025-59144", "GHSA-4x49-vf9v-38px", "GHSA-8mgj-vmr8-frr6"], "database_specific": {"malicious-packages-origins": []},
+     "affected": [on_npm("debug", versions=["4.4.2"], database_specific=CWE_506)]},
+]
+EVENT_STREAM_3_3_6 = [
+    {"id": "GHSA-mh6f-8j2x-4483", "database_specific": github("CRITICAL", "CWE-506"),
+     "affected": [on_npm("event-stream", versions=["3.3.6"], ranges=[{"type": "SEMVER", "events": [{"introduced": "3.3.6"}, {"fixed": "4.0.0"}]}]),
+                  on_npm("flatmap-stream", ranges=[{"type": "SEMVER", "events": [{"introduced": "0"}]}])]},
+]
+FLATMAP_STREAM_0_1_1 = [
+    {"id": "GHSA-9x64-5r7x-2q53", "database_specific": github("CRITICAL", "CWE-506"), "affected": [on_npm("flatmap-stream", versions=["0.1.1"])]},
+    *EVENT_STREAM_3_3_6,
+    {"id": "MAL-2025-20690", "database_specific": {"malicious-packages-origins": None},
+     "affected": [on_npm("flatmap-stream", ranges=[{"type": "SEMVER", "events": [{"introduced": "0"}]}])]},
+]
+UA_PARSER_JS_0_7_29 = [
+    {"id": "GHSA-pjwm-rvh2-c87w", "aliases": ["CVE-2021-4229"], "database_specific": github("HIGH", "CWE-506", "CWE-912"),
+     "affected": [on_npm("ua-parser-js", versions=[bad], ranges=[{"type": "SEMVER", "events": [{"introduced": bad}, {"fixed": good}]}])
+                  for bad, good in (("0.7.29", "0.7.30"), ("0.8.0", "0.8.1"), ("1.0.0", "1.0.1"))]},
+]
+
+
+def osv_findings(ecosystem, name, version, records):
+    """What the check says of one pin when OSV answers with `records`."""
+    session = FakeOSV(batch=[FakeResponse(200, {"results": [listed(*(r["id"] for r in records))]})], query=[FakeResponse(200, {"vulns": records})])
+    text = diff("requirements.txt", [f"{name}=={version}"]) if ecosystem == "pypi" else diff("package.json", ["{", '  "dependencies": {', f'    "{name}": "{version}"', "  }", "}"])
+    return [f for f in check(text, VULNERABLE, lookup=PackageLookup(session)) if f.rule not in ("deps/new", "deps/lookalike")]
+
+
+@pytest.mark.parametrize("ecosystem,name,version,records,named", [
+    ("pypi", "litellm", "1.82.8", LITELLM_1_82_8, "GHSA-5mg7-485q-xm76, MAL-2026-2144"),
+    ("npm", "debug", "4.4.2", DEBUG_4_4_2, "MAL-2025-46974"),  # GitHub's record is an alias: one record, under its MAL id
+    ("npm", "event-stream", "3.3.6", EVENT_STREAM_3_3_6, "GHSA-mh6f-8j2x-4483"),  # these two have no MAL record
+    ("npm", "ua-parser-js", "0.7.29", UA_PARSER_JS_0_7_29, "GHSA-pjwm-rvh2-c87w"),
+    ("npm", "flatmap-stream", "0.1.1", FLATMAP_STREAM_0_1_1, "GHSA-9x64-5r7x-2q53, GHSA-mh6f-8j2x-4483, MAL-2025-20690"),
+])
+def test_a_version_osv_lists_as_malicious_is_critical_and_not_to_be_installed(ecosystem, name, version, records, named):
+    (finding,) = osv_findings(ecosystem, name, version, records)
+    assert (finding.rule, finding.severity, finding.category, finding.needs_human) == ("deps/malicious", "critical", "supply-chain", True)
+    assert finding.title == f"`{name}` {version} is listed as malicious"
+    assert f"lists that version as malicious: {named}. " in finding.detail
+    assert finding.suggestion.startswith("Don't install it. Use a version ")
+    assert "Unless you know and trust `" in finding.suggestion
+
+
+def test_a_malicious_versions_other_advisories_are_counted_apart():
+    (finding,) = osv_findings("pypi", "litellm", "1.82.8", LITELLM_1_82_8)
+    assert finding.detail.endswith("OSV also lists another security advisory for that version.") and "GHSA-53mr-6c8q-9789" not in finding.detail
+    (finding,) = osv_findings("npm", "debug", "4.4.2", DEBUG_4_4_2)
+    assert "OSV also lists" not in finding.detail
+
+
+def test_a_withdrawn_malware_record_doesnt_count():
+    ghsa, mal = DEBUG_4_4_2
+    withdrawn = {**mal, "withdrawn": "2025-10-01T00:00:00Z"}
+    assert osv_findings("npm", "debug", "4.4.2", [withdrawn]) == []
+    ordinary = {**ghsa, "database_specific": github("HIGH", "CWE-79")}  # still names the withdrawn record as an alias
+    (finding,) = osv_findings("npm", "debug", "4.4.2", [ordinary, withdrawn])
+    assert (finding.rule, finding.severity, finding.needs_human) == ("deps/vulnerable", "high", False) and "GHSA-4x49-vf9v-38px" in finding.detail
+
+
+def test_a_version_with_a_mal_id_is_read_before_the_ordinary_ones(monkeypatch):
+    monkeypatch.setattr(dependencies, "MAX_VULNERABLE", 1)
+    session = FakeOSV(batch=[FakeResponse(200, {"results": [listed("GHSA-x84v-xcm2-53pg"), listed(*(r["id"] for r in LITELLM_1_82_8))]})],
+                      query=[FakeResponse(200, {"vulns": LITELLM_1_82_8})])
+    found = PackageLookup(session).advisories([("pypi", "requests", "2.19.1"), ("pypi", "litellm", "1.82.8")])
+    assert list(found) == [("pypi", "litellm", "1.82.8")]
+    assert [body.get("version") for _, body, _, _ in session.calls] == [None, "1.82.8"]
+
+
+FS = [{"id": "MAL-2025-21003", "affected": [on_npm("fs", ranges=[{"type": "SEMVER", "events": [{"introduced": "0"}]}])]}]
+
+
+CROSSENV = [{"id": "GHSA-c2m4-w5hm-vqjw", "aliases": ["CVE-2017-16074"], "database_specific": github("HIGH", "CWE-506"),
+             "affected": [on_npm("crossenv", ranges=[{"type": "SEMVER", "events": [{"introduced": "0"}, {"last_affected": "1.0.1"}]}])]}]
+
+
+def test_a_pin_to_npms_empty_placeholder_is_not_malware():
+    """OSV's record for `fs` covers every version, and `"fs": "0.0.1-security"` is in thousands of package.json files."""
+    assert osv_findings("npm", "fs", "0.0.1-security", FS) == [] == osv_findings("npm", "electorn", "0.0.1-security.1", FS)
+    assert osv_findings("npm", "crossenv", "0.0.2-security", CROSSENV) == [], "npm's own placeholder isn't always 0.0.1"
+
+
+@pytest.mark.parametrize("odd", [["odd"], [{"modified": "no id"}], 7])
+def test_an_odd_entry_in_the_batch_answer_doesnt_cost_the_other_pins_theirs(odd):
+    session = FakeOSV(batch=[FakeResponse(200, {"results": [listed("GHSA-x84v-xcm2-53pg"), {"vulns": odd}]})],
+                      query=[FakeResponse(200, {"vulns": REQUESTS_2_19_1}), FakeResponse(400)])
+    found = PackageLookup(session).advisories([("pypi", "requests", "2.19.1"), ("pypi", "flask", "3.1.0")])
+    assert list(found) == [("pypi", "requests", "2.19.1")]
 
 
 @pytest.mark.parametrize("records", [

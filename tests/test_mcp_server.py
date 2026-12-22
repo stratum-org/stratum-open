@@ -361,6 +361,33 @@ def test_review_local_with_the_endpoint_off_returns_the_checks_and_says_why(repo
 
 
 @needs_sdk
+@pytest.mark.parametrize("policy, replies", [("small", [None]), ("large\n  walkthrough: false\n  lens_files: 0", [None, []])], ids=["chunk", "file"])
+def test_review_local_says_when_a_reply_was_read_in_part(repo, monkeypatch, policy, replies):
+    (repo.path / ".stratum").mkdir()
+    (repo.path / ".stratum" / "policy.yml").write_text(f"review:\n  profile: {policy}\n")
+    model = FakeModel(*[json.dumps(dict(json.loads(model_answer()), findings=found)) for found in replies])
+    monkeypatch.setattr("stratum_open.mcp_server.model_from_policy", lambda policy: model)
+    notes = call("review_local", {"base": "main"}).structured_content["notes"]
+    assert "1 of the model's replies weren't the JSON asked for or were cut off; anything it found after the cut is missing." in notes
+
+
+@needs_sdk
+def test_review_local_answers_when_the_model_wrote_half_an_emoji(repo, monkeypatch):
+    reply = model_answer(dict(EMPTY_LIST, detail="Shows \ud83d on an empty list.", replacement="    return '\ud83d'"), summary="Adds \ud83d.")
+    monkeypatch.setattr("stratum_open.mcp_server.model_from_policy", lambda policy: FakeModel(reply))
+
+    async def work(client):
+        reviewed = await client.call_tool("review_local", {"base": "main"})
+        assert not reviewed.is_error, reviewed.content
+        found = next(f for f in reviewed.structured_content["findings"] if f["rule"] == "model:empty-list")
+        return reviewed.structured_content["summary"], found, await client.call_tool("explain_finding", {"fingerprint": found["fingerprint"]})
+
+    summary, found, explained = session(work)
+    assert (summary, found["message"]) == ("Adds ?.", "Shows ? on an empty list.")
+    assert not explained.is_error and explained.structured_content["replacement"] is None
+
+
+@needs_sdk
 def test_review_local_names_the_commit_it_started_on_when_head_moves(repo, monkeypatch):
     class Committing(FakeModel):
         def complete(self, system, user, **kwargs):  # the agent commits while the model reads

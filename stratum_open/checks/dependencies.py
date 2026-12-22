@@ -734,6 +734,9 @@ def _loose_names(kind: str, text: str) -> list[str]:
 # ── exact versions ───────────────────────────────────────────────────────
 
 
+_VERSION_LINE = re.compile(r"""\s*["']?version["']?\s*=""")
+
+
 def find_pinned(files: list[FileDiff], contents: dict[str, str] | None = None) -> list[tuple[Dependency, str]]:
     """Each registry dependency a checked line sets to one exact version,
     with that version: new ones and bumps alike."""
@@ -748,6 +751,13 @@ def find_pinned(files: list[FileDiff], contents: dict[str, str] | None = None) -
         added = {number for number, _ in checked_lines(file, contents, scope)}
         seen: set[tuple[str, str]] = set()
         for number, name, source in _SCANNERS[kind](lines):
+            if _TABLE.match(text[number]):  # [dependencies.name], with the version on a line of its own
+                line = number + 1
+                while line in text and not _TABLE.match(text[line]):
+                    if _VERSION_LINE.match(text[line]):
+                        number = line
+                        break
+                    line += 1
             if number not in added or source != "registry":
                 continue
             version = _exact_version(kind, text[number], name)

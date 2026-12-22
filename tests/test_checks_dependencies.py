@@ -785,6 +785,28 @@ def pins(text, contents=None):
     return [(d.ecosystem, d.name, version, d.line) for d, version in find_pinned(parse_diff(text), contents)]
 
 
+@pytest.mark.parametrize("path,table,old,new", [
+    ("Cargo.toml", "[dependencies.zed]", "=1.0.0", "=1.0.1"),
+    ("Cargo.toml", "[target.'cfg(unix)'.dev-dependencies.zed]", "=1.0.0", "=1.0.1"),
+    ("pyproject.toml", "[tool.poetry.dependencies.zed]", "1.0.0", "1.0.1"),
+    ("pyproject.toml", "[tool.poetry.group.dev.dependencies.zed]", "==1.0.0", "==1.0.1"),
+])
+def test_an_exact_version_in_a_dependencys_own_table_is_a_pin(path, table, old, new):
+    ecosystem = "crates" if path == "Cargo.toml" else "pypi"
+    after = [table, 'features = ["x"]', f'version = "{new}"', "", "[features]", 'version = "=9.9.9"']
+    assert pins(diff(path, after, new=True)) == [(ecosystem, "zed", "1.0.1", 3)]
+    bump = diff(path, after[2:3], removed=[f'version = "{old}"'], context=after[:2])
+    assert pins(bump) == [(ecosystem, "zed", "1.0.1", 3)] and new_names(bump) == []
+    # A version the PR didn't touch isn't one it sets.
+    assert pins(diff(path, ["optional = true"], context=[table, f'version = "{new}"'])) == []
+
+
+def test_a_table_without_a_version_has_no_pin():
+    lines = ["[dependencies.zed]", "optional = true", "[dependencies.other]", 'version = "=1.0.1"', "[dependencies.last]"]
+    assert pins(diff("Cargo.toml", lines, new=True)) == [("crates", "other", "1.0.1", 4)]
+    assert pins(diff("Cargo.toml", lines[2:4] + ["git = 'https://github.com/me/other'"], new=True)) == []
+
+
 def test_only_an_exact_requirement_is_a_pin():
     lines = [
         "requests==2.19.1", "Flask[async] == 3.0.0 ; python_version >= '3.9'  # web", "urllib3==1.26.5 \\", "    --hash=sha256:abcd",

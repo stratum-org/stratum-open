@@ -1,5 +1,7 @@
 import time
 
+import pytest
+
 from stratum_open.repo.graph import Import, Importers, importers, parse_imports, reach_note
 
 
@@ -173,6 +175,30 @@ def test_hash_inside_a_string_does_not_blank_the_rest_of_the_line():
     # Both quote styles and escaped quotes inside strings.
     text = "x = 'a # b'\ny = \"say \\\"hi # there\\\"\"\nimport os\n"
     assert parse_imports("x.py", text) == [Import(3, "os")]
+
+
+@pytest.mark.parametrize("above", [
+    '"""API views. Escape \'\'\' in templates."""',
+    "'''API views. Escape \"\"\" in templates.'''",
+    '"""Ends with \\""", or not.\n\n    from app import hidden\n"""',
+    "QUOTES = '\"\"\"'",
+    'QUOTES = "\'\'\'"  # or """',
+])
+def test_a_triple_quote_inside_a_string_or_comment_opens_nothing(above):
+    text = f'{above}\nimport os\n"""Usage:\n\n    from app import login\n"""\nfrom app import db\n'
+    first = above.count("\n") + 2
+    assert parse_imports("x.py", text) == [Import(first, "os"), Import(first + 5, "app", ("db",))]
+
+
+def test_a_part_of_a_file_that_ends_in_a_docstring():
+    assert parse_imports("x.py", 'import os\n"""Usage:\n\n    from app import login\n') == [Import(1, "os")]
+
+
+def test_a_long_line_of_quotes_is_read_fast():
+    started = time.process_time()
+    for line in ('"' + '\\"' * 20_000, "'" + "\\'" * 20_000, '\\"""' * 10_000, '"""' + "\\" * 40_001):
+        parse_imports("x.py", f"{line}\nimport os\n")
+    assert time.process_time() - started < 1.0
 
 
 def test_parenthesized_import_with_many_comments_returns_quickly():

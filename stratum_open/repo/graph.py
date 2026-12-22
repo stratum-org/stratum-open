@@ -56,12 +56,15 @@ _SHOWN = 3  # example importers named in a note
 _TS_FOR_JS = {".js": (".ts", ".tsx"), ".jsx": (".tsx",), ".mjs": (".mts",), ".cjs": (".cts",)}
 
 _PY_KEYWORD = re.compile(r"import\b")
-# Strings and `#` comments are blanked (same length, so line numbers stay put)
-# before matching, so a `)` in a comment can't end a parenthesized import and an
-# unclosed `(` can't make the pattern backtrack. Strings are preserved so a `#`
-# inside a string (e.g. a one-line docstring) does not blank the rest of the line.
+# Triple-quoted strings and `#` comments are blanked (same length, so line numbers
+# stay put) before matching, so a `)` in a comment can't end a parenthesized import
+# and an unclosed `(` can't make the pattern backtrack. Other strings are matched so
+# that a `#` or a triple quote inside one starts nothing. A triple-quoted string left
+# open, as in a part of a file, runs to the end. (?<!\\) keeps a line of `\"` that opens
+# no string from being read again from each quote.
 _PY_COMMENT_OR_STRING = re.compile(
-    r'"""[\s\S]*?"""|\'\'\'[\s\S]*?\'\'\'|"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'|#[^\n]*'
+    r'''"""(?:\\?[\s\S])*?(?:"""|\Z)|\'{3}(?:\\?[\s\S])*?(?:\'{3}|\Z)'''
+    r'''|(?<!\\)(?:"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|#[^\n]*'''
 )
 # The names run to the end of the line, or past it after a backslash.
 _PY_IMPORT = re.compile(r"^[ \t]*import[ \t]+((?:[^\n;#\\]|\\\r?\n)+)", re.M)
@@ -169,7 +172,7 @@ def parse_imports(path: str, text: str) -> list[Import]:
     if path.endswith(PY_EXTENSIONS):
         def blank(match: re.Match[str]) -> str:
             matched = match.group()
-            return " " * len(matched) if matched.startswith("#") else matched
+            return re.sub(r"[^\n]", " ", matched) if matched.startswith(("#", '"""', "'''")) else matched
         return _python_imports(_PY_COMMENT_OR_STRING.sub(blank, text))
     if path.endswith(JS_EXTENSIONS):
         return _js_imports(text)
@@ -256,21 +259,16 @@ class Resolver:
 def _python_imports(text: str) -> list[Import]:
     """Finds the word `import` and reads the statement from the start of its
     line, which is many times quicker than a line-anchored regex tried at
-    every character. A line after an odd number of triple quotes is inside a
-    triple-quoted string and skipped."""
+    every character."""
     found: list[Import] = []
-    line, counted, previous, doubles, singles = 1, 0, -1, 0, 0
+    line, counted, previous = 1, 0, -1
     for hit in _PY_KEYWORD.finditer(text):
         start = text.rfind("\n", 0, hit.start()) + 1
         if start == previous:
             continue
         previous = start
         line += text.count("\n", counted, start)
-        doubles += text.count('"""', counted, start)
-        singles += text.count("'''", counted, start)
         counted = start
-        if doubles % 2 or singles % 2:
-            continue
         if match := _PY_IMPORT.match(text, start):
             # Each module is on the line that names it, which a backslash can make a later one.
             for name, at in _py_names(text, match, 1, line, start):

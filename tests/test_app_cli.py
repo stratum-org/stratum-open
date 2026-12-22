@@ -582,6 +582,7 @@ def test_the_instruction_files_are_read_on_the_branch_the_policy_is(server, monk
                                       ("AGENTS.md", "develop"): "The rules on develop.\n", ("AGENTS.md", "main"): "Old rules.\n"})
     model = FakeModel(model_answer())
     if caller == "app":
+        gh.session = requests.Session()  # the App renews its token there
         monkeypatch.setattr("stratum_open.app.GitHub", lambda *args, **kwargs: gh)
         monkeypatch.setattr("stratum_open.app.model_from_policy", lambda policy, env: model)
         monkeypatch.setattr(server.auth, "token", lambda installation: "t", raising=False)

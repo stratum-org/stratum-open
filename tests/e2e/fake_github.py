@@ -680,7 +680,7 @@ def _handler(fake: FakeGitHubServer) -> type[BaseHTTPRequestHandler]:
                 if number not in fake.pulls:
                     return {"data": {"repository": {"pullRequest": None}},
                             "errors": [{"type": "NOT_FOUND", "message": f"Could not resolve to a PullRequest with the number of {number}."}]}
-                nodes = [{"number": n} for n in fake.closing_issues.get(number, [])]
+                nodes = [{"number": n, "repository": {"nameWithOwner": fake.repo}} for n in fake.closing_issues.get(number, [])]
                 return {"data": {"repository": {"pullRequest": {"closingIssuesReferences": {"nodes": nodes}}}}}
             if "reviewThreads" in query:
                 number = variables.get("number")

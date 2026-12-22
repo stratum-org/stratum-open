@@ -36,13 +36,13 @@ def recent_commits(repo_dir: str, ref: str = "HEAD", *, window_days: int = 180, 
     if commit_sha(repo_dir, ref) is None:
         return []
     since = (now or datetime.now(timezone.utc)) - timedelta(days=window_days)
-    out = _git(  # the --since form is explained in track_record._history
-        repo_dir, "log", "--no-merges", "-M", "--name-status", "-z",
-        f"--since=@{max(0, int(since.timestamp()))} +0000", "--format=%x1e%H%x1f%P%x1f%aE%x1f%s", ref,
+    out = _git(  # the time, the NULs and --no-show-signature are explained in track_record._history
+        repo_dir, "log", "--no-merges", "-M", "--name-status", "-z", "--no-show-signature",
+        f"--since=@{max(0, int(since.timestamp()))} +0000", "--format=%x00%x00%H%x1f%P%x1f%aE%x1f%s", ref,
     )
     commits = []
-    for record in out.split("\x1e"):
-        header, _, body = record.partition("\0")
+    for record in out.split("\0\0"):
+        header, _, body = record.strip("\0").partition("\0")
         if not header:
             continue
         sha, parents, email, subject = (header.split("\x1f", 3) + [""])[:4]

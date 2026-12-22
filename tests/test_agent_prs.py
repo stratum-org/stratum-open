@@ -158,9 +158,9 @@ def test_every_key_is_off_by_default_and_any_turns_the_check_on():
     assert parse_policy("triage:\n  agent_prs:\n    label: yes please\n").errors == ("triage.agent_prs.label must be true or false.",)
 
 
-def facts(paths=("src/dates.py",)):
+def facts(paths=("src/dates.py",), deleted=()):
     return PRFacts(number=1, title="Fix parsing", body="Fixes the date parser when the input has no timezone; adds tests.",
-                   author="Copilot", draft=False, additions=20, deletions=4, paths=list(paths), ci=CI.PASSED, linked_issues=[9])
+                   author="Copilot", draft=False, additions=20, deletions=4, paths=list(paths), ci=CI.PASSED, linked_issues=[9], deleted=set(deleted))
 
 
 ROUTE = parse_policy("triage:\n  agent_prs:\n    needs_maintainer: true\n    require_tests: true\n")
@@ -173,6 +173,8 @@ def test_a_likely_agent_pr_is_sorted_as_the_policy_asks():
     tests_only = parse_policy("triage:\n  agent_prs:\n    require_tests: true\n")
     assert triage(facts(), [], tests_only, agent=likely).reasons == [AGENT_TESTS]
     assert triage(facts(["src/dates.py", "tests/test_dates.py"]), [], tests_only, agent=likely).key == "ready"
+    deletes = facts(["src/dates.py", "tests/test_dates.py"], deleted=["tests/test_dates.py"])
+    assert triage(deletes, [], tests_only, agent=likely).reasons == [AGENT_TESTS]
     assert triage(facts(["README.md"]), [], tests_only, agent=likely).key == "ready"  # no code changed
 
 

@@ -363,6 +363,23 @@ def test_review_makes_the_output_files_folder_or_says_it_couldnt(committed, caps
         assert str(exit_.value.code).startswith(f"Couldn't write {path}: ")
 
 
+@pytest.mark.parametrize("review", [["--staged"], ["--local", "main"]])
+def test_a_review_of_no_changes_empties_the_output_files(committed, tmp_path, review):
+    repo, git = committed
+    out, log = tmp_path / "out.json", tmp_path / "out.sarif"
+    command = ["review", *review, "--no-model", "--json", str(out), "--sarif", str(log)]
+    git("checkout", "-q", "-b", "feature")
+    (repo / "app.py").write_text('API_KEY = "sk-live-0123456789abcdef0123"\n')
+    git("add", ".")
+    if "--local" in review:
+        git("commit", "-q", "-m", "Add a key")
+    assert cli.main(command) == 1
+    assert len(json.loads(out.read_text())) == len(json.loads(log.read_text())["runs"][0]["results"]) == 1
+    git("reset", "-q", "--hard", "main")
+    assert cli.main(command) == 0
+    assert json.loads(out.read_text()) == json.loads(log.read_text())["runs"][0]["results"] == []
+
+
 def test_review_staged_says_once_when_bandit_and_ruff_didnt_run(committed, capsys, monkeypatch):
     repo, git = committed
     (repo / ".stratum").mkdir()

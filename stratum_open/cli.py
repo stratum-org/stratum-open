@@ -200,6 +200,8 @@ def _review_local(args, base: str) -> int:
     local = local_review(base, make_model=None if args.no_model else model_from_policy, staged=args.staged)
     if local is None:
         print("Nothing is staged." if args.staged else f"No changes between {base} and HEAD.")
+        _write_sarif(args.sarif, [])  # so that an earlier run's findings don't stay in the files
+        _write_json(args.json, [])
         return 0
     result, files, _, model = local
     if model is not None:

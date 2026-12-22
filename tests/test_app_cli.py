@@ -594,6 +594,26 @@ def test_a_local_review_says_what_the_model_didnt_read(committed, capsys, monkey
         "Read in part (too big for one call): `big.py`", "Not read by the model (1 file past the review's size limit): `small.py`"]
 
 
+def test_a_local_review_leaves_the_commits_signature_out_of_the_prompt(committed, monkeypatch):
+    repo, git = committed
+    git("checkout", "-q", "-b", "feature")
+    (repo / "app.py").write_text("x = 2\n")
+    git("commit", "-q", "-am", "Fix the limit", "-m", "Closes the gap.")
+
+    def read(*args, **kwargs):
+        return subprocess.run(["git", *args], check=True, capture_output=True, text=True, **kwargs).stdout
+
+    signature = "gpgsig -----BEGIN SSH SIGNATURE-----\n U1NIU0lH\n -----END SSH SIGNATURE-----"
+    signed = read("cat-file", "commit", "HEAD").replace("\n\n", f"\n{signature}\n\n", 1)
+    git("reset", "-q", "--hard", read("hash-object", "-t", "commit", "-w", "--stdin", input=signed).strip())
+    git("config", "log.showSignature", "true")
+    assert "signature" in read("log", "-1", "--format=%s")  # git's own answer has a line more
+    model = FakeModel()
+    monkeypatch.setattr(cli, "model_from_policy", lambda policy: model)
+    cli.main(["review", "--local", "main"])
+    assert "Pull request: Fix the limit\nDescription:\nCloses the gap.\n" in model.prompts[0][1]
+
+
 @pytest.mark.parametrize("caller", ["app", "cli"])
 def test_the_instruction_files_are_read_on_the_branch_the_policy_is(server, monkeypatch, caller):
     from fakes import FakeGitHub

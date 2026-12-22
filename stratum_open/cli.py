@@ -304,8 +304,8 @@ def local_review(base: str, *, make_model=model_from_policy, no_build: str = "",
         notes.append(line)
     result = analyze(
         worktree=Worktree(top, no_build) if no_build else _local_worktree(policy, files, top, staged=staged),
-        title="" if staged else _git(".", "log", "-1", "--format=%s").strip(),
-        description="" if staged else _git(".", "log", "-1", "--format=%b").strip(),
+        title="" if staged else _git(".", "log", "-1", "--no-show-signature", "--format=%s").strip(),
+        description="" if staged else _git(".", "log", "-1", "--no-show-signature", "--format=%b").strip(),
         files=files, policy=policy, model=model, contents=contents or None, lookup=lookup, guidance=guidance,
         # The working tree is HEAD, the change itself: the module baseline comes from where it branched off.
         extra_findings=boundary_findings(files, policy, ".", ref=(_git_or_none(".", "merge-base", base, "HEAD") or base).strip())

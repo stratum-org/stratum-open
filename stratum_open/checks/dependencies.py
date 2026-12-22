@@ -43,7 +43,6 @@ name, the ecosystem and the version.
 
 from __future__ import annotations
 
-import functools
 import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
@@ -313,7 +312,7 @@ def _malicious(dep: Dependency, version: str, listed: Advisories) -> Finding:
 
 # ── finding the new ones ─────────────────────────────────────────────────
 
-_REQUIREMENTS = re.compile(r"(?:[\w.-]*[-_.])?requirements(?:[-_.][\w.-]*)?\.(?:txt|in)")
+_REQUIREMENTS = re.compile(r"(?=(?:.*[-_.])?requirements[-_.])[\w.-]*\.(?:txt|in)")
 _IN_REQUIREMENTS_DIR = re.compile(r"(?:^|/)requirements/[^/]+\.(?:txt|in)$")
 _ECOSYSTEM = {"requirements": "pypi", "pyproject": "pypi", "npm": "npm", "cargo": "crates", "go": "go"}
 
@@ -351,17 +350,17 @@ def find_new(files: list[FileDiff], contents: dict[str, str] | None = None) -> l
     for file, kind in manifests:
         ecosystem = _ECOSYSTEM[kind]
         removed.setdefault(ecosystem, set()).update(
-            normalise(name, ecosystem) for text in file.removed() for name in _loose_names(kind, text)
+            normalise(name, ecosystem) for text in file.removed() for name in _loose_names(kind, _unescaped(text))
         )
     removed_modules = {_GO_MAJOR.sub("", name) for name in removed.get("go", ())}
     found: list[Dependency] = []
     for file, kind in manifests:
         ecosystem = _ECOSYSTEM[kind]
         added = {number for number, _ in checked_lines(file, contents, scope)}
-        entries = _SCANNERS[kind](view(file, contents))
-        elsewhere = {normalise(name, ecosystem) for number, name, _ in entries if number not in added}
+        entries = _SCANNERS[kind]([(number, _unescaped(text)) for number, text in view(file, contents)])
+        elsewhere = {normalise(name, ecosystem) for number, name, *_ in entries if number not in added}
         seen: set[str] = set()
-        for number, name, source in entries:
+        for number, name, source, *_ in entries:
             key = normalise(name, ecosystem)
             if number not in added or source == "local" or key in seen:
                 continue
@@ -372,9 +371,11 @@ def find_new(files: list[FileDiff], contents: dict[str, str] | None = None) -> l
     return found
 
 
-# Each scanner returns (line, name, source) for every dependency line it can
-# see, added or not. source: "registry", "remote" (git or URL) or "local".
-Entry = tuple[int, str, str]
+# Each scanner returns (line, name, source, version's line, version's text) for
+# every dependency it can see, added or not. source: "registry", "remote" (git
+# or URL) or "local". The text is the key and value, or the requirement, that
+# gives the version.
+Entry = tuple[int, str, str, int, str]
 # One alternative per quote, with the backslash kept out of the plain-character class, so a
 # backslash is consumed one way only: the ambiguous form backtracks exponentially on long lines.
 # A quote after a backslash opens nothing: when a string is left open, every `\"` in it would be
@@ -389,10 +390,24 @@ def _quoted(match: re.Match) -> str:
     return body if body is not None else match.group(2)
 
 
+# A character that a TOML or JSON string gives by its number, or any other escape: the `u0065` after a `\\` isn't one.
+_ESCAPE = re.compile(r"\\(?:x([0-9A-Fa-f]{2})|u([0-9A-Fa-f]{4})|U([0-9A-Fa-f]{8})|.)")
+
+
+def _unescaped(text: str) -> str:
+    """The line with each such character written out, if a name or a version can have it: `"\\u0065vil"` is `"evil"`.
+    A byte order mark at the start of the file goes: package managers skip it."""
+    def written(match: re.Match) -> str:
+        number = int(match[1] or match[2] or match[3] or "0", 16)
+        return chr(number) if 32 <= number < 127 and chr(number) not in "\"'\\" else match[0]
+
+    return _ESCAPE.sub(written, text.lstrip("\ufeff"))
+
+
 def _requirement(text: str, strict: bool = False) -> tuple[str, str] | None:
     """(name, source) from a PEP 508 requirement. `strict` asks for a version,
     extras or marker as well, to tell a requirement from any other string."""
-    text = re.sub(r"(?:^|\s)#.*$", "", text.lstrip("\ufeff")).strip()
+    text = re.sub(r"(?:^|\s)#.*$", "", text).strip()
     if not text or text.startswith(("-", ".", "/", "~")) or re.match(r"^[\w+.-]+://", text):
         return None
     match = _NAME.match(text)
@@ -414,7 +429,7 @@ def _scan_requirements(lines: list[tuple[int, str]]) -> list[Entry]:
     for number, text in lines:
         requirement = _requirement(text)
         if requirement:
-            entries.append((number, *requirement))
+            entries.append((number, *requirement, number, text))
     return entries
 
 
@@ -426,17 +441,28 @@ _TOML_KEY = re.compile(
     rf"^\s*(?P<key>(?:[A-Za-z0-9_-]+|{_QUOTED_PART})(?:\s*\.\s*(?:[A-Za-z0-9_-]+|{_QUOTED_PART}))*)\s*=\s*(?P<value>.*)$"
 )
 _HIDDEN = "?"  # a section or array whose start is in a gap the diff doesn't show
+_DOT = "\0"  # stands for a dot inside the quotes of a name, which isn't between two parts of it
 
 
 # A comment, or a string. One between three quotes can hold more quotes, and run past the end of the line.
 _COMMENT_OR_STRING = re.compile(
     r"""#.*|"{3}(?:\\[\s\S]|[^\\])*?"{3,5}|'{3}[\s\S]*?'{3,5}|(?P<open>"{3}|'{3}).*|""" + _STRING.pattern
 )
+# A string that three quotes open and close on one line, with nothing in it that reads differently between single ones.
+_THREE_QUOTES = re.compile(r"""^(["'])\1\1([^"'\\]*)\1{3}(?!\1)""")
+_INLINE_MARK = re.compile(r"[\[\]{},]|" + _COMMENT_OR_STRING.pattern)
+# The inline tables to read as tables: in Cargo.toml any no deeper than `target.'cfg(unix)'.dependencies.NAME`, and in
+# pyproject.toml the ones around the dependencies.
+_CARGO_INLINE = re.compile(r"[^.]++(?:\.[^.]++){0,3}")
+_PYPROJECT_INLINE = re.compile(
+    r"project|build-system|tool(?:\.(?:pdm|uv(?:\.sources)?|poetry(?:\.(?:(?:dev-)?dependencies|group(?:\.[^.]++(?:\.dependencies)?)?))?))?"
+)
 
 
 def _dotted(name: str) -> str:
-    """The name of a table or a key, without its quotes and the spaces around its dots."""
-    return ".".join(part.strip() for part in name.split(".")).replace('"', "").replace("'", "")
+    """The name of a table or a key, without its quotes and the spaces around its dots. One inside quotes becomes `_DOT`."""
+    name = _STRING.sub(lambda match: _quoted(match).replace(".", _DOT), name)
+    return ".".join(part.strip() for part in name.split("."))
 
 
 def _bare(text: str) -> str:
@@ -451,43 +477,67 @@ def _toml_depth(text: str) -> tuple[int, str]:
     return bare.count("[") + bare.count("{") - bare.count("]") - bare.count("}"), quote
 
 
-def _toml_lines(lines: list[tuple[int, str]]):
+def _key_end(text: str, start: int, depth: int) -> int:
+    """Where the key of an inline table that starts there and its value end: at a comma, or at the table's own bracket.
+    `depth` is how many brackets of the value are open already."""
+    for mark in _INLINE_MARK.finditer(text, start):
+        if depth <= 0 and mark[0] in (",", "}"):
+            return mark.start()
+        depth += (mark[0] in ("[", "{")) - (mark[0] in ("]", "}"))
+    return len(text)
+
+
+def _toml_lines(lines: list[tuple[int, str]], inline: re.Pattern):
     """Walk TOML lines as (number, text, table, array_key, key, value):
     `table` is None when a gap hides the header, `array_key` names the
     multi-line array, inline table or string the line sits in (`_HIDDEN` when
-    that's hidden too), and key/value are set on `key = value` lines."""
+    that's hidden too), and key/value are set on `key = value` lines. After an
+    inline table that `inline` matches, each key in it comes as if it had a
+    line of its own under a header."""
     table: str | None = ""
     array: str | None = None
     depth, quote = 0, ""
+    around: list[str | None] = []  # the table outside each inline one being read
     previous: int | None = None
-    for number, text in lines:
+    for number, line in lines:
         if number != (previous or 0) + 1:
-            table, array, depth = None, _HIDDEN, 0
+            table, array, depth, around = None, _HIDDEN, 0, []
         previous = number
-        if array == _HIDDEN and (_TABLE.match(text) or _TOML_KEY.match(text)):
+        if array == _HIDDEN and (_TABLE.match(line) or _TOML_KEY.match(line)):
             array = None  # keys and headers can't be inside an array
-        if array is not None:
-            yield number, text, table, array, None, None
-            change, quote = _toml_depth(quote + text)
-            depth += change
-            if (array == _HIDDEN and "]" in _bare(text)) or (array != _HIDDEN and depth <= 0 and not quote):
-                array, depth = None, 0
-            continue
-        header = _TABLE.match(text)
-        if header:
-            table = _dotted(header.group(1))
-            yield number, text, table, None, None, None
-            continue
-        key_line = _TOML_KEY.match(text)
-        if key_line:
-            key = _dotted(key_line.group("key"))
-            value = key_line.group("value")
-            yield number, text, table, None, key, value
-            depth, quote = _toml_depth(value)
-            if quote or (depth > 0 and value.lstrip().startswith(("[", "{"))):
-                array = key
-            continue
-        yield number, text, table, None, None, None
+        start = 0
+        while True:
+            stop = _key_end(quote + line, start, depth) - len(quote) if around else len(line)
+            text, end = line[start:stop], line[stop:stop + 1]
+            if array is not None:
+                yield number, text, table, array, None, None
+                change, quote = _toml_depth(quote + text)
+                depth += change
+                if (array == _HIDDEN and "]" in _bare(text)) or (array != _HIDDEN and depth <= 0 and not quote):
+                    array, depth = None, 0
+            elif header := _TABLE.match(text):
+                table = _dotted(header.group(1))
+                yield number, text, table, None, None, None
+            elif key_line := _TOML_KEY.match(text):
+                key = _dotted(key_line.group("key"))
+                value = _THREE_QUOTES.sub(r"\1\2\1", key_line.group("value"))
+                yield number, text[:key_line.start("value")] + value, table, None, key, value
+                if value.startswith("{") and inline.fullmatch(name := f"{table}.{key}" if table else key):
+                    around.append(table)
+                    table, start = name, start + key_line.start("value") + 1
+                    continue
+                depth, quote = _toml_depth(value)
+                if quote or (depth > 0 and value.startswith(("[", "{"))):
+                    array = key
+                else:
+                    depth = 0
+            else:
+                yield number, text, table, None, None, None
+            if end == "}":
+                table = around.pop()
+            if not end or not around:
+                break
+            start = stop + 1
 
 
 # TOML can split a key between the table's header and the line at any dot, so they're read as one.
@@ -510,7 +560,7 @@ def _scan_pyproject(lines: list[tuple[int, str]]) -> list[Entry]:
     own: list[str] | None = None  # those of the package being read
     subtable = False  # whether the table being read is one package's, worked out once like `package`
     path, lists = "", False  # the last key after its table's name, and whether its value lists dependencies
-    for number, text, table, array, key, value in _toml_lines(lines):
+    for number, text, table, array, key, value in _toml_lines(lines, _PYPROJECT_INLINE):
         if array is not None:
             if own is not None and table:
                 own.append(text)
@@ -525,17 +575,19 @@ def _scan_pyproject(lines: list[tuple[int, str]]) -> list[Entry]:
             continue
         if key is None:
             if table and _TABLE.match(text):
-                package = normalise(table.removeprefix("tool.uv.sources."), "pypi") if table.startswith("tool.uv.sources.") else ""
+                package = normalise(table.removeprefix("tool.uv.sources.").replace(_DOT, "."), "pypi") if table.startswith("tool.uv.sources.") else ""
                 own, named = None, _POETRY_PACKAGE.fullmatch(table)
                 subtable = named is not None
                 if named and named.group(1).lower() != "python":
                     own = poetry[len(entries)] = ["{"]  # its lines are the keys of an inline table
-                    entries.append((number, named.group(1), "registry"))
+                    entries.append((number, named.group(1).replace(_DOT, "."), "registry", number, text))
             if table and package and text.lstrip().startswith("[["):
                 # [[tool.uv.sources.name]] is a list of sources, one per marker: some may not be local.
                 listed.add(package)
             continue
         path = f"{table}.{key}" if table else key
+        if not subtable:
+            own = None
         if table is None:  # `{` can be setuptools' `dependencies = {file = ["requirements.txt"]}`
             lists = value.lstrip().startswith("[") and _HIDDEN_DEPS_KEY.fullmatch(key) is not None
         else:
@@ -548,17 +600,19 @@ def _scan_pyproject(lines: list[tuple[int, str]]) -> list[Entry]:
         elif table and subtable:
             if own is not None:
                 own.append(text)
+                if key == "version":
+                    entries[-1] = (*entries[-1][:3], number, text)
         elif named := _POETRY_PACKAGE.fullmatch(path):
-            own = None
             if named.group(1).lower() != "python":
                 own = poetry[len(entries)] = [value]
-                entries.append((number, named.group(1), "registry"))
+                entries.append((number, named.group(1).replace(_DOT, "."), "registry", number, text))
         elif table == "project" and key == "name" and (quoted := _STRING.match(value.strip())):
             project = normalise(_quoted(quoted), "pypi")
-        elif uv := _uv_source(table, package, key, value):
+        elif uv := _uv_source(table, package, key.replace(_DOT, "."), value):
             sources[uv[0]] = uv[1]
     for index, own in poetry.items():
-        entries[index] = (*entries[index][:2], _inline_source("\n".join(own)))
+        number, name, _, *version = entries[index]
+        entries[index] = (number, name, _inline_source("\n".join(own)), *version)
     # uv lists a package from the workspace, a path, git or a URL by its bare
     # name and says where it comes from in [tool.uv.sources]. And a
     # requirement that names the project itself, like `all = ["me[test,docs]"]`,
@@ -567,14 +621,14 @@ def _scan_pyproject(lines: list[tuple[int, str]]) -> list[Entry]:
     # own name, into an isolated build environment.
     for name in listed:
         sources.pop(name, None)
-    for index, (number, name, source) in enumerate(entries):
+    for index, (number, name, source, *version) in enumerate(entries):
         key = normalise(name, "pypi")
         if source != "registry":
             continue
         if key in sources:
-            entries[index] = (number, name, sources[key])
+            entries[index] = (number, name, sources[key], *version)
         elif key == project and index not in build:
-            entries[index] = (number, name, "local")
+            entries[index] = (number, name, "local", *version)
     return entries
 
 
@@ -613,16 +667,15 @@ def _strings_as_requirements(number: int, text: str, strict: bool) -> list[Entry
             continue  # a value in an inline table, like {include-group = "test"}, or a key
         requirement = _requirement(_quoted(match), strict=strict)
         if requirement:
-            found.append((number, *requirement))
+            found.append((number, *requirement, number, _quoted(match)))
     return found
 
 
 def _inline_source(value: str) -> str:
-    """Where a Poetry or Cargo entry comes from, by the keys of its inline
+    """Where a Poetry or uv entry comes from, by the keys of its inline
     table. Poetry takes a list of them, one per marker: that's from the
-    registry if any of them is. Only whole keys of the table itself count:
-    Cargo ignores one it doesn't know, like `x-path`, `x.path` or
-    `x = { path = "y" }`, and takes the package from the registry."""
+    registry if any of them is. Only whole keys of the table itself count,
+    not one like `x-path`, `x.path` or `x = { path = "y" }`."""
     # A table is read up to the first one inside it: no key that a package can have holds one.
     sources = {
         "local" if re.search(r"(?:^|[,\n])[ \t]*(?:path|workspace)\s*=", item)
@@ -632,69 +685,61 @@ def _inline_source(value: str) -> str:
     return next((source for source in ("registry", "remote", "local") if source in sources), "registry")
 
 
-_INLINE_PART = re.compile(
-    r"""(?<=[{,])\s*(?P<key>package|version)\s*=\s*["'](?P<text>[^"']*)["']|[{}]|""" + _COMMENT_OR_STRING.pattern
-)
+_INLINE_PART = re.compile(r"""(?<=[{,])\s*["']?version["']?\s*=\s*["']+(?P<version>[^"']*)["']|[{}]|""" + _COMMENT_OR_STRING.pattern)
 
 
-def _inline_text(value: str, key: str) -> str | None:
-    """The string an inline table gives `key` itself: not in a table inside it, a string or a comment."""
+def _inline_version(value: str) -> str | None:
+    """The version an inline table gives itself: not in a table inside it, a string or a comment."""
     depth = 0
     for part in _INLINE_PART.finditer(value):
-        if part["key"] == key and depth == 1:
-            return part["text"].strip()
+        if part["version"] is not None and depth == 1:
+            return part["version"].strip()
         depth += (part[0] == "{") - (part[0] == "}")
     return None
 
 
-_CARGO_TABLE = re.compile(r"(?:target\..+\.|workspace\.)?(?:dev-|build-)?dependencies")
-_CARGO_SUBTABLE = re.compile(r"(?:target\..+\.|workspace\.)?(?:dev-|build-)?dependencies\.([A-Za-z0-9_-]+)")
+# Cargo still reads `dev_dependencies`, except in the 2024 edition.
+_CARGO_PACKAGE = re.compile(r"(?:target\.[^.]++\.|workspace\.)?(?:(?:dev|build)[-_])?dependencies\.[^.]++")
 _CARGO_FIELDS = {
     "name", "version", "edition", "rust-version", "authors", "description", "license", "license-file",
     "repository", "homepage", "documentation", "readme", "keywords", "categories", "publish", "build",
     "links", "exclude", "include", "resolver", "members", "default-members", "workspace", "autobins",
     "opt-level", "debug", "lto", "codegen-units", "panic", "strip", "incremental", "overflow-checks",
+    "dependencies", "dev-dependencies", "build-dependencies", "target",
 }
 _CARGO_VERSION = re.compile(r"""^\s*(?P<q>["'])(?:[\^~=]|[<>]=?)?\s*(?:\d+(?:\.\d+){0,2}(?:-[\w.]+)?|\*)(?:\s*,.*)?(?P=q)""")
 
 
 def _scan_cargo(lines: list[tuple[int, str]]) -> list[Entry]:
     entries: list[Entry] = []
-    subtable: int | None = None  # index in entries of the `[dependencies.name]` being read
-    lists = False  # whether the table being read lists dependencies, worked out once, as its name can be very long
-    for number, text, table, array, key, value in _toml_lines(lines):
-        if array is not None:
+    packages: dict[str, int] = {}  # index in entries of each package, by its key with the tables it's in
+    for number, text, table, array, key, value in _toml_lines(lines, _CARGO_INLINE):
+        if array is not None or (key is None and not _TABLE.match(text)):
             continue
-        if key is None:
-            sub = _CARGO_SUBTABLE.fullmatch(table or "") if _TABLE.match(text) else None
-            if sub:
-                entries.append((number, sub.group(1), "registry"))
-                subtable = len(entries) - 1
-            elif _TABLE.match(text):
-                subtable = None
-                lists = _CARGO_TABLE.fullmatch(table or "") is not None
-            continue
-        if subtable is not None and table:
-            line, name, source = entries[subtable]
-            if key == "package":
-                quoted = _STRING.search(value)
-                name = _quoted(quoted) if quoted else name
-            elif key in ("path", "workspace"):
-                source = "local"
-            elif key == "git" and source != "local":
-                source = "remote"
-            entries[subtable] = (line, name, source)
-            continue
-        if table is not None and not lists:
-            continue
-        if table is None and (key in _CARGO_FIELDS or not (_CARGO_VERSION.match(value) or re.search(r"\b(?:version|git)\s*=", value))):
-            continue
-        name, _, field = key.partition(".")  # a dotted key: serde.workspace = true
-        if value.lstrip().startswith("{"):
-            name, source = _inline_text(value, "package") or name, _inline_source(value)
-        else:
-            source = {"path": "local", "workspace": "local", "git": "remote"}.get(field, "registry")
-        entries.append((number, name, source))
+        path = ".".join(filter(None, (table, key)))
+        package, _, field = path.rpartition(".")
+        if package not in packages:
+            if _CARGO_PACKAGE.fullmatch(path):
+                package, field = path, ""
+            elif table is None and key not in _CARGO_FIELDS and (_CARGO_VERSION.match(value) or re.search(r"\b(?:version|git)\s*=", value)):
+                package, _, field = path.partition(".")  # a dotted key: serde.version = "1"
+            elif not _CARGO_PACKAGE.fullmatch(package):
+                continue
+        if not field or package not in packages:
+            packages[package] = len(entries)
+            entries.append((number, package.rpartition(".")[2].replace(_DOT, "."), "registry", number, "" if field else text))
+        line, name, source, *version = entries[packages[package]]
+        if field in ("version", "git") and not version[1] and name == package.rpartition(".")[2].replace(_DOT, "."):
+            line = number  # a line like `serde.features = []` can be new above the version of a crate that isn't
+        if field == "package" and (quoted := _STRING.match(value)):
+            line, name = number, _quoted(quoted) or value  # one that starts on the next line is still another package
+        elif field in ("path", "workspace"):
+            source = "local"
+        elif field == "git" and source != "local":
+            source = "remote"
+        elif field == "version":
+            version = [number, text]
+        entries[packages[package]] = (line, name, source, *version)
     return entries
 
 
@@ -731,7 +776,7 @@ def _scan_package_json(lines: list[tuple[int, str]]) -> list[Entry]:
                 (section in _NPM_SECTIONS and len(stack) == 2)
                 or (section == _HIDDEN and key not in _NPM_FIELDS and _NPM_NAME.fullmatch(key) and _NPM_SPEC.match(spec))
             ):
-                entries.append((number, *_npm_entry(key, spec)))
+                entries.append((number, *_npm_entry(key, spec), number, text))
         opened = key_line.group(1) if key_line else ""
         for char in _JSON_STRING.sub('""', text):
             if char in "{[":
@@ -782,7 +827,7 @@ def _scan_go_mod(lines: list[tuple[int, str]]) -> list[Entry]:
         if match is None and block in ("require", _HIDDEN):
             match = _GO_ENTRY.match(text)
         if match and "=>" not in match.group("rest") and "// indirect" not in match.group("rest"):
-            entries.append((number, match.group("path"), "registry"))
+            entries.append((number, match.group("path"), "registry", number, text))
     return entries
 
 
@@ -817,9 +862,11 @@ def _loose_names(kind: str, text: str) -> list[str]:
         parts = re.findall(rf"[A-Za-z0-9_-]+|{_QUOTED_PART}", key.group("key"))
         # The whole key, `NAME.version = …` or `dependencies.NAME = …`.
         names += [_dotted(key.group("key")), parts[0].strip("\"'"), parts[-1].strip("\"'")]
-        package = re.search(r"""\bpackage\s*=\s*["']([^"']+)["']""", text)
-        if package:
-            names.append(package.group(1))
+        names += re.findall(r"""\bpackage["']?\s*=\s*["']([^"']+)["']""", text)
+        names += {
+            name.replace(_DOT, ".") for _, _, table, _, inner, _ in _toml_lines([(1, text)], _CARGO_INLINE)
+            if inner for name in re.findall(r"dependencies\.([^.]+)", f"{table}.{inner}")
+        }
     header = _TABLE.match(text)
     if header:
         names.append(header.group(1).rsplit(".", 1)[-1])
@@ -838,22 +885,13 @@ def find_pinned(files: list[FileDiff], contents: dict[str, str] | None = None) -
         if not kind or file.binary:
             continue
         ecosystem = _ECOSYSTEM[kind]
-        lines = view(file, contents)
-        text = dict(lines)
+        lines = [(number, _unescaped(text)) for number, text in view(file, contents)]
         added = {number for number, _ in checked_lines(file, contents, scope)}
-        versions: dict[int, int] = {}  # the line of a table's header, like [dependencies.name], and the one of its version
-        header = 0
-        for number, line, table, array, key, _ in _toml_lines(lines) if kind in ("cargo", "pyproject") else ():
-            if table and key == "version":
-                versions[header] = number
-            elif array is None and key is None and _TABLE.match(line):
-                header = number
         seen: set[tuple[str, str]] = set()
-        for number, name, source in _SCANNERS[kind](lines):
-            number = versions.get(number, number)
+        for _, name, source, number, text in _SCANNERS[kind](lines):
             if number not in added or source != "registry":
                 continue
-            version = _exact_version(kind, text[number], name)
+            version = _exact_version(kind, text)
             if version and (normalise(name, ecosystem), version) not in seen:
                 seen.add((normalise(name, ecosystem), version))
                 found.append((Dependency(name, ecosystem, file.path, number), version))
@@ -909,30 +947,15 @@ def version_key(version: str, ecosystem: str) -> tuple | None:
         return None
 
 
-@functools.lru_cache(maxsize=1)  # asked again for each requirement on the line
-def _requirements_on(text: str) -> dict[str, str]:
-    """The requirements quoted on a line, by name: the first for each."""
-    found: dict[str, str] = {}
-    for match in _STRING.finditer(text):
-        requirement = _requirement(_quoted(match))
-        if requirement and not _EQUALS.match(text, match.end()):  # not a quoted key
-            found.setdefault(requirement[0], _quoted(match))
-    return found
-
-
-def _exact_version(kind: str, text: str, name: str) -> str | None:
-    """The one version a manifest line sets dependency `name` to, or None
-    when the line gives a range, a tag or nothing."""
+def _exact_version(kind: str, text: str) -> str | None:
+    """The one version an entry's text sets its dependency to, or None
+    when it gives a range, a tag or nothing."""
     ecosystem = _ECOSYSTEM[kind]
     version: str | None = None
-    if kind == "requirements":
+    if kind in ("requirements", "pyproject"):
         version = _pinned(text)
-    elif kind == "pyproject":
-        if name in (quoted := _requirements_on(text)):
-            version = _pinned(quoted[name])
-        else:  # a Poetry entry, where a bare version means exactly that version
-            spec = _toml_version(text)
-            version = re.sub(r"^==?\s*", "", spec) if spec else None
+        if version is None and kind == "pyproject" and (spec := _toml_version(text)):
+            version = re.sub(r"^==?\s*", "", spec)  # a Poetry entry, where a bare version means exactly that version
     elif kind == "npm":
         key_line = _JSON_KEY.match(text)
         spec = key_line.group(2).strip().rstrip(",").strip().strip('"') if key_line else ""
@@ -950,7 +973,7 @@ def _exact_version(kind: str, text: str, name: str) -> str | None:
 
 def _pinned(text: str) -> str | None:
     """The version of a PEP 508 requirement that is `name==version` and nothing else."""
-    match = _NAME.match(re.sub(r"(?:^|\s)#.*$", "", text.lstrip("\ufeff")).strip())
+    match = _NAME.match(re.sub(r"(?:^|\s)#.*$", "", text).strip())
     pin = _PIN.match(match.group(3).strip()) if match else None
     return pin.group(1) if pin else None
 
@@ -962,7 +985,7 @@ def _toml_version(text: str) -> str | None:
         return None
     value = key_line.group("value").lstrip()
     if value.startswith("{"):
-        return _inline_text(value, "version")
+        return _inline_version(value)
     found = re.match(r"""["']([^"']*)["']""", value)
     return found.group(1).strip() if found else None
 

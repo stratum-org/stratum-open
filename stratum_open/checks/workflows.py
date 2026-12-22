@@ -16,6 +16,7 @@ in full, since every line of it is new to where it now runs.
 from __future__ import annotations
 
 import re
+from math import inf
 
 from stratum_open.checks.common import checked_lines, view
 from stratum_open.diff import FileDiff
@@ -65,7 +66,7 @@ def _check_file(file: FileDiff, contents: dict[str, str] | None, workflow: bool,
         if uses:
             findings.extend(_unpinned(file.path, number, uses.group("target")))
         if number in scripts:
-            findings.extend(_injection(file.path, number, text))
+            findings.extend(_injection(file.path, number, scripts[number]))
         if pr_triggered and _SELF_HOSTED.search(yaml):
             findings.append(_self_hosted(file.path, number))
     return findings
@@ -158,7 +159,7 @@ def _triggers(text: str) -> set[str]:
 
 
 def _pull_request_target(path: str, lines: list[tuple[int, str]], added: set[int],
-                         scripts: set[int]) -> list[Finding]:
+                         scripts: dict[int, str]) -> list[Finding]:
     targets = [number for number, text in lines if "pull_request_target" in _triggers(text)]
     if not targets:
         return []
@@ -283,8 +284,14 @@ def _unpinned(path: str, number: int, target: str) -> list[Finding]:
 
 # ── script injection ─────────────────────────────────────────────────────
 
-_RUN_BLOCK = re.compile(r"^\s*(?:-\s+)?(?P<key>run|script)\s*:\s*(?:[|>][-+0-9]*\s*)?(?:#.*)?$")
-_RUN_INLINE = re.compile(r"^\s*(?:-\s+)?(?:run|script)\s*:\s*(?![|>])\S")
+# The next piece of a line of YAML, outside braces and inside them. After any tags, anchors and aliases it's a mark, the `|` or `>`
+# above a block of text, a comment, or a text, which is a key if a `:` follows. A string left open goes on on the next line.
+_YAML = [re.compile(
+    rf"""\s*+(?!$)(?P<node>)(?:[&!*][^\s{end}]*+\s*+)*+(?:(?P<mark>[-?:](?=[\s{end}]|$)|[\[\]{{}},])|(?P<block>[|>][-+0-9]*\s*(?:#.*)?$)|#.*"""
+    rf"""|(?P<text>"(?:\\.|[^"\\])*+"|'(?:''|[^'])*+'|(?P<open>["']).*"""
+    rf"""|(?:[^\s:{end}]|:(?![\s{end}]|$)|\s++(?![#{end}]|:[\s{end}]|:?$))++)(?P<key>\s*:)?)?"""
+) for end in ("", r"\[\]{},")]
+_SCRIPT_KEY = re.compile(r'''(["']?)(?:run|script)\1|".*\\.*"''')  # with an escape in it, a key can spell anything
 _EXPRESSION = re.compile(r"\$\{\{(.*?)\}\}")
 # Text anyone can set by opening an issue or a PR, or pushing a branch.
 _UNTRUSTED = re.compile(
@@ -298,27 +305,56 @@ _BASE_REPO = re.compile(r"\.(?:base|repository)\.")
 _YES_OR_NO = re.compile(r"'[^']*'|\b(?:contains|startsWith|endsWith)\((?:[^()']|'[^']*')*\)", re.IGNORECASE)
 
 
-def _script_lines(lines: list[tuple[int, str]]) -> set[int]:
-    """Lines that are script text: an inline `run: cmd`, or a line inside a
-    `run: |` block. `script:` (github-script, ssh actions) counts too."""
-    inside: set[int] = set()
-    block_column: int | None = None
-    previous: int | None = None
+def _script_lines(lines: list[tuple[int, str]]) -> dict[int, str]:
+    """The script text on each line that has some: what a `run:` or `script:`
+    key (github-script, ssh actions) is set to. One with keys or a list under
+    it is no script: a job called `run`, or the `run:` in `defaults:`."""
+    scripts: dict[int, str] = {}
+    script = False  # whether the value being read is one
+    column: float = 0  # where that value's key, or the `-` before it, starts
+    depth = previous = 0  # how many braces and brackets are open, and the line before
+    goes_on = ""  # what the next line can go on with: a string (its quote), a block (`|`), or plain text, in braces (`x`) or not (` `)
+    last = ""  # the last text read, which a `:` on a line of its own makes a key
+    whole = True  # past a gap, a line can be from inside a string, so only a block it starts can keep a script below from being seen
     for number, text in lines:
-        if previous is not None and number != previous + 1:
-            block_column = None  # a gap in what the diff shows
+        if number != previous + 1:  # a gap in what the diff shows
+            script, column, depth, goes_on, whole = False, inf, 0, "", False
         previous = number
-        if block_column is not None:
-            if not text.strip() or len(text) - len(text.lstrip()) > block_column:
-                inside.add(number)
+        indent = len(text) - len(text.lstrip())
+        if goes_on in ("|", " "):
+            if indent > column or not text.strip():
+                if script:
+                    scripts[number] = text
                 continue
-            block_column = None
-        block = _RUN_BLOCK.match(text)
-        if block:
-            block_column = block.start("key")
-        elif _RUN_INLINE.match(text):
-            inside.add(number)
-    return inside
+            goes_on = ""
+        if not text.strip() or (not goes_on and _yaml_comment(text)):
+            continue
+        if not goes_on and not depth and indent <= column:
+            script = False
+        if goes_on == "x" and text.lstrip().startswith(":"):
+            goes_on = ""  # `{? run`, and its `:` on the next line
+        text, at, keyed = goes_on + text, 0, False
+        while piece := _YAML[depth > 0].match(text, at):
+            at, goes_on = piece.end(), ""
+            if piece["key"] and (depth or not keyed):
+                last, column, keyed = piece["text"], piece.start("node"), True
+                script = bool(_SCRIPT_KEY.fullmatch(last))
+            elif piece["mark"]:
+                script = piece["mark"] == ":" and bool(_SCRIPT_KEY.fullmatch(last))
+                column = piece.start("mark")
+                depth = max(depth + (piece["mark"] in "[{") - (piece["mark"] in "]}"), 0)
+            elif piece["block"]:
+                goes_on = "|"
+            elif piece["text"]:
+                last = piece["text"]
+                goes_on = piece["open"] or ("" if last[0] in "\"'" else "x" if depth else " ")
+                if script:
+                    scripts[number] = scripts.get(number, "") + (piece[0] if depth else text[piece.start():])
+                if not depth:
+                    break
+        if not whole and not script and goes_on != "|":
+            depth, goes_on = 0, ""
+    return scripts
 
 
 def _injection(path: str, number: int, text: str) -> list[Finding]:

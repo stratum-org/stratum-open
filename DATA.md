@@ -16,8 +16,9 @@ test fails when a stored field isn't listed here.
 
 **The Action keeps its memory on GitHub.** Stratum's summary comment on each PR
 carries the commit it reviewed, the PR's base branch, and a hidden copy of
-the last review's findings (title, detail, file, lines, the code they're on),
-of what the model said about the PR as a whole
+the last review's findings (title, detail, file, lines, the code they're on,
+and whether there was room for all of them), of what the model said about the
+PR as a whole
 (its summary, whether the change matches its description, and if not, why, with
 a hash of the title, description and diff it said it about),
 of what a maintainer ignored, and of the paths of any files the model hasn't
@@ -141,7 +142,8 @@ time.
 **vote_resets:** when a rule's votes were last deleted, by `/stratum unmute`,
 `stratum-open data delete --feedback` or `--repo owner/name --all`. The 👍/👎
 stay on GitHub, and a push would otherwise store them again: a reaction GitHub
-says was made before this time isn't stored or counted. No login is kept. Kept
+says was made before this time isn't stored or counted, and nor is a
+`/stratum ignore` with `review.learn_from_history` on. No login is kept. Kept
 until the App is uninstalled from the repo, which leaves none, so a reinstall
 reads the reactions again. `stratum-open data delete --repo owner/name --all`
 deletes the repo's rows but leaves one for every rule in it, since the App is

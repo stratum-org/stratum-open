@@ -53,7 +53,7 @@ class FakeGitHubServer:
         self.resolved: set[int] = set()  # root comment ids of resolved threads
         self.check_runs: list[dict[str, Any]] = []
         self.ci_runs: dict[str, list[dict[str, Any]]] = {}  # sha -> other projects' check runs
-        self.statuses: dict[str, dict[str, Any]] = {}  # sha -> combined status
+        self.statuses: dict[str, list[dict[str, Any]]] = {}  # sha -> every status reported, newest first
         self.workflow_runs: dict[str, list[dict[str, Any]]] = {}  # sha -> workflow runs, each with its "event"
         self.labels: dict[str, dict[str, Any]] = {}
         self.issue_labels: dict[int, list[str]] = {}
@@ -452,8 +452,11 @@ def _handler(fake: FakeGitHubServer) -> type[BaseHTTPRequestHandler]:
                 login = urllib.parse.unquote(m.group(1))
                 role = fake.permissions.get(login)
                 if role is None:
-                    return None if login == "ghost" else (200, {"permission": "read", "user": {"login": login, "role_name": "read"}}, {})
-                return 200, {"permission": role, "user": {"login": login, "role_name": role}}, {}
+                    if login == "ghost":
+                        return None
+                    role = "read"
+                base = {"maintain": "write", "triage": "read"}.get(role, role)
+                return 200, {"permission": base, "role_name": role, "user": {"login": login, "role_name": role}}, {}
             if re.fullmatch(f"{r}/commits", path):
                 return self._page(fake.commits_by_author.get(query.get("author", ""), []), query, path)
             if m := re.fullmatch(f"{r}/check-runs/(\\d+)", path):
@@ -468,9 +471,15 @@ def _handler(fake: FakeGitHubServer) -> type[BaseHTTPRequestHandler]:
                 status, chunk, headers = self._page(runs, query, path)
                 return status, {"total_count": len(runs), "workflow_runs": chunk}, headers
             if m := re.fullmatch(f"{r}/commits/([^/]+)/status", path):
-                return 200, fake.statuses.get(m.group(1), {"state": "pending", "statuses": []}), {}
+                latest: dict[str, dict[str, Any]] = {}
+                for status in fake.statuses.get(m.group(1), []):
+                    latest.setdefault(status["context"], status)
+                states = {status["state"] for status in latest.values()}
+                combined = "failure" if states & {"failure", "error"} else "pending" if "pending" in states or not states else "success"
+                code, page, headers = self._page(list(latest.values()), query, path)
+                return code, {"state": combined, "statuses": page, "total_count": len(latest)}, headers
             if m := re.fullmatch(f"{r}/commits/([^/]+)/statuses", path):  # every status reported, newest first
-                return self._page(fake.statuses.get(m.group(1), {}).get("statuses", []), query, path)
+                return self._page(fake.statuses.get(m.group(1), []), query, path)
             if m := re.fullmatch(f"{r}/labels/(.+)", path):
                 label = fake.labels.get(urllib.parse.unquote(m.group(1)))
                 return (200, label, {}) if label else None
@@ -491,6 +500,7 @@ def _handler(fake: FakeGitHubServer) -> type[BaseHTTPRequestHandler]:
                 number = int(m.group(1))
                 if number not in fake.pulls and not any(i["number"] == number for i in fake.issues):
                     return None
+                _check_length(body or {}, "IssueComment")
                 comment = {"id": fake.next_id(), "body": (body or {}).get("body", ""), "user": {"login": fake.bot, "type": "Bot"},
                            "created_at": _now(), "updated_at": _now()}
                 with fake._lock:
@@ -572,9 +582,7 @@ def _handler(fake: FakeGitHubServer) -> type[BaseHTTPRequestHandler]:
                 if file is None or line is None or not file.can_comment(start, line):
                     raise _Reply(422, {"message": "Validation Failed", "errors": [{"resource": "PullRequestReviewComment", "code": "custom",
                                                                                "field": "line", "message": "Line could not be resolved"}]})
-                if len(comment.get("body") or "") > 65536:
-                    raise _Reply(422, {"message": "Validation Failed", "errors": [{"resource": "PullRequestReviewComment", "code": "custom",
-                                                                               "field": "body", "message": "Body is too long (maximum is 65536 characters)"}]})
+                _check_length(comment, "PullRequestReviewComment")
             review_id = fake.next_id()
             with fake._lock:
                 fake.reviews.append({"id": review_id, "pull_request_number": number, "body": body.get("body", ""), "commit_id": body.get("commit_id")})
@@ -592,6 +600,7 @@ def _handler(fake: FakeGitHubServer) -> type[BaseHTTPRequestHandler]:
         def _patch(self, path: str, query: dict[str, str], body: Any):
             r = self._r()
             if m := re.fullmatch(f"{r}/issues/comments/(\\d+)", path):
+                _check_length(body or {}, "IssueComment")
                 cid = int(m.group(1))
                 for comments in fake.issue_comments.values():
                     for comment in comments:
@@ -774,6 +783,12 @@ class _Reply(Exception):
 
 class _Raw(_Reply):
     pass
+
+
+def _check_length(comment: dict[str, Any], resource: str) -> None:
+    if len(comment.get("body") or "") > 65536:
+        raise _Reply(422, {"message": "Validation Failed", "errors": [{"resource": resource, "code": "custom", "field": "body",
+                                                                       "message": "Body is too long (maximum is 65536 characters)"}]})
 
 
 def _now() -> str:

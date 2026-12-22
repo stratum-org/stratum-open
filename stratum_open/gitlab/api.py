@@ -33,7 +33,7 @@ from urllib.parse import quote
 
 import requests
 
-from stratum_open.diff import FileDiff, Line, parse_diff, quote_path
+from stratum_open.diff import WITHHELD, FileDiff, Line, parse_diff, quote_path
 from stratum_open.github import publish
 from stratum_open.github.api import GitHubError
 from stratum_open.platform import CI
@@ -481,8 +481,11 @@ def gitlab_body(body: str, *, suggestion_above: int | None = None) -> str:
 
 def _git_diff(item: dict) -> str:
     """One file of GitLab's diff list as `git diff` writes it. GitLab sends
-    the hunks without the header; an empty diff that isn't a plain move is a
-    binary file, or one too big for GitLab to show, and is written as binary."""
+    the hunks without the header, and git's own line for a binary file. An
+    empty diff is a plain move, an empty file or a change of mode, unless it's
+    flagged as one GitLab leaves out for its size."""
+    if not item.get("diff") and (item.get("too_large") or item.get("collapsed")) and not item.get("deleted_file"):
+        item = {**item, "diff": WITHHELD}
     old, new = item.get("old_path") or item.get("new_path") or "", item.get("new_path") or item.get("old_path") or ""
     text = item.get("diff") or ""
     a, b = quote_path(f"a/{old}"), quote_path(f"b/{new}")
@@ -498,8 +501,6 @@ def _git_diff(item: dict) -> str:
         header += f"deleted file mode {item.get('a_mode') or '100644'}\n--- {a}\n+++ /dev/null\n"
     else:
         header += f"--- {a}\n+++ {b}\n"
-    if not text.strip():
-        text = "Binary files differ\n"
     return header + text + ("" if text.endswith("\n") else "\n")
 
 

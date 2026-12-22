@@ -79,6 +79,17 @@ def test_first_review_publishes_everything(gh):
     assert gh.labels[7] == [label_for(parse_policy(None), outcome.triage.key)]
 
 
+def test_the_triage_label_is_swapped_whatever_its_case_in_the_repo(gh):
+    gh.created_labels = ["Triage: Ready", "Triage: Needs work"]
+    gh.diff = FIXED
+    ctx = context(gh, None)
+    seen = []
+    for gh.ci in (CI.FAILED, CI.PASSED, CI.PASSED, CI.FAILED):
+        review_pull(ctx, 7)
+        seen.append(gh.labels[7])
+    assert seen == [["Triage: Needs work"], ["Triage: Ready"], ["Triage: Ready"], ["Triage: Needs work"]]
+
+
 def test_dry_run_publishes_nothing(gh):
     outcome = review_pull(context(gh, FakeModel(model_answer())), 7, post=False)
     assert outcome.status == "dry-run" and "Stratum review" in outcome.summary
@@ -312,8 +323,8 @@ def test_the_coverage_lines_name_files_only_as_code():
     from types import SimpleNamespace
 
     from stratum_open.checks import bandit
-    from stratum_open.diff import Packed, parse_diff, quote_path
-    from stratum_open.runner import _coverage, _large_coverage, _left_out_line
+    from stratum_open.diff import FileDiff, Packed, parse_diff, quote_path
+    from stratum_open.runner import _coverage, _large_coverage, _left_out_line, not_read
 
     path = f"app/{LOUD}.py"
     old, new = quote_path("a/tests/a.py"), quote_path(f"b/{path}")
@@ -321,7 +332,8 @@ def test_the_coverage_lines_name_files_only_as_code():
     result = SimpleNamespace(packed=Packed(chunks=["x"], reviewed=[], clipped=[path], omitted=[path], skipped=[]), ran=True, calls=[])
     lines = _coverage(result, False, None, "", files, {path: "x = 1\n"}) + _large_coverage(SimpleNamespace(files=[SimpleNamespace(path=path, status="failed")]))
     lines.append(_left_out_line("Bandit", bandit, [path], {}))
-    assert sum("acme" in line for line in lines) == 5
+    lines += not_read("GitHub sent", [FileDiff(path, binary=True)], {}, parse_policy(""))
+    assert sum("acme" in line for line in lines) == 6
     assert "@acme" not in outside_code("\n".join(lines))
 
 

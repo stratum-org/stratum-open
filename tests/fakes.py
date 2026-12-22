@@ -183,7 +183,8 @@ class FakeGitHub:
                 thread["resolved"] = True
 
     def permission(self, login):
-        return self.permissions.get(login, "read")
+        role = self.permissions.get(login, "read")
+        return {"maintain": "write", "triage": "read"}.get(role, role)  # GitHub's `permission` has only the base roles
 
     def ci_state(self, sha, *, ignore):
         return self.ci
@@ -204,12 +205,16 @@ class FakeGitHub:
         self.checks.append({"head": head_sha, "name": name, "conclusion": conclusion, "title": title, "annotations": annotations})
         return {"id": 1}
 
+    def _spelled(self, name):
+        """The repo's own spelling of a label: GitHub finds one whatever its case, and a PR shows it as the repo has it."""
+        return next((label for label in self.created_labels if label.lower() == name.lower()), name)
+
     def ensure_label(self, name, color, description):
-        if name not in self.created_labels:
+        if self._spelled(name) not in self.created_labels:
             self.created_labels.append(name)
 
     def add_labels(self, number, labels):
-        self.labels.setdefault(number, []).extend(labels)
+        self.labels.setdefault(number, []).extend(self._spelled(name) for name in labels)
         self.pulls[number]["labels"] = [{"name": n} for n in self.labels[number]]
 
     def remove_label(self, number, label):

@@ -1,0 +1,6 @@
+case,set,kind,path,line,model,variant,version,seconds,shown,calls,failed_calls,findings,near,error
+pallets/werkzeug#3339,test,negated-condition,src/werkzeug/exceptions.py,48,hf.co/Zyphra/ZAYA1.5-8B-Diffusion-GGUF:Q4_K_M,reasoning-off,clean,157.1,yes,2,0,4,1,
+psf/requests#7496,dev,flipped-comparison,src/requests/models.py,241,hf.co/Zyphra/ZAYA1.5-8B-Diffusion-GGUF:Q4_K_M,reasoning-off,clean,37.1,yes,1,0,0,0,
+Textualize/textual#6542,test,wrong-boolean,src/textual/_xterm_parser.py,356,hf.co/Zyphra/ZAYA1.5-8B-Diffusion-GGUF:Q4_K_M,reasoning-off,clean,75.6,yes,1,0,2,0,
+scrapy/scrapy#8413,test,missing-await,scrapy/pipelines/media.py,171,hf.co/Zyphra/ZAYA1.5-8B-Diffusion-GGUF:Q4_K_M,reasoning-off,clean,66.9,yes,1,0,1,1,
+Textualize/textual#6405,test,missing-await,src/textual/widgets/_directory_tree.py,537,hf.co/Zyphra/ZAYA1.5-8B-Diffusion-GGUF:Q4_K_M,reasoning-off,clean,45.2,yes,1,0,1,0,

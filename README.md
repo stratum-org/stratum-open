@@ -48,9 +48,14 @@ Or, with nothing to run on your machine: copy [examples/try-stratum.yml](example
 
 ## Quick start: the GitHub Action
 
-Copy [examples/stratum.yml](examples/stratum.yml) to `.github/workflows/stratum.yml`. That's all.
+1. Copy [examples/stratum.yml](examples/stratum.yml) to `.github/workflows/stratum.yml`.
+2. **On a public repo, allow its trigger.** Since 2 December 2026, GitHub [blocks `pull_request_target` on public repos](https://blog.github.com/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2/) unless an Actions policy allows it, and without one the workflow fails to start on every PR, also where it was installed before then. In the repo's **Settings → Actions → Policies**, create a policy ([GitHub's guide](https://docs.github.com/actions/how-tos/administer/control-workflow-execution)):
+   - make it **Active**, and target only `.github/workflows/stratum.yml`, so it doesn't block events your other workflows use;
+   - turn on **Restrict events** and tick every event the workflow uses: `pull_request_target`, `issue_comment`, `pull_request_review_comment`, `schedule` and `workflow_dispatch`, plus `workflow_run` if you uncomment it. The list is what's allowed, so an event you leave out is blocked: without `issue_comment`, the comment commands stop working.
 
-That workflow runs `gpt-oss:20b` with Ollama on GitHub's own runner, so you need no server. On the [planted-bug benchmark](benchmark/README.md) it found 27 of 39 bugs, against 1 of 39 for `qwen2.5-coder:7b`, and 14 of 20 when the 20 cases kept back from tuning were run again ([Models](#models) has the numbers and the runs they come from). GitHub's free runners have no GPU, though, so a review takes a while: about 11.5 minutes a PR, plus a couple more to download the model. For a review about three times as fast that finds fewer bugs, see [a faster review](#a-faster-review). At 13.8 GB it's bigger than a repository's 10 GB Actions cache, so it's downloaded each run; Ollama itself goes into the cache on the first scheduled (or manual) run, and PR runs read it, since GitHub doesn't let them write caches. For the fastest run, set `ollama-model: qwen2.5-coder:7b`, which stays in the cache, though it finds far less. If your project has a machine with a GPU, run Ollama (or any OpenAI-compatible server) there instead. Then point `review.endpoint` in your policy file at it, and drop `ollama-model` from the workflow.
+A private repo needs only the first step.
+
+That workflow runs `gpt-oss:20b` with Ollama on GitHub's own runner, so you need no server. On the [planted-bug benchmark](benchmark/README.md) it found 27 of 39 bugs, against 1 of 39 for `qwen2.5-coder:7b`, and 14 of 20 when the 20 cases kept back from tuning were run again ([Models](#models) has the numbers and the runs they come from). GitHub's free runners have no GPU, though, so a review takes a while: about 11.5 minutes a PR, plus a couple more to download the model. For a review about three times as fast that finds fewer bugs, see [a faster review](#a-faster-review). At 13.8 GB it's bigger than a repository's 10 GB Actions cache, so it's downloaded each run; Ollama itself goes into the cache on the first scheduled (or manual) run, and PR runs read it, since GitHub doesn't let them write caches. For a quicker run, set `ollama-model: qwen2.5-coder:7b`, which stays in the cache, though it finds far less. If your project has a machine with a GPU, run Ollama (or any OpenAI-compatible server) there instead. Then point `review.endpoint` in your policy file at it, and drop `ollama-model` from the workflow.
 
 To hear from Stratum sooner, set `review.early_checks: true` in your policy file. The Action then runs the checks before it starts the model and posts what they found straight away: on the lines, in the summary comment (with a line saying the model's review is still running), and as a check run in progress. That's usually within a minute of the job starting, since the checks need no model. When the model is done, the same comment becomes the full review and the check run gets its result. The end result is the same as without the setting. A check's early comment that the full review wouldn't have posted is deleted then: when the model reported the same problem on the same lines, or when `review.max_inline_comments` gives its place to a more serious finding. One that someone has replied to stays. If the model's review never finishes (Ollama doesn't start, or the job fails, times out or is cancelled), the summary says so, and the check run is completed with what the checks found.
 
@@ -368,21 +373,23 @@ repos:
 The target is a 7–20B open model. Defaults:
 - `gpt-oss:20b` in the example workflow, on GitHub's runner;
 - `qwen2.5-coder:7b` through Ollama when neither the workflow nor `review.model_name` names a model, since `gpt-oss:20b` needs 16 GB of RAM;
-- any OpenAI-compatible server works. For a model that thinks before it answers (Qwen3, ZAYA) on vLLM or llama-server, `review.reasoning: off` tells its chat template not to (`enable_thinking: false`);
+- any OpenAI-compatible server works. For a model that thinks before it answers (Qwen3, ZAYA) on vLLM or llama-server, `review.reasoning: off` tells its chat template not to (`enable_thinking: false`). ZAYA1.5 gets that setting by itself, and vLLM can decode it several tokens at a time on the GPUs [its model card](https://huggingface.co/Zyphra/ZAYA1.5-8B-Diffusion) lists: start it with the card's command for your GPU, which includes `--speculative-config '{"method": "single_forward"}'`. Then set `review.endpoint` to its `/v1` address (`http://your-server:8000/v1`) and `review.model_name: Zyphra/ZAYA1.5-8B-Diffusion`, and drop `ollama-model` from the workflow. We haven't measured it that way;
 - a hosted model works too, if your project prefers one (`review.model: hosted`, with the key in `STRATUM_MODEL_API_KEY`).
 
-On GitHub's free runner (4 CPUs, 16 GB RAM, no GPU) you can choose between two models. The numbers are from the [planted-bug benchmark](benchmark/README.md): 39 real PRs, each with one bug planted. Every number, with its sample size and 95% interval, is on the [results page](benchmark/RESULTS.md).
+On GitHub's free runner (4 CPUs, 16 GB RAM, no GPU) you can choose between three models. The numbers are from the [planted-bug benchmark](benchmark/README.md): 39 real PRs, each with one bug planted. Every number, with its sample size and 95% interval, is on the [results page](benchmark/RESULTS.md).
 
 | `ollama-model` | Policy setting | Bugs found | Wrong comments per clean PR | Time per PR | Download |
 | --- | --- | --- | --- | --- | --- |
 | `qwen2.5-coder:7b` | | 1 of 39 | about 0.4 | about 2.5 min | 4.7 GB, kept in the Actions cache |
 | `gpt-oss:20b` (the example's) | `review.reasoning: low`, `review.verify: strict`, `review.logic_pass: true` and `review.context_lines: 10`, set for it automatically | 27 of 39 | about 0.4 | about 11.5 min | 13.8 GB, downloaded each run |
 | `gpt-oss:20b`, [faster](#a-faster-review) | `review.reasoning: low` and `review.verify: strict` set for it, with `review.logic_pass: false` and `review.context_lines: 0` in the policy file | 16 of 39 (12 to 18 over four runs) | about 0.2 | about 3.5 min | 13.8 GB, downloaded each run |
+| `hf.co/Zyphra/ZAYA1.5-8B-Diffusion-GGUF:Q4_K_M` (from the release after 0.3.0) | `review.reasoning: off`, set for it automatically | 3 of 39 | about 1.3 | about 0.7 min | 5.6 GB, kept in the Actions cache |
 
 Where the figures come from:
 - **The 7B:** [2026-11-07-planted-actions-cpu](benchmark/results/2026-11-07-planted-actions-cpu/summary.md).
 - **`gpt-oss:20b`, the example's:** [2026-11-13-logic-pass-actions-cpu](benchmark/results/2026-11-13-logic-pass-actions-cpu/notes.md), on all 39 cases: the 19 its settings were chosen on, and the 20 kept back.
 - **`gpt-oss:20b`, faster:** [2026-11-08-gpt-oss-actions-cpu](benchmark/results/2026-11-08-gpt-oss-actions-cpu/summary.md), and the range over it and three other runs on all 39.
+- **ZAYA:** [2026-12-21-zaya-actions-cpu](benchmark/results/2026-12-21-zaya-actions-cpu/notes.md). It's the fastest, but it finds little and is noisy: 50 comments on the 39 PRs without the planted bug, against 15 from `gpt-oss:20b`.
 - **The 20 kept-back cases alone,** run again on 21 Nov ([2026-11-21-gpt-oss-test-split-actions-cpu](benchmark/results/2026-11-21-gpt-oss-test-split-actions-cpu/notes.md)): the example's settings found 14 of 20 and the faster review 5 of 20, with a median of about 11.5 and 3.3 minutes a review.
 
 `gpt-oss:20b` finds far more than the 7B. The logic pass and the ten lines of code around each change are what make it slow: they find about half as many bugs again, including inverted `return`s and off-by-ones the plain review never caught, for about three times the wait. Two costs of `gpt-oss:20b` either way:
@@ -427,7 +434,7 @@ Small models make more mistakes than large ones, so Stratum checks their answers
 - anything outside the diff is dropped;
 - a finding that only describes the change ("New function") is dropped, and one vague worry repeated down a file becomes one finding.
 
-The [benchmark](benchmark/) reviews real merged PRs with each model, and maintainers mark each finding right or wrong. Its results are published in `benchmark/results/` as each run finishes.
+The [benchmark](benchmark/) reviews real merged PRs with each model, and findings are marked right or wrong, by a person unless the run's notes say otherwise. Its results are published in `benchmark/results/` as each run finishes.
 
 ## Data
 

@@ -1217,7 +1217,7 @@ def raises(exc):
 
 @pytest.mark.parametrize("fail, calls", [
     (raises(requests.ReadTimeout()), [1, 1, 0]),     # it took the request and didn't answer in time
-    (Refused, [2, 2, 0]),                            # 400, then 400 again without response_format
+    (Refused, [3, 3, 0]),                            # 400, then again without response_format, then without temperature
     (raises(requests.ConnectTimeout()), [1, 1, 1]),  # it couldn't be reached: an outage, which passes
 ])
 def test_timeouts_and_refused_requests_count_but_an_unreachable_model_doesnt(gh, fail, calls):

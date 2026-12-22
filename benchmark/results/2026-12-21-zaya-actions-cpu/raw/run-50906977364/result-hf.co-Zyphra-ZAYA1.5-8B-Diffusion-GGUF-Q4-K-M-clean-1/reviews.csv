@@ -1,0 +1,6 @@
+case,set,kind,path,line,model,variant,version,seconds,shown,calls,failed_calls,findings,near,error
+pallets/flask#5917,test,negated-condition,src/flask/sansio/app.py,641,hf.co/Zyphra/ZAYA1.5-8B-Diffusion-GGUF:Q4_K_M,reasoning-off,clean,66.0,yes,1,0,1,1,
+encode/httpx#3690,test,negated-condition,src/httpx/_server.py,35,hf.co/Zyphra/ZAYA1.5-8B-Diffusion-GGUF:Q4_K_M,reasoning-off,clean,27.2,yes,1,0,1,0,
+pydantic/pydantic#14244,dev,flipped-comparison,pydantic/json_schema.py,2967,hf.co/Zyphra/ZAYA1.5-8B-Diffusion-GGUF:Q4_K_M,reasoning-off,clean,43.8,yes,1,0,2,0,
+Textualize/textual#6455,test,wrong-boolean,src/textual/screen.py,2028,hf.co/Zyphra/ZAYA1.5-8B-Diffusion-GGUF:Q4_K_M,reasoning-off,clean,35.2,yes,1,0,1,0,
+Textualize/rich#4006,dev,off-by-one,rich/cells.py,197,hf.co/Zyphra/ZAYA1.5-8B-Diffusion-GGUF:Q4_K_M,reasoning-off,clean,30.1,yes,1,0,1,0,

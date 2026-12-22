@@ -1,6 +1,6 @@
 # Results
 
-Every number the benchmarks give: its sample size, its 95% interval, how many runs it comes from, and how much of it a person has marked. How each benchmark works is in the [README](README.md).
+Every number the benchmarks give: its sample size, its 95% interval, how many runs it comes from, and how much of it has been read and marked. How each benchmark works is in the [README](README.md).
 
 This page is generated from the files in [results/](results/), so don't edit it. After adding or marking a run, run `python benchmark/results_page.py`. A test fails when the page is out of date, or when a README quotes a figure the results don't give.
 
@@ -12,7 +12,7 @@ Real merged PRs, each with one bug planted on a line it adds. Where a run has th
 
 - **Variant:** the run's name for what it changed in the Action's settings. `-` is the settings as they come.
 - **Cases:** how many PRs the run reviewed with the bug. *(dev)* is a run on the dev set alone, the cases a change is tuned on.
-- **Found:** a finding within 3 lines of the bug, which a person read and marked as describing it.
+- **Found:** a finding within 3 lines of the bug, which was read and marked as describing it, by a person unless the run's notes say otherwise.
 - **At least:** a finding near a bug isn't marked yet, so the count is a lower bound. Its interval runs up to where it would end if every such case were marked found.
 - **Near the line when clean:** clean PRs with a finding within 3 lines of where the bug goes.
 - **Comments on the clean PRs:** the model's findings on the PRs as merged. Each is a possible false alarm, and all are counted, marked or not.
@@ -50,6 +50,9 @@ Real merged PRs, each with one bug planted on a line it adds. Where a run has th
 | `gpt-oss:20b` | reasoning-low-verify-strict-context10 | [2026-11-13-logic-pass-actions-cpu](results/2026-11-13-logic-pass-actions-cpu/) | 19 (dev) | 10 of 19 | 32% to 73% | 0 of 19 | 5 on 19 | 0.26 | 0 of 69 | 249s | 4 | 1 |
 | `gpt-oss:20b` | samples2-logic-verify-strict | [2026-11-13-logic-pass-actions-cpu](results/2026-11-13-logic-pass-actions-cpu/) | 19 (dev) | 11 of 19 | 36% to 77% | 2 of 19 | 6 on 19 | 0.32 | 0 of 162 | 497s | 3 | 1 |
 | `gpt-oss:20b` | samples2-verify-strict | [2026-11-13-logic-pass-actions-cpu](results/2026-11-13-logic-pass-actions-cpu/) | 19 (dev) | 9 of 19 | 27% to 68% | 1 of 19 | 6 on 19 | 0.32 | 1 of 109 | 252s | 2 | 1 |
+| `hf.co/Zyphra/ZAYA1.5-8B-Diffusion-GGUF:Q4_K_M` | - | [2026-12-21-zaya-actions-cpu](results/2026-12-21-zaya-actions-cpu/) | 19 (dev) | 0 of 19 | 0% to 17% | - | - | - | 21 of 21 | 123s | 0 | 1 |
+| `hf.co/Zyphra/ZAYA1.5-8B-Diffusion-GGUF:Q4_K_M` | reasoning-off | [2026-12-21-zaya-actions-cpu](results/2026-12-21-zaya-actions-cpu/) | 39 | 3 of 39 | 2.7% to 20% | 14 of 39 | 50 on 39 | 1.28 | 0 of 86 | 43s | 39 | 1 |
+| `hf.co/Zyphra/ZAYA1.5-8B-Diffusion-GGUF:Q4_K_M` | reasoning-off-logic-context10 | [2026-12-21-zaya-actions-cpu](results/2026-12-21-zaya-actions-cpu/) | 19 (dev) | 3 of 19 | 5.5% to 38% | 5 of 19 | 36 on 19 | 1.89 | 0 of 96 | 134s | 23 | 1 |
 | `hf.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:Q3_K_S` | - | [2026-11-14-qwen3-coder-moe-actions-cpu](results/2026-11-14-qwen3-coder-moe-actions-cpu/) | 19 (dev) | 9 of 19 | 27% to 68% | 10 of 19 | 42 on 19 | 2.21 | 0 of 42 | 148s | 28 | 1 |
 | `hf.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:Q3_K_S` | verify | [2026-11-14-qwen3-coder-moe-actions-cpu](results/2026-11-14-qwen3-coder-moe-actions-cpu/) | 19 (dev) | 0 of 19 | 0% to 17% | 0 of 19 | 1 on 19 | 0.05 | 0 of 134 | 186s | 0 | 1 |
 | `hf.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF:UD-Q2_K_XL` | verify | [2026-11-14-qwen3-coder-moe-actions-cpu](results/2026-11-14-qwen3-coder-moe-actions-cpu/) | 19 (dev) | 1 of 19 | 0.9% to 25% | 2 of 19 | 3 on 19 | 0.16 | 2 of 150 | 232s | 1 | 1 |

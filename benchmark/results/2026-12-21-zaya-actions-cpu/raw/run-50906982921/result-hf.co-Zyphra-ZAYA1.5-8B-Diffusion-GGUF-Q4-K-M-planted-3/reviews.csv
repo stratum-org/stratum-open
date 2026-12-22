@@ -1,0 +1,6 @@
+case,set,kind,path,line,model,variant,version,seconds,shown,calls,failed_calls,findings,near,error
+pallets/click#3818,dev,negated-condition,src/click/core.py,1591,hf.co/Zyphra/ZAYA1.5-8B-Diffusion-GGUF:Q4_K_M,,planted,256.2,yes,2,2,0,0,the reply wasn't the JSON asked for
+psf/black#5634,dev,flipped-comparison,src/black/comments.py,698,hf.co/Zyphra/ZAYA1.5-8B-Diffusion-GGUF:Q4_K_M,,planted,114.6,yes,1,1,0,0,the reply wasn't the JSON asked for
+Textualize/rich#3905,dev,wrong-boolean,rich/progress.py,1177,hf.co/Zyphra/ZAYA1.5-8B-Diffusion-GGUF:Q4_K_M,,planted,95.0,yes,1,1,0,0,the reply wasn't the JSON asked for
+scrapy/scrapy#8461,dev,missing-await,scrapy/extensions/feedexport.py,969,hf.co/Zyphra/ZAYA1.5-8B-Diffusion-GGUF:Q4_K_M,,planted,81.2,yes,1,1,0,0,the reply wasn't the JSON asked for
+pallets/werkzeug#3293,dev,not-in,src/werkzeug/datastructures/accept.py,302,hf.co/Zyphra/ZAYA1.5-8B-Diffusion-GGUF:Q4_K_M,,planted,82.8,yes,1,1,0,0,the reply wasn't the JSON asked for

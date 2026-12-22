@@ -162,8 +162,9 @@ repo stays.
   published advisories. `dependencies.registry_lookup: false` turns this off
   too.
 - **Ollama's downloads**, only when the Action's `ollama-model` is set: Ollama
-  itself from GitHub, and the model's weights from Ollama's registry, which
-  learns the model's name and nothing about the project.
+  itself from GitHub, and the model's weights from Ollama's registry (or
+  Hugging Face, for an `hf.co/` model), which learns the model's name and
+  nothing about the project.
 - **Nothing goes to Stratum:** no telemetry, no account, no license check.
 
 ## Contributors

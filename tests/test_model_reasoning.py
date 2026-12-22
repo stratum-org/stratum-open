@@ -88,12 +88,19 @@ def test_an_openai_server_that_refuses_chat_template_kwargs_is_asked_again_witho
     assert "response_format" in session.bodies[-1]  # only the refused field goes
 
 
+def test_a_server_that_refuses_json_mode_and_temperature_is_asked_again_without_them():
+    # Claude 4.7 and later, through Anthropic's OpenAI-compatible endpoint
+    session = Recorder(OPENAI_REPLY, refuse={"response_format", "temperature"})
+    assert Model("https://api.example.com/v1", "m", session=session).complete("s", "u").ok
+    assert session.bodies[-1].keys() == {"model", "messages", "max_tokens"}
+
+
 @pytest.mark.parametrize("status", [400, 422])
 def test_a_request_refused_whatever_its_fields_is_likely_to_be_refused_again(status):
     session = Recorder(OPENAI_REPLY, refuse={"messages"}, status=status)  # too big for its context, say
     reply = Model("https://api.example.com/v1", "m", session=session, reasoning="off").complete("s", "u")
     assert not reply.ok and reply.repeats
-    assert len(session.bodies) == 3  # once with each optional field, once with neither
+    assert len(session.bodies) == 4  # with every optional field, then without one more each time
 
 
 def test_the_policy_sets_it_on_the_model():
@@ -113,6 +120,9 @@ def test_a_model_built_from_the_policy_has_its_reasoning_level():
 @pytest.mark.parametrize("policy, name, reasoning", [
     ("", "gpt-oss:20b", "low"),  # gpt-oss gets `low` without being told, for the commands too
     ("review:\n  reasoning: off\n", "gpt-oss:20b", "off"),  # the policy file's own value wins
+    ("", "hf.co/Zyphra/ZAYA1.5-8B-Diffusion-GGUF:Q4_K_M", "off"),
+    ("", "Zyphra/ZAYA1.5-8B-Diffusion", "off"),  # vLLM's name for it
+    ("review:\n  reasoning: low\n", "Zyphra/ZAYA1.5-8B-Diffusion", "low"),
     ("", "qwen2.5-coder:7b", "default"),
     ("review:\n  model_name: gpt-oss:20b\n", None, "low"),  # named in the policy rather than by the Action
 ])

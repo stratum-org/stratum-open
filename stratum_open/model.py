@@ -181,7 +181,7 @@ class Model:
                 data = self._post(f"{self.endpoint}/chat/completions", body)
                 break
             except ModelError as exc:
-                optional = next((key for key in ("reasoning_effort", "chat_template_kwargs", "response_format") if key in body), None)
+                optional = next((key for key in ("reasoning_effort", "chat_template_kwargs", "response_format", "temperature") if key in body), None)
                 # 400, or 422 from an API that checks the fields it's sent (Mistral's)
                 if exc.status not in (400, 422) or optional is None:
                     raise

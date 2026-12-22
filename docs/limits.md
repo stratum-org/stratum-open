@@ -12,6 +12,7 @@ Numbers you may need when something is slow, cut short or rate limited.
 | Comments on lines | 12 (`review.max_inline_comments`) |
 | Python files read by Bandit | 20 a PR |
 | Shell scripts read by ShellCheck | 20 a PR, up to 100,000 characters each |
+| A linter's file, with `--read-sarif` | 50 MB |
 | Commits read to spot a coding agent | The PR's first 100 |
 | PRs in the triage queue | 100 |
 | Source files scanned for imports | 20,000 |

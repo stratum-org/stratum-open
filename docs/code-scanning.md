@@ -55,6 +55,7 @@ The step waits until code scanning has read the file, and fails the job if it co
 | Low | `note` |
 | A check's rule, `code/sql` | The same rule ID |
 | A finding from the model | `model/<category>`, since its wording changes from run to run |
+| A finding of [another linter](cli.md#add-what-other-linters-found) | `sarif/<tool>/<its rule>` |
 
 `properties.source` is `check` or `model`, so you can filter one out.
 

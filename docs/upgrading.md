@@ -14,7 +14,7 @@
 | Bandit | The Action installs it, and `checks.bandit` turns it off |
 | Triage | `triage.ready_min_evidence`, `triage.queue`, `triage.agent_prs`, `review.agent_prs_logic_pass`, and a queue that updates after each review |
 | Action inputs | `head-checkout`, `triage-queue`, `sarif`, and the separate `queue` action |
-| Command line | `mcp`, `review --staged`, `--fail-on` and `--sarif`, `replay --format`, and the pre-commit hook |
+| Command line | `mcp`, `review --staged`, `--fail-on`, `--sarif` and `--read-sarif`, `replay --format`, and the pre-commit hook |
 
 To use them now, pin the Action to a commit on `main` instead of the release.
 

@@ -258,6 +258,9 @@ def test_a_module_that_is_not_in_the_checkout_is_never_reported(tmp_path):
 
 @pytest.mark.parametrize("text", [
     "def __getattr__(name):\n    return load(name)\n",
+    "def __getattr__(name):\n    return Unavailable()\n",
+    "def __getattr__(name):\n    if name == 'old_read':\n        warn(name)\n    return Unavailable()\n",
+    "def __getattr__(name):\n    if name == 'old_read':\n        return read\n    else:\n        return Unavailable()\n",
     "from somewhere_else import *\n",
     "for name in ('a', 'b'):\n    globals()[name] = name\n",
     "import sys\nsetattr(sys.modules[__name__], 'x', 1)\n",
@@ -291,8 +294,9 @@ def test_a_name_bound_in_any_branch_counts_as_defined(tmp_path, text):
     assert found(tmp_path, CHECKOUT | {"app/utils.py": text}, views("from app.utils import normalize_path")) == []
 
 
-def test_a_shim_for_a_deprecated_name_answers_for_that_name_only(tmp_path):
-    shim = "def __getattr__(name):\n    if name == 'old_read':\n        return read\n    raise AttributeError(name)\n\n\ndef read():\n    pass\n"
+@pytest.mark.parametrize("rest", ["    raise AttributeError(name)", "    else:\n        raise AttributeError(name)"])
+def test_a_shim_for_a_deprecated_name_answers_for_that_name_only(tmp_path, rest):
+    shim = f"def __getattr__(name):\n    if name == 'old_read':\n        return read\n{rest}\n\n\ndef read():\n    pass\n"
     findings = found(tmp_path, CHECKOUT | {"app/utils.py": shim}, views("from app.utils import old_read, older_read"))
     assert [f.title for f in findings] == ["`app/utils.py` has no `older_read`"]
 

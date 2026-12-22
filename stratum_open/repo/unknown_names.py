@@ -288,6 +288,11 @@ def _answered(tree: ast.Module) -> set[str] | None:
     args = shim.args
     if shim.decorator_list or args.vararg or args.kwarg or args.kwonlyargs or len(args.posonlyargs + args.args) != 1:
         return None
+    last = shim.body[-1]
+    while isinstance(last, ast.If) and last.orelse:
+        last = last.orelse[-1]
+    if not isinstance(last, ast.Raise):
+        return None  # it returns something for the rest too
     asked = (args.posonlyargs + args.args)[0].arg
     parents = {child: node for node in ast.walk(shim) for child in ast.iter_child_nodes(node)}
     names: set[str] = set()

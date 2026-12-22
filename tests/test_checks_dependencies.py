@@ -551,6 +551,59 @@ def test_a_crates_name_and_version_can_each_have_a_line(lines):
     assert new_names(renamed) == [("crates", "thing", name, True)]
 
 
+@pytest.mark.parametrize("context,old,new", [
+    (["[dependencies]"], ['serde = "1.0"'], 'serde = {package = """evil""", version = "1.0"}'),
+    (["[dependencies]"], ['serde = {package = "serde", version = "1.0"}'], "serde = {version = '''1.0''', package = '''evil'''}"),
+    (["[dependencies.serde]", 'version = "1.0"'], [], 'package = """evil"""'),
+])
+def test_another_crate_under_the_name_of_one_that_was_there_is_new(context, old, new):
+    assert new_names(diff("Cargo.toml", [new], removed=old, context=context)) == [("crates", "evil", len(context) + 1, True)]
+    assert new_names(diff("Cargo.toml", [new.replace("1.0", "1.1")], removed=[new], context=context)) == []
+
+
+def test_a_crates_name_that_starts_on_the_next_line_does_not_pass_for_its_alias():
+    lines = ['serde = {version = "1.0", package = """', 'evil"""}']
+    assert len(new_names(diff("Cargo.toml", lines, removed=['serde = "1.0"'], context=["[dependencies]"]))) == 1
+
+
+@pytest.mark.parametrize("path,lines", [
+    ("Cargo.toml", ["[dependencies]", 'thing = """=1.0.0"""']),
+    ("Cargo.toml", ["[dependencies]", "thing = {version = '''=1.0.0'''}"]),
+    ("pyproject.toml", ["[tool.poetry.dependencies]", 'thing = """1.0.0"""']),
+    ("pyproject.toml", ["[tool.poetry.dependencies]", "thing = {version = '''1.0.0'''}"]),
+])
+def test_a_version_between_three_quotes_is_a_pin(path, lines):
+    assert [pin[1:] for pin in pins(diff(path, lines, new=True))] == [("thing", "1.0.0", 2)]
+
+
+def test_an_escaped_quote_does_not_end_a_string_between_three():
+    lines = ["[package]", 'description = """a\\"""', "x = '''", '"""', "[dependencies]", 'thing = "1.0"']
+    assert new_names(diff("Cargo.toml", lines, new=True)) == [("crates", "thing", 6, True)]
+
+
+@pytest.mark.parametrize("added,there,new", [
+    ('serde.features = ["derive"]', 'serde.version = "1"', []),
+    ('serde.features = ["derive"]', 'serde.git = "https://example.com/serde"', []),
+    ('serde.package = "evil"', 'serde.version = "1"', [("crates", "evil", 2, True)]),
+])
+def test_a_line_above_the_version_of_a_crate_that_was_there_is_new_only_if_it_names_another(added, there, new):
+    text = "\n".join(["diff --git a/Cargo.toml b/Cargo.toml", "--- a/Cargo.toml", "+++ b/Cargo.toml", "@@ -1,2 +1,3 @@",
+                      " [dependencies]", f"+{added}", f" {there}"]) + "\n"
+    assert new_names(text) == new
+
+
+@pytest.mark.parametrize("path,first,rest", [
+    ("Cargo.toml", 'dependencies.evil = "=1.0.0"', []),
+    ("Cargo.toml", 'dependencies = {evil = "=1.0.0"}', []),
+    ("Cargo.toml", "[dependencies]", ['evil = "=1.0.0"']),
+    ("requirements.txt", "evil==1.0.0", []),
+])
+def test_a_byte_order_mark_hides_no_package(path, first, rest):
+    text = diff(path, ["\ufeff" + first, *rest], new=True)
+    assert [found[1:3] for found in new_names(text)] == [("evil", 1 + len(rest))]
+    assert [pin[1:] for pin in pins(text)] == [("evil", "1.0.0", 1 + len(rest))]
+
+
 @pytest.mark.parametrize("path,context,ecosystem", [("Cargo.toml", [], "crates"), ("pyproject.toml", ["[tool.poetry]"], "pypi")])
 def test_only_what_is_new_in_an_inline_table_of_dependencies_is_new(path, context, ecosystem):
     old = 'dependencies = {one = "1.0", two = {version = "1.0"}, "ruamel.yaml" = "1.0"}'

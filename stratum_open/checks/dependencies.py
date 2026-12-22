@@ -392,18 +392,19 @@ _ESCAPE = re.compile(r"\\(?:x([0-9A-Fa-f]{2})|u([0-9A-Fa-f]{4})|U([0-9A-Fa-f]{8}
 
 
 def _unescaped(text: str) -> str:
-    """The line with each such character written out, if a name or a version can have it: `"\\u0065vil"` is `"evil"`."""
+    """The line with each such character written out, if a name or a version can have it: `"\\u0065vil"` is `"evil"`.
+    A byte order mark at the start of the file goes: package managers skip it."""
     def written(match: re.Match) -> str:
         number = int(match[1] or match[2] or match[3] or "0", 16)
         return chr(number) if 32 <= number < 127 and chr(number) not in "\"'\\" else match[0]
 
-    return _ESCAPE.sub(written, text)
+    return _ESCAPE.sub(written, text.lstrip("\ufeff"))
 
 
 def _requirement(text: str, strict: bool = False) -> tuple[str, str] | None:
     """(name, source) from a PEP 508 requirement. `strict` asks for a version,
     extras or marker as well, to tell a requirement from any other string."""
-    text = re.sub(r"(?:^|\s)#.*$", "", text.lstrip("\ufeff")).strip()
+    text = re.sub(r"(?:^|\s)#.*$", "", text).strip()
     if not text or text.startswith(("-", ".", "/", "~")) or re.match(r"^[\w+.-]+://", text):
         return None
     match = _NAME.match(text)
@@ -444,6 +445,8 @@ _DOT = "\0"  # stands for a dot inside the quotes of a name, which isn't between
 _COMMENT_OR_STRING = re.compile(
     r"""#.*|"{3}(?:\\[\s\S]|[^\\])*?"{3,5}|'{3}[\s\S]*?'{3,5}|(?P<open>"{3}|'{3}).*|""" + _STRING.pattern
 )
+# A string that three quotes open and close on one line, with nothing in it that reads differently between single ones.
+_THREE_QUOTES = re.compile(r"""^(["'])\1\1([^"'\\]*)\1{3}(?!\1)""")
 _INLINE_MARK = re.compile(r"[\[\]{},]|" + _COMMENT_OR_STRING.pattern)
 # The inline tables to read as tables: in Cargo.toml any no deeper than `target.'cfg(unix)'.dependencies.NAME`, and in
 # pyproject.toml the ones around the dependencies.
@@ -471,10 +474,10 @@ def _toml_depth(text: str) -> tuple[int, str]:
     return bare.count("[") + bare.count("{") - bare.count("]") - bare.count("}"), quote
 
 
-def _key_end(text: str, depth: int) -> int:
-    """Where the first key of an inline table and its value end: at a comma, or at the table's own bracket. `depth`
-    is how many brackets of the value are open already."""
-    for mark in _INLINE_MARK.finditer(text):
+def _key_end(text: str, start: int, depth: int) -> int:
+    """Where the key of an inline table that starts there and its value end: at a comma, or at the table's own bracket.
+    `depth` is how many brackets of the value are open already."""
+    for mark in _INLINE_MARK.finditer(text, start):
         if depth <= 0 and mark[0] in (",", "}"):
             return mark.start()
         depth += (mark[0] in ("[", "{")) - (mark[0] in ("]", "}"))
@@ -493,17 +496,16 @@ def _toml_lines(lines: list[tuple[int, str]], inline: re.Pattern):
     depth, quote = 0, ""
     around: list[str | None] = []  # the table outside each inline one being read
     previous: int | None = None
-    for number, rest in lines:
+    for number, line in lines:
         if number != (previous or 0) + 1:
             table, array, depth, around = None, _HIDDEN, 0, []
         previous = number
-        if array == _HIDDEN and (_TABLE.match(rest) or _TOML_KEY.match(rest)):
+        if array == _HIDDEN and (_TABLE.match(line) or _TOML_KEY.match(line)):
             array = None  # keys and headers can't be inside an array
+        start = 0
         while True:
-            text, end, rest = rest, "", ""
-            if around:
-                at = _key_end(quote + text, depth) - len(quote)
-                text, end, rest = text[:at], text[at:at + 1], text[at + 1:]
+            stop = _key_end(quote + line, start, depth) - len(quote) if around else len(line)
+            text, end = line[start:stop], line[stop:stop + 1]
             if array is not None:
                 yield number, text, table, array, None, None
                 change, quote = _toml_depth(quote + text)
@@ -515,11 +517,11 @@ def _toml_lines(lines: list[tuple[int, str]], inline: re.Pattern):
                 yield number, text, table, None, None, None
             elif key_line := _TOML_KEY.match(text):
                 key = _dotted(key_line.group("key"))
-                value = key_line.group("value")
-                yield number, text, table, None, key, value
+                value = _THREE_QUOTES.sub(r"\1\2\1", key_line.group("value"))
+                yield number, text[:key_line.start("value")] + value, table, None, key, value
                 if value.startswith("{") and inline.fullmatch(name := f"{table}.{key}" if table else key):
                     around.append(table)
-                    table, rest = name, value[1:] + end + rest
+                    table, start = name, start + key_line.start("value") + 1
                     continue
                 depth, quote = _toml_depth(value)
                 if quote or (depth > 0 and value.startswith(("[", "{"))):
@@ -532,6 +534,7 @@ def _toml_lines(lines: list[tuple[int, str]], inline: re.Pattern):
                 table = around.pop()
             if not end or not around:
                 break
+            start = stop + 1
 
 
 # TOML can split a key between the table's header and the line at any dot, so they're read as one.
@@ -679,7 +682,7 @@ def _inline_source(value: str) -> str:
     return next((source for source in ("registry", "remote", "local") if source in sources), "registry")
 
 
-_INLINE_PART = re.compile(r"""(?<=[{,])\s*["']?version["']?\s*=\s*["'](?P<version>[^"']*)["']|[{}]|""" + _COMMENT_OR_STRING.pattern)
+_INLINE_PART = re.compile(r"""(?<=[{,])\s*["']?version["']?\s*=\s*["']+(?P<version>[^"']*)["']|[{}]|""" + _COMMENT_OR_STRING.pattern)
 
 
 def _inline_version(value: str) -> str | None:
@@ -723,8 +726,10 @@ def _scan_cargo(lines: list[tuple[int, str]]) -> list[Entry]:
             packages[package] = len(entries)
             entries.append((number, package.rpartition(".")[2].replace(_DOT, "."), "registry", number, "" if field else text))
         line, name, source, *version = entries[packages[package]]
+        if field in ("version", "git") and not version[1] and name == package.rpartition(".")[2].replace(_DOT, "."):
+            line = number  # a line like `serde.features = []` can be new above the version of a crate that isn't
         if field == "package" and (quoted := _STRING.match(value)):
-            line, name = number, _quoted(quoted) or name
+            line, name = number, _quoted(quoted) or value  # one that starts on the next line is still another package
         elif field in ("path", "workspace"):
             source = "local"
         elif field == "git" and source != "local":
@@ -965,7 +970,7 @@ def _exact_version(kind: str, text: str) -> str | None:
 
 def _pinned(text: str) -> str | None:
     """The version of a PEP 508 requirement that is `name==version` and nothing else."""
-    match = _NAME.match(re.sub(r"(?:^|\s)#.*$", "", text.lstrip("\ufeff")).strip())
+    match = _NAME.match(re.sub(r"(?:^|\s)#.*$", "", text).strip())
     pin = _PIN.match(match.group(3).strip()) if match else None
     return pin.group(1) if pin else None
 

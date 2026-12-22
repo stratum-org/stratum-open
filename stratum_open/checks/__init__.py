@@ -75,7 +75,7 @@ def run_checks(
     registry = lookup if policy.dependencies.registry_lookup else None
     checks: list[tuple[str, Callable[[], list[Finding]]]] = [
         ("protected paths", lambda: paths.check(files, policy)),
-        ("risky code patterns", lambda: patterns.check(files, contents)),
+        ("risky code patterns", lambda: patterns.check(files, contents, go_shell=policy.checks.heuristics)),
         ("missing await", lambda: awaits.check(files, contents)),
         ("await on a plain file", lambda: awaits.check_sync_files(files, contents)),
         ("workflow", lambda: workflows.check(files, contents)),

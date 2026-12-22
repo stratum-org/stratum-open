@@ -34,8 +34,9 @@ MAX_LINE = 5000
 
 def scope(path: str) -> frozenset[str]:
     """The rules that run on a file at `path`, as `check` below decides them.
-    The eval and shell rules know Python and JavaScript, and the SQL rule
-    reads Ruby and PHP strings its own way, so those are told apart."""
+    The eval and shell rules know Python and JavaScript, the shell rule Go
+    too, and the SQL rule reads Ruby and PHP strings its own way, so those are
+    told apart."""
     ext, test = extension(path), is_test_path(path)
     rules: set[str] = set()
     if not _TEMPLATE_FILE.search(basename(path).lower()):
@@ -46,6 +47,8 @@ def scope(path: str) -> frozenset[str]:
         language = "python" if ext in PYTHON else "javascript" if ext in JAVASCRIPT else None
         if language:
             rules.update({f"eval/{language}", f"shell/{language}"})
+        if ext == ".go":
+            rules.add("shell/go")
         if ext in SQL_HOSTS:
             rules.add(f"sql{ext}" if ext in (".rb", ".php") else "sql")
         if ext not in DOCS:
@@ -53,7 +56,9 @@ def scope(path: str) -> frozenset[str]:
     return frozenset(rules)
 
 
-def check(files: list[FileDiff], contents: dict[str, str] | None = None) -> list[Finding]:
+def check(files: list[FileDiff], contents: dict[str, str] | None = None, *, go_shell: bool = False) -> list[Finding]:
+    """`go_shell`: read Go for shell commands too. Off by default: in about half
+    of those it finds in public code, the value can't come from outside."""
     findings: list[Finding] = []
     for file in files:
         added = checked_lines(file, contents, scope)
@@ -78,7 +83,8 @@ def check(files: list[FileDiff], contents: dict[str, str] | None = None) -> list
                 continue
             if not test:
                 findings.extend(_eval(file.path, number, text, ext))
-                findings.extend(_shell(file.path, number, text, ext, code_lines, child_process))
+                if go_shell or ext != ".go":
+                    findings.extend(_shell(file.path, number, text, ext, code_lines, child_process))
                 if ext in SQL_HOSTS:
                     findings.extend(_sql(file.path, number, text, ext, own_sql_tag))
             if ext not in DOCS and not test:
@@ -265,6 +271,15 @@ _PY_SHELL_CALL = re.compile(
 _JS_CP_EXEC = re.compile(r"\b(?:child_process|childProcess|cp)\.exec(?:Sync)?\s*\(")
 _JS_BARE_EXEC = re.compile(r"(?<![\w.$])exec(?:Sync)?\s*\(")
 _JS_SHELL_OPTION = re.compile(r"\b(?:spawn|spawnSync|execFile|execFileSync)\s*\(.*\bshell\s*:\s*true\b")
+_GO_SHELL = re.compile(
+    r"""\bexec\.Command(?:Context)?\((?:[^"`]*,)?\s*"(?:/(?:usr/)?bin/)?(?:ba|da|k|z)?sh"\s*,\s*"-\w*c"\s*,\s*"""
+)
+# Fixed text with a value joined on, or put in by Sprintf as text (a number can't carry a `;`). A command that is or
+# starts with a variable, or takes in one named like a command, is mostly what the tool's user asked it to run.
+_GO_BUILT = re.compile(
+    r"""(?!.*(?i:quote|escape|itoa|cmd|command|script))(?:(?:"(?:[^"\\]|\\.)*"|`[^`]*`)\s*\+\s*[^\s"`]"""
+    r"""|fmt\.Sprintf\(\s*(?!.%)(?:"(?:[^"\\%]|\\.|%[^"])*|`(?:[^`%]|%[^`])*)%[sv])"""
+)
 
 
 def _shell(path: str, number: int, text: str, ext: str, lines: dict[int, str], child_process: bool) -> list[Finding]:
@@ -283,6 +298,13 @@ def _shell(path: str, number: int, text: str, ext: str, lines: dict[int, str], c
             risky = not _LITERAL_ARG.match(text, call.end() - 1)
         else:
             risky = bool(_code_search(_JS_SHELL_OPTION, text, ext))
+    elif ext == ".go":
+        call = _code_search(_GO_SHELL, text, ext)
+        if call:
+            command = text[call.end():]
+            name = re.match(r"\w+(?=\))", command)  # often put together on the line above
+            above = name and re.match(rf"\s*{name[0]}\s*[:+]?=\s*(.*)", lines.get(number - 1, ""))
+            risky = bool(_GO_BUILT.match(above[1] if above else command))
     if not risky:
         return []
     return [_finding(
@@ -293,8 +315,8 @@ def _shell(path: str, number: int, text: str, ext: str, lines: dict[int, str], c
             "branch name, user input), characters like `;` or `$(...)` in it run extra commands."
         ),
         suggestion=(
-            "Pass the command as a list of arguments without `shell=True` in Python, or use `execFile` / "
-            "`spawn` without `shell` in Node."
+            "Pass the command as a list of arguments without `shell=True` in Python, use `execFile` / "
+            "`spawn` without `shell` in Node, or name the program itself in `exec.Command` in Go."
         ),
         confidence=0.7,
     )]
@@ -308,7 +330,7 @@ def _code_search(pattern: re.Pattern, text: str, ext: str) -> re.Match | None:
 
 # What starts a comment after code. Each language has its own: `//` is floor division in Python,
 # and `#` starts a private field in JavaScript.
-_COMMENT_MARKER = {**dict.fromkeys(PYTHON, "#"), **dict.fromkeys(JAVASCRIPT, "//")}
+_COMMENT_MARKER = {**dict.fromkeys(PYTHON, "#"), **dict.fromkeys(JAVASCRIPT | {".go"}, "//")}
 
 
 def _is_code(text: str, pos: int, ext: str) -> bool:

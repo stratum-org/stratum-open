@@ -525,7 +525,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         model_summary=model_summary, matches_description=matches, mismatch=mismatch,
         triage=sorted_pr, notes=notes, coverage=coverage, problems=problems,
         muted=sorted(set(muted) | set(learned.rules)) if learned else muted,
-        **_walkthrough(large, findings), hidden=_hidden_line(hidden, learned, number),
+        **(publish.shown_walkthrough(existing["body"]) if edited else _walkthrough(large, findings)), hidden=_hidden_line(hidden, learned, number),
         label_held=held or ("this PR is a draft, so the label stays as it was" if facts.draft else ""),
         agent=agent.line() if agent is not None else "", model_off=ctx.model is None and endpoint_off(ctx.policy.review.endpoint),
         same_issue=same_issue,

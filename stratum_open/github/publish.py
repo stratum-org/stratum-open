@@ -558,6 +558,13 @@ def render_summary(summary: Summary, state: State) -> str:
     return body[: COMMENT_LIMIT - len(encoded) - 1] + "\n" + encoded
 
 
+def shown_walkthrough(body: str) -> dict[str, Any]:
+    """The walkthrough call's part of a summary, for `Summary`, to show it again as it is."""
+    first = re.search(r"^\*\*Check first:\*\*\n- (.*?)\n\n", body, re.MULTILINE | re.DOTALL)
+    text = re.search(r"^<details><summary>Walkthrough</summary>\n\n(.*?)\n\n</details>$", body, re.MULTILINE | re.DOTALL)
+    return {"priorities": [first[1]] if first else [], "walkthrough": text[1] if text else ""}
+
+
 def _two_lists(summary: Summary, lines: list[str]) -> list[Finding]:
     """`review.quiet`: the checks' findings and the model's as two lists, each
     with its own count, so a rule that matched is never added up with a

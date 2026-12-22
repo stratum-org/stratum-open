@@ -1545,6 +1545,17 @@ def test_an_edit_runs_the_checks_the_review_ran_though_the_model_isnt_up():
     assert edit(gh, policy=policy, title="A change").findings == []
 
 
+def test_an_edit_keeps_the_walkthrough_and_what_to_check_first():
+    walk = json.dumps({"summary": "Converts.", "top_priorities": ["The cast.", "Callers\nof `double`."], "walkthrough": "**app/util.py**\n\n- It converts."})
+    gh, policy = FakeGitHub(diff=CLEAN), "review:\n  profile: large\n  lens_files: 0\n"
+    review_pull(context(gh, FakeModel("{}", YES, walk), parse_policy(policy)), 7)
+    for body in (TESTED, "Something else entirely, in more than forty characters."):
+        edit(gh, policy=policy, body=body)
+        text = gh.issue_comments_[7][0]["body"]
+        assert "\n**Check first:**\n- The cast.\n- Callers\nof `double`.\n\n**Triage:**" in text
+        assert "\n<details><summary>Walkthrough</summary>\n\n**app/util.py**\n\n- It converts.\n\n</details>\n\n<details>" in text
+
+
 def test_a_pr_the_model_can_never_read_has_no_verdict_to_wait_for():
     gh = FakeGitHub(diff="diff --git a/logo.png b/logo.png\nindex 1111111..2222222 100644\nBinary files a/logo.png and b/logo.png differ\n",
                     linked=[], ci=CI.NONE)

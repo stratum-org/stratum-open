@@ -154,7 +154,7 @@ def check(
 def _earlier(previous: Sequence[dict[str, Any]], dep: Dependency, rules: tuple[str, ...], version: str = "") -> list[Finding]:
     """What the last review found under `rules` about `dep`, or this version of it, on the line it's on now. That was
     about the package, so it holds however the name is written and in another manifest too."""
-    name, key = normalise(f"`{dep.name}`", dep.ecosystem), version_key(version, dep.ecosystem)
+    name, key = normalise(in_code(dep.name), dep.ecosystem), version_key(version, dep.ecosystem)
 
     def said(data: dict[str, Any]) -> bool:
         title = re.match(r"(`.*?`) (\S+)", data["title"])

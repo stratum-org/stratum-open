@@ -282,7 +282,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         problems.append("No model is configured, so this review has only the checks.")
     if engine.unanswered:
         names = list(dict.fromkeys(engine.unanswered))
-        problems.append("Not checked at the package registry or OSV: " + ", ".join(f"`{name}`" for name in names[:10])
+        problems.append("Not checked at the package registry or OSV: " + ", ".join(in_code(name) for name in names[:10])
                         + (f" and {len(names) - 10} more" if len(names) > 10 else "") + ". What an earlier review found about them stays.")
     large = engine.large
     # The files sent this time whose answer came back cut off or not the JSON asked for, each
@@ -471,7 +471,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         for thread in threads:  # checks run on every push, so a check's finding that's gone is fixed
             marker = publish.thread_marker(thread, ctx.bot)
             if (marker and marker[1] in LOOKUP_RULES and marker[0] not in saved_before
-                    and any(f"`{name}` " in thread["comments"][0]["body"] for name in engine.unanswered)):
+                    and any(f"{in_code(name)} " in thread["comments"][0]["body"] for name in engine.unanswered)):
                 continue  # it wasn't there to be repeated (an older release's state, or a full one), so nothing says it's fixed
             if marker and not marker[1].startswith("model:") and marker[0] not in current:
                 worse = marker[1] == "deps/vulnerable" and any(  # OSV now lists that same version as malicious

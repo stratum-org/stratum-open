@@ -470,7 +470,10 @@ class Server:
                     self.log(redact(f"{name}: couldn't purge: {type(exc).__name__}: {exc}"))
         for name in self.storage.repos():
             if name not in listed:
-                self._follow_rename(name, listed)
+                try:
+                    self._follow_rename(name, listed)
+                except Exception as exc:
+                    self.log(redact(f"{name}: couldn't move its rows to its new name: {type(exc).__name__}: {exc}"))
 
     def _follow_rename(self, old: str, listed: dict[str, str]) -> None:
         """Rows of a repo no installation lists. GitHub redirects the old

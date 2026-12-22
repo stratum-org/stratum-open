@@ -214,6 +214,28 @@ def test_the_daily_purge_moves_the_rows_of_a_renamed_repo_to_its_new_name(fake_g
     assert not any(storage.export("acme/new").values())
 
 
+def test_a_renamed_repo_that_cant_be_moved_doesnt_keep_the_next_from_moving(fake_github, tmp_path, monkeypatch):
+    monkeypatch.setattr(Server, "_purge_loop", lambda self: None)  # the test calls purge_all itself
+    fake_github.installation_repos = [{"full_name": "acme/new-a", "default_branch": "main"}, {"full_name": "acme/new-b", "default_branch": "main"}]
+    fake_github.renamed = dict(zip(("acme/a", "acme/b"), fake_github.installation_repos))
+    storage, logs = SQLiteStorage(str(tmp_path / "s.db")), []
+    for repo in fake_github.renamed:
+        storage.mute(repo, "code/sql", "mona")
+    move = storage.rename_repo
+
+    def locked_for_a(old, new):
+        if old == "acme/a":
+            raise sqlite3.OperationalError("database is locked")
+        move(old, new)
+
+    monkeypatch.setattr(storage, "rename_repo", locked_for_a)
+    server = Server(AppAuth("1", _private_key(), api=fake_github.url), SECRET.decode(), storage, str(tmp_path / "repos"), env={}, workers=0,
+                    log=logs.append)
+    server.purge_all()
+    assert storage.repos() == ["acme/a", "acme/new-b"]  # the next daily purge tries acme/a again
+    assert any(line.startswith("acme/a: ") and "database is locked" in line for line in logs)
+
+
 def _private_key() -> str:
     try:
         from cryptography.hazmat.primitives import serialization

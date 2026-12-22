@@ -1154,6 +1154,7 @@ PR_CODE = "${{ github.event.pull_request.head.sha }}"
     (["env:", '  X: &x "echo', f'    {TITLE}"', "jobs:", "      - run: *x"], "script-injection"),
     ([f"env: {{X: &x 'a({TITLE})'}}", "jobs:", "        with: {script: *x}"], "script-injection"),
     (["name: &x run", "jobs:", f"      - *x : echo {TITLE}"], "script-injection"),
+    (["name: &x run", "jobs:", f"      - *x: echo {TITLE}"], "script-injection"),
     (["      - &x run: echo", f"      - {{*x : 'echo {TITLE}'}}"], "script-injection"),
     (["on: pull_request_target", f"env: {{X: &x '{PR_CODE}'}}", "jobs:", "          ref: *x"], "pwn-request"),
     (["on: pull_request_target", "env:", "  X: &x >-", f"    {PR_CODE}", "jobs:", "        with: {Ref: *x}"], "pwn-request"),
@@ -1164,6 +1165,8 @@ PR_CODE = "${{ github.event.pull_request.head.sha }}"
     (["name: &x pull_request_target", "on: [push, *x]"], "pull-request-target"),
     (["name: &x pull_request_target", "on:", "  *x :", "    types: [opened]"], "pull-request-target"),
     (["jobs: {a: {strategy: {matrix: {x: &x [push,", "  pull_request_target]}}}}", "on: *x"], "pull-request-target"),
+    (["jobs: {a: {strategy: {matrix: {x: [&x [push, &y pull_request_target]]}}}}", "on: *x"], "pull-request-target"),
+    (["jobs: {a: {strategy: {matrix: {x: &y pull_request_target}}}, b: {strategy: {matrix: {x: &x [*y]}}}}", "on: *x"], "pull-request-target"),
     (["on: pull_request", "env: {X: &x self-hosted}", "jobs:", "    runs-on: *x"], "self-hosted-pr"),
 ])
 def test_an_alias_reads_as_the_text_it_stands_for(lines, rule):
@@ -1179,8 +1182,14 @@ def test_an_alias_reads_as_the_text_it_stands_for(lines, rule):
     ([f"      - &x {{run: 'echo {TITLE}'}}", "      - *x"], "script-injection"),
     (["on: pull_request_target", "env: &x", f"  ref: {PR_CODE}", "        with: *x"], "pwn-request"),
     (["env: &x {contents: write}", "permissions: *x"], "write-permission"),
+    # An input's name counts in any case, and so it does where a `with:` takes its keys from.
+    (["on: pull_request_target", "env: &x", f"  REF: {PR_CODE}", "jobs:", "        with: *x"], "pwn-request"),
+    ([f"env: &x {{SCRIPT: 'a({TITLE})'}}", "        with: # The inputs.", "          *x"], "script-injection"),
+    # A text used again under the same key is the same problem again.
+    (["      - run: &x |", f"          echo {TITLE}", "      - run: *x"], "script-injection"),
+    (["permissions: {contents: &x write}", "    permissions: {contents: *x}"], "write-permission"),
 ])
-def test_an_aliased_block_is_read_once_where_its_lines_are(lines, rule):
+def test_what_an_alias_repeats_is_read_once_where_its_lines_are(lines, rule):
     at = next(n for n, line in enumerate(lines, 1) if TITLE in line or PR_CODE in line or "write" in line)
     findings = [f for f in run(diff(WORKFLOW, lines, new=True)) if f.rule == f"workflow/{rule}"]
     assert [f.line_start for f in findings] == [at]
@@ -1189,6 +1198,7 @@ def test_an_aliased_block_is_read_once_where_its_lines_are(lines, rule):
 @pytest.mark.parametrize("above,below,rule", [
     ([], [f"  X: &x echo {TITLE}", "jobs:", "      - run: *x"], "script-injection"),
     (["on: pull_request_target"], [f"  X: &x {PR_CODE}", "jobs:", "          ref: *x"], "pwn-request"),
+    ([], ["  X: &x run", "jobs:", "      - X: a", f"        *x : echo {TITLE}"], "script-injection"),
 ])
 def test_a_new_text_under_an_old_anchor_counts_where_it_is_used(above, below, rule):
     lines = [*above, "env:", *below]
@@ -1196,6 +1206,18 @@ def test_a_new_text_under_an_old_anchor_counts_where_it_is_used(above, below, ru
     assert f"workflow/{rule}" not in rules(run(text))
     findings = [f for f in run(text, contents={WORKFLOW: "\n".join(lines)}) if f.rule == f"workflow/{rule}"]
     assert [f.line_start for f in findings] == [len(lines)]
+
+
+def test_a_new_line_in_a_shared_script_does_not_bring_up_its_old_ones():
+    above = ["on: pull_request_target", "jobs:", "      - run: &x |", f"          echo {TITLE}", "          git fetch origin refs/pull/1/head"]
+    text = "\n".join([*above, "          echo b", "      - run: *x"])
+    findings = run(diff(WORKFLOW, ["          echo b"], removed=["          echo a"], context=above), contents={WORKFLOW: text})
+    assert rules(findings) == ["paths/always-human"]
+
+
+def test_a_star_in_a_script_whose_start_is_not_shown_is_no_alias():
+    text = diff(WORKFLOW, ["on: pull_request_target"], removed=["on: push"]) + "@@ -20,0 +20,1 @@\n+            *) git fetch origin refs/pull/1/head ;;\n"
+    assert only(run(text), "workflow/pwn-request").line_start == 20
 
 
 @pytest.mark.parametrize("lines", [
@@ -1206,6 +1228,7 @@ def test_a_new_text_under_an_old_anchor_counts_where_it_is_used(above, below, ru
     [f"env: {{X: &x '{TITLE}', Y: &x echo}}", "jobs:", "      - run: *x"],
     ["on: issues", "jobs:", f"  build: &x {{name: '{TITLE}', runs-on: a}}", "  run: *x"],
     ["on: issues", "jobs:", "  build: &x", f"    name: {TITLE}", "    runs-on: a", "  run: *x"],
+    ["on: pull_request_target", "env: &x", f"  REF: {PR_CODE}", "jobs:", "    env: *x"],
     # A script that writes a workflow, and one with a command commented out.
     ["on: pull_request_target", "env:", "  X: &x |", "    cat > a.yml <<EOF", "    uses: someone/thing@v1", "    ref: refs/pull/1/head", "    EOF",
      "    # git fetch origin refs/pull/1/head", "    git fetch", "    echo ${{ github.event.number }}", "jobs:", "      - run: *x"],
@@ -1220,6 +1243,8 @@ def test_an_alias_says_no_more_than_the_text_it_stands_for(lines):
     ["env: {X: &x " + "a" * 40_000 + "}", "b: [" + "*x, " * 10_000 + "]"],
     [f"b{n}: &b{n} [" + (f"*b{n - 1}, " * 9 if n else "a") + "]" for n in range(40)],
     ["b: &b [a, " + "*b, " * 10_000 + "]"],
+    ["b: " + "[&b " * 5_000 + "a, " * 6_666, "c: [" + "*b, " * 10_000],
+    [*[f"b{n}: &b{n} {{WITH: *b{n - 1}}}" for n in range(3_000)], "with: *b2999"],
     ["b: [" + "&x a, " * 6_666 + "]", "c: " + "&x " * 13_333, "d: [" + "*" * 40_000, "e: *x" + " " * 40_000 + "b"],
 ])
 def test_a_long_text_used_many_times_is_read_fast(lines):

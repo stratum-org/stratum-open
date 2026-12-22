@@ -260,8 +260,9 @@ def _unpinned(path: str, number: int, target: str) -> list[Finding]:
 
 # The next piece of a line of YAML, outside braces and inside them. After any tags and anchors it's a mark, the `|` or `>`
 # above a block of text, a comment, or a text (or alias), which is a key if a `:` follows. A string left open goes on on the next line.
+# A `*` with more text after it is no alias but part of a script whose start is not shown, as in `*) git fetch`, and is skipped.
 _YAML = [re.compile(
-    rf"""\s*+(?!$)(?P<node>)(?:(?:&(?P<anchor>[^\s{end}]*+)|![^\s{end}]*+)\s*+)*+(?:(?P<mark>[-?:](?=[\s{end}]|$)|[\[\]{{}},])|(?P<block>[|>][-+0-9]*\s*(?:#.*)?$)|#.*"""
+    rf"""\s*+(?!$)(?P<node>)(?:(?:&(?P<anchor>[^\s{end}]*+)|![^\s{end}]*+|\*[^\s{end}]*+(?<!:)(?=\s++[^\s:#{end}]))\s*+)*+(?:(?P<mark>[-?:](?=[\s{end}]|$)|[\[\]{{}},])|(?P<block>[|>][-+0-9]*\s*(?:#.*)?$)|#.*"""
     rf"""|(?P<text>"(?:\\.|[^"\\])*+"|'(?:''|[^'])*+'|(?P<open>["']).*"""
     rf"""|(?:[^\s:{end}]|:(?![\s{end}]|$)|\s++(?![#{end}]|:[\s{end}]|:?$))++)(?P<key>\s*:)?)?"""
 ) for end in ("", r"\[\]{},")]
@@ -290,7 +291,7 @@ _YES_OR_NO = re.compile(
 )
 
 
-def _read(lines: list[tuple[int, str]], added: set[int]) -> tuple[dict[int, str], dict[int, str]]:
+def _read(lines: list[tuple[int, str]], added: set[int], shared: frozenset[str] = frozenset()) -> tuple[dict[int, str], dict[int, str]]:
     """The script text on each line that has some: what a `run:` or `script:`
     key (github-script, ssh actions) is set to. One with keys or a list under
     it is no script: a job called `run`, or the `run:` in `defaults:`.
@@ -300,8 +301,9 @@ def _read(lines: list[tuple[int, str]], added: set[int]) -> tuple[dict[int, str]
     A value that goes on from the line above has its key before it again.
 
     An alias (`*x`) of a text or a list in brackets reads as if that were written in its place. Where that text is on a
-    line in `added`, the alias's line is added too, since what it sets is new. An alias of keys or of a list with dashes
-    says nothing: their lines are read where the anchor (`&x`) is."""
+    line in `added`, the alias's line is added too, since what it sets is new; but if it has the same key there, the alias
+    says nothing more. Nor does one of keys or of a list with dashes: their lines are read where the anchor (`&x`) is.
+    `shared` has the anchors of keys that a `with:` names, so that those are read as inputs."""
     scripts: dict[int, str] = {}
     plain: dict[int, str] = {}
     script = False  # whether the value being read is one
@@ -311,14 +313,17 @@ def _read(lines: list[tuple[int, str]], added: set[int]) -> tuple[dict[int, str]
     goes_on = ""  # what the next line can go on with: a string (its quote), a block (`|`), or plain text, in braces (`x`) or not (` `)
     last = ""  # the last text read, which a `:` on a line of its own makes a key
     inputs: tuple[float, float] = (inf, 0)  # where the `with:` being read is: how many braces deep, or else how far in
-    anchors: dict[str, list[tuple[int, str]]] = {}  # the lines of text each anchor names, with their numbers
-    anchor: list[tuple[int, str]] | None = None  # those of the one being read
-    home = 0  # how many braces deep that one is
+    texts: list[tuple[bool, str, str]] = []  # each text under an anchor: whether it's on a line in `added`, its key, and itself
+    anchors: dict[str, list[int]] = {}  # where in `texts` those of each anchor start and end
+    reading: list[tuple[int, list[int]]] = []  # the anchors being read, and how many braces deep each is
+    withs: set[str] = set()  # the anchors that a `with:` names
     room = 1_000_000  # characters that aliases can still add: a long text used thousands of times would take minutes to check
     whole = True  # past a gap, a line can be from inside a string, so only a block it starts can keep a script below from being seen
     for number, text in lines:
         if number != previous + 1:  # a gap in what the diff shows
-            script, key, column, depth, goes_on, inputs, anchor, whole = False, "", inf, 0, "", (inf, 0), None, False
+            script, key, column, depth, goes_on, inputs, whole = False, "", inf, 0, "", (inf, 0), False
+            while reading:
+                reading.pop()[1][1] = len(texts)
         previous = number
         text = text.removeprefix("\ufeff")  # YAML allows a byte order mark at the start of a file, before `on:` or `permissions:`
         indent = len(text) - len(text.lstrip())
@@ -329,8 +334,8 @@ def _read(lines: list[tuple[int, str]], added: set[int]) -> tuple[dict[int, str]
                     scripts[number] = text
                 if text.strip() and not comment:  # in a script too: one there runs nothing
                     plain[number] = f"{key} {text.strip()}"
-                if text.strip() and anchor is not None:
-                    anchor.append((number, text.strip()))
+                if text.strip() and reading:
+                    texts.append((number in added, key, text.strip()))
                 continue
             goes_on = ""
         text = _DOCUMENT.sub("   ", text)
@@ -344,15 +349,22 @@ def _read(lines: list[tuple[int, str]], added: set[int]) -> tuple[dict[int, str]
         while piece := _YAML[depth > 0].match(text, at):
             at, goes_on, mark, word = piece.end(), "", piece["mark"], piece["text"]
             if piece["anchor"]:
-                anchors[piece["anchor"]] = anchor = []
-                home = depth
+                anchors[piece["anchor"]] = [len(texts), 0]
+                reading.append((depth, anchors[piece["anchor"]]))
+                if piece["anchor"] in shared:
+                    inputs = depth, 0 if depth else column
             if aliased := (word or "").startswith("*"):
-                texts = anchors.get(word[1:], []) if room > 0 else []
-                word = "\n".join(line for _, line in texts)
+                if key == "with:":
+                    withs.add(word[1:])
+                named = texts[slice(*anchors.get(word[1:], (0, 0)))] if room > 0 else []
+                word = last = "\n".join(value for *_, value in named)
                 room -= len(word)
-                if any(line in added for line, _ in texts):
+                new = {under for is_new, under, _ in named if is_new}
+                if new == {key} and not piece["key"] and not reading:
+                    word = ""  # `last` has it still, as a `:` on the next line can make it a key
+                elif new:
                     added.add(number)
-            if word is not None:
+            elif word:
                 last = word
             if piece["key"] and (depth or not keyed):
                 column, keyed, mark = piece.start("node"), True, ":"
@@ -360,10 +372,10 @@ def _read(lines: list[tuple[int, str]], added: set[int]) -> tuple[dict[int, str]
                 column = piece.start("mark")
                 depth = max(depth + (mark in "[{") - (mark in "]}"), 0)
             if mark:
-                if anchor is not None and (depth <= home or mark in "{:"):
-                    if piece["anchor"] and mark == ":":
-                        anchor.append((number, last.strip("\"'")))
-                    anchor = None
+                if piece["anchor"] and mark == ":":
+                    texts.append((number in added, "", last.strip("\"'")))
+                while reading and (depth <= reading[-1][0] or mark in "{:"):
+                    reading.pop()[1][1] = len(texts)
                 if mark == ":":
                     name, place = _decoded(last.strip("\"'")), (depth, 0 if depth else column)
                     if place > inputs:
@@ -388,8 +400,8 @@ def _read(lines: list[tuple[int, str]], added: set[int]) -> tuple[dict[int, str]
                 if script:
                     scripts[number] = scripts.get(number, "") + value
                 value = value.strip("\"' ")
-                if anchor is not None:
-                    anchor.append((number, value))
+                if reading:
+                    texts.append((number in added, key, value))
                 if aliased:  # its comments run nothing, as above
                     value = f"\n{key} ".join(line for line in value.split("\n") if not line.startswith("#"))
                 written += f" {value}" if written else f"{key} {value}"
@@ -399,6 +411,8 @@ def _read(lines: list[tuple[int, str]], added: set[int]) -> tuple[dict[int, str]
             plain[number] = written
         if not whole and not script and goes_on != "|":
             depth, goes_on = 0, ""
+    if withs and not shared:  # again, now that it's known where their inputs are
+        return _read(lines, added, frozenset(withs))
     opened = ""  # the start of an expression that goes on on the next line
     for number, text in scripts.items():
         scripts[number] = text = opened + _decoded(text)

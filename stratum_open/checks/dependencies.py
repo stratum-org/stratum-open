@@ -373,7 +373,7 @@ _HIDDEN = "?"  # a section or array whose start is in a gap the diff doesn't sho
 
 # A comment, or a string. One between three quotes can hold more quotes, and run past the end of the line.
 _COMMENT_OR_STRING = re.compile(
-    r"""#.*|"{3}(?:\\.|[^\\])*?"{3,5}|'{3}.*?'{3,5}|(?P<open>"{3}|'{3}).*|""" + _STRING.pattern
+    r"""#.*|"{3}(?:\\[\s\S]|[^\\])*?"{3,5}|'{3}[\s\S]*?'{3,5}|(?P<open>"{3}|'{3}).*|""" + _STRING.pattern
 )
 
 
@@ -456,7 +456,7 @@ def _scan_pyproject(lines: list[tuple[int, str]]) -> list[Entry]:
     for number, text, table, array, key, value in _toml_lines(lines):
         if array is not None:
             if own is not None and table:
-                own.append(_bare(text))
+                own.append(text)
             # Inside a multi-line array: its items, if it's one of dependencies.
             # When even the array's key is hidden, only clear requirements count.
             hidden = array == _HIDDEN
@@ -490,18 +490,18 @@ def _scan_pyproject(lines: list[tuple[int, str]]) -> list[Entry]:
             entries.extend(found)
         elif table and subtable:
             if own is not None:
-                own.append(_bare(text))
+                own.append(text)
         elif named := _POETRY_PACKAGE.fullmatch(path):
             own = None
             if named.group(1).lower() != "python":
-                own = poetry[len(entries)] = [_bare(value)]
+                own = poetry[len(entries)] = [value]
                 entries.append((number, named.group(1), "registry"))
         elif table == "project" and key == "name" and (quoted := _STRING.match(value.strip())):
             project = normalise(_quoted(quoted), "pypi")
         elif uv := _uv_source(table, package, key, value):
             sources[uv[0]] = uv[1]
     for index, own in poetry.items():
-        entries[index] = (*entries[index][:2], _inline_source(",".join(own)))
+        entries[index] = (*entries[index][:2], _inline_source("\n".join(own)))
     # uv lists a package from the workspace, a path, git or a URL by its bare
     # name and says where it comes from in [tool.uv.sources]. And a
     # requirement that names the project itself, like `all = ["me[test,docs]"]`,
@@ -568,7 +568,8 @@ def _inline_source(value: str) -> str:
     `x = { path = "y" }`, and takes the package from the registry."""
     # A table is read up to the first one inside it: no key that a package can have holds one.
     sources = {
-        "local" if re.search(r"(?:^|,)\s*(?:path|workspace)\s*=", item) else "remote" if re.search(r"(?:^|,)\s*(?:git|url)\s*=", item) else "registry"
+        "local" if re.search(r"(?:^|[,\n])[ \t]*(?:path|workspace)\s*=", item)
+        else "remote" if re.search(r"(?:^|[,\n])[ \t]*(?:git|url)\s*=", item) else "registry"
         for item in re.findall(r"(?:^|[\[,])\s*\{([^{}]*)", _bare(value))
     }
     return next((source for source in ("registry", "remote", "local") if source in sources), "registry")

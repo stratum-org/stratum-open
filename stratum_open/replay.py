@@ -15,10 +15,11 @@ Each PR is judged as it was at its last push, as far as GitHub still knows:
 
 What can't be rebuilt afterwards is left out, never guessed, and the report
 says so (`notes`): the model's review, the author's track record, the labels
-the PR had then, what a package registry said that day. A track record as of
-a day could be built from a clone (`build_records` takes a `ref` and a `now`),
-but a replay has no clone, and it would take a walk of the history per PR and
-today's commit emails to match the login.
+the PR had then, what a package registry or OSV said that day, the checks that
+need a checkout. A track record as of a day could be built from a clone
+(`build_records` takes a `ref` and a `now`), but a replay has no clone, and it
+would take a walk of the history per PR and today's commit emails to match the
+login.
 
 Requests: two for the run (the repo, its policy) and one per 100 PRs listed;
 then per PR one for the diff, three for CI (check runs, statuses, and, unless
@@ -67,9 +68,12 @@ RESERVE = 100
 # the runner gives it; afterwards only the example's name is known.
 ACTION_JOB = "stratum"
 _HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+# A fenced code block: up to a fence at least as long as its first, or to the end of the text.
+_FENCED = re.compile(r"^[ \t]*(`{3,}(?![^\n`]*`)|~{3,}).*?(?:^[ \t]*\1[`~]*[ \t\r]*$|\Z)", re.DOTALL | re.MULTILINE)
+_BLOCKS = re.compile(r"\n\s*\n|\n(?=[ \t]*(?:[-*+]|\d+[.)]|#+)[ \t])")  # between paragraphs, and before a list item or a heading
 # GitHub's closing keywords: "Fixes #12", "closes: owner/repo#12", "Resolved https://github.com/owner/repo/issues/12".
 _CLOSES = re.compile(
-    r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?[ \t]+(?:https://github\.com/[\w.-]+/[\w.-]+/issues/|(?:[\w.-]+/[\w.-]+)?#)(\d+)\b",
+    r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?[ \t]+(?:https://github\.com/([\w.-]+/[\w.-]+)/issues/|([\w.-]+/[\w.-]+)?#)(\d+)\b",
     re.IGNORECASE,
 )
 
@@ -111,7 +115,7 @@ class Row:
     score: float = 0.0
     findings: dict[str, int] = field(default_factory=dict)  # the checks' findings: rule -> how many
     ci: CI | None = None
-    linked_issues: list[int] = field(default_factory=list)
+    linked_issues: list[int | str] = field(default_factory=list)
     additions: int = 0
     deletions: int = 0
     files: int = 0
@@ -201,11 +205,11 @@ def _row(ctx: Context, pull: dict, default_branch: str) -> Row:
     try:
         files = parse_diff(gh.pull_diff(row.number))
         engine = check_pull(ctx, pull, files)
-        facts = PRFacts.from_pull(pull, [f.path for f in files])
+        facts = PRFacts.from_pull(pull, files)
         # GitHub's list of PRs has no sizes; the final commit's diff does.
         facts.additions, facts.deletions = sum(f.additions for f in files), sum(f.deletions for f in files)
         facts.ci = gh.ci_state_at(row.head, row.closed_at, ignore={policy.review.check_name, ACTION_JOB, QUEUE_JOB})
-        facts.linked_issues = closing_issues(pull, default_branch)
+        facts.linked_issues = closing_issues(pull, default_branch, gh.repo)
         agent = detect(pull, facts.paths, gh.pull_commits(row.number))
     except GitHubError as exc:
         if exc.status in (401, 403, 429):  # the token is refused or out of requests: the next PR would fare no better
@@ -223,16 +227,20 @@ def _row(ctx: Context, pull: dict, default_branch: str) -> Row:
     return row
 
 
-def closing_issues(pull: dict, default_branch: str) -> list[int]:
+def closing_issues(pull: dict, default_branch: str, repo: str) -> list[int | str]:
     """The issues a PR's description says it closes, by GitHub's closing
-    keywords. GitHub honours them only on a PR into the default branch, so
-    this does too. A live review asks GitHub, which also knows the issues
-    linked by hand in the sidebar; those can change after a PR is closed,
-    while the description is the PR's own."""
+    keywords, named as `GitHub.linked_issues` names them. GitHub honours them
+    only on a PR into the default branch, so this does too. A live review asks
+    GitHub, which also knows the issues linked by hand in the sidebar; those
+    can change after a PR is closed, while the description is the PR's own."""
     if ((pull.get("base") or {}).get("ref") or default_branch) != default_branch:
         return []
-    body = _HTML_COMMENT.sub("", pull.get("body") or "")  # a PR template's own "fixes #123" isn't the author's
-    return list(dict.fromkeys(int(number) for number in _CLOSES.findall(body)))[:10]
+    # A PR template's own "fixes #123" isn't the author's, in a comment or in code: GitHub links nothing in either.
+    body = _FENCED.sub("", _HTML_COMMENT.sub("", pull.get("body") or ""))
+    # A code span ends with its paragraph, list item or heading, so a lone backtick can't hide the rest of the description.
+    body = "\n\n".join("".join("`" if kind == "code" else piece for kind, piece in _pieces(part)) for part in _BLOCKS.split(body))
+    found = ((url or name or repo, int(number)) for url, name, number in _CLOSES.findall(body))
+    return list(dict.fromkeys(number if where.lower() == repo.lower() else f"{where.lower()}#{number}" for where, number in found))[:10]
 
 
 # ── the report ───────────────────────────────────────────────────────────
@@ -269,7 +277,9 @@ def notes(policy: Policy) -> list[str]:
         "- The author's track record as of that day, so `track_record.affects_triage` does nothing here.",
         "- The labels the PR had then, so `review.skip_labels` isn't applied.",
         "- Package registries: whether a new dependency existed, or was days old, on that day (`deps/missing`, `deps/young`).",
-        "- What needs the repo's history or an earlier review: `boundaries.new_edges`, `/stratum ignore` and muted rules.",
+        "- What OSV listed on that day (`deps/vulnerable`, `deps/malicious`), so `dependencies.known_vulnerabilities` does nothing here.",
+        "- What needs a checkout: `checks.unknown_names`, `checks.removed_names`, `checks.go_vet`, `checks.clippy` and `boundaries.new_edges`.",
+        "- What maintainers said on an earlier review: `/stratum ignore` and muted rules.",
     ]
 
 

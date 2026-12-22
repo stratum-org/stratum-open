@@ -258,6 +258,13 @@ def test_a_module_that_is_not_in_the_checkout_is_never_reported(tmp_path):
 
 @pytest.mark.parametrize("text", [
     "def __getattr__(name):\n    return load(name)\n",
+    "def __getattr__(name):\n    return Unavailable()\n",
+    "def __getattr__(name):\n    if name == 'old_read':\n        warn(name)\n    return Unavailable()\n",
+    "def __getattr__(name):\n    if name == 'old_read':\n        return read\n    else:\n        return Unavailable()\n",
+    "def __getattr__(name):\n    if name != 'old_read':\n        warn(name)\n    return Unavailable()\n",
+    "def __getattr__(name):\n    if MODE != 'cpu':\n        raise AttributeError(name)\n    return Unavailable()\n",
+    "def __getattr__(name):\n    try:\n        return {'old_read': read}[name]\n    except KeyError:\n        return Unavailable()\n",
+    "def __getattr__(name):\n    try:\n        return Unavailable()\n    except ImportError:\n        raise AttributeError(name)\n",
     "from somewhere_else import *\n",
     "for name in ('a', 'b'):\n    globals()[name] = name\n",
     "import sys\nsetattr(sys.modules[__name__], 'x', 1)\n",
@@ -291,8 +298,16 @@ def test_a_name_bound_in_any_branch_counts_as_defined(tmp_path, text):
     assert found(tmp_path, CHECKOUT | {"app/utils.py": text}, views("from app.utils import normalize_path")) == []
 
 
-def test_a_shim_for_a_deprecated_name_answers_for_that_name_only(tmp_path):
-    shim = "def __getattr__(name):\n    if name == 'old_read':\n        return read\n    raise AttributeError(name)\n\n\ndef read():\n    pass\n"
+@pytest.mark.parametrize("body", [
+    "    if name == 'old_read':\n        return read\n    raise AttributeError(name)",
+    "    if name == 'old_read':\n        return read\n    else:\n        raise AttributeError(name)",
+    "    if name != 'old_read':\n        raise AttributeError(name)\n    warn(name)\n    return read",
+    "    if name not in ('old_read', 'old_write'):\n        raise AttributeError(name)\n    return read",
+    "    try:\n        return {'old_read': read}[name]\n    except KeyError:\n        raise AttributeError(name) from None",
+    "    return {'old_read': read}[name]",
+])
+def test_a_shim_for_a_deprecated_name_answers_for_that_name_only(tmp_path, body):
+    shim = f"def __getattr__(name):\n{body}\n\n\ndef read():\n    pass\n"
     findings = found(tmp_path, CHECKOUT | {"app/utils.py": shim}, views("from app.utils import old_read, older_read"))
     assert [f.title for f in findings] == ["`app/utils.py` has no `older_read`"]
 
@@ -457,6 +472,19 @@ def test_files_that_cannot_be_read_as_python_are_left_alone(tmp_path):
     assert found(tmp_path, CHECKOUT, change("notes/views.txt", "+from app.utils import normalize_path", new=True)) == []
     assert found(tmp_path, CHECKOUT, change("app/.hidden/views.py", "+from app.utils import normalize_path", new=True)) == []
     assert found(tmp_path, CHECKOUT, change("vendor/views.py", "+from app.utils import normalize_path", new=True)) == []
+
+
+@pytest.mark.parametrize("deep", [
+    "total = " + " + ".join(["1"] * 1_200),
+    "if a == 0:\n    pass\n" + "".join(f"elif a == {i}:\n    pass\n" for i in range(600)),
+    "query = q" + ".filter(1)" * 600,
+])
+def test_an_expression_too_deep_to_follow_costs_only_itself(tmp_path, deep):
+    lines = ["from app.utils import normalize_path", *deep.splitlines(), "from app.utils import reed"]
+    findings = found(tmp_path, CHECKOUT, change("app/tables.py", *[f"+{line}" for line in lines], new=True), views("from app.utils import write"))
+    assert [(f.rule, f.path, f.line_start) for f in findings] == [
+        ("code/unknown-name", "app/tables.py", 1), ("code/unknown-name", "app/tables.py", len(lines)), ("code/unknown-name", "app/views.py", 2),
+    ]
 
 
 def test_a_checkout_too_big_to_list_says_nothing(tmp_path, monkeypatch):

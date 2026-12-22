@@ -89,7 +89,7 @@ class Platform(Protocol):
 
     def ci_state(self, sha: str, *, ignore: set[str]) -> CI: ...
 
-    def linked_issues(self, number: int) -> list[int]: ...
+    def linked_issues(self, number: int) -> list[int | str]: ...  # text for an issue in another repository
 
     def same_issue_pulls(self, number: int) -> dict[int, list[str]]: ...  # issue -> the other open PRs that close it: "#165", or "!165" on GitLab
 

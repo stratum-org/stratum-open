@@ -50,7 +50,7 @@ OFF_BY_DEFAULT = {
     "checks.weakened_tests": ("tests",),
     "checks.heuristics": ("heuristic",),
     "checks.install_time": ("install",),
-    "dependencies.known_vulnerabilities": ("deps/vulnerable",),
+    "dependencies.known_vulnerabilities": ("deps/vulnerable", "deps/malicious"),
 }
 
 # What a group folder is called on the page: the corpus's groups, and the two other lists a run can be split by.

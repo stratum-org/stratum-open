@@ -124,7 +124,7 @@ class AgentPRs:
     review read the PR's commits, one more API call, and say what it found."""
     label: bool = False  # add labels.agent_written (with triage.enabled)
     needs_maintainer: bool = False  # sort them as "needs a maintainer"
-    require_tests: bool = False  # sort one that changes code and no test as "needs work"
+    require_tests: bool = False  # sort one that changes code and adds or updates no test as "needs work"
 
 
 @dataclass(frozen=True)
@@ -255,7 +255,7 @@ def parse_policy(text: str | None) -> Policy:
     try:
         raw = yaml.safe_load(text)
         repeated = _repeated_keys(yaml.compose(text, Loader=yaml.SafeLoader))
-    except yaml.YAMLError as exc:
+    except Exception as exc:  # noqa: BLE001  (not only YAMLError: PyYAML raises ValueError for `2026-02-30`, RecursionError for deep nesting)
         return _unusable(f"{POLICY_PATH} isn't valid YAML ({_yaml_problem(exc)}).", off=_says_off(text))
     if raw is None:
         return Policy(source="file")
@@ -263,7 +263,11 @@ def parse_policy(text: str | None) -> Policy:
         return _unusable(f"{POLICY_PATH} must be a mapping of keys, not a {type(raw).__name__}.", off=_says_off(text))
     off = _sets_off(raw)
     if raw.get("version", VERSION) != VERSION:
-        return _unusable(f"{POLICY_PATH} has version {raw.get('version')!r}; this release reads version {VERSION}.", off=off)
+        try:
+            version = repr(raw.get("version"))
+        except ValueError:  # Python doesn't print a number of more than 4,300 digits, and a hex one can be read
+            version = "(too long to show)"
+        return _unusable(f"{POLICY_PATH} has version {version}; this release reads version {VERSION}.", off=off)
 
     warnings: list[str] = repeated
     errors: list[str] = []
@@ -488,9 +492,9 @@ def _dotted(path: tuple[str, ...]) -> str:
     return ".".join(path)
 
 
-def _yaml_problem(exc: yaml.YAMLError) -> str:
+def _yaml_problem(exc: Exception) -> str:
     mark = getattr(exc, "problem_mark", None)
-    return f"line {mark.line + 1}" if mark is not None else "unreadable"
+    return f"line {mark.line + 1}" if mark is not None else str(exc) if isinstance(exc, ValueError) else "unreadable"
 
 
 _GLOB_CACHE: dict[str, re.Pattern] = {}

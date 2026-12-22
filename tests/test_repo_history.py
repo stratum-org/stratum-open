@@ -277,6 +277,24 @@ def test_reverts_and_hotfixes_make_a_hotspot_however_simple(repo):
         "`flags.py` is a hotspot: changed 3 times in the last 180 days, 2 of them reverts or hotfixes. Reviewed strictly."]
 
 
+def test_an_ignored_hotspot_isnt_said_to_be_reviewed(repo):
+    from fakes import FakeGitHub
+
+    from stratum_open.policy import parse_policy
+    from stratum_open.runner import Context, review_pull
+
+    for day in (1, 2, 3):
+        repo.commit({"legacy/old.py": branches(day), "app/new.py": branches(day), "app/moved.py": branches(day)}, day=day)
+    diff = "".join(f"diff --git a/{path} b/{path}\n--- a/{path}\n+++ b/{path}\n@@ -1 +1 @@\n-def f(x):\n+def f(y):\n"
+                   for path in ("legacy/old.py", "app/new.py"))
+    diff += "diff --git a/app/moved.py b/legacy/moved.py\nsimilarity index 100%\nrename from app/moved.py\nrename to legacy/moved.py\n"
+    policy = parse_policy("review:\n  ignore_paths: ['legacy/**']\ntrack_record:\n  window_days: 3650\n")
+    outcome = review_pull(Context(gh=FakeGitHub(diff=diff), policy=policy, model=None, bot="stratum[bot]", log=lambda line: None,
+                                  checkout=repo.path, history_ref="HEAD"), 7)
+    assert "`app/new.py` is a hotspot" in outcome.summary and "`legacy/old.py` is a hotspot" not in outcome.summary
+    assert "`app/moved.py` is a hotspot" not in outcome.summary  # it's in an ignored folder now
+
+
 def test_decision_points_skip_optional_chaining_and_count_ruby():
     assert decision_points("x.ts", "const a = b?.c ?? d;\ntype T = { x?: number };\nconst e = f ? g : h;\n") == 2  # ?? and the ternary
     assert decision_points("x.rb", "if a\nelsif b\nend\nx unless y\nuntil z do end\ncase w\nwhen 1\nend\nrescue\n") == 7
@@ -313,6 +331,18 @@ def test_commit_subjects_are_read(repo):
     repo.commit({"a.py": "x\n"}, day=0)
     repo.commit({"a.py": "y\n"}, day=1, message="Fix the parser\n\nA longer body.")
     assert recent_commits(repo.path, now=NOW)[0].subject == "Fix the parser"
+
+
+def test_control_characters_in_a_subject_or_a_path_break_nothing(repo):
+    from stratum_open.repo.history import Change, recent_commits
+
+    repo.commit({"a.py": "x\n"}, day=0)
+    repo.commit({"a.py": "y\n", "odd\x1ename.py": "x\n"}, day=1, email=BOB, message="Tidy \x1e the \x1f docs")
+    repo.git("commit", "-q", "--allow-empty", "--allow-empty-message", "-m", "", day=2)
+    repo.commit({"a.py": "z\n"}, day=3)
+    found = recent_commits(repo.path, now=NOW)
+    assert [(c.author, c.subject) for c in found] == [(MAINTAINER, "change"), (MAINTAINER, ""), ("bob@example.com", "Tidy \x1e the \x1f docs")]
+    assert [c.changes for c in found] == [(Change("M", "a.py"),), (), (Change("M", "a.py"), Change("A", "odd\x1ename.py"))]
 
 
 @pytest.mark.parametrize("window_days", [20000, 36500])

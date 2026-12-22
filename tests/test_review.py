@@ -111,6 +111,15 @@ def test_a_quote_across_a_blank_line_is_found():
     assert _locate("import requests\n\n\ndef get_user(conn, user_id):", file, near=None) == (2, 4, False)  # one blank too many
 
 
+@pytest.mark.parametrize("line", ["    100 - rate", "+ item one", "1  | total", "    x = 'a\x0cb'", "x = 'a\u2028b'"])
+def test_a_line_that_looks_like_the_diffs_own_marks_is_found_as_it_is(line):
+    from stratum_open.review import _locate
+    text = "diff --git a/a.md b/a.md\nnew file mode 100644\n--- /dev/null\n+++ b/a.md\n@@ -0,0 +1,3 @@\n+first\n+" + line + "\n+item one\n"
+    [file] = parse_diff(text)
+    assert _locate(line, file, near=1) == (2, 2, True)
+    assert _locate(f"    2 +  {line}", file, near=1) == (2, 2, True)  # quoted with the marks the model is shown
+
+
 SPACED = """diff --git a/app/calc.py b/app/calc.py
 new file mode 100644
 --- /dev/null

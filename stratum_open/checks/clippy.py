@@ -32,6 +32,8 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import tomllib
 
 from stratum_open.checks import tools
 from stratum_open.checks.common import extension, find_program, is_test_path
@@ -78,15 +80,26 @@ def check(files: list[FileDiff], worktree: tools.Worktree | None, notes: list[st
     )
 
 
+def _is_workspace(folder: str) -> bool:
+    try:
+        with open(os.path.join(folder, "Cargo.toml"), encoding="utf-8", errors="replace") as handle:
+            text = handle.read()
+        # The header is looked for first: Cargo reads TOML 1.1, and tomllib may know only 1.0 and refuse the file.
+        return re.search(r"^[ \t]*\[[ \t]*workspace[ \t]*[\].]", text, re.MULTILINE) is not None or "workspace" in tomllib.loads(text)
+    except (OSError, ValueError, RecursionError):
+        return False
+
+
 def run_crate(worktree: str, root: str, paths: list[str], seconds: float) -> tuple[list[tools.Issue], str]:
     """`cargo clippy` on the crate at `root`; its issues on `paths`."""
     program = find_program("cargo")
     if program is None:
         return [], "Clippy didn't run: `cargo` isn't on PATH any more."
     folder = os.path.join(worktree, *root.split("/")) if root else worktree
-    # The crate's folder and the ones above it in the worktree: the workspace's root is one of them, and
-    # the file names Clippy prints are relative to it.
+    # The crate's folder and the ones above it, up to the nearest workspace's root, or only the crate's own without
+    # one. Cargo reads no lock file further up, and the file names Clippy prints are relative to that root.
     above = [os.path.join(worktree, *root.split("/")[:depth]) for depth in range(len(root.split("/")) if root else 0, -1, -1)]
+    above = above[:next((depth for depth, base in enumerate(above, 1) if _is_workspace(base)), 1)]
     locked = {folder for folder in above if os.path.isfile(os.path.join(folder, "Cargo.lock"))}
     command = [program, "clippy", "--manifest-path", os.path.join(folder, "Cargo.toml"), "--message-format=json", "--quiet",
                *(["--locked"] if locked else []), "--", *LINT_FLAGS]

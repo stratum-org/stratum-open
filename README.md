@@ -209,7 +209,7 @@ It's all off by default. Any of these keys turns it on, and each review then rea
 
 - `triage.agent_prs.label: true` adds `triage: agent-written` (`triage.labels.agent_written`) to a likely PR, when `triage.enabled` is on. The label says who probably wrote the PR, not whether it's any good;
 - `triage.agent_prs.needs_maintainer: true` sorts a likely PR as `needs a maintainer`;
-- `triage.agent_prs.require_tests: true` sorts a likely PR that changes code and no test as `needs work`;
+- `triage.agent_prs.require_tests: true` sorts a likely PR that changes code and adds or updates no test as `needs work`;
 - `review.agent_prs_logic_pass: true` runs `review.logic_pass` on likely PRs only.
 
 `stratum-open replay owner/repo` shows the result on each of your closed PRs, with whatever your policy says, so you can see what it would mark before you turn it on. Set the keys back to `false` to turn it off.
@@ -451,11 +451,12 @@ The release after 0.3.0 rebuilds the triage queue issue after each PR's review, 
 
 The first two work on 0.3.0 and are in the example already. The `queue` job and `triage-queue: false` are commented out there until the release that has the `queue` action, since `stratum-org/stratum-open/queue@v0.3.0` doesn't exist. Uncomment them together when you pin that release: `triage-queue: false` without the job stops the daily rebuild. Without either, the daily run rebuilds the queue as before.
 
-Three more changes in that release:
+Four more changes in that release:
 
 - **Bandit.** The Action installs it, so its Python security checks run on every PR. `checks.bandit: false` turns them off.
 - **`actions: read`.** On a private repo, the workflow needs `actions: read` in its `permissions:` block (the example has it), and an existing GitHub App install has to accept the new "Actions: read" permission. Without it, CI that's waiting for a maintainer's approval reads as passing again, and the only sign is a line in the job's log.
 - **`replay --json`'s `ci` field** is now a string (`"passed"`, `"failed"`, `"pending"`, `"held"` or `"none"`), not `true`/`false`/`null`.
+- **`replay --json`'s `linked_issues`** can now hold text as well as numbers: an issue in another repository is named in full, as `"acme/other#5"`.
 
 ## Upgrading to 0.3.0
 

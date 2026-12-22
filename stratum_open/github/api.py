@@ -238,7 +238,7 @@ class GitHub:
             data = self.graphql("query($owner:String!,$name:String!){repository(owner:$owner,name:$name){"
                                 + " ".join(f"p{p['number']}:pullRequest(number:{p['number']}){{mergeable}}" for p in pulls) + "}}",
                                 owner=owner, name=name)
-        except GitHubError as exc:
+        except (GitHubError, requests.RequestException) as exc:
             self.log(f"GitHub didn't say which open PRs conflict ({exc}), so the queue doesn't either.")
             return
         for pull in pulls:

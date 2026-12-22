@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 import pytest
+import requests
 
 from stratum_open.github import publish
 from stratum_open.github.api import GitHubError
@@ -94,11 +95,22 @@ def test_a_conflict_github_hasnt_worked_out_yet_is_asked_about_once_more(fake_gi
     assert waits == [5] and all(f"p{n}:" in again["body"]["query"] for n in (2, 3, 4)) and "p6:" not in again["body"]["query"]
 
 
-def test_the_queue_is_rebuilt_when_github_wont_say_which_prs_conflict(fake_github, make_context, monkeypatch):
-    monkeypatch.setattr("stratum_open.github.api.time.sleep", lambda seconds: fake_github.fail("POST", r"^/graphql$", 403))
+@pytest.mark.parametrize("connected", [True, False])
+def test_the_queue_is_rebuilt_when_github_wont_say_which_prs_conflict(fake_github, make_context, monkeypatch, connected):
+    ctx = make_context(model=None)
+
+    def refuse(*args, **kwargs):
+        raise requests.ConnectionError("reset by peer")
+
+    def sleep(seconds):
+        if connected:
+            fake_github.fail("POST", r"^/graphql$", 403)
+        else:
+            monkeypatch.setattr(ctx.gh.session, "request", refuse)
+
+    monkeypatch.setattr("stratum_open.github.api.time.sleep", sleep)
     fake_github.add_pull(1, diff=DIFF, title="Add a thing")
     fake_github.mergeable[1], fake_github.opinions[1] = ["UNKNOWN", "MERGEABLE"], [approved()]
-    ctx = make_context(model=None)
     ctx.gh.log = (logged := []).append
     assert lines(update_queue(ctx, post=False)) == {1: "- #1 Add a thing"}
     assert len(logged) == 1 and logged[0].startswith("GitHub didn't say which open PRs conflict")

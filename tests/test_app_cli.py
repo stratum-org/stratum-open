@@ -575,6 +575,25 @@ def test_purge_days_out_of_range_is_a_usage_error(days, message, capsys):
     assert exit_.value.code == 2 and f"--days: {message}" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("port", ["", "tcp://10.0.0.1:80"])
+def test_only_serve_reads_the_port_variable(committed, monkeypatch, port):
+    monkeypatch.setenv("PORT", port)
+    assert cli.main(["policy", "check"]) == 0
+    assert cli.main(["review", "--staged", "--no-model"]) == 0
+
+
+def test_serve_takes_its_port_from_the_flag_then_the_variable(monkeypatch, capsys):
+    served = []
+    monkeypatch.setattr(cli, "_serve", lambda args: served.append(args.port) or 0)
+    for variable, flag in (("", []), ("9000", []), ("tcp://10.0.0.1:80", ["--port", "9001"])):
+        monkeypatch.setenv("PORT", variable)
+        assert cli.main(["serve", *flag]) == 0
+    assert served == [8080, 9000, 9001]
+    with pytest.raises(SystemExit) as exit_:
+        cli.main(["serve"])
+    assert exit_.value.code == 2 and "--port: invalid int value: 'tcp://10.0.0.1:80'" in capsys.readouterr().err
+
+
 def test_help_prints_where_stdout_isnt_utf8(monkeypatch):
     out = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
     monkeypatch.setattr(sys, "stdout", out)

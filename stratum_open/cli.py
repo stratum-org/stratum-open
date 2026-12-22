@@ -91,7 +91,8 @@ def main(argv: list[str] | None = None) -> int:
 
     serve = sub.add_parser("serve", help="run the GitHub App's webhook server")
     serve.add_argument("--host", default="0.0.0.0")
-    serve.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8080")))
+    # A string, which argparse converts only when the command is `serve`: a bad PORT doesn't stop the others.
+    serve.add_argument("--port", type=int, default=os.environ.get("PORT") or "8080")
 
     action = sub.add_parser("action", help="the GitHub Action's entry point")
     step = action.add_mutually_exclusive_group()

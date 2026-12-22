@@ -745,10 +745,10 @@ def _history(ctx: Context, files: list[FileDiff], pull: dict) -> tuple[list[str]
             except Exception as exc:  # history is extra context; a review never fails on it
                 ctx.log(f"{name}: {type(exc).__name__}: {exc}")
         try:
-            found = hotspots(ctx.checkout, ctx.history_ref, window_days=window)
-            hot = {path for path in hotspot_paths(found) if not ctx.policy.ignored(path)}
+            found = [h for h in hotspots(ctx.checkout, ctx.history_ref, window_days=window) if not ctx.policy.ignored(h.path)]
+            hot = hotspot_paths(found)
             hot |= {new_path[path] for path in hot if path in new_path}  # a hotspot the PR renames stays one
-            notes.extend(hotspot_note(found, changed))
+            notes.extend(hotspot_note(found, [path for path in changed if not ctx.policy.ignored(new_path.get(path, path))]))
         except Exception as exc:
             ctx.log(f"hotspots: {type(exc).__name__}: {exc}")
     return notes, hot, _repo_findings(ctx, files), file_notes

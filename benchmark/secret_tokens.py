@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import subprocess
 import sys
 from pathlib import Path
 
@@ -24,6 +23,7 @@ sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 
 from bench import _write  # noqa: E402
+from install_time import texts  # noqa: E402
 from stratum_open.checks import patterns  # noqa: E402
 from stratum_open.checks.common import is_test_path, looks_binary  # noqa: E402
 
@@ -37,36 +37,23 @@ def main() -> int:
     args = parser.parse_args()
     rows: list[dict] = []
     read = {"files": 0, "test_files": 0, "lines": 0, "repos": {}}
-    for folder in sorted(path for path in Path(args.repos).iterdir() if (path / ".git").exists()):
-        repo = folder.name.replace("__", "/", 1)
-        commit = read["repos"][repo] = _git(folder, "rev-parse", "HEAD").strip()
-        for name in _git(folder, "ls-files", "-z").split("\0"):
-            path = folder / name
-            if "secret/token" not in patterns.scope(name) or path.is_symlink() or not path.is_file():
-                continue
-            try:
-                text = path.read_text(encoding="utf-8")
-            except UnicodeDecodeError:
-                continue
-            if looks_binary(text):
-                continue
-            lines = text.split("\n")
-            read["files"] += 1
-            read["test_files"] += is_test_path(name)
-            read["lines"] += len(lines)
-            for number, line in enumerate(lines, start=1):
-                if kind := patterns._token_kind(line):
-                    rows.append({"repo": repo, "commit": commit[:12], "path": name, "line": number, "kind": kind, "verdict": "", "note": ""})
-        print(f"{repo}: {read['files']} files so far, {len(rows)} finding(s)", flush=True)
+    for repo, commit, name, text in texts(Path(args.repos), lambda path: "secret/token" in patterns.scope(path)):
+        read["repos"][repo] = commit
+        if looks_binary(text):
+            continue
+        lines = text.split("\n")
+        read["files"] += 1
+        read["test_files"] += is_test_path(name)
+        read["lines"] += len(lines)
+        for number, line in enumerate(lines, start=1):
+            if kind := patterns._token_kind(line):
+                rows.append({"repo": repo, "commit": commit[:12], "path": name, "line": number, "kind": kind, "verdict": "", "note": ""})
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     _write(out / "read-whole.csv", COLUMNS, rows)
     (out / "read-whole.json").write_text(json.dumps(read, indent=1) + "\n", encoding="utf-8")
+    print(f"{len(read['repos'])} projects, {read['files']} files, {read['lines']} lines, {len(rows)} findings")
     return 0
-
-
-def _git(folder: Path, *command: str) -> str:
-    return subprocess.run(["git", "-C", str(folder), *command], capture_output=True, text=True, check=True).stdout
 
 
 if __name__ == "__main__":

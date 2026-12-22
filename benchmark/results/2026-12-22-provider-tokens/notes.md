@@ -20,20 +20,44 @@ A planted case is one token, so 4,000 random ones of each shape, from the same g
 
 | Shape | Caught, of 4,000 |
 | --- | --- |
-| DigitalOcean, Shopify, Databricks, Postman, Sentry, Pulumi, RubyGems (hexadecimal) | all |
-| GitLab, Docker Hub, Doppler | 3,998 |
-| Slack app token, Linear, Notion | 3,997 |
-| Hugging Face, Grafana, Terraform Cloud | 3,996 |
-| age | 3,995 |
-| SendGrid | 3,993 |
-| Slack webhook | 3,991 |
-| Vault | 3,924 |
+| DigitalOcean, Shopify, Databricks, Postman, Sentry, Pulumi, RubyGems (hexadecimal), Slack app token | all |
+| Slack webhook | 3,998 |
+| Grafana | 3,997 |
+| Hugging Face, Docker Hub | 3,996 |
+| GitLab, Terraform Cloud | 3,995 |
+| Linear, Notion, Doppler | 3,994 |
+| SendGrid | 3,992 |
+| age | 3,991 |
+| Vault, 24 characters | 3,939 |
 
-Nearly all the misses are tokens that happen to spell a placeholder the check leaves alone, such as `xxx` or `test`. Vault's are mostly 24-character tokens without a digit in them (see below). These tokens are made from the same description as the patterns, so they show that the patterns match the shapes, not that the shapes are right.
+GitLab and Vault give out tokens of more than one form, and Slack's app tokens can rotate. 4,000 of each of these were made for this run, GitLab's as its source makes them:
 
-The first draft was changed twice by its own cases:
-- The control has a class name that starts with `glft-` and a method call on `hvs`, and both were flagged. Those two shapes now also want a digit near the start, or for GitLab a digit or a capital.
-- Wanting a digit alone lost the planted GitLab token, which has none. About one in thirty wouldn't, so a capital counts too.
+| Form | Caught, of 4,000 |
+| --- | --- |
+| GitLab, 20 characters, any of the eight prefixes that have them | 3,999 |
+| GitLab runner, `glrt-t1_` | 3,999 |
+| GitLab agent and personal access token in the newer, routable form | 3,997 and 3,996 |
+| GitLab agent, 50 characters, as it was | 3,992 |
+| GitLab in hexadecimal: the older trigger token, an OAuth secret, the token in a feed's link | all |
+| Vault service token, 95 characters (`hvs.CAESI…`) | 3,998 |
+| Vault batch token, 160 characters | 3,982 |
+| Slack rotating app token (`xoxe.xapp-1-…`) | 3,989 |
+
+Nearly all the misses are tokens that happen to spell a placeholder the check leaves alone, such as `xxx` or `test`. Those of Vault's short form are mostly tokens without a digit (see below). These tokens are made from the same description as the patterns, so they show that the patterns match the shapes, not that the shapes are right. The layout of Vault's long tokens and the length of Slack's rotating ones are the least certain: neither provider gives them.
+
+## False alarms found by hand
+
+The projects below hold few of these first letters, so names that start like a token were also written by hand. Earlier drafts flagged these, and each shape was tightened or dropped:
+
+| Flagged by a draft | What changed |
+| --- | --- |
+| `bodo-glimt-rosenborg-2025-eliteserien-…`, the slug of a football match's page | GitLab's incoming mail token (`glimt-`) is left out. Glimt is a word and a club, and 25 letters and digits after it can also be an image's name. Such a token opens issues and merge requests by email in its owner's name |
+| `gloas-devnet-0-block-production`, `gldt-swap-v2-ledger-canister-id`, a class name in `glft-` | `gloas-` wants its 64 hexadecimal digits. The 20-character tokens want a capital near the start, which 3 in 100,000 don't have |
+| `xapp-1-deployment` | Slack's app token wants its last 64 characters. The form gitleaks has, with no lengths, would still flag `xapp-1-2-3-rc1` |
+| `hvs.convert_rgb2hsv_normalized_floats(…)`, `hvs.us-east-1-production-cluster.example.com` | Vault's short token is exactly 24 letters and digits, one of them a digit. The long one is 90 characters or more |
+| `glc_landcover/tiles/2020/europe/annual/north`, a path | Grafana's `glc_` wants the `eyJ` that its JSON starts with in base64 |
+
+They are now in the planted control or in the tests.
 
 ## The merged PRs
 
@@ -45,7 +69,7 @@ All but 40 of the PRs were read from their diffs alone (555 GitHub API calls in 
 
 ## The projects' files read whole
 
-So the shapes were also run on every text file of the 43 projects of those lists, at their default branch on 2026-12-22, as if a PR had just added every line ([read-whole.csv](read-whole.csv), [read-whole.json](read-whole.json) with each project's commit): 113,175 files, 47,967 of them tests, and 19,887,359 lines. Nothing was flagged, by the new shapes or the old. The new shapes' first letters occur there 56 times: `dapi` 24, `glpat-` 17, `xapp-` 13 and a Slack webhook's address twice.
+So the shapes were also run on every text file of the 43 projects of those lists, at their default branch on 2026-12-22, as if a PR had just added every line ([read-whole.csv](read-whole.csv), [read-whole.json](read-whole.json) with each project's commit): 113,763 files (588 of them links to another file of the same project), 47,985 of them tests, and 19,977,025 lines. Nothing was flagged, by the new shapes or the old. The new shapes' first letters occur there 56 times: `dapi` 24, `glpat-` 17, `xapp-` 13 and a Slack webhook's address twice.
 
 As a harder test, the same patterns read the source of the Go modules and Rust crates installed on that laptop: 265,341 files (86,700 tests) and 126 million lines. They include Trivy, a secret scanner whose tests hold made-up tokens, and GitLab's own API client. This can't be repeated exactly elsewhere, so it isn't in the CSV.
 
@@ -56,21 +80,32 @@ As a harder test, the same patterns read the source of the Go modules and Rust c
 
 ## Where the shapes come from
 
-The prefixes and lengths are from [gitleaks' rules](https://github.com/gitleaks/gitleaks/blob/master/config/gitleaks.toml) (MIT), read on 2026-12-22. What the provider itself says of them:
+Most of the prefixes and lengths are from [gitleaks' rules](https://github.com/gitleaks/gitleaks/blob/master/config/gitleaks.toml) (MIT), read on 2026-12-22. These differ from gitleaks':
+
+- **GitLab:** gitleaks gives each prefix one length: 50 for `glagent-`, 40 hexadecimal digits for `glptt-`, 64 characters for `gloas-` and 20 for the rest. GitLab's source now makes agent and trigger tokens like the rest, and those lengths miss them: `glagent-` has under 50 characters before a dot, and `glptt-` has 20. So 20 or more are enough for every prefix but `gloas-`, with a capital among the first 20, and the older hexadecimal trigger token has a shape of its own. `glrtr-` is in GitLab's documentation and not in gitleaks. An instance can put its own prefix in front (`acme-gldt-…`), so a hyphen may come before.
+- **Vault:** the 24-character token is from HashiCorp's documentation. gitleaks has only the long one.
+- **Docker Hub:** gitleaks has no rule. The prefixes are from Docker's API reference, the lengths from [betterleaks](https://github.com/betterleaks/betterleaks) (MIT).
+- **Doppler:** gitleaks has `dp.pt.` alone. The others are from Doppler's documentation.
+- **Sentry and age:** `sntrya_`, `sntryi_` and `sntrym_` are from Sentry's source, and age's `PQ-` form is from its specification.
+- **Slack's app token:** stricter, with the length of the last part from gitleaks' own test tokens, and it may be the rotating form.
+- **Grafana's `glc_`:** stricter, with the `eyJ` of gitleaks' own test token.
+- **Looser than gitleaks':** Slack's `xoxe-` (10 characters or more, as this check already had for the other `xox` tokens; gitleaks wants 146), Slack's webhook (40 or more after `services/`; gitleaks wants 43), Sentry's `sntrys_` (gitleaks also looks for two of its fields) and Terraform Cloud's (gitleaks also wants the 14 characters before `.atlasv1.`). For most of the others gitleaks wants a quote, a space or the line's end after the token, and these patterns don't.
+
+What the provider itself says:
 
 | Shape | The provider's own documentation or source |
 | --- | --- |
-| GitLab | Lists every prefix used here. No lengths |
-| Slack | Shows the webhook's form, `xapp-1-` and `xoxe-1-` |
+| GitLab | Its documentation lists every prefix used here, without lengths. Its source has the forms above |
+| Slack | Shows the webhook's form, `xapp-1-`, `xoxe.xapp-` and `xoxe-1-`. No lengths |
 | Hugging Face | Shows `hf_`. No length |
 | DigitalOcean | Shows `dop_v1_`, `doo_v1_` and `dor_v1_`. No length |
 | Shopify | Gives `shpat_` and `shppa_`. `shpca_`, `shpss_` and the length are gitleaks' alone |
 | SendGrid | Its page on API keys names 69 characters, the length the pattern matches. The prefix is gitleaks' alone |
-| Docker Hub | Its API reference shows `dckr_pat_` and `dckr_oat_`. gitleaks has no rule for it; the lengths are from [betterleaks](https://github.com/betterleaks/betterleaks) (MIT) |
+| Docker Hub | Its API reference shows `dckr_pat_` and `dckr_oat_`. No lengths |
 | Notion | Announces `ntn_`. No length |
 | Sentry | Its source has the prefixes and 32 random bytes in hexadecimal, and its design note has the form of an organization token |
 | Grafana | Shows a `glsa_` token of this form, and `glc_` |
-| Vault | Gives `hvs.` and `hvb.` and "24 or more" characters. gitleaks wants 90, which misses the 24-character token its page shows |
+| Vault | Gives `hvs.` and `hvb.` and "24 or more" characters, and shows a token of 24. The 90 of the long form are gitleaks' alone |
 | Doppler | Gives the patterns themselves |
 | Pulumi | Shows `pul-`. No length |
 | Terraform Cloud | Shows a token of this form |
@@ -85,5 +120,5 @@ Left out:
 ## What this doesn't show
 
 - How many real leaked tokens the shapes catch. No real token was used, and nothing was checked with a provider.
-- Tokens from before a provider had its prefix (Notion's `secret_`, Vault's `s.`), and GitLab tokens on a server that changed the prefix.
+- Tokens from before a provider had its prefix (Notion's `secret_`, Vault's `s.`), GitLab's personal access tokens on a server that changed `glpat-`, and Vault tokens of 25 to 89 characters, if there are any.
 - Made-up tokens in tests. One with a real token's shape is flagged, as it is for GitHub's and AWS's. None of the 43 projects has one, but a project that tests a secret scanner will.

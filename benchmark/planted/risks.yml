@@ -262,6 +262,14 @@
       from vision import hf_token_classification_pipeline_for_images, hvs
 
       hvs.convert_to_normalized_floats(hf_token_classification_pipeline_for_images)
+      hvs.convert_rgb2hsv_normalized_floats(hf_token_classification_pipeline_for_images)
+    src/links.py: |
+      MATCH = "https://example.com/match/bodo-glimt-rosenborg-2025-eliteserien-2025-05-24-180000/19354610"
+      LEDGER = "https://example.com/docs/gldt-swap-v2-ledger-canister-id"
+      TILES = "s3://maps/glc_landcover/tiles/2020/europe/annual/north"
+    deploy/ric.yml: |
+      name: xapp-1-deployment
+      image: ric/xapp-1-2-3-rc1
     css/tokens.css: |
       .xapp-icon-chooser-dialog, .glft<<U+002D>>navigation-container-wide { color: red }
 

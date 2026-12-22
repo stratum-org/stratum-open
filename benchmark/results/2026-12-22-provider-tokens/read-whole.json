@@ -1,7 +1,7 @@
 {
- "files": 113175,
- "test_files": 47967,
- "lines": 19887359,
+ "files": 113763,
+ "test_files": 47985,
+ "lines": 19977025,
  "repos": {
   "Homebrew/brew": "2717f3d6c1f95d32d54201cf541f3ed7edbb0a5c",
   "Textualize/rich": "7d1483398facc2a90e7dd247cf5a355980fb2d97",

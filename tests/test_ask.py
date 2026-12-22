@@ -105,6 +105,18 @@ def test_a_reply_to_an_inline_comment_is_about_that_finding_and_its_code(gh):
     assert body.endswith("<!-- stratum:asked carol -->")
 
 
+@pytest.mark.parametrize("command", ["/stratum explain", "/stratum ask why?"])
+def test_the_code_shown_is_numbered_as_the_diff_is_and_long_lines_are_cut(gh, command):
+    ctx, model = reviewed(gh, "It never runs.")
+    dead = next(c for c in gh.review_comments_ if "Dead code" in c["body"])
+    lines = ["import os", "\x0c", "def a(): pass", "\u2028", "DATA = '" + "x1y2" * 50_000 + "'", "", 'print("unreachable")', "last = 1"]
+    gh.files[("app/users.py", "a" * 40)] = "\r\n".join(lines) + "\r\n"
+    handle(ctx, *comment_event(command, login="carol", inline_reply_to=dead["id"]))
+    user = model.prompts[-1][1]
+    assert '\n    7  print("unreachable")\n    8  last = 1' in user and "\n    9  " not in user
+    assert "    5  DATA = 'x1y2" in user and "x1y2" * 100 not in user
+
+
 def test_a_reply_to_someone_elses_inline_comment_is_about_that_comment(gh):
     ctx, model = reviewed(gh, "It doesn't say.")
     gh.review_comments_.append({"id": 4242, "body": "Why not use the ORM here? <!-- note -->", "path": "app/users.py", "line": 5,

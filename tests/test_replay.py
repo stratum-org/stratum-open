@@ -214,6 +214,13 @@ def test_the_facts_are_those_of_the_prs_final_commit(gh):
     assert (clean.additions, clean.deletions, clean.files) == (4, 1, 2)  # counted from the diff: GitHub's list has no sizes
 
 
+def test_a_test_the_pr_deletes_isnt_evidence(gh):
+    add(gh, 14, diff=BARE + "diff --git a/tests/test_dates.py b/tests/test_dates.py\ndeleted file mode 100644\n"
+                            "--- a/tests/test_dates.py\n+++ /dev/null\n@@ -1 +0,0 @@\n-assert parse('1')\n")
+    row = replay(gh, last=1).rows[0]
+    assert row.files == 2 and row.evidence == ["CI passes.", "Linked to #3."]
+
+
 @pytest.mark.parametrize("body, base, issues", [
     ("Fixes #12", "main", [12]),
     ("This closes: #4, and RESOLVES acme/widget#5.\nfixed https://github.com/acme/widget/issues/6", "main", [4, 5, 6]),

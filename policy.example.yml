@@ -124,7 +124,7 @@ triage:
                                #   commits (one more API call). Weak signals alone (the branch name, an agent file) change nothing.
     label: false               # true adds labels.agent_written to such a PR (with enabled: true)
     needs_maintainer: false    # true sorts such a PR as "needs a maintainer"
-    require_tests: false       # true sorts such a PR "needs work" when it changes code and no test
+    require_tests: false       # true sorts such a PR "needs work" when it changes code and adds or updates no test
 
 track_record:
   enabled: true                # each contributor can always see their own

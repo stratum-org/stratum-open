@@ -209,7 +209,7 @@ It's all off by default. Any of these keys turns it on, and each review then rea
 
 - `triage.agent_prs.label: true` adds `triage: agent-written` (`triage.labels.agent_written`) to a likely PR, when `triage.enabled` is on. The label says who probably wrote the PR, not whether it's any good;
 - `triage.agent_prs.needs_maintainer: true` sorts a likely PR as `needs a maintainer`;
-- `triage.agent_prs.require_tests: true` sorts a likely PR that changes code and no test as `needs work`;
+- `triage.agent_prs.require_tests: true` sorts a likely PR that changes code and adds or updates no test as `needs work`;
 - `review.agent_prs_logic_pass: true` runs `review.logic_pass` on likely PRs only.
 
 `stratum-open replay owner/repo` shows the result on each of your closed PRs, with whatever your policy says, so you can see what it would mark before you turn it on. Set the keys back to `false` to turn it off.

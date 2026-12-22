@@ -329,7 +329,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     # Each on its own: a failed CI lookup mustn't cost the linked issues. A
     # failed one is unknown, never "none": CI stays None (as if pending), and
     # the linked issues None, so the PR isn't called unlinked, or closed for it.
-    facts = PRFacts.from_pull(pull, paths)
+    facts = PRFacts.from_pull(pull, files)
     try:
         facts.ci = gh.ci_state(head, ignore={policy.review.check_name, QUEUE_JOB, *ctx.own_checks})
     except GitHubError as exc:

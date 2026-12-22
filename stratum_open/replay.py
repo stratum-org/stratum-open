@@ -201,7 +201,7 @@ def _row(ctx: Context, pull: dict, default_branch: str) -> Row:
     try:
         files = parse_diff(gh.pull_diff(row.number))
         engine = check_pull(ctx, pull, files)
-        facts = PRFacts.from_pull(pull, [f.path for f in files])
+        facts = PRFacts.from_pull(pull, files)
         # GitHub's list of PRs has no sizes; the final commit's diff does.
         facts.additions, facts.deletions = sum(f.additions for f in files), sum(f.deletions for f in files)
         facts.ci = gh.ci_state_at(row.head, row.closed_at, ignore={policy.review.check_name, ACTION_JOB, QUEUE_JOB})

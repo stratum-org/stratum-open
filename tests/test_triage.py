@@ -79,6 +79,16 @@ def test_a_change_to_djangos_tests_py_is_a_test_change():
     assert result.key == "ready" and result.evidence == ["CI passes.", "Changes tests."]
 
 
+def test_deleting_a_test_isnt_evidence():
+    paths = ["src/dates.py", "tests/test_dates.py"]
+    result = triage(facts(body="", linked_issues=[], paths=paths, deleted={"tests/test_dates.py"}), [], POLICY)
+    assert result.key == "low_effort" and result.evidence == ["CI passes."]
+    assert result.reasons[-1] == "Code changed, and tests were only deleted."
+    # One test deleted and another changed is a test change.
+    kept = facts(paths=paths + ["tests/test_times.py"], deleted={"tests/test_dates.py"})
+    assert "Changes tests." in triage(kept, [], POLICY).evidence
+
+
 def test_ready_can_ask_for_evidence():
     """B3 in #50: with `triage.ready_min_evidence`, a PR nothing else fits is
     `ready` only with that many things in its favour, and `low effort` with

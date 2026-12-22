@@ -433,6 +433,18 @@ def test_a_go_version_bump_is_not_new():
     assert new_names(diff("go.mod", ["\tgolang.org/x/sync v0.8.0"], removed=["\tgolang.org/x/sync v0.7.0"], context=["require ("])) == []
 
 
+@pytest.mark.parametrize("old,new", [
+    ("github.com/google/go-github/v55 v55.0.0", "github.com/google/go-github/v56 v56.0.0"),
+    ("github.com/me/lib v1.9.0", "github.com/me/lib/v2 v2.0.0"),
+    ("gopkg.in/yaml.v2 v2.4.0", "gopkg.in/yaml.v3 v3.0.1"),
+])
+def test_a_go_major_version_bump_is_not_new(old, new):
+    assert new_names(diff("go.mod", [f"\t{new}"], removed=[f"\t{old}"], context=["require ("])) == []
+    # Next to the old one it's a second module to download, and another path is another module.
+    assert len(new_names(diff("go.mod", [f"\t{new}"], context=["require (", f"\t{old}"]))) == 1
+    assert len(new_names(diff("go.mod", [f"\t{new}"], removed=["\tgithub.com/you/lib/v2 v2.0.0"], context=["require ("]))) == 1
+
+
 # ── long lines ───────────────────────────────────────────────────────────
 
 

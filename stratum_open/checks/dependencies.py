@@ -282,6 +282,10 @@ def scope(path: str) -> frozenset[str]:
     return frozenset({kind}) if kind else frozenset()
 
 
+# A Go module's path ends in its major version, `/v2` or gopkg.in's `.v2`, so a bump to the next one renames it.
+_GO_MAJOR = re.compile(r"[/.]v\d+$")
+
+
 def find_new(files: list[FileDiff], contents: dict[str, str] | None = None) -> list[Dependency]:
     """A file renamed to a manifest from a path that wasn't one of its kind
     (`examples/deps.txt` to `requirements.txt`) counts every line as added."""
@@ -292,6 +296,7 @@ def find_new(files: list[FileDiff], contents: dict[str, str] | None = None) -> l
         removed.setdefault(ecosystem, set()).update(
             normalise(name, ecosystem) for text in file.removed() for name in _loose_names(kind, text)
         )
+    removed_modules = {_GO_MAJOR.sub("", name) for name in removed.get("go", ())}
     found: list[Dependency] = []
     for file, kind in manifests:
         ecosystem = _ECOSYSTEM[kind]
@@ -304,7 +309,7 @@ def find_new(files: list[FileDiff], contents: dict[str, str] | None = None) -> l
             if number not in added or source == "local" or key in seen:
                 continue
             seen.add(key)
-            if key in removed[ecosystem] or key in elsewhere:
+            if key in removed[ecosystem] or key in elsewhere or (kind == "go" and _GO_MAJOR.sub("", key) in removed_modules):
                 continue
             found.append(Dependency(name, ecosystem, file.path, number, from_registry=source == "registry"))
     return found

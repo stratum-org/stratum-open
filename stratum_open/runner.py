@@ -470,7 +470,8 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         saved_before = {f.get("fingerprint") for f in state.findings}
         for thread in threads:  # checks run on every push, so a check's finding that's gone is fixed
             marker = publish.thread_marker(thread, ctx.bot)
-            if marker and engine.unanswered and marker[1] in LOOKUP_RULES and marker[0] not in saved_before:
+            if (marker and marker[1] in LOOKUP_RULES and marker[0] not in saved_before
+                    and any(f"`{name}` " in thread["comments"][0]["body"] for name in engine.unanswered)):
                 continue  # it wasn't there to be repeated (an older release's state, or a full one), so nothing says it's fixed
             if marker and not marker[1].startswith("model:") and marker[0] not in current:
                 gone.setdefault(marker[0], "Fixed: the check no longer finds this.")

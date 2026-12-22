@@ -444,6 +444,18 @@ def test_a_thread_the_state_says_nothing_of_isnt_called_fixed_during_an_outage()
     assert ("nosuchpkg isn't on PyPI", FIXED) in pr.threads()
 
 
+def test_no_answer_about_one_dependency_doesnt_keep_the_thread_of_one_taken_out():
+    pr, internet = PR(new_file("requirements.txt", "nosuchpkg")), Internet()
+    asked(pr, internet)
+    comment = pr.gh.issue_comments(7)[-1]  # as an older release saved it
+    state = publish.State.decode(comment["body"])
+    state.findings = []
+    comment["body"] = publish.replace_state(comment["body"], state)
+    pr.push(new_file("requirements.txt", "requests"), "requirements.txt")
+    asked(pr, internet, "pypi")
+    assert ("nosuchpkg isn't on PyPI", FIXED) in pr.threads()
+
+
 def test_every_rule_that_takes_an_answer_is_one_that_outlasts_an_outage():
     rules = set(re.findall(r'"(deps/\w+)"', inspect.getsource(dependencies)))
     assert rules - {"deps/new", "deps/lookalike"} == {*dependencies.REGISTRY_RULES, *dependencies.OSV_RULES}

@@ -32,10 +32,20 @@ database (osv.dev), and gets a finding when that version has published
 advisories. Exact means `name==1.2.3` in a requirements file or
 pyproject.toml, a bare `1.2.3` in a Poetry table or package.json, `=1.2.3`
 in Cargo.toml (a bare version there is a range) and a go.mod requirement. A
-range has no single answer, so it gets no finding. The finding's severity is
-the highest OSV labels any of the advisories with; when it labels none, the
+range has no single answer, so it gets no such finding. The finding's severity
+is the highest OSV labels any of the advisories with; when it labels none, the
 finding is medium. A version OSV lists as malicious gets `deps/malicious`
-instead, always critical and for a maintainer.
+instead, critical and for a maintainer.
+
+A new dependency with no exact version is looked up as its registry's newest
+version, only to see whether that is malicious. OSV isn't asked by name alone,
+since dozens of the most-used packages have a record for a bad release that is
+long gone. The finding is critical when the records cover every version the
+registry still has, so no range avoids them, and high when they don't: ranges
+aren't resolved, so the PR's may not reach the bad version. A bad release that
+isn't the newest is missed. A review shows `deps/malicious` in place of the
+other findings on the package's line (`findings.dedupe`), and shows those again
+when it's ignored or muted: that doesn't approve the dependency.
 
 The only thing sent to a registry is a dependency's name. OSV is sent the
 name, the ecosystem and the version.
@@ -66,7 +76,7 @@ MAX_LOOKUPS = 30  # registry calls per run; a PR adding more gets the rest unche
 USER_AGENT = f"stratum-open/{__version__} (dependency check)"
 OSV = "https://api.osv.dev/v1"
 OSV_ECOSYSTEMS = {"pypi": "PyPI", "npm": "npm", "crates": "crates.io", "go": "Go"}
-MAX_PINS = 100  # pinned versions OSV is asked about per run, in one request; the rest go unchecked
+MAX_PINS = 100  # pinned versions OSV is asked about per run, in one request with the new packages' newest; the rest go unchecked
 MAX_VULNERABLE = 20  # of those, how many have their advisories read, a request each
 MAX_ADVISORIES_NAMED = 3
 UNRATED = "medium"  # a finding's severity when OSV gives none of the advisories one
@@ -117,9 +127,10 @@ def check(
     unanswered = unanswered if unanswered is not None else []
     now = now or datetime.now(timezone.utc)
     findings: list[Finding] = []
+    published: list[tuple[Dependency, PackageInfo | None]] = []  # None when the registry didn't answer
     new = find_new(files, contents)
     # Those with a finding to repeat come first: past the limit, it would stay for good.
-    asked = list(dict.fromkeys((dep.ecosystem, dep.key) for dep in sorted(new, key=lambda dep: not _earlier(previous, dep, REGISTRY_RULES))
+    asked = list(dict.fromkeys((dep.ecosystem, dep.key) for dep in sorted(new, key=lambda dep: not _earlier(previous, dep, (*REGISTRY_RULES, "deps/malicious")))
                                if dep.from_registry and dep.ecosystem in LOOKUP_ECOSYSTEMS))[:MAX_LOOKUPS]
     for dep in new:
         findings.append(_new(dep, policy))
@@ -137,7 +148,10 @@ def check(
         if info is None:
             unanswered.append(dep.name)
             findings.extend(_earlier(previous, dep, REGISTRY_RULES))
+            published.append((dep, None))
             continue
+        if info.newest:
+            published.append((dep, info))
         if not info.exists:
             findings.append(_missing(dep))
         elif info.first_published is not None:
@@ -146,36 +160,46 @@ def check(
                 findings.append(_young(dep, days))
     # registry_lookup is the consent for any lookup, so OSV needs both keys.
     if lookup is not None and policy.dependencies.registry_lookup and policy.dependencies.known_vulnerabilities:
-        findings.extend(_known_vulnerable(files, contents, lookup, previous, unanswered))
+        findings.extend(_known_vulnerable(files, contents, lookup, published, previous, unanswered))
     return findings
 
 
-def _earlier(previous: Sequence[dict[str, Any]], dep: Dependency, rules: tuple[str, ...], version: str = "") -> list[Finding]:
-    """What the last review found under `rules` about `dep`, or this version of it, on the line it's on now. That was
-    about the package, so it holds however the name is written and in another manifest too."""
-    name, key = normalise(in_code(dep.name), dep.ecosystem), version_key(version, dep.ecosystem)
+def _earlier(previous: Sequence[dict[str, Any]], dep: Dependency, rules: tuple[str, ...], version: str | None = None,
+             line: str = "") -> list[Finding]:
+    """What the last review found under `rules` about `dep`, on the line it's on now. That was about the package, so it
+    holds however the name is written and in another manifest too. With `version`, only what it said of that version or of
+    all of them; "" stands for the newest when the registry doesn't say which one that is. What it said of this same
+    `line` still holds then."""
+    name, key = normalise(in_code(dep.name), dep.ecosystem), version_key(version or "", dep.ecosystem)
 
     def said(data: dict[str, Any]) -> bool:
-        title = re.match(r"(`.*?`) (\S+)", data["title"])
+        title = re.match(r"(?:The newest version of )?(`.*?`) (\S+)", data["title"])
         if not title or normalise(title[1], dep.ecosystem) != name or _ECOSYSTEM.get(manifest_kind(data["path"]) or "") != dep.ecosystem:
             return False
-        return title[2] == version or not version or (key is not None and version_key(title[2], dep.ecosystem) == key)
+        newest = re.search(r" lists (\S+), the newest on ", data["detail"])
+        about = newest[1] if newest else title[2]  # "is", in "is listed as malicious", for every version
+        return (version is None or about in ("is", version) or (key is not None and version_key(about, dep.ecosystem) == key)
+                or (newest is not None and not version) or (line != "" and data.get("snippet") == line))
 
     found = [data for data in previous if data.get("rule") in rules and said(data)]
     here = [data for data in found if data["path"] == dep.path]
     return [replace(Finding.from_dict(data), path=dep.path, line_start=dep.line, line_end=dep.line) for data in here or found]
 
 
-def _known_vulnerable(files: list[FileDiff], contents: dict[str, str] | None, lookup: Any,
+def _known_vulnerable(files: list[FileDiff], contents: dict[str, str] | None, lookup: Any, published: list[tuple[Dependency, PackageInfo | None]],
                       previous: Sequence[dict[str, Any]], unanswered: list[str]) -> list[Finding]:
     ask = getattr(lookup, "advisories", None)  # a lookup written before this check has no such method
-    pinned = find_pinned(files, contents) if ask is not None else []
-    if not pinned:
+    if ask is None:
         return []
+    pinned = find_pinned(files, contents)
+    exact = {(dep.path, dep.key) for dep, _ in pinned}
+    unpinned = [(dep, info) for dep, info in published if (dep.path, dep.key) not in exact]
     first = sorted(pinned, key=lambda pin: not _earlier(previous, pin[0], OSV_RULES, pin[1]))  # as in `check`
     wanted = list(dict.fromkeys((dep.ecosystem, dep.name, version) for dep, version in first))[:MAX_PINS]
+    newest = [((dep.ecosystem, dep.name, info.newest), _earlier(previous, dep, ("deps/malicious",), info.newest)) for dep, info in unpinned if info]
+    wanted = [pin for pin, found in newest if found] + wanted + [pin for pin, found in newest if not found]
     try:
-        answers = ask(wanted)
+        answers = ask(wanted) if wanted else {}
     except Exception:  # as for the registries: a lookup problem means "unknown"
         answers = None
     if isinstance(answers, dict):
@@ -191,6 +215,15 @@ def _known_vulnerable(files: list[FileDiff], contents: dict[str, str] | None, lo
         elif pin in unknown or pin not in wanted:
             unanswered.append(dep.name)
             findings.extend(_earlier(previous, dep, OSV_RULES, version))
+    for dep, info in unpinned:
+        pin = (dep.ecosystem, dep.name, info.newest if info else "")
+        listed = answers.get(pin)
+        if isinstance(listed, Advisories) and listed.malicious:
+            findings.append(_malicious(dep, info.newest, listed, info))
+        elif info is None or pin in unknown:
+            unanswered.append(dep.name)
+            line = "" if info else {file.path: file for file in files}[dep.path].snippet(dep.line)
+            findings.extend(_earlier(previous, dep, ("deps/malicious",), pin[2], line))
     return findings
 
 
@@ -290,23 +323,45 @@ def _vulnerable(dep: Dependency, version: str, listed: Advisories) -> Finding:
     )
 
 
-def _malicious(dep: Dependency, version: str, listed: Advisories) -> Finding:
-    """About this one version: a good package with one bad release has such a record too."""
-    one = len(listed.malicious) == 1
+def _malicious(dep: Dependency, version: str, listed: Advisories, info: PackageInfo | None = None) -> Finding:
+    """About this one version: a good package with one bad release has such a
+    record too. With `info`, the PR gives no exact version and `version` is
+    the registry's newest."""
+    registry = REGISTRY_NAMES[dep.ecosystem]
     others = len(listed.ids) - len(listed.malicious)
-    detail = (
-        f"This PR sets `{dep.name}` to {version}, and the OSV database (osv.dev) lists that version as malicious: "
-        f"{', '.join(listed.malicious)}. Its code runs with the rights of whoever installs or uses it, so it can "
+    every = info is not None and bool(info.versions) and all(
+        (at := version_key(served, dep.ecosystem)) and any(_covers(span, at) for span in listed.malicious_spans) for served in info.versions
+    )
+    title, severity = f"`{dep.name}` {version} is listed as malicious", "critical"
+    detail = f"This PR sets `{dep.name}` to {version}, and the OSV database (osv.dev) lists that version as malicious"
+    uncovered = f"a version {'that record doesn' if len(listed.malicious) == 1 else 'those records don'}'t cover"
+    suggestion = f"Don't install it. Use {uncovered}, or another package if there is none."
+    if every:
+        title = f"`{dep.name}` is listed as malicious"
+        detail = f"This PR adds `{dep.name}`, and the OSV database (osv.dev) lists every version of it on {registry} as malicious"
+        suggestion = "Don't install it. If you meant a private package, make sure installs can only ever come from your own index."
+    elif info is not None:
+        title, severity = f"The newest version of `{dep.name}` is listed as malicious", "high"
+        detail = (
+            f"This PR adds `{dep.name}` without an exact version, so an install takes the newest one its range allows. "
+            f"The OSV database (osv.dev) lists {version}, the newest on {registry}, as malicious"
+        )
+        suggestion = f"Don't install {version}. Pin `{dep.name}` to {uncovered}."
+    detail += (
+        f": {', '.join(listed.malicious)}. Its code runs with the rights of whoever installs or uses it, so it can "
         "steal secrets from a developer's machine or a CI runner."
     )
-    if others:
-        detail += f" OSV also lists {'another security advisory' if others == 1 else f'{others} other security advisories'} for that version."
+    if not every:
+        suggestion += f" Unless you know and trust `{dep.name}`, don't use it at all: a record can list only some versions of a package that is malicious as a whole."
+        if others:
+            detail += f" OSV also lists {'another security advisory' if others == 1 else f'{others} other security advisories'} for that version."
+    similar = lookalike(dep.name, dep.ecosystem)
+    if similar:
+        suggestion += f" If you meant `{similar}`, fix the name."
     return _finding(
-        dep, "deps/malicious", f"`{dep.name}` {version} is listed as malicious", detail,
-        f"Don't install it. Use a version {'that record doesn' if one else 'those records don'}'t cover, or another package if there is none. "
-        "Where it has already been installed, change the secrets that machine could read. "
-        f"Unless you know and trust `{dep.name}`, don't use it at all: a record can list only some versions of a package that is malicious as a whole.",
-        "critical", True, 0.9,
+        dep, "deps/malicious", title, detail,
+        f"{suggestion} Where it has already been installed, change the secrets that machine could read.", severity, True,
+        1.0,  # above deps/young's: a review shows one finding on a line, the surest of the most severe
     )
 
 
@@ -1071,6 +1126,8 @@ def _distance(a: str, b: str) -> int:
 class PackageInfo:
     exists: bool
     first_published: datetime | None = None  # None when the registry doesn't say
+    newest: str | None = None  # the version the registry gives an install that names none
+    versions: tuple[str, ...] = ()  # those it still serves, without the yanked ones
 
 
 @dataclass(frozen=True)
@@ -1080,6 +1137,7 @@ class Advisories:
     severity: str | None = None  # the highest OSV labels any with: low | medium | high | critical
     fixed: str | None = None  # the first version with all of them fixed, when OSV's ranges say
     malicious: tuple[str, ...] = ()  # those of `ids` that say the version is malware, not that it has a flaw
+    malicious_spans: tuple[_Span, ...] = ()  # every version those cover, not only the one asked about
 
 
 class PackageLookup:
@@ -1088,7 +1146,8 @@ class PackageLookup:
     anything that goes wrong (no network, a timeout, a rate limit, a reply it
     can't read) is "unknown": `info` returns None, never raises.
 
-    `advisories` asks OSV about pinned versions, and is as forgiving."""
+    `advisories` asks OSV about versions, a PR's pins and new packages'
+    newest, and is as forgiving."""
 
     def __init__(self, session: Any = None, timeout: float = 10.0):
         self.session = session or requests.Session()
@@ -1124,7 +1183,7 @@ class PackageLookup:
             return None
         if not isinstance(data, dict):
             return None
-        return PackageInfo(exists=True, first_published=_first_published(ecosystem, data))
+        return PackageInfo(True, _first_published(ecosystem, data), *_versions(ecosystem, data))
 
     def advisories(self, pins: Iterable[tuple[str, str, str]]) -> dict[tuple[str, str, str], Advisories]:
         """What OSV lists for each (ecosystem, name, version) that has
@@ -1218,6 +1277,21 @@ def _first_published(ecosystem: str, data: dict) -> datetime | None:
     return _time(crate.get("created_at")) if isinstance(crate, dict) else None
 
 
+def _versions(ecosystem: str, data: dict) -> tuple[str | None, tuple[str, ...]]:
+    """`PackageInfo.newest` and `.versions`, from a registry's answer."""
+    try:
+        if ecosystem == "pypi":
+            newest = data["info"]["version"]
+            served = [version for version, uploads in data["releases"].items() if any(not upload["yanked"] for upload in uploads)]
+        elif ecosystem == "npm":
+            newest, served = data["dist-tags"]["latest"], list(data["versions"])
+        else:
+            newest, served = data["crate"]["default_version"], [version["num"] for version in data["versions"] if not version["yanked"]]
+    except (AttributeError, KeyError, TypeError):
+        return None, ()
+    return (newest, tuple(served)) if isinstance(newest, str) else (None, ())
+
+
 def _time(value: Any) -> datetime | None:
     if not isinstance(value, str):
         return None
@@ -1284,6 +1358,7 @@ def _summary(ecosystem: str, name: str, version: str, records: list) -> Advisori
         severity=SEVERITIES[top] if top >= 0 else None,
         fixed=_first_fixed(at, spans) if spans and at is not None else None,
         malicious=tuple(shown for _, shown, malware in advisories if malware),
+        malicious_spans=tuple(span for r in records if _is_malware(r) for span in _spans(r, ecosystem, name, named=True) or ()),
     )
 
 
@@ -1307,9 +1382,10 @@ def _severity_rank(record: dict) -> int:
     return SEVERITIES.index(label) if label else -1
 
 
-def _spans(record: dict, ecosystem: str, name: str) -> list[_Span] | None:
+def _spans(record: dict, ecosystem: str, name: str, named: bool = False) -> list[_Span] | None:
     """The affected version ranges a record gives for this package; None when
-    one of them has a version that can't be compared."""
+    one of them has a version that can't be compared. `named` adds the
+    versions it lists one by one, which is all many MAL records have."""
     spans: list[_Span] = []
     affected = record.get("affected")
     for entry in affected if isinstance(affected, list) else []:
@@ -1318,6 +1394,11 @@ def _spans(record: dict, ecosystem: str, name: str) -> list[_Span] | None:
             continue
         if normalise(str(package.get("name", "")), ecosystem) != normalise(name, ecosystem):
             continue
+        versions = entry.get("versions") if named else None
+        for version in versions if isinstance(versions, list) else []:
+            key = version_key(str(version), ecosystem)
+            if key is not None:
+                spans.append((key, key, None))
         ranges = entry.get("ranges")
         for ranged in ranges if isinstance(ranges, list) else []:
             if not isinstance(ranged, dict) or ranged.get("type") not in ("ECOSYSTEM", "SEMVER") or not isinstance(ranged.get("events"), list):

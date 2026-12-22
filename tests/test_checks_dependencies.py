@@ -11,6 +11,7 @@ from stratum_open.checks import dependencies, run_checks
 from stratum_open.checks.dependencies import Advisories, PackageInfo, PackageLookup, find_new, find_pinned, lookalike, normalise
 from stratum_open.checks.popular import ESTABLISHED, MISTAKEN
 from stratum_open.diff import parse_diff
+from stratum_open.findings import dedupe
 from stratum_open.policy import Dependencies, Policy, parse_policy
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
@@ -1332,11 +1333,11 @@ class FakeOSV:
         return reply
 
 
-def record(id, *, aliases=(), label=None, spans=(), name="requests", ecosystem="PyPI", kind="ECOSYSTEM", **extra):
+def record(id, *, aliases=(), label=None, spans=(), versions=(), name="requests", ecosystem="PyPI", kind="ECOSYSTEM", **extra):
     """An OSV record: `spans` are (introduced, fixed) pairs, each its own range, and `label` is the database's severity."""
     ranges = [{"type": kind, "events": [{"introduced": start}] + ([{"fixed": end}] if end else [])} for start, end in spans]
     return {
-        "id": id, "aliases": list(aliases), "affected": [{"package": {"name": name, "ecosystem": ecosystem}, "ranges": ranges}],
+        "id": id, "aliases": list(aliases), "affected": [{"package": {"name": name, "ecosystem": ecosystem}, "ranges": ranges, "versions": list(versions)}],
         **({"database_specific": {"severity": label}} if label else {}), **extra,
     }
 
@@ -1347,7 +1348,7 @@ def listed(*ids):
 
 REQUESTS_2_19_1 = [
     record("GHSA-x84v-xcm2-53pg", aliases=["CVE-2018-18074", "PYSEC-2018-28"], label="HIGH", spans=[("0", "2.20.0")]),
-    record("PYSEC-2018-28", aliases=["CVE-2018-18074", "GHSA-x84v-xcm2-53pg"], spans=[("0", "2.20.0")]),
+    record("PYSEC-2018-28", aliases=["CVE-2018-18074", "GHSA-x84v-xcm2-53pg"], spans=[("0", "2.20.0")], versions=["2.19.0", "2.19.1"]),
     record("GHSA-j8r2-6x86-q33q", aliases=["CVE-2023-32681"], label="MODERATE", spans=[("2.3.0", "2.31.0")]),
     record("PYSEC-2023-74", aliases=["CVE-2023-32681"], spans=[("2.3.0", "2.31.0")]),
 ]
@@ -1509,6 +1510,131 @@ def test_a_version_with_a_mal_id_is_read_before_the_ordinary_ones(monkeypatch):
     found = PackageLookup(session).advisories([("pypi", "requests", "2.19.1"), ("pypi", "litellm", "1.82.8")])
     assert list(found) == [("pypi", "litellm", "1.82.8")]
     assert [body.get("version") for _, body, _, _ in session.calls] == [None, "1.82.8"]
+
+
+class FakeRegistryAndOSV(FakeOSV):
+    """One package on its registry, with OSV's records that match its newest version."""
+
+    def __init__(self, data, records=()):
+        super().__init__(batch=[FakeResponse(200, {"results": [listed(*(r["id"] for r in records)) if records else {}]})], query=[FakeResponse(200, {"vulns": list(records)})])
+        self.data = data
+
+    def get(self, url, timeout=None, headers=None):
+        return FakeResponse(200, self.data)
+
+    def asked(self):
+        return [(q["package"]["name"], q["version"]) for url, body, _, _ in self.calls if url == BATCH for q in body["queries"]]
+
+
+def on_pypi_now(newest, *versions, yanked=(), uploaded="2020-01-01T00:00:00Z"):
+    return {"info": {"version": newest}, "releases": {v: [{"upload_time_iso_8601": uploaded, "yanked": v in yanked}] for v in versions}}
+
+
+def on_npm_now(newest, *versions, created="2020-01-01T00:00:00Z"):
+    return {"dist-tags": {"latest": newest}, "versions": {v: {} for v in versions}, "time": {"created": created}}
+
+
+def package_json(name, spec):
+    return diff("package.json", ["{", '  "dependencies": {', f'    "{name}": "{spec}"', "  }", "}"])
+
+
+FONTUS = [{"id": "MAL-2026-18271", "affected": [on_pypi("fontus", versions=["0.0.1", "0.0.2", "0.0.3"])]}]  # half of PyPI's MAL records only list versions
+ELECTORN = [{"id": "MAL-2025-19413", "affected": [on_npm("electorn", ranges=[{"type": "SEMVER", "events": [{"introduced": "0"}]}])]}]
+LITELLM_TODAY = on_pypi_now("1.114.2", "1.82.6", "1.114.2")
+
+
+@pytest.mark.parametrize("text,data,records,registry", [
+    (diff("requirements.txt", ["fontus>=0.0.1"]), on_pypi_now("0.0.3", "0.0.1", "0.0.2", "0.0.3"), FONTUS, "PyPI"),
+    (diff("requirements.txt", ["fontus"]), on_pypi_now("0.0.3", "0.0.3", "0.1.0", yanked=["0.1.0"]), FONTUS, "PyPI"),  # no range installs a yanked version
+    (package_json("electorn", "^1.0.0"), on_npm_now("1.0.1", "1.0.0", "1.0.1", created="2026-11-09T00:00:00Z"),
+     [*ELECTORN, record("GHSA-aaaa-aaaa-aaaa", name="electorn", ecosystem="npm", kind="SEMVER", spans=[("0", None)])], "npm"),
+])
+def test_a_new_package_whose_every_version_is_malicious_is_critical_whatever_the_range(text, data, records, registry):
+    session = FakeRegistryAndOSV(data, records)
+    (finding,) = dedupe(check(text, VULNERABLE, lookup=PackageLookup(session)))  # in place of deps/new, deps/lookalike and deps/young
+    name = records[0]["affected"][0]["package"]["name"]
+    assert (finding.rule, finding.severity, finding.needs_human, finding.title) == ("deps/malicious", "critical", True, f"`{name}` is listed as malicious")
+    assert f"lists every version of it on {registry} as malicious: {records[0]['id']}. " in finding.detail
+    assert finding.suggestion.startswith("Don't install it. ") and ("If you meant `electron`, fix the name." in finding.suggestion) == (name == "electorn")
+    assert "Unless you know" not in finding.suggestion and "OSV also lists" not in finding.detail
+    assert len(session.calls) == 2
+
+
+def test_a_good_package_whose_newest_version_is_malicious_is_high_and_names_it():
+    """litellm on 24 March 2026, before PyPI removed the two bad versions."""
+    session = FakeRegistryAndOSV(on_pypi_now("1.82.8", "1.82.6", "1.82.7", "1.82.8"), LITELLM_1_82_8)
+    (finding,) = dedupe(check(diff("requirements.txt", ["litellm>=1.80"]), VULNERABLE, lookup=PackageLookup(session)))
+    assert (finding.rule, finding.severity, finding.needs_human) == ("deps/malicious", "high", True)
+    assert finding.title == "The newest version of `litellm` is listed as malicious"
+    assert "lists 1.82.8, the newest on PyPI, as malicious: GHSA-5mg7-485q-xm76, MAL-2026-2144. " in finding.detail
+    assert finding.suggestion.startswith("Don't install 1.82.8. Pin `litellm` to a version those records don't cover.")
+
+
+DPDGROUP_CSS = [{"id": "MAL-2026-13444", "affected": [on_npm("dpdgroup-css", versions=["2.0.1"])]}]  # malicious as a whole; 2.0.0 is the same publisher's
+
+
+@pytest.mark.parametrize("spec", ["^2.0.0", "2.0.1"])
+def test_a_record_for_some_versions_doesnt_vouch_for_the_others(spec):
+    session = FakeRegistryAndOSV(on_npm_now("2.0.1", "2.0.0", "2.0.1", created="2026-11-01T00:00:00Z"), DPDGROUP_CSS)
+    findings = check(package_json("dpdgroup-css", spec), VULNERABLE, lookup=PackageLookup(session))
+    assert rules(findings) == ["deps/new", "deps/young", "deps/malicious"]
+    assert "Unless you know and trust `dpdgroup-css`, don't use it at all: " in findings[-1].suggestion
+    assert rules(dedupe(findings)) == ["deps/malicious"]  # what a review shows of them
+
+
+def test_a_package_with_every_release_yanked_isnt_called_malicious_as_a_whole():
+    session = FakeRegistryAndOSV(on_pypi_now("0.0.3", "0.0.3", yanked=["0.0.3"]), FONTUS)
+    (finding,) = dedupe(check(diff("requirements.txt", ["fontus"]), VULNERABLE, lookup=PackageLookup(session)))
+    assert (finding.severity, finding.title) == ("high", "The newest version of `fontus` is listed as malicious")
+
+
+def test_a_bad_release_that_is_gone_says_nothing_about_a_range():
+    """OSV is asked about the newest version: by name alone, it gives litellm's MAL record for good."""
+    session = FakeRegistryAndOSV(LITELLM_TODAY)
+    assert rules(check(diff("requirements.txt", ["litellm>=1.80"]), VULNERABLE, lookup=PackageLookup(session))) == ["deps/new"]
+    assert session.asked() == [("litellm", "1.114.2")]
+
+
+def test_ordinary_advisories_say_nothing_about_a_range():
+    session = FakeRegistryAndOSV(on_pypi_now("2.19.1", "2.19.1"), REQUESTS_2_19_1)
+    assert rules(check(diff("requirements.txt", ["requests>=2"]), VULNERABLE, lookup=PackageLookup(session))) == ["deps/new"]
+
+
+@pytest.mark.parametrize("spec", ["^0.0.1-security", "latest"])
+def test_a_range_that_gets_npms_empty_placeholder_is_not_malware(spec):
+    session = FakeRegistryAndOSV(on_npm_now("0.0.1-security", "0.0.1-security", "0.0.0", "0.0.2"), FS)
+    assert rules(check(package_json("fs", spec), VULNERABLE, lookup=PackageLookup(session))) == ["deps/new"] and session.calls == []
+
+
+def test_a_pinned_new_package_is_asked_about_at_its_pin_and_gets_one_finding():
+    session = FakeRegistryAndOSV(LITELLM_TODAY, LITELLM_1_82_8)
+    (finding,) = dedupe(check(diff("requirements.txt", ["litellm==1.82.8"]), VULNERABLE, lookup=PackageLookup(session)))
+    assert session.asked() == [("litellm", "1.82.8")] and finding.title == "`litellm` 1.82.8 is listed as malicious"
+
+
+def test_the_other_packages_in_the_file_keep_their_findings():
+    listing = {("npm", "electorn", "1.0.1"): Advisories(("MAL-2025-19413",), malicious=("MAL-2025-19413",), malicious_spans=(((), None, None),))}
+    lookup = FakeAdvisories(listing, {"electorn": PackageInfo(True, None, "1.0.1", ("1.0.1",)), "ghost": PackageInfo(False), "chalk": PackageInfo(True, None, "6.0.1", ("6.0.1",))})
+    text = diff("package.json", ["{", '  "dependencies": {', '    "electorn": "^1.0.0",', '    "ghost": "^1.0.0",', '    "chalk": "^6.0.0"', "  }", "}"])
+    findings = check(text, VULNERABLE, lookup=lookup)
+    assert [(f.rule, f.line_start) for f in findings if f.line_start != 3] == [("deps/new", 4), ("deps/missing", 4), ("deps/new", 5)]
+    assert [f.rule for f in dedupe(findings) if f.line_start == 3] == ["deps/malicious"]
+    assert lookup.pins == [[("npm", "electorn", "1.0.1"), ("npm", "chalk", "6.0.1")]]
+    lookup.pins.clear()
+    assert "deps/malicious" not in rules(check(text, lookup=lookup)) and lookup.pins == [], "off unless the policy asks"
+
+
+def test_the_newest_version_is_the_registrys_own_choice():
+    def info(ecosystem, data):
+        found = PackageLookup(FakeRegistryAndOSV(data)).info(ecosystem, "x")
+        return found.newest, found.versions
+
+    assert info("pypi", on_pypi_now("1.1", "1.0", "1.1", "2.0rc1", "1.2", yanked=["1.2"])) == ("1.1", ("1.0", "1.1", "2.0rc1"))
+    assert info("npm", on_npm_now("1.1.0", "1.0.0", "1.1.0", "2.0.0-beta.1")) == ("1.1.0", ("1.0.0", "1.1.0", "2.0.0-beta.1"))
+    crate = {"crate": {"default_version": "0.1.10"}, "versions": [{"num": "0.1.10", "yanked": False}, {"num": "0.1.9", "yanked": True}]}
+    assert info("crates", crate) == ("0.1.10", ("0.1.10",))
+    for odd in ({}, {"dist-tags": "odd"}, {"dist-tags": {"latest": 7}, "versions": {}}, {"time": {"unpublished": {}}}):
+        assert info("npm", odd) == (None, ())
 
 
 FS = [{"id": "MAL-2025-21003", "affected": [on_npm("fs", ranges=[{"type": "SEMVER", "events": [{"introduced": "0"}]}])]}]

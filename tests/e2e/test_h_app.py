@@ -15,6 +15,7 @@ import time
 from datetime import datetime, timedelta, timezone
 
 import pytest
+import requests
 
 from stratum_open.app import AppAuth, Server, from_env
 from stratum_open.findings import Finding
@@ -592,6 +593,28 @@ def test_a_review_that_outlasts_its_token_is_posted_with_a_new_one(fake_github, 
     server.run("pull_request", json.loads(pr_event(action="opened")))
     assert late == [3600] and server.storage.export("acme/widget")["jobs"][-1]["outcome"] == "published"
     assert_contract(fake_github, number=7, head=HEAD, logs=[])
+
+
+def test_a_token_github_doesnt_renew_is_used_until_it_runs_out(fake_github, monkeypatch):
+    """It's renewed with five minutes left. A 502 or a dropped connection there lost the review, between its comments and its
+    summary too, though the token was still good."""
+    auth = AppAuth("1", _private_key(), api=fake_github.url)
+    first, clock = auth.token(1), time.time
+    fake_github.token = "ghs_the_next_token"
+
+    def offline(*args, **kwargs):
+        raise requests.ConnectionError("no route")
+
+    monkeypatch.setattr(time, "time", lambda: clock() + 56 * 60)
+    fake_github.fail("POST", r"/app/installations/1/access_tokens", 502)
+    assert auth.token(1) == first
+    with monkeypatch.context() as patch:
+        patch.setattr(auth.session, "post", offline)
+        assert auth.token(1) == first
+        patch.setattr(time, "time", lambda: clock() + 61 * 60)
+        with pytest.raises(requests.ConnectionError):  # it has run out by now
+            auth.token(1)
+    assert auth.token(1) == "ghs_the_next_token"  # each call tries again
 
 
 def test_a_repo_whose_policy_turns_the_model_off_gets_the_checks_from_the_app(fake_github, fake_model, tmp_path, monkeypatch):

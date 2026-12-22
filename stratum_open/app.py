@@ -91,8 +91,13 @@ class AppAuth:
             cached = self._tokens.get(installation_id)
             if cached and cached[1] - time.time() > 300:
                 return cached[0]
-            response = self.session.post(f"{self.api}/app/installations/{installation_id}/access_tokens", headers=self._headers(), timeout=30)
-            response.raise_for_status()
+            try:
+                response = self.session.post(f"{self.api}/app/installations/{installation_id}/access_tokens", headers=self._headers(), timeout=30)
+                response.raise_for_status()
+            except requests.RequestException:
+                if cached and cached[1] > time.time():  # still good; the next call asks again
+                    return cached[0]
+                raise
             data = response.json()
             expires = datetime.fromisoformat(data["expires_at"].replace("Z", "+00:00")).timestamp()
             self._tokens[installation_id] = (data["token"], expires)

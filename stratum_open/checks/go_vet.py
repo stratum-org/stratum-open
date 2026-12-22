@@ -42,6 +42,7 @@ from stratum_open.checks import tools
 from stratum_open.checks.common import extension, find_program, is_test_path
 from stratum_open.diff import FileDiff
 from stratum_open.findings import Finding
+from stratum_open.util import in_code
 
 MAX_MODULES = 3
 TIMEOUT_SECONDS = 300  # for go vet and staticcheck together, over every module; downloading dependencies counts
@@ -241,7 +242,7 @@ def _json_objects(text: str) -> list[dict]:
 
 def _module(worktree: str, folder: str) -> str:
     rel = tools.relative(worktree, folder)
-    return f"the module in `{rel}`" if rel and rel != "." else "the module"
+    return f"the module in {in_code(rel)}" if rel and rel != "." else "the module"
 
 
 def _quote(message: str) -> str:

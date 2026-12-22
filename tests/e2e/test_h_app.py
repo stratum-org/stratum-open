@@ -15,6 +15,7 @@ import time
 from datetime import datetime, timedelta, timezone
 
 import pytest
+import requests
 
 from stratum_open.app import AppAuth, Server, from_env
 from stratum_open.findings import Finding
@@ -58,6 +59,8 @@ def pr_event(number=7, action="synchronize", **extra):
 @pytest.mark.parametrize("kwargs, expected", [
     ({"signature": ""}, "401 Unauthorized"), ({"signature": "sha256=deadbeef"}, "401 Unauthorized"), ({"secret": b"wrong"}, "401 Unauthorized"),
     ({"signature": "sha1=abc"}, "401 Unauthorized"), ({}, "202 Accepted"),
+    # Not ASCII: the byte E9 as WSGI hands it over, and a lone surrogate, which has no UTF-8 form.
+    ({"signature": "sha256=\xe9"}, "401 Unauthorized"), ({"signature": "sha256=\udce9"}, "401 Unauthorized"),
 ])
 def test_webhook_signature(tmp_path, monkeypatch, kwargs, expected):
     server = make_server(tmp_path, monkeypatch)
@@ -182,6 +185,57 @@ def test_the_daily_purge_reaches_every_installation_and_repo_past_one_that_fails
     assert any(line.startswith("purge: installation 2: ") and "404" in line for line in logs)
     # A repo whose policy can't be read is purged with the default retention.
     assert any(line.startswith("acme/blocked: ") and "451" in line and "180 days" in line for line in logs)
+
+
+def test_the_daily_purge_moves_the_rows_of_a_renamed_repo_to_its_new_name(fake_github, tmp_path, monkeypatch):
+    """GitHub lists a renamed repo by its new name only, and an uninstall names it so too: rows left under the old name
+    would outlive both, and a rule muted there would come back."""
+    monkeypatch.setattr(Server, "_purge_loop", lambda self: None)  # the test calls purge_all itself
+    fake_github.installation_repos = [{"full_name": "acme/New", "default_branch": "main"}]
+    fake_github.renamed = {"acme/old": fake_github.installation_repos[0], "acme/moved-away": {"full_name": "other/repo"}}
+    storage = SQLiteStorage(str(tmp_path / "s.db"))
+    for repo in ("acme/Old", "acme/moved-away", "acme/deleted"):
+        storage.record_review(repo, 1, HEAD, 10, "s", [Finding("t", "d", path="x.py")])
+    with storage._tx() as db:
+        db.execute("UPDATE reviews SET created_at = ?", ((datetime.now(timezone.utc) - timedelta(days=400)).strftime("%Y-%m-%dT%H:%M:%SZ"),))
+    storage.record_review("acme/Old", 2, HEAD, 10, "s", [Finding("t", "d", path="x.py")])
+    storage.mute("acme/Old", "code/sql", "mona")
+    server = Server(AppAuth("1", _private_key(), api=fake_github.url), SECRET.decode(), storage, str(tmp_path / "repos"), env={}, workers=0,
+                    log=lambda line: None)
+    os.makedirs(server._clone_dir("acme/Old"))
+
+    server.purge_all()
+
+    assert not any(storage.export("acme/old").values()) and not os.path.exists(server._clone_dir("acme/Old"))
+    assert [review["pr"] for review in storage.export("acme/new")["reviews"]] == [2]  # PR 1's is past the 180 days
+    assert storage.muted_rules("acme/new") == {"code/sql"}
+    # The App isn't on these, as far as GitHub says, so nothing says how long to keep them.
+    assert storage.latest_findings("acme/moved-away", 1) and storage.latest_findings("acme/deleted", 1)
+    uninstall = {"action": "deleted", "installation": {"id": 1}, "repositories": [{"full_name": "acme/New"}]}
+    call(server, json.dumps(uninstall).encode(), event="installation")
+    assert not any(storage.export("acme/new").values())
+
+
+def test_a_renamed_repo_that_cant_be_moved_doesnt_keep_the_next_from_moving(fake_github, tmp_path, monkeypatch):
+    monkeypatch.setattr(Server, "_purge_loop", lambda self: None)  # the test calls purge_all itself
+    fake_github.installation_repos = [{"full_name": "acme/new-a", "default_branch": "main"}, {"full_name": "acme/new-b", "default_branch": "main"}]
+    fake_github.renamed = dict(zip(("acme/a", "acme/b"), fake_github.installation_repos))
+    storage, logs = SQLiteStorage(str(tmp_path / "s.db")), []
+    for repo in fake_github.renamed:
+        storage.mute(repo, "code/sql", "mona")
+    move = storage.rename_repo
+
+    def locked_for_a(old, new):
+        if old == "acme/a":
+            raise sqlite3.OperationalError("database is locked")
+        move(old, new)
+
+    monkeypatch.setattr(storage, "rename_repo", locked_for_a)
+    server = Server(AppAuth("1", _private_key(), api=fake_github.url), SECRET.decode(), storage, str(tmp_path / "repos"), env={}, workers=0,
+                    log=logs.append)
+    server.purge_all()
+    assert storage.repos() == ["acme/a", "acme/new-b"]  # the next daily purge tries acme/a again
+    assert any(line.startswith("acme/a: ") and "database is locked" in line for line in logs)
 
 
 def _private_key() -> str:
@@ -543,6 +597,50 @@ def test_the_whole_app_flow_over_http_against_the_fakes(fake_github, fake_model,
     assert fake_github.requests_to("POST", r"/app/installations/1/access_tokens")
 
 
+def test_a_review_that_outlasts_its_token_is_posted_with_a_new_one(fake_github, fake_model, tmp_path, monkeypatch):
+    """An installation token lasts an hour, and the App reuses it from job to job: the review started with one that runs out
+    while the model reads."""
+    with monkeypatch.context() as patch:  # no workers or loops: the test runs the job itself
+        patch.setattr("threading.Thread.start", lambda self: None)
+        server = Server(AppAuth("1", _private_key(), api=fake_github.url), SECRET.decode(), SQLiteStorage(str(tmp_path / "s.db")),
+                        str(tmp_path / "repos"), env={"STRATUM_MODEL_ENDPOINT": fake_model.url}, workers=0, log=lambda line: None)
+    monkeypatch.setattr(server, "checkout", lambda *args: None)  # no clone of github.com
+    fake_github.add_pull(7, diff=DIFF)
+    clock, late, answer = time.time, [0], fake_model._next
+    monkeypatch.setattr(time, "time", lambda: clock() + late[0])
+
+    def slow_answer():
+        late[0], fake_github.token = 3600, "ghs_the_next_token"  # from here on GitHub refuses the first one
+        return answer()
+
+    monkeypatch.setattr(fake_model, "_next", slow_answer)
+    server.run("pull_request", json.loads(pr_event(action="opened")))
+    assert late == [3600] and server.storage.export("acme/widget")["jobs"][-1]["outcome"] == "published"
+    assert_contract(fake_github, number=7, head=HEAD, logs=[])
+
+
+def test_a_token_github_doesnt_renew_is_used_until_it_runs_out(fake_github, monkeypatch):
+    """It's renewed with five minutes left. A 502 or a dropped connection there lost the review, between its comments and its
+    summary too, though the token was still good."""
+    auth = AppAuth("1", _private_key(), api=fake_github.url)
+    first, clock = auth.token(1), time.time
+    fake_github.token = "ghs_the_next_token"
+
+    def offline(*args, **kwargs):
+        raise requests.ConnectionError("no route")
+
+    monkeypatch.setattr(time, "time", lambda: clock() + 56 * 60)
+    fake_github.fail("POST", r"/app/installations/1/access_tokens", 502)
+    assert auth.token(1) == first
+    with monkeypatch.context() as patch:
+        patch.setattr(auth.session, "post", offline)
+        assert auth.token(1) == first
+        patch.setattr(time, "time", lambda: clock() + 61 * 60)
+        with pytest.raises(requests.ConnectionError):  # it has run out by now
+            auth.token(1)
+    assert auth.token(1) == "ghs_the_next_token"  # each call tries again
+
+
 def test_a_repo_whose_policy_turns_the_model_off_gets_the_checks_from_the_app(fake_github, fake_model, tmp_path, monkeypatch):
     """The server's operator sets an endpoint for every repo; one repo's
     `review.endpoint: off` still keeps its code from the model."""
@@ -557,6 +655,28 @@ def test_a_repo_whose_policy_turns_the_model_off_gets_the_checks_from_the_app(fa
     assert "Couldn't do everything" not in summary and "No model is configured" not in summary
 
 
+@pytest.mark.parametrize("api, server_url", [
+    ("https://api.github.com", "https://github.com"),
+    ("https://ghe.corp.example/api/v3/", "https://ghe.corp.example"),
+    ("https://api.corp.example/api/v3", "https://api.corp.example"),
+    ("https://api.corp.ghe.com", "https://corp.ghe.com"),
+])
+def test_the_clone_and_its_token_go_to_the_server_whose_api_is_used(tmp_path, monkeypatch, api, server_url):
+    from stratum_open.app import AppAuth
+
+    ran: list[list[str]] = []
+    monkeypatch.setattr(Server, "_purge_loop", lambda self: None)
+    monkeypatch.setattr("stratum_open.app._git", ran.append)
+    server = Server(AppAuth("1", "key", api=api), SECRET.decode(), SQLiteStorage(str(tmp_path / "s.db")), str(tmp_path / "repos"),
+                    env={}, workers=0, log=lambda line: None)
+    path = server.checkout("acme/widget", "token", "main", 30)
+    os.makedirs(os.path.join(path, ".git"))  # a clone made before: the fetch names the server too, whatever its origin is
+    server.checkout("acme/widget", "token", "main", 30)
+    with_token = [args for args in ran if any("extraHeader" in arg for arg in args)]
+    assert ["clone" in args for args in with_token] == [True, False]
+    assert all(f"{server_url}/acme/widget.git" in args for args in with_token)
+
+
 def test_a_default_branch_with_no_commit_in_the_window_is_still_checked_out(tmp_path, monkeypatch):
     """`--shallow-since` selects nothing on a quiet branch and git fails; the
     clone (or the fetch into it) then takes the newest commit alone."""
@@ -564,10 +684,10 @@ def test_a_default_branch_with_no_commit_in_the_window_is_still_checked_out(tmp_
     (tmp_path / "gitconfig").write_text("")
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(tmp_path / "gitconfig"))
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
-    # Server.checkout clones from github.com: point that URL at the local repo.
+    # Server.checkout clones from the server StubAuth.api names: point that URL at the local repo.
     monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
     monkeypatch.setenv("GIT_CONFIG_KEY_0", f"url.{origin.resolve().as_uri()}.insteadOf")
-    monkeypatch.setenv("GIT_CONFIG_VALUE_0", "https://github.com/acme/widget.git")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", "https://github.invalid/acme/widget.git")
 
     def git(*args, when=None):
         env = {**os.environ, "GIT_AUTHOR_NAME": "a", "GIT_AUTHOR_EMAIL": "a@example.com", "GIT_COMMITTER_NAME": "a", "GIT_COMMITTER_EMAIL": "a@example.com"}

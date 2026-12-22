@@ -31,6 +31,7 @@ from typing import Any
 from stratum_open.checks.common import checked_lines, is_test_path, moved_in
 from stratum_open.diff import FileDiff
 from stratum_open.findings import Finding
+from stratum_open.util import in_code
 
 MAX_FILES = 20
 TIMEOUT_SECONDS = 15
@@ -103,7 +104,8 @@ def check(files: list[FileDiff], contents: dict[str, str] | None = None, *, keep
         if severity is None or not on_added:
             continue
         test_id, name = issue["test_id"], issue["test_name"].replace("_", " ")
-        detail = f"Bandit flags this line: {issue['text']}"
+        # As code: a message can quote a string from the PR, a password in it say.
+        detail = f"Bandit flags this line: {in_code(issue['text'].rstrip('.'), 300)}."
         if any(_NOSEC.search(mine[n]) for n in on_added):
             detail += " The PR marks it `# nosec`. Stratum reports it anyway, because the PR's author added that comment."
         findings.append(Finding(

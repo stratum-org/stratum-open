@@ -575,12 +575,26 @@ def test_the_verifier_is_shown_the_flagged_line_even_in_a_long_hunk():
     ("@some-org/security-team", "`@some-org`/security-team"),
     # GitHub doesn't link these, so they stay as they are.
     ("user@example.com", "user@example.com"),
-    ("a_@alice_b", "a_@alice_b"),
-    ("1_@alice", "1_@alice"),
     ("x `@alice` y", "x `@alice` y"),
     ("x ` @alice ` y", "x ` @alice ` y"),
     # A backtick with no closing one opens no code span, so GitHub links what follows.
-    ("Fix ` thing @octocat", "Fix ` thing `@octocat`"),
+    # It would close the new one, so that gets two backticks, or as many as no stray run has.
+    ("Fix ` thing @octocat", "Fix ` thing ``@octocat``"),
+    ("a ` b `` @alice and @bob", "a ` b `` ```@alice``` and ```@bob```"),
+    # Next to a backtick that isn't its own code span's, or a backslash, which would escape the first new one.
+    ("`@alice please", "` ``@alice`` please"),
+    ("`x`@alice y", "`x` `@alice` y"),
+    ("@alice` x", "``@alice`` ` x"),
+    ("\\@alice", "\\ `@alice`"),
+    ("`` @alice ` ``", "`` @alice ` ``"),
+    # An "_" that ends italics isn't part of the text. One in a word is, but the two look alike, so both are put in code.
+    ("_thanks to all_@alice", "_thanks to all_`@alice`"),
+    ("a_@alice_b", "a_`@alice`_b"),
+    ("1_@alice", "1_`@alice`"),
+    # GitHub links only the first of these, until that one is in code and the next follows it.
+    ("@bob@alice", "`@bob@alice`"),
+    ("`` @bob-@alice x", "`` `@bob-@alice` x"),
+    ("@bob_@alice_", "`@bob`_`@alice`_"),
     # A command in the model's words, in either form, so it never runs as one.
     ("@stratum review", "`@stratum` review"),
     ("ok\n  /Stratum review", "ok\n  `/Stratum` review"),
@@ -593,6 +607,16 @@ def test_the_verifier_is_shown_the_flagged_line_even_in_a_long_hunk():
 ])
 def test_demention_escapes_every_mention_github_would_link(text, escaped):
     assert demention(text) == escaped
+
+
+def test_a_cut_closes_the_code_span_it_opened():
+    from stratum_open.review import close_code
+
+    assert close_code("changes `src/ap") == "changes `src/ap`"
+    assert close_code("changes `src/app.py` and") == "changes `src/app.py` and"
+    assert close_code("like ```python @app.route('/`x`') …") == "like ```python @app.route('/`x`') …```"
+    assert close_code("escape \\` in `notify @acme …") == "escape \\` in `notify @acme …`"  # the first one opens nothing
+    assert close_code("cc ``@acme`") == "cc ``@acme``"  # cut inside the closing run
 
 
 # review.logic_pass: a second answer per chunk, from a prompt of its own.
@@ -769,7 +793,7 @@ def test_demention_never_leaves_a_line_that_reads_as_a_command(text):
 
 def test_a_long_s_command_is_put_in_code_where_it_starts():
     assert demention("```\n/ſtratum review\n```") == "```\n`/ſtratum` review\n```"
-    assert demention("`x\n\t/ſTRATUM review") == "`x\n\t`/ſTRATUM` review"
+    assert demention("`x\n\t/ſTRATUM review") == "`x\n\t``/ſTRATUM`` review"  # one backtick would close the stray one
 
 
 def test_call_model_never_raises_on_an_answer_that_is_not_a_reply():

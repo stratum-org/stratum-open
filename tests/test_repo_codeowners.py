@@ -80,6 +80,12 @@ def test_a_bare_name_covers_the_folder_of_that_name():
     assert owners("apps/x/y.py", "apps @team\n") == ("@team",)  # legacy matched nothing here
 
 
+def test_a_file_whose_name_holds_a_newline_still_has_its_owner():
+    text = "/docs/ @docs\n**/logs @ops\n/db/**/x.sql @dba\napps @web\n"
+    assert [owners(path, text) for path in ("docs/a\nb.md", "a\nb/logs/x", "db/a\nb/x.sql", "apps/a\nb.ts")] == [
+        ("@docs",), ("@ops",), ("@dba",), ("@web",)]
+
+
 def test_github_reads_the_github_folder_first(tmp_path):
     (tmp_path / ".github").mkdir()
     (tmp_path / ".github" / "CODEOWNERS").write_text("* @from-github-folder\n")
@@ -94,6 +100,11 @@ def test_the_note_names_owners_in_code_style():
     assert note == ("CODEOWNERS: `@acme/api` for `api/teams.py` and 1 more; `@acme/core` for `lib/x.py`. "
                     "No owner is listed for 1 of the changed files.")
     assert codeowners.owners_note(codeowners.parse("/docs/ @d\n"), ["src/x.py"]) == []
+
+
+def test_the_note_keeps_a_files_name_in_its_code_span():
+    [note] = codeowners.owners_note(codeowners.parse("* @acme/core\n"), ["a` @mona `.md"])
+    assert note == "CODEOWNERS: `@acme/core` for `a @mona .md`."
 
 
 def test_each_changed_file_gets_who_imports_it_and_what_it_imports(tmp_path):

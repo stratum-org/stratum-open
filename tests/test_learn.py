@@ -262,6 +262,19 @@ def test_a_finding_rejected_on_an_earlier_pr_is_left_out_and_the_summary_says_so
     assert "👍 or 👎 tells Stratum" in gh.reviews[0]["comments"][0]["body"]  # votes now count, so the comments ask for them
 
 
+def test_a_file_whose_finding_is_left_out_is_named_only_as_code():
+    path = "app/x` @acme `y.py"
+    earlier, gh = (FakeGitHub(diff=DIFF.replace("app/users.py", path), permissions={"mona": "write"}) for _ in range(2))
+    dead = model_answer([{"file": path, "line": 7, "severity": "medium", "category": "bug", "title": "Dead code", "detail": "It never runs."}])
+    review_pull(context(earlier, FakeModel(dead)), 7)
+    [old] = [c for c in earlier.review_comments_ if "Dead code" in c["body"]]
+    old = dict(old, id=next(_ids), pull_request_url=f"{URL}/pulls/123", reactions={"-1": 1})
+    react(gh, old, ("mona", "-1"))
+    gh.history_review_comments = [old]
+    review_pull(context(gh, FakeModel(dead), policy=LEARN), 7)
+    assert "Left out for that: Dead code (`app/x @acme y.py` line 7)." in gh.issue_comments_[7][0]["body"]
+
+
 def test_a_check_rule_muted_by_votes_is_left_out(gh):
     check = next(c for c in first_review().values() if "a check (`" in c["body"])
     rule = publish._FINDING.search(check["body"]).group(2)

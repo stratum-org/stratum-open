@@ -14,7 +14,7 @@ import unicodedata
 from stratum_open.diff import FileDiff
 from stratum_open.findings import Finding
 from stratum_open.policy import matches_any
-from stratum_open.util import count
+from stratum_open.util import count, in_code
 
 # What an agent loads by itself from a checkout. A `skills/` folder or a plugin
 # manifest (`.claude-plugin/`, `.agents/plugins/`) anywhere else is left out: as
@@ -45,7 +45,7 @@ def check_instruction_files(files: list[FileDiff]) -> list[Finding]:
         findings.append(Finding(
             title="Coding-agent instructions changed",
             detail=(
-                f"`{changed[0]}` tells AI coding tools (Copilot, Claude Code, Cursor and others) how to work in "
+                f"{in_code(changed[0])} tells AI coding tools (Copilot, Claude Code, Cursor and others) how to work in "
                 "this repo, and they follow it without asking. A change here can make every later "
                 "AI-assisted change run commands, add dependencies or skip checks, so a maintainer should read it."
             ),

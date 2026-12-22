@@ -166,6 +166,14 @@ class Storage(Protocol):
         stored again by the next push; an uninstall leaves no row. The count
         is of rows deleted."""
 
+    def repos(self) -> list[str]:
+        """Every repo with a row, in lower case."""
+
+    def rename_repo(self, old: str, new: str) -> None:
+        """Moves a repo's rows to its new name. A vote, a mute or a reset the
+        new name has already stays as it is there, and the old name's is
+        left for `delete_repo`."""
+
     def export(self, repo: str) -> dict[str, list[dict]]:
         """Every row held for a repo, table by table."""
 
@@ -216,6 +224,12 @@ class NullStorage:
     def delete_repo(self, repo: str, *, reset_votes: bool = False) -> int:
         return 0
 
+    def repos(self) -> list[str]:
+        return []
+
+    def rename_repo(self, old: str, new: str) -> None:
+        pass
+
     def export(self, repo: str) -> dict[str, list[dict]]:
         return {table: [] for table in TABLES}
 
@@ -227,6 +241,13 @@ _DELETE_REPO = (
     "DELETE FROM votes WHERE repo = ?",
     "DELETE FROM mutes WHERE repo = ?",
     "DELETE FROM vote_resets WHERE repo = ?",
+)
+_RENAME_REPO = (
+    "UPDATE reviews SET repo = ? WHERE repo = ?",
+    "UPDATE jobs SET repo = ? WHERE repo = ?",
+    "UPDATE OR IGNORE votes SET repo = ? WHERE repo = ?",
+    "UPDATE OR IGNORE mutes SET repo = ? WHERE repo = ?",
+    "UPDATE OR IGNORE vote_resets SET repo = ? WHERE repo = ?",
 )
 _EXPORT = {
     "reviews": "SELECT * FROM reviews WHERE repo = ? ORDER BY rowid",
@@ -274,7 +295,7 @@ class SQLiteStorage:
                 "INSERT INTO findings (review_id, fingerprint, rule, severity, category, path, line_start, line_end, title, detail)"
                 " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 [
-                    (review_id, f.fingerprint, f.rule, f.severity, f.category, f.path, f.line_start, f.line_end, _clean(f.title), _clean(f.detail))
+                    (review_id, f.fingerprint, f.rule, f.severity, f.category, _clean(f.path), f.line_start, f.line_end, _clean(f.title), _clean(f.detail))
                     for f in findings
                 ],
             )
@@ -411,6 +432,17 @@ class SQLiteStorage:
                 # which must leave nothing; a reinstall reads them again.
                 db.execute("INSERT INTO vote_resets (repo, rule, reset_at) VALUES (?, '', ?)", (key[0], _stamp()))
         return deleted
+
+    def repos(self) -> list[str]:
+        with self._tx() as db:  # an empty repo in vote_resets stands for every one
+            rows = db.execute("SELECT repo FROM reviews UNION SELECT repo FROM jobs UNION SELECT repo FROM votes UNION SELECT repo FROM mutes"
+                              " UNION SELECT repo FROM vote_resets WHERE repo != ''").fetchall()
+        return [row["repo"] for row in rows]
+
+    def rename_repo(self, old: str, new: str) -> None:
+        with self._tx() as db:
+            for statement in _RENAME_REPO:
+                db.execute(statement, (_repo(new), _repo(old)))
 
     def export(self, repo: str) -> dict[str, list[dict]]:
         """`SELECT *`, so a column added later is exported without a change here."""

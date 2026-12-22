@@ -124,11 +124,14 @@ def _run(env: Mapping[str, str], event_name: str, payload: dict, gh: GitHub, loa
         if reason:
             print(reason)
         else:
+            head = (pull.get("head") or {}).get("sha", "")
+            if _early_run(env):
+                ctx.early = publish.Early(head, _early_run(env))
             outcome = review_pull(ctx, pull["number"])
             print(f"PR #{outcome.number}: {outcome.status}, {len(outcome.findings)} finding(s)" + (f", {outcome.triage.key}" if outcome.triage else ""))
-            _write_sarif(env, outcome.status, outcome.findings, outcome.head, (pull.get("head") or {}).get("sha", ""))
-            if outcome.status != "published" and _early_run(env):  # the early post waits for a review that won't come
-                stop_early(gh, pull["number"], (pull.get("head") or {}).get("sha", ""), bot=ctx.bot, name=policy.review.check_name,
+            _write_sarif(env, outcome.status, outcome.findings, outcome.head, head)
+            if _early_run(env) and (outcome.early is None or outcome.early.check_run != _early_run(env)):  # it waits for a review that won't come
+                stop_early(gh, pull["number"], head, bot=ctx.bot, name=policy.review.check_name,
                            run_id=_early_run(env), conclusion=env.get("STRATUM_EARLY_CONCLUSION", ""))
     elif event_name in ("issue_comment", "pull_request_review_comment"):
         unreadable = unreadable_reply(ctx, event_name, payload)
@@ -142,20 +145,21 @@ def _run(env: Mapping[str, str], event_name: str, payload: dict, gh: GitHub, loa
         # run's commit (`at`): a push since then is the new commit's own
         # review to start, and its CI is still to come. At the same head the
         # model reads only files the last review couldn't (usually none), or
-        # all of them if the title or description was edited since. The
+        # all of them if the title, description or base branch changed. The
         # skip settings apply here too; review.events doesn't, since this isn't
         # a PR event. A PR from a fork isn't named in the event, so it's found
-        # by the run's commit, fork and branch, and re-sorted only if Stratum
-        # has reviewed that commit. An event with no commit in it re-sorts a
-        # named PR at whatever its head is.
+        # by the run's commit, fork and branch. A PR is re-sorted only if
+        # Stratum has reviewed that commit. An event with no commit in it
+        # re-sorts a named PR at whatever its head is.
         run = payload.get("workflow_run") or {}
         named = [ref["number"] for ref in run.get("pull_requests") or [] if isinstance(ref, dict) and ref.get("number")]
         for pull in [gh.pull(number) for number in named] if named else _run_pulls(gh, run):
-            reason = skip_reason(pull, None, policy) or (None if named else _unreviewed(ctx, pull))
+            sha = run.get("head_sha") or pull["head"]["sha"]
+            reason = skip_reason(pull, None, policy) or (_unreviewed(ctx, pull) if sha == pull["head"]["sha"] else None)
             if reason:
                 print(f"PR #{pull['number']}: {reason}")
                 continue
-            outcome = review_pull(ctx, pull["number"], at=(run.get("head_sha") or "") if named else pull["head"]["sha"])
+            outcome = review_pull(ctx, pull["number"], at=sha)
             if outcome.status == "superseded":
                 print(f"PR #{outcome.number}: {outcome.note}, so its own review sorts it.")
             else:
@@ -202,14 +206,14 @@ def _run_pulls(gh: GitHub, run: dict) -> list[dict]:
 
 
 def _unreviewed(ctx: Context, pull: dict) -> str | None:
-    """Why a PR found by its CI run's commit isn't re-sorted: Stratum hasn't
+    """Why a PR isn't re-sorted when CI finishes on its head: Stratum hasn't
     reviewed that commit yet. That review comes from the PR's own event and
     reads the CI then. A CI result doesn't start it, so a workflow that holds
     an outside PR's review for approval (an `environment`) still holds it,
     and a review that's still running isn't done twice. Only Stratum's own
     summary counts (`find_summary`)."""
     _, state = publish.current_state(ctx.gh.issue_comments(pull["number"]), ctx.bot)
-    if state.head == pull["head"]["sha"]:
+    if state.reviewed == pull["head"]["sha"]:
         return None
     return "Stratum hasn't reviewed this commit yet; that review reads the CI and sorts the PR."
 

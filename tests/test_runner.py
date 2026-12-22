@@ -1235,6 +1235,7 @@ def test_a_summary_from_before_the_verdict_was_kept_has_none():
     old = {"head": "a" * 40, "findings": [], "mismatch": None}
     state = publish.State.decode(f"<!-- stratum:state {base64.b64encode(json.dumps(old).encode()).decode()} -->")
     assert (state.head, state.model_summary, state.matches_description, state.mismatch) == ("a" * 40, "", "", "")
+    assert state.reviewed == "a" * 40  # nor the commit reviewed, which was its head
 
 
 class ModelServer:

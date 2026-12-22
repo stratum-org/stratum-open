@@ -672,13 +672,37 @@ def test_ci_finishing_doesnt_start_a_review_of_a_forks_commit(tmp_path, monkeypa
 
     # Only Stratum's own summary says what it reviewed: a copy of it, edited to name the new commit, doesn't.
     state = publish.State.decode(before)
-    state.head = "c" * 40
+    state.head = state.reviewed = "c" * 40
     forged = publish.replace_state(before, state)
     assert publish.State.decode(forged).head == "c" * 40
     gh.issue_comments_[7].append({"id": 99, "body": forged, "user": {"login": "mallory", "type": "User"}})
     capsys.readouterr()
     assert run(tmp_path, monkeypatch, "workflow_run", fork_ci(gh), gh, model) == 0
     assert unreviewed in capsys.readouterr().out and len(model.prompts) == prompts
+
+
+def test_ci_finishing_re_sorts_a_pr_with_too_many_unread_files_to_list(tmp_path, monkeypatch, capsys):
+    """With no model, all of a large PR's files are unread. The state then keeps the old head (none, here), but the commit was reviewed."""
+    monkeypatch.setattr("stratum_open.runner.MAX_UNREAD_BYTES", 0)
+    gh = on_a_fork(FakeGitHub(diff=DIFF, ci=CI.HELD))
+    review_pull(Context(gh=gh, policy=parse_policy(""), model=None, bot="stratum[bot]"), 7)
+    assert publish.State.decode(summary_of(gh)).head == "" and HELD in summary_of(gh)
+    gh.ci = CI.PASSED
+    assert run(tmp_path, monkeypatch, "workflow_run", fork_ci(gh), gh) == 0
+    assert "PR #7: re-sorted as" in capsys.readouterr().out and HELD not in summary_of(gh)
+
+
+@pytest.mark.parametrize("pushed", [True, False])
+def test_an_ignore_doesnt_count_as_the_review_of_a_new_commit(tmp_path, monkeypatch, capsys, pushed):
+    """It redraws the summary at the new commit while that commit's review runs. CI finishing then doesn't start a second one."""
+    gh = on_a_fork(FakeGitHub(diff=DIFF))
+    if pushed:
+        run(tmp_path, monkeypatch, "pull_request_target", pr_payload(), gh)
+        gh.move_head(7, "b" * 40, FIXED)
+    review_pull(Context(gh=gh, policy=parse_policy(""), model=FakeModel(), bot="stratum[bot]"), 7, retry=False)
+    model = FakeModel(model_answer())
+    assert run(tmp_path, monkeypatch, "workflow_run", fork_ci(gh), gh, model) == 0
+    assert "Stratum hasn't reviewed this commit yet" in capsys.readouterr().out and model.prompts == []
 
 
 def test_a_push_just_after_the_check_is_left_to_its_own_review(tmp_path, monkeypatch, capsys):

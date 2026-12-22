@@ -441,6 +441,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     keep_head = len(json.dumps(unread)) + len(json.dumps(unread_tries)) > MAX_UNREAD_BYTES
     new_state = publish.State(
         head=state.head if keep_head else head,
+        reviewed=head if retry else state.reviewed,
         unread=state.unread if keep_head else unread,
         tries=state.tries if keep_head else unread_tries,
         findings=saved,

@@ -99,6 +99,9 @@ def stopped_body(body: str) -> str | None:
 @dataclass
 class State:
     head: str = ""  # the last commit reviewed; the model read it all except `unread`
+    # The commit the last review was for. `head` stays at an older one when `unread` is too long to keep, and moves
+    # with a redraw (an ignore's), which isn't a review.
+    reviewed: str = ""
     # The model's findings, and the checks' that take a registry's or OSV's answer, with "snippet". Last, with "covered", those
     # left out for another on the same lines, and whether they were on the PR before that ("reported").
     findings: list[dict[str, Any]] = field(default_factory=list)
@@ -135,6 +138,7 @@ class State:
             data = json.loads(base64.b64decode(match.group(1)))
             return cls(
                 head=str(data.get("head", "")),
+                reviewed=str(data.get("reviewed", data.get("head", ""))),  # an older release's state has only `head`
                 findings=[f for f in data.get("findings", []) if isinstance(f, dict)],
                 said_of=str(data.get("said_of") or ""),
                 model_summary=str(data.get("model_summary") or ""),

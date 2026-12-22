@@ -209,7 +209,7 @@ def _unreviewed(ctx: Context, pull: dict) -> str | None:
     and a review that's still running isn't done twice. Only Stratum's own
     summary counts (`find_summary`)."""
     _, state = publish.current_state(ctx.gh.issue_comments(pull["number"]), ctx.bot)
-    if state.head == pull["head"]["sha"]:
+    if state.reviewed == pull["head"]["sha"]:
         return None
     return "Stratum hasn't reviewed this commit yet; that review reads the CI and sorts the PR."
 

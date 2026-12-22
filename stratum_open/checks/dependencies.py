@@ -7,7 +7,7 @@ files, doesn't count. Packages from a local path or a workspace aren't
 third-party and aren't reported; that includes a `file:` URL, a package
 `[tool.uv.sources]` takes from the workspace or a path, and a pyproject.toml
 requirement that names the project itself (to pull in its own extras),
-except in `[build-system] requires`. Ones from git or a URL are reported,
+except in `[build-system] requires`. Ones from git, a URL or JSR are reported,
 but get no registry or look-alike checks. Go's `// indirect` requirements
 are left out: they come with another module.
 
@@ -170,7 +170,7 @@ def _finding(dep: Dependency, rule: str, title: str, detail: str, suggestion: st
 
 
 def _new(dep: Dependency, policy: Policy) -> Finding:
-    where = REGISTRY_NAMES[dep.ecosystem] if dep.from_registry else "a git repository or URL"
+    where = REGISTRY_NAMES[dep.ecosystem] if dep.from_registry else "a git repository or URL, or another registry"
     detail = (
         f"This PR adds `{dep.name}` (from {where}) as a dependency. Every new package is someone else's "
         "code running in this project, and its own dependencies come with it."
@@ -629,9 +629,10 @@ def _npm_entry(key: str, spec: str) -> tuple[str, str]:
     if spec.startswith("npm:"):  # an alias: "lodash4": "npm:lodash@^4"
         target = spec[4:]
         return (target.rsplit("@", 1)[0] if "@" in target.lstrip("@") else target), "registry"
-    if spec.startswith(("workspace:", "file:", "link:", "portal:", "catalog:")):
+    # npm reads a spec that starts with a dot, `~/` or `/` as a path.
+    if spec.startswith(("workspace:", "file:", "link:", "portal:", "catalog:", ".", "~/", "/")):
         return key, "local"
-    if re.match(r"^(?:git|git\+[a-z]+|github|gitlab|bitbucket|https?):|^[\w.-]+/[\w.-]+(?:#.*)?$", spec):
+    if re.match(r"^(?:git|git\+[a-z]+|github|gitlab|bitbucket|https?|jsr):|^[\w.-]+/[\w.-]+(?:#.*)?$", spec):
         return key, "remote"
     return key, "registry"
 

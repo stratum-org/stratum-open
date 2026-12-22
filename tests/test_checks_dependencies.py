@@ -334,6 +334,21 @@ def test_a_package_json_line_whose_section_is_hidden_is_judged_by_its_value():
     assert new_names(text) == [("npm", "react-dom", 31, True)]
 
 
+@pytest.mark.parametrize("spec", ["./packages/ui", "../ui", "..", "~/src/ui", "/opt/ui", "file:../ui"])
+def test_a_package_from_a_local_path_is_not_a_dependency(spec):
+    lookup = FakeLookup({"acme-ui": PackageInfo(exists=False)})
+    assert check(diff("package.json", [f'    "acme-ui": "{spec}"'], context=["{", '  "dependencies": {']), lookup=lookup) == []
+    assert lookup.asked == []
+
+
+@pytest.mark.parametrize("spec", ["jsr:^1.0.8", "jsr:@std/path@^1", "acme/ui", "github:acme/ui"])
+def test_a_package_from_another_registry_or_git_is_new_and_npm_isnt_asked(spec):
+    lookup = FakeLookup({"acme-ui": PackageInfo(exists=False)})
+    (finding,) = check(diff("package.json", [f'    "acme-ui": "{spec}"'], context=["{", '  "dependencies": {']), lookup=lookup)
+    assert finding.rule == "deps/new" and "(from a git repository or URL, or another registry)" in finding.detail
+    assert lookup.asked == []
+
+
 def test_a_package_json_version_bump_is_not_new():
     assert new_names(diff("package.json", ['    "express": "^4.20.0",'], removed=['    "express": "^4.19.2",'])) == []
 

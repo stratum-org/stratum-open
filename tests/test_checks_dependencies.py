@@ -219,6 +219,31 @@ def test_a_dotted_extra_whose_table_is_hidden_is_still_an_extra():
     assert new_names(diff("pyproject.toml", ['    "anyio",'], context=["optional-dependencies.test = ["], start=30)) == [("pypi", "anyio", 31, True)]
 
 
+@pytest.mark.parametrize("lines", [
+    ["[tool.poetry]", 'dependencies = {python = "^3.11", thing = "1.0"}'],
+    ["[tool.poetry]", 'dependencies = {near = {path = "../near", extras = ["a", "}"]}, thing = {version = "1.0"}}  # }'],
+    ["[tool.poetry.group.dev]", 'dependencies = {thing = "1.0"}'],
+    ["[tool.poetry]", 'group.dev = {dependencies.thing = "1.0"}'],
+    ["[tool.poetry]", 'group = {"a.b" = {optional = true, dependencies = {thing = "1.0"}}}'],
+    ['tool.poetry.dependencies.thing = "1.0"'],
+    ['tool = {poetry = {dev-dependencies = {thing = "1.0"}}}'],
+    ["[tool.poetry]", "dependencies = {", '    near = {path = "../near", extras = [', '        "a",', '    ]}, thing = "1.0",', "}"],
+    ['project = {name = "me", keywords = ["x"], dependencies = ["thing==1.0", "me[all]"]}'],
+    ['build-system = {build-backend = "x", requires = ["thing==1.0"]}'],
+    ['tool = {uv = {dev-dependencies = ["near", "thing==1.0"], sources = {near = {workspace = true}}}}'],
+])
+def test_an_inline_table_around_the_dependencies_hides_none(lines):
+    lines = [*lines, "[tool.other]", 'x = [{a = "b"},', '    {path = "y"}]']
+    at = next(n for n, line in enumerate(lines, 1) if "thing" in line)
+    assert new_names(diff("pyproject.toml", lines, new=True)) == [("pypi", "thing", at, True)]
+    assert pins(diff("pyproject.toml", lines, new=True)) == [("pypi", "thing", "1.0", at)]
+
+
+def test_a_poetry_packages_source_is_not_read_from_the_keys_below_it():
+    lines = ["[tool.poetry]", 'dependencies = {thing = "1.0"}', "x = [", '    {a = "b"},', '    {path = "y"},', "]"]
+    assert new_names(diff("pyproject.toml", lines, new=True)) == [("pypi", "thing", 2, True)]
+
+
 def test_a_pyproject_line_whose_section_is_hidden_must_look_like_a_requirement():
     text = (
         "diff --git a/pyproject.toml b/pyproject.toml\n--- a/pyproject.toml\n+++ b/pyproject.toml\n"
@@ -484,6 +509,62 @@ def test_a_cargo_name_can_be_quoted_or_dotted(header, key):
     assert new_names(diff("Cargo.toml", [f'{key} = "=1.0.1"'], removed=[f'{key} = "=1.0.0"'], context=[header])) == []
 
 
+# `cargo metadata` (1.100) reads each as the crate `thing`. One inline table over several lines is TOML 1.1.
+@pytest.mark.parametrize("top,below", [
+    (['dependencies.thing = "=1.0.0"'], []),
+    (['dev-dependencies.thing = {version = "=1.0.0"}'], []),
+    (['build-dependencies.thing.version = "=1.0.0"'], []),
+    (['dev_dependencies.thing = "=1.0.0"'], []),
+    (["target.'cfg(a = \"b.c\")'.dependencies.thing = \"=1.0.0\""], []),
+    (['workspace.dependencies.thing = "=1.0.0"'], []),
+    (['dependencies = {thing = "=1.0.0"}'], []),
+    (['dependencies = {near = {path = "../near", features = ["a", "}"]}, thing = {features = [], version = "=1.0.0"}}  # }'], []),
+    (["target = {'cfg(unix)' = {dev-dependencies = {thing = \"=1.0.0\"}}}"], []),
+    (["target.'cfg(unix)' = {dependencies.thing = \"=1.0.0\"}"], []),
+    (["dependencies = { # x = {", '    near = {path = "../near", features = [', '        "a", # ]', '    ]}, thing = "=1.0.0"', "    , }"], []),
+    (['dependencies = {near = {path = "../near", x = """', '}, {, """}, thing = "=1.0.0"}'], []),
+    (['dependencies = {alias = {package = "thing", version = "=1.0.0"}}'], []),
+    ([], ["[target]", "'cfg(unix)'.dependencies.thing = \"=1.0.0\""]),
+    ([], ["[target.'cfg(unix)']", 'dependencies = {thing = "=1.0.0"}']),
+    ([], ["[workspace]", 'dependencies = {thing = "=1.0.0"}']),
+    ([], ["[dependencies]", 'alias = {"package" = "thing", version = "=1.0.0"}']),
+    ([], ["[build_dependencies]", 'thing = "=1.0.0"']),
+])
+def test_a_crate_is_found_however_the_tables_around_it_are_written(top, below):
+    lines = [*top, "[package]", 'name = "a"', 'metadata = {dependencies = {other = "1.0"}}', *below, "[features]", 'x = ["=1.0.0"]']
+    at = next(n for n, line in enumerate(lines, 1) if "thing" in line)
+    assert new_names(diff("Cargo.toml", lines, new=True)) == [("crates", "thing", at, True)]
+    assert pins(diff("Cargo.toml", lines, new=True)) == [("crates", "thing", "1.0.0", at)]
+
+
+@pytest.mark.parametrize("lines", [
+    ["[dependencies]", 'alias.version = "=1.0.0"', 'alias.package = "thing"'],
+    ["[dependencies]", "alias = {", '    version = "=1.0.0",', '    package = "thing",', "}"],
+    ["[dependencies.alias]", 'version = "=1.0.0"', '"package" = "thing"'],
+])
+def test_a_crates_name_and_version_can_each_have_a_line(lines):
+    version, name = (next(n for n, line in enumerate(lines, 1) if what in line) for what in ("1.0.0", "thing"))
+    assert new_names(diff("Cargo.toml", lines, new=True)) == [("crates", "thing", name, True)]
+    assert pins(diff("Cargo.toml", lines, new=True)) == [("crates", "thing", "1.0.0", version)]
+    # The other crate's version is still there, and only the line that names it changes.
+    renamed = diff("Cargo.toml", lines[name - 1:name], removed=[lines[name - 1].replace("thing", "serde_json")], context=lines[:name - 1])
+    assert new_names(renamed) == [("crates", "thing", name, True)]
+
+
+@pytest.mark.parametrize("path,context,ecosystem", [("Cargo.toml", [], "crates"), ("pyproject.toml", ["[tool.poetry]"], "pypi")])
+def test_only_what_is_new_in_an_inline_table_of_dependencies_is_new(path, context, ecosystem):
+    old = 'dependencies = {one = "1.0", two = {version = "1.0"}, "ruamel.yaml" = "1.0"}'
+    new = 'dependencies = {one = "1.1", two = {version = "1.0"}, "ruamel.yaml" = "1.1", three = "1.0"}'
+    assert new_names(diff(path, [new], removed=[old], context=context)) == [(ecosystem, "three", len(context) + 1, True)]
+    apart = ['dependencies.one = "1.1"', 'dependencies.two = {version = "1.0"}']
+    assert new_names(diff(path, apart, removed=[old], context=context)) == []
+
+
+def test_a_bump_of_a_version_with_a_dotted_key_of_its_own_is_not_new():
+    text = diff("Cargo.toml", ['dependencies.thing.version = "=1.0.1"'], removed=['dependencies.thing.version = "=1.0.0"'])
+    assert new_names(text) == [] and pins(text) == [("crates", "thing", "1.0.1", 1)]
+
+
 def test_a_cargo_line_whose_section_is_hidden_must_look_like_a_dependency():
     text = (
         "diff --git a/Cargo.toml b/Cargo.toml\n--- a/Cargo.toml\n+++ b/Cargo.toml\n"
@@ -494,6 +575,12 @@ def test_a_cargo_line_whose_section_is_hidden_must_look_like_a_dependency():
         '+lto = "fat"\n'
     )
     assert new_names(text) == [("crates", "thiserror", 13, True)]
+
+
+def test_a_cargo_line_whose_section_is_hidden_can_name_its_section_itself():
+    lines = ['json = {package = "serde_json", version = "1"}', 'dependencies.one = "1"', 'dependencies = {two = {version = "1"}}', "target.'cfg(unix)'.dependencies.three = \"1\""]
+    for line, name in zip(lines, ["serde_json", "one", "two", "three"], strict=True):
+        assert new_names(diff("Cargo.toml", [line], start=30)) == [("crates", name, 30, True)]
 
 
 GO_MOD = """module example.com/demo
@@ -610,10 +697,21 @@ def test_a_go_major_version_bump_is_not_new(old, new):
     ("pyproject.toml", ["[tool.poetry.group." + "a" * 50_000 + ".dependencies.b]", *["x = [1]"] * 2_000, "[project]", 'dependencies = ["thing"]']),
     ("Cargo.toml", ["[target." + "a." * 50_000 + "b]", *["x = 1"] * 4_000, "[dependencies]", 'thing = "1.0"']),
     ("pyproject.toml", ["[tool.uv.sources." + "a." * 50_000 + "b]", *["path = 1"] * 2_000, "[tool.poetry.dependencies]", 'thing = "1.0"']),
+    ("Cargo.toml", ["dependencies = {" + 'a = {path = "a"}, ' * 2_500 + 'thing = "1.0"}']),
+    ("Cargo.toml", ["target = {" + "a = {" * 8_000, "}" * 8_000, "[dependencies]", 'thing = "1.0"']),
+    ("Cargo.toml", ["target." + "a" * 20_000 + " = {" + "a = 1, " * 3_000 + "}", "dependencies = {" + "a, " * 13_000 + "}", 'dev-dependencies.thing = "1.0"']),
+    ("pyproject.toml", ["[tool.poetry]", "group = {" + "a = {dependencies = {}}, " * 1_600 + 'b = {dependencies = {thing = "1.0"}}}']),
 ])
 def test_a_long_line_of_a_manifest_is_read_fast(path, lines):
     start = time.process_time()
     assert new_names(diff(path, lines, new=True))[-1][1].endswith("thing")
+    assert time.process_time() - start < 2
+
+
+def test_a_long_line_removed_from_a_manifest_is_read_fast():
+    old = "dependencies." + "a" * 30_000 + " = {" + "a = 1, " * 6_000 + "}"
+    start = time.process_time()
+    assert len(new_names(diff("pyproject.toml", ['thing = "1.0"'], removed=[old], context=["[tool.poetry.dependencies]"]))) == 1
     assert time.process_time() - start < 2
 
 

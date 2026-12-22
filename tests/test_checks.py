@@ -919,6 +919,7 @@ def test_every_reference_in_an_expression_is_read_not_just_the_first():
     "startsWith(github.head_ref, 'release/')",
     "!endswith( github.event.pull_request.title, '(it''s wip)' ) && 'yes' || 'no'",
     "contains(github.event.pull_request.labels.*.name, 'ci')",
+    "github.event.inputs[contains(github.head_ref, 'x') && 'a' || 'b']",
 ])
 def test_a_call_that_gives_only_true_or_false_pastes_nothing_untrusted(expression):
     assert "workflow/script-injection" not in workflow_rules([f"      - run: if [ ${{{{ {expression} }}}} = true ]; then make; fi"])
@@ -933,6 +934,49 @@ def test_a_call_that_gives_only_true_or_false_pastes_nothing_untrusted(expressio
     "join(github.event.pull_request.labels.*.name, 'contains()')",
 ])
 def test_untrusted_text_beside_a_call_that_gives_true_or_false_is_script_injection(expression):
+    assert "workflow/script-injection" in workflow_rules([f"      - run: echo ${{{{ {expression} }}}}"])
+
+
+@pytest.mark.parametrize("expression", [
+    "github.head_ref == 'release'",
+    "'release'!=github.event.pull_request['head'].ref && 'dev' || 'prod'",
+    "github.event.commits[0].message == github.event.issue.title",
+    "!github.head_ref || ! github.event.issue.title",
+    "true == contains(github.head_ref, 'x')",
+    "'{}' != toJSON(github.event.issue)",
+    "github.actor == 'dependabot[bot]' && github.head_ref != 'x'",
+    "secrets[github.head_ref == 'release' && 'PROD' || 'DEV']",
+])
+def test_a_comparison_pastes_nothing_untrusted(expression):
+    assert "workflow/script-injection" not in workflow_rules([f"      - run: ./deploy.sh ${{{{ {expression} }}}}"])
+
+
+@pytest.mark.parametrize("expression", [
+    "github.event_name == 'push' && github.head_ref",
+    "github.event.issue.title == 'x' && github.head_ref || 'y'",
+    "github.head_ref || github.event.issue.title != 'x'",
+    "!github.event.issue.title && github.head_ref",
+    "!cancelled() && github.head_ref",
+    "'a ==' && github.head_ref",
+    "format('{0} == ', github.head_ref, ' == !')",
+    "format('{0}', contains('!', 'a') == true && join(github.head_ref, '!'))",
+])
+def test_untrusted_text_beside_a_comparison_is_script_injection(expression):
+    finding = only(run(diff(WORKFLOW, [f"      - run: echo ${{{{ {expression} }}}}"], new=True)), "workflow/script-injection")
+    assert "`${{ github.head_ref }}`" in finding.detail  # what is pasted, not what is compared
+
+
+@pytest.mark.parametrize("expression", [
+    "github.event.commits[github.run_attempt == 1].message",
+    "github.event.commits[!github.head_ref].message",
+    "github.event.issue[github.head_ref == 'x' && 'title' || 'body']",
+    "github.event.issue['x' != github.event.commits[0].message && 'title' || 'body']",
+    "github.event.commits[0][github.head_ref == 'x' && 'message' || 'id']",
+    "GitHub.event.commits.*[github.head_ref == 'x' && 'message' || 'id']",
+    "(github.event.issue) [github.head_ref == 'x' && 'title' || 'body']",
+    "github.head_ref == 'x' && github.event.issue[github.run_attempt == 1 && 'title' || 'body']",
+])
+def test_untrusted_text_that_a_comparison_picks_is_script_injection(expression):
     assert "workflow/script-injection" in workflow_rules([f"      - run: echo ${{{{ {expression} }}}}"])
 
 
@@ -987,6 +1031,10 @@ def test_an_expression_that_quotes_another_ones_start_is_read_whole():
     ("${{ " + "toJSON(github.event.issue[" * 1_600 + " }}", set()),
     ("${{ " + "github['event']" * 2_700 + " }}", set()),
     ("${{ github" + " " * 40_000 + ".head_ref }}", {"workflow/script-injection"}),
+    ("${{ " + "github.head_ref == " * 20_000 + "'a' }}", set()),
+    ("${{ " + "a[0]." * 25_000 + " }}", set()),
+    ("${{ " + "github." * 20_000 + " }}", set()),
+    ("${{ " + "github.a[" * 13_000 + "github.head_ref }}", {"workflow/script-injection"}),
     ("git fetch " * 10_000, set()),
     ("git fetch " * 10_000 + "refs/pull/1/head", {"workflow/pwn-request"}),
 ])

@@ -289,6 +289,12 @@ _BASE_REPO = re.compile(r"\.(?:base|repository)\.", re.IGNORECASE)
 _YES_OR_NO = re.compile(
     r"'[^']*'|\b(?:contains|startsWith|endsWith)\((?:[^()']|'[^']*'|\((?:[^()']|'[^']*')*\))*\)", re.IGNORECASE
 )
+# A value beside `==` or `!=`, or after `!`, gives only true or false too. But it can pick what `github.event.issue[...]` pastes,
+# so an expression with an index like that is kept whole.
+_VALUE = r"(?<![\w.*\]-])(?:[\w.*-]|\[\d+\])++"
+_COMPARED = re.compile(
+    rf"(^.*(?:(?=github){_VALUE}|\))\s*+\[.*)|{_VALUE}(?=\s*+[!=]=)|(?:[!=]=|!)\s*+{_VALUE}", re.IGNORECASE
+)
 
 
 def _read(lines: list[tuple[int, str]], added: set[int], shared: frozenset[str] = frozenset()) -> tuple[dict[int, str], dict[int, str]]:
@@ -429,7 +435,7 @@ def _injection(path: str, number: int, text: str) -> list[Finding]:
     for expression in _EXPRESSION.finditer(_PROPERTY.sub(r".\1", text)):
         # `.base.` and `.repository.` (not `.head_repository.`) name the base repo, which its maintainers control.
         pasted = _YES_OR_NO.sub(lambda match: match.group(0) if match.group(0).startswith("'") else " ", expression.group(1))
-        untrusted += [match.group(0) for match in _UNTRUSTED.finditer(pasted) if not _BASE_REPO.search(match.group(0))]
+        untrusted += [match.group(0) for match in _UNTRUSTED.finditer(_COMPARED.sub(r"\1", pasted)) if not _BASE_REPO.search(match.group(0))]
     if not untrusted:
         return []
     shown = f"${{{{ {untrusted[0]} }}}}"

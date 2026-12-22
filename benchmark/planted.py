@@ -595,6 +595,8 @@ def _checks(args) -> int:
         print("checks.weakened_tests is off, so its cases are missed: --policy benchmark/planted/variants/weakened-tests.yml.")
     if not policy.checks.install_time:
         print("checks.install_time is off, so its cases are missed: --policy benchmark/planted/variants/install-time.yml.")
+    if not policy.checks.heuristics:
+        print("checks.heuristics is off, so the Go shell cases are missed: --policy benchmark/planted/variants/heuristics.yml.")
     if not bandit_available():
         print("Bandit isn't installed, so its cases are missed: pip install bandit.")
     if not policy.dependencies.known_vulnerabilities:

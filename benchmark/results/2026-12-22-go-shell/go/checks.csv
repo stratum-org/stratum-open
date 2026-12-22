@@ -1,0 +1,7 @@
+set,case,rule,path,line,title,expected,verdict,note
+planted,shell-true,code/shell,tools/thumbs.py,4,Command run through a shell,yes,right,
+planted,os-system,code/shell,tools/unpack.py,4,Command run through a shell,yes,right,
+planted,js-child-process,code/shell,scripts/changelog.js,3,Command run through a shell,yes,right,
+planted,go-shell-concat,code/shell,internal/media/thumb.go,6,Command run through a shell,yes,right,
+planted,go-shell-sprintf,code/shell,internal/net/ping.go,11,Command run through a shell,yes,right,
+planted,go-shell-command-in-parts,code/shell,internal/backup/backup.go,8,Command run through a shell,yes,right,

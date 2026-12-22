@@ -1,0 +1,3 @@
+# A finding per file in a risky area, and a shell command put together in Go, on its line.
+checks:
+  heuristics: true

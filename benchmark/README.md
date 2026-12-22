@@ -44,15 +44,16 @@ Marking findings on merged PRs needs a maintainer for every row, so
   then read and marked: whether it describes the bug (`found`), and whether
   each other finding is a real problem, with the reason in its `note`. Start the **Planted-bug benchmark** workflow to run it on
   GitHub's free runners, one job per model and shard.
-- **The checks that need no model.** [risks.yml](planted/risks.yml) is 179
+- **The checks that need no model.** [risks.yml](planted/risks.yml) is 183
   planted risks (secrets, code that runs input, a dropped promise, a weakened test, workflow holes, typosquatted
   and made-up packages, versions with known advisories, coding-agent files,
   hidden Unicode), after real incidents where there was one, an error for
-  each rule of the Ruff check, and 54 controls a rule must leave alone.
+  each rule of the Ruff check, and 55 controls a rule must leave alone.
   [clean.json](planted/clean.json) is 184 merged PRs as they are, where every
   finding is a possible false alarm. `--policy` takes a policy file, for a
   rule that is off by default: the six known-advisory cases are missed
-  without [known-vulnerabilities.yml](planted/variants/known-vulnerabilities.yml).
+  without [known-vulnerabilities.yml](planted/variants/known-vulnerabilities.yml),
+  and the four Go shell cases without [heuristics.yml](planted/variants/heuristics.yml).
   [whole_files.py](whole_files.py) runs the Ruff check's rules, and the ones
   left out of it, on every line of those PRs' Python files, since on the
   added lines alone they find next to nothing to judge.
@@ -309,6 +310,7 @@ after adding or marking a run, run `python benchmark/results_page.py`.
 | [2026-11-21-gpt-oss-test-split-actions-cpu](results/2026-11-21-gpt-oss-test-split-actions-cpu/summary.md) | GitHub runner, 4 CPUs, no GPU | `gpt-oss:20b` with `review.logic_pass` and `review.context_lines: 10` on the 20 cases kept back from tuning, run again on the code of 21 Nov: 14 of 20 found, against 5 of 20 for the default; 7 comments on 20 clean PRs, 6 of them wrong, against 3. They're now the default for `gpt-oss` ([notes](results/2026-11-21-gpt-oss-test-split-actions-cpu/notes.md)) |
 | [2026-12-21-zaya-actions-cpu](results/2026-12-21-zaya-actions-cpu/summary.md) | GitHub runner, 4 CPUs, no GPU | `ZAYA1.5-8B-Diffusion`: 3 of 39 found with `review.reasoning: off`, 50 comments on 39 clean PRs. With its default thinking every call ran out of room ([notes](results/2026-12-21-zaya-actions-cpu/notes.md)) |
 | [2026-12-22-provider-tokens](results/2026-12-22-provider-tokens/notes.md) | Any (no model) | The secret check with 19 more providers' token shapes: 30 of 30 planted secrets caught (10 of them without the new shapes), its control left alone, no false alarms on the lines the merged PRs of six lists add, and none on every line of their 43 projects |
+| [2026-12-22-go-shell](results/2026-12-22-go-shell/notes.md) | Any (no model) | The shell check on Go (`checks.heuristics`, off by default): 3 of 4 planted Go commands caught, its control left alone, nothing on 180 merged PRs. On every line of the 43 projects, 1 finding, true but unwanted. In one hit each from 208 public projects, 101 are real, so it isn't on by default. Rust, Java and switched-off TLS checks were measured too and left out |
 
 Two folders hold nothing a scorer counts, so RESULTS.md lists them at the end. [2026-11-13-quiet](results/2026-11-13-quiet/summary.md) tries the patterns `review.quiet` uses
 on the findings the runs above left and people marked. They leave out 41 of the 215 marked wrong and none of the 220 marked right

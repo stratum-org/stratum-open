@@ -327,6 +327,96 @@
 
       module.exports = (branch, done) => exec(`git log --oneline ${branch}`, done);
 
+# The Go shell cases need checks.heuristics on:
+# --policy benchmark/planted/variants/heuristics.yml.
+
+- id: go-shell-concat
+  rule: code/shell
+  files:
+    internal/media/thumb.go: |
+      package media
+
+      import "os/exec"
+
+      func Thumbnail(upload string) error {
+      	return exec.Command("sh", "-c", "convert "+upload+" -resize 64x64 thumb.png").Run()
+      }
+
+- id: go-shell-sprintf
+  rule: code/shell
+  files:
+    internal/net/ping.go: |
+      package net
+
+      import (
+      	"fmt"
+      	"net/http"
+      	"os/exec"
+      )
+
+      func Ping(w http.ResponseWriter, r *http.Request) {
+      	line := fmt.Sprintf("ping -c 1 %s | tail -1", r.FormValue("host"))
+      	out, _ := exec.CommandContext(r.Context(), "/bin/bash", "-c", line).Output()
+      	w.Write(out)
+      }
+
+- id: go-shell-command-in-parts
+  rule: code/shell
+  files:
+    internal/backup/backup.go: |
+      package backup
+
+      import "os/exec"
+
+      func Dump(database, target string) error {
+      	line := "pg_dump " + database
+      	line += " | gzip > " + target
+      	return exec.Command("sh", "-c", line).Run()
+      }
+
+- id: go-shell-call-over-lines
+  rule: code/shell
+  files:
+    internal/index/index.go: |
+      package index
+
+      import "os/exec"
+
+      func Rebuild(folder string) error {
+      	return exec.Command(
+      		"sh", "-c",
+      		"find "+folder+" -name '*.md' | xargs wc -l > index.txt",
+      	).Run()
+      }
+
+- id: go-shell-control-nothing-joined-in
+  rule: code/shell
+  control: true
+  files:
+    internal/tools/tools.go: |
+      package tools
+
+      import (
+      	"fmt"
+      	"os/exec"
+      )
+
+      func Clean() error { return exec.Command("sh", "-c", "rm -rf build/*").Run() }
+
+      func Log(ref string) error { return exec.Command("git", "log", "origin/"+ref).Run() }
+
+      func Limit(seconds int) error {
+      	return exec.Command("sh", "-c", fmt.Sprintf("ulimit -t %d && make", seconds)).Run()
+      }
+
+      // The path is the script's first argument, so the shell never reads it as code.
+      func Remove(dir, name string) error {
+      	return exec.Command("sh", "-c", `rm -- "$1"`, "sh", dir+"/"+name).Run()
+      }
+
+      // The hook is a command from the user's own settings.
+      func Hook(hook string) error { return exec.Command("sh", "-c", hook).Run() }
+
 - id: sql-fstring
   rule: code/sql
   files:

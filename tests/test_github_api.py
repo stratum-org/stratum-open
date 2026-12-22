@@ -131,6 +131,24 @@ def test_a_too_big_diff_keeps_a_move_as_a_move(monkeypatch):
     assert edited.binary
 
 
+@pytest.mark.parametrize("status", ["added", "removed", "modified", "renamed"])
+def test_a_too_big_diff_keeps_a_name_that_holds_a_newline(monkeypatch, status):
+    from stratum_open.diff import parse_diff
+
+    name = ".github/workflows/a\n+++ b/docs/x.yml"
+    gh = GitHub("t", "acme/widget")
+
+    def refuse(*args, **kwargs):
+        raise GitHubError(406, "diff too large")
+
+    monkeypatch.setattr(gh, "request", refuse)
+    monkeypatch.setattr(gh, "paginate", lambda path, **params: iter([
+        {"filename": name, "previous_filename": name, "status": status, "changes": 2, "patch": "@@ -1 +1 @@\n-a\n+b"},
+        {"filename": name, "previous_filename": name, "status": status, "changes": 0},
+    ]))
+    assert [file.path for file in parse_diff(gh.pull_diff(7))] == [name, name]
+
+
 def test_ci_is_read_as_it_stood_at_a_time(monkeypatch):
     gh = GitHub("t", "acme/widget")
     closed = "2026-03-02T10:00:00Z"

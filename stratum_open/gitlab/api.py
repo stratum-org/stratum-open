@@ -33,7 +33,7 @@ from urllib.parse import quote
 
 import requests
 
-from stratum_open.diff import FileDiff, Line, parse_diff
+from stratum_open.diff import FileDiff, Line, parse_diff, quote_path
 from stratum_open.github import publish
 from stratum_open.github.api import GitHubError
 from stratum_open.platform import CI
@@ -495,17 +495,19 @@ def _git_diff(item: dict) -> str:
     binary file, or one too big for GitLab to show, and is written as binary."""
     old, new = item.get("old_path") or item.get("new_path") or "", item.get("new_path") or item.get("old_path") or ""
     text = item.get("diff") or ""
-    header = f"diff --git a/{old} b/{new}\n"
+    a, b = quote_path(f"a/{old}"), quote_path(f"b/{new}")
+    header = f"diff --git {a} {b}\n"
     if item.get("renamed_file"):
-        header += f"rename from {old}\nrename to {new}\n"
+        renamed = f"rename from {quote_path(old)}\nrename to {quote_path(new)}\n"
         if not text:
-            return f"diff --git a/{old} b/{new}\nsimilarity index 100%\nrename from {old}\nrename to {new}\n"
+            return f"{header}similarity index 100%\n{renamed}"
+        header += renamed
     if item.get("new_file"):
-        header += f"new file mode {item.get('b_mode') or '100644'}\n--- /dev/null\n+++ b/{new}\n"
+        header += f"new file mode {item.get('b_mode') or '100644'}\n--- /dev/null\n+++ {b}\n"
     elif item.get("deleted_file"):
-        header += f"deleted file mode {item.get('a_mode') or '100644'}\n--- a/{old}\n+++ /dev/null\n"
+        header += f"deleted file mode {item.get('a_mode') or '100644'}\n--- {a}\n+++ /dev/null\n"
     else:
-        header += f"--- a/{old}\n+++ b/{new}\n"
+        header += f"--- {a}\n+++ {b}\n"
     if not text.strip():
         text = "Binary files differ\n"
     return header + text + ("" if text.endswith("\n") else "\n")

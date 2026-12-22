@@ -152,6 +152,14 @@ def test_each_kind_of_file_parses_as_git_would_write_it(item, status, binary):
         assert file.hunks
 
 
+@pytest.mark.parametrize("name", ["db/1\n+++ b/docs/x.sql", "db/1\ndiff --git a/x b/x", "db/a\tb.sql", "db/a\rb", 'db/"a\\nb"', " x ", "db/é b/x"])
+@pytest.mark.parametrize("kind", ["new_file", "deleted_file", "renamed_file", "edited"])
+@pytest.mark.parametrize("diff", ["@@ -1 +1 @@\n-a\n+b\n", ""])
+def test_a_files_name_is_read_as_the_forge_gave_it(name, kind, diff):
+    [file] = parse_diff(_git_diff({"old_path": name, "new_path": name, kind: True, "diff": diff}))
+    assert file.path == name and file.old_path in (None, name)
+
+
 def test_the_example_pipeline_checks_out_nothing_of_the_mr():
     import yaml
 

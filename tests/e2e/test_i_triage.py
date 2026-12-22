@@ -6,7 +6,9 @@ import pytest
 
 from stratum_open.github import publish
 from stratum_open.github.api import GitHubError
+from stratum_open.platform import CI
 from stratum_open.runner import review_pull
+from stratum_open.sarif import to_sarif
 from stratum_open.triage_queue import TITLE, update_queue
 
 from conftest import DIFF, SQL_LINE, head_of
@@ -159,6 +161,22 @@ def test_a_review_names_the_other_open_prs_that_close_its_issues(fake_github, ma
 
 CLEAN = DIFF.replace(f"+    {SQL_LINE}", '+    cur = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,))')
 PASSED = [{"name": "tests", "status": "completed", "conclusion": "success"}]
+
+
+def test_code_scannings_check_run_for_stratums_own_sarif_is_not_ci(fake_github, make_context, logs):
+    # The name is the SARIF file's tool, as README.md says it was on one upload; it fails on Stratum's own findings.
+    fake_github.add_pull(7, diff=CLEAN, linked_issues=[3])
+    fake_github.ci_runs[HEAD] = PASSED + [{"name": to_sarif([])["runs"][0]["tool"]["driver"]["name"], "status": "completed", "conclusion": "failure"}]
+    outcome = review_pull(make_context(model=None, policy_text=ON), 7)
+    assert outcome.triage.key == "ready" and "CI passes." in outcome.triage.evidence
+    assert_contract(fake_github, number=7, head=HEAD, logs=logs)
+
+
+@pytest.mark.parametrize("last, state", [("failure", CI.FAILED), ("error", CI.FAILED), ("pending", CI.PENDING), ("success", CI.PASSED)])
+def test_a_status_past_githubs_first_page_counts(fake_github, gh, last, state):
+    fake_github.statuses[HEAD] = [{"context": f"ci/{n}", "state": "success"} for n in range(34)] + [{"context": "ci/last", "state": last}]
+    assert gh.ci_state(HEAD, ignore=set()) == state
+    assert len(fake_github.requests_to("GET", "/status$")) == 1
 
 
 def test_ready_min_evidence_doesnt_count_running_ci_against_a_pr(fake_github, make_context, logs):

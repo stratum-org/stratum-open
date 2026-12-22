@@ -18,6 +18,7 @@ from stratum_open.gitlab import ci
 from stratum_open.gitlab.api import GitLab, GitLabError
 from stratum_open.platform import CI
 
+import diffs
 from conftest import DIFF, SQL_LINE
 from fake_gitlab import FakeGitLabServer
 from fake_model import Response, finding, json_reply
@@ -327,6 +328,81 @@ def test_many_files_across_diff_pages(gl, fake_model):
     pull = api.pull(7)
     assert pull["additions"] == 12 and len(gl.requests_to("GET", r"/merge_requests/7/diffs$")) == 3
     assert api.pull_diff(7).count("diff --git ") == 12
+
+
+@pytest.mark.parametrize("flag", ["collapsed", "too_large"])
+def test_a_file_whose_diff_gitlab_leaves_out_is_named(gl, fake_model, flag):
+    # "File diffs are excluded", with `collapsed` "but can be fetched on request" (GitLab's docs of /diffs).
+    gl.add_mr(7, diff=FIXED + diffs.modified("app/pay.py", ["x = 1"], ["x = 2"]))
+    gl.diffs[7][1].update({"diff": "", flag: True})
+    assert ci.main(env_for(gl, fake_model)) == 0
+    body = gl.summary_notes(7)[0]["body"]
+    assert "- GitLab sent no diff for `app/pay.py`, so neither the checks nor the model read it." in body
+    assert "The checks ran on 1 of the 2 files changed." in body
+
+
+def test_a_moved_file_whose_diff_gitlab_leaves_out_is_still_checked_in_full(gl, fake_model):
+    gl.add_mr(7, diff=FIXED + diffs.renamed("tests/run.py", "app/run.py") + diffs.renamed("app/a.py", "app/b.py"))
+    for item in gl.diffs[7][1:]:
+        item["collapsed"] = True
+    gl.files[("app/run.py", "a" * 40)] = "def run(x):\n    return eval(x)\n"
+    assert ci.main(env_for(gl, fake_model)) == 0
+    body = gl.summary_notes(7)[0]["body"]
+    assert "`app/run.py` line 2" in body and "Checked in full, since they moved to where the checks do more: `app/run.py`" in body
+    assert "- GitLab sent no diff for `app/run.py`, so the model didn't read it." in body
+    assert "- GitLab sent no diff for `app/b.py`, so neither the checks nor the model read it." in body  # it was checked where it was before
+    assert "The checks ran on 2 of the 3 files changed." in body
+
+
+@pytest.mark.parametrize("sent", [{"collapsed": True}, {"too_large": True}, {"diff": "Binary files a/app/users.py and b/app/users.py differ\n"}],
+                         ids=["collapsed", "too-large", "binary"])
+def test_a_finding_stays_while_gitlab_leaves_out_its_files_diff(gl, fake_model, sent):
+    gl.set_policy("triage:\n  enabled: true\n")
+    gl.add_mr(7, diff=DIFF)
+    fake_model.queue(Response.ok(json_reply([sql_finding()])))
+    seen = []
+    for n, diff in enumerate((DIFF, DIFF, FIXED)):
+        gl.move_head(7, head := str(n) * 40, diff)
+        if n == 1:
+            gl.diffs[7][0].update({"diff": "", **sent})
+        assert ci.main(env_for(gl, fake_model)) == 0
+        [status], [thread] = gl.posted_statuses(head), gl.threads(7)
+        seen.append((list(gl.mrs[7]["labels"]), status["status"], publish.RESOLVED_MARKER in thread["notes"][0]["body"]))
+    assert seen[0] == seen[1] == (["triage: needs work"], "failed", False)
+    assert seen[2] == (["triage: ready"], "success", True)
+
+
+def test_an_empty_file_is_not_a_binary_one_so_emptying_it_clears_its_finding(gl, fake_model):
+    gl.set_policy("triage:\n  enabled: true\n")
+    gl.add_mr(7, diff=diffs.added("app/run.py", ["def run(x):", "    return eval(x)"]))
+    assert ci.main(env_for(gl, fake_model)) == 0
+    assert gl.mrs[7]["labels"] == ["triage: needs work"]
+    gl.move_head(7, "2" * 40, "diff --git a/app/run.py b/app/run.py\nnew file mode 100644\nindex 0000000..e69de29\n")
+    assert gl.diffs[7][0]["diff"] == ""
+    assert ci.main(env_for(gl, fake_model)) == 0
+    [thread], body = gl.threads(7), gl.summary_notes(7)[0]["body"]
+    assert gl.mrs[7]["labels"] == ["triage: ready"] and publish.RESOLVED_MARKER in thread["notes"][0]["body"]
+    assert "sent no diff" not in body and "The checks ran on the 1 file changed." in body
+
+
+def test_deleting_the_summary_note_clears_a_finding_on_a_file_gitlab_leaves_out(gl, fake_model):
+    """As docs/gitlab.md says: with no commands there, it's the way to clear one that's been fixed."""
+    gl.set_policy("triage:\n  enabled: true\n")
+    gl.add_mr(7, diff=DIFF)
+    fake_model.queue(Response.ok(json_reply([sql_finding()])))
+    seen = []
+    for step in ("found", "fixed", "thread resolved", "note deleted"):
+        gl.move_head(7, head := str(len(seen)) * 40, DIFF if step == "found" else FIXED)
+        if step != "found":
+            gl.diffs[7][0].update({"diff": "", "too_large": True})
+        if step == "thread resolved":
+            gl.threads(7)[0]["notes"][0]["resolved"] = True
+        if step == "note deleted":
+            gl.notes[7].remove(gl.summary_notes(7)[0])
+        assert ci.main(env_for(gl, fake_model)) == 0
+        [status] = gl.posted_statuses(head)
+        seen.append((*gl.mrs[7]["labels"], status["status"]))
+    assert seen == [("triage: needs work", "failed")] * 3 + [("triage: ready", "success")]
 
 
 def test_an_old_gitlab_without_diffs_falls_back_to_changes(gl):

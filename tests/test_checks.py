@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from stratum_open.checks import agents, patterns, run_checks, workflows
+from stratum_open.checks import agents, patterns, run_checks, unreadable, workflows
 from stratum_open.diff import parse_diff
 from stratum_open.policy import AlwaysHuman, Dependencies, Policy
 
@@ -1170,6 +1170,23 @@ def test_the_name_of_a_file_moved_unread_stays_in_its_code_span():
 @pytest.mark.parametrize("path", ["assets/logo.png", "assets/font.woff2", "dist/app.wasm"])
 def test_a_moved_binary_file_is_not_checked_or_named(path):
     assert rules(run(moved(f"tests/fixtures/{path.rsplit('/', 1)[-1]}", path))) == []
+
+
+@pytest.mark.parametrize("named, paths", [
+    (True, ["app/a.py", "tests/a_test.go", "src/A.CS", "db/a.sql", "README.md", "requirements.txt", "requirements/dev.in", "go.mod", "Dockerfile",
+            "x.ps1", ".gitlab-ci.yml", ".github/workflows/ci.yml", ".github/actions/a/action.yml", ".env", "settings.toml", "tsconfig.json", ".cursorrules",
+            "Gemfile", "a.gemspec", "run.zsh"]),
+    (False, ["logo.png", "a.woff2", "a.zip", "bin/tool", "a.dat", "a.xlsx", "a.keystore", "model.safetensors", "bun.lockb", "config.bin", "config/a.icns",
+             "settings.icns", "Settings.nib", "config.xcf", "configuration.docx", "docker.vsdx", "nginx.heic", ".env.gpg", ".env.enc", ".claude/a.xlsx",
+             ".claude/logo.png", ".github/scripts/a.py", "vendor/a.go", "dist/a.js", "poetry.lock", "package-lock.json"]),
+])
+def test_a_binary_file_is_one_the_review_should_have_read_when_its_name_says_its_text(named, paths):
+    files = parse_diff("".join(f"diff --git a/{path} b/{path}\nindex 1..2 100644\nBinary files a/{path} and b/{path} differ\n" for path in paths))
+    assert [f.path for f in files if unreadable(f, Policy()) == named] == paths
+    [submodule] = parse_diff("diff --git a/three.js b/three.js\nindex 1..2 160000\n--- a/three.js\n+++ b/three.js\n@@ -1 +1 @@\n"
+                             "-Subproject commit 1\n+Subproject commit 2\n")
+    [deleted] = parse_diff("diff --git a/a.py b/a.py\ndeleted file mode 100644\nindex 1..0\nBinary files a/a.py and /dev/null differ\n")
+    assert not unreadable(submodule, Policy()) and not unreadable(deleted, Policy())
 
 
 def test_looks_binary_is_gits_nul_test():

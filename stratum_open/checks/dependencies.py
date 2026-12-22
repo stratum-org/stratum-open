@@ -313,7 +313,7 @@ def _malicious(dep: Dependency, version: str, listed: Advisories) -> Finding:
 
 # ── finding the new ones ─────────────────────────────────────────────────
 
-_REQUIREMENTS = re.compile(r"(?:[\w.-]*[-_.])?requirements(?:[-_.][\w.-]*)?\.(?:txt|in)")
+_REQUIREMENTS = re.compile(r"(?=(?:.*[-_.])?requirements[-_.])[\w.-]*\.(?:txt|in)")
 _IN_REQUIREMENTS_DIR = re.compile(r"(?:^|/)requirements/[^/]+\.(?:txt|in)$")
 _ECOSYSTEM = {"requirements": "pypi", "pyproject": "pypi", "npm": "npm", "cargo": "crates", "go": "go"}
 

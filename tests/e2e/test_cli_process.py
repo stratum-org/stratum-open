@@ -103,7 +103,7 @@ def closed_prs(fake_github):
     fake_github.add_pull(7, diff=DIFF, state="closed", merged=True, body="Fixes #3: the user query, and its test.")
     fake_github.add_pull(8, diff=DIFF, state="closed", title="Résumé → ✓")
     fake_github.add_pull(9, diff=DIFF)
-    fake_github.statuses[HEAD] = {"state": "failure", "statuses": [{"context": "docs", "state": "failure", "created_at": "2026-01-01T12:00:00Z"}]}
+    fake_github.statuses[HEAD] = [{"context": "docs", "state": "failure", "created_at": "2026-01-01T12:00:00Z"}]
     # A workflow still waiting for approval doesn't hide the failure.
     fake_github.workflow_runs[HEAD] = [{"id": 1, "workflow_id": 1, "name": "tests", "event": "pull_request", "status": "completed",
                                         "conclusion": "action_required", "created_at": "2026-01-01T11:00:00Z"}]

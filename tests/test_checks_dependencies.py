@@ -71,9 +71,17 @@ def test_a_requirement_from_a_url_is_new_but_not_from_the_registry():
     ("requirements_test.txt", "requirements"), ("MANIFEST.in", None), ("docs/notes.txt", None),
     ("web/package.json", "npm"), ("package-lock.json", None), ("pyproject.toml", "pyproject"), ("crates/a/Cargo.toml", "cargo"),
     ("go.mod", "go"), ("go.sum", None),
+    ("app.requirements.in", "requirements"), ("requirements-dev.lock.txt", "requirements"), ("myrequirements.txt", None), ("requirementsdev.txt", None),
 ])
 def test_manifests_are_recognised(path, kind):
     assert dependencies.manifest_kind(path) == kind
+
+
+def test_a_long_name_is_told_from_a_manifest_fast():
+    start = time.process_time()
+    assert dependencies.manifest_kind("-requirements" * 3_000) is None
+    assert dependencies.manifest_kind("-requirements" * 3_000 + ".txt") == "requirements"
+    assert time.process_time() - start < 0.5
 
 
 def test_moving_a_dependency_between_files_is_not_new():

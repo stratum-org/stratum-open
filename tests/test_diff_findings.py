@@ -238,3 +238,9 @@ def test_thousands_of_findings_on_one_long_line_get_fingerprints_fast():
     start = time.process_time()
     assign_fingerprints(findings, files)
     assert len({f.fingerprint for f in findings}) == 4_000 and time.process_time() - start < 10
+
+
+def test_a_files_repr_stays_as_open_prs_were_judged_on():
+    # `runner.review_pull` hashes it: with `withheld` in it, the model would read every open PR again after an update.
+    [file] = parse_diff("diff --git a/a.py b/a.py\n")
+    assert repr(file) == "FileDiff(path='a.py', old_path=None, status='modified', binary=False, hunks=[])"

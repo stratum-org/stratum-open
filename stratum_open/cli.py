@@ -247,6 +247,7 @@ def local_review(base: str, *, make_model=model_from_policy, no_build: str = "",
     from stratum_open.repo.unknown_names import unknown_name_findings
     from stratum_open.runner import (
         MAX_MOVED_BYTES,
+        not_read,
         read_contents,
         read_instructions,
         to_read,
@@ -287,8 +288,8 @@ def local_review(base: str, *, make_model=model_from_policy, no_build: str = "",
         if len(contents) >= MAX_LOCAL_CONTENTS:
             break
         text = read(file, MAX_MOVED_BYTES if file.path in is_moved else None)
-        if text is not None and looks_binary(text):
-            file.binary = True  # a move with no edits: the diff couldn't say it was binary
+        if text is not None and not file.hunks and looks_binary(text):
+            file.binary = file.path in is_moved  # a move with no edits: the diff couldn't say it was binary
         elif text is not None:
             contents[file.path] = text
     top = (_git_or_none(".", "rev-parse", "--show-toplevel") or ".").strip()
@@ -312,7 +313,7 @@ def local_review(base: str, *, make_model=model_from_policy, no_build: str = "",
         + unknown_name_findings(files, policy, names_dir, contents=contents, applied=True)
         + removed_name_findings(files, policy, names_dir, contents=contents, applied=True),
     )
-    result.check_notes += notes + (lookup.notes() if isinstance(lookup, _LookupBudget) else [])
+    result.check_notes += not_read("Git shows", files, contents, policy) + notes + (lookup.notes() if isinstance(lookup, _LookupBudget) else [])
     return result, files, contents, model
 
 

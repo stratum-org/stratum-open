@@ -14,7 +14,8 @@ from types import SimpleNamespace
 import pytest
 from fakes import FakeModel
 
-from stratum_open.mcp_server import TOOLS, Deadline, ReadOnly
+from stratum_open import cli
+from stratum_open.mcp_server import TOOLS, Deadline, ReadOnly, Tools
 from stratum_open.model import Reply
 
 needs_sdk = pytest.mark.skipif(importlib.util.find_spec("mcp") is None, reason='needs the MCP SDK: pip install -e ".[mcp]"')
@@ -111,6 +112,48 @@ def test_check_local_names_the_changes_it_didnt_read(repo):
     assert [f["rule"] for f in data["findings"]] == ["code/secret"]  # HEAD, as committed
     assert sorted(data["uncommitted"]) == ["app.py", "new.py"]
     assert "changes that aren't committed, which this didn't read" in data["notes"][1]
+
+
+def test_local_reviews_name_the_files_git_calls_binary_that_should_be_text(repo, capsys):
+    (repo.path / "nul.py").write_bytes(b"# \0\neval(x)\n")
+    (repo.path / "wide.cs").write_text("class A {}\n", encoding="utf-16")
+    (repo.path / "hidden.js").write_text("eval(x)\n")
+    (repo.path / ".gitattributes").write_text("*.js -diff\n")
+    (repo.path / "logo.png").write_bytes(b"\x89PNG\r\n\x1a\n\0")
+    said = ("Git shows no diff for `hidden.js`, `nul.py`, `wide.cs`, as for a binary file (one NUL byte is enough, and UTF-16 text is full of "
+            "them), so neither the checks nor the model read them.")
+    repo.git("rm", "-q", "app.py")
+    repo.git("add", ".")
+    assert cli.main(["review", "--staged", "--no-model"]) == 0 and said in capsys.readouterr().err
+    repo.git("commit", "-q", "-m", "Add files git calls binary")
+    assert cli.main(["review", "--local", "main", "--no-model"]) == 0 and said in capsys.readouterr().err
+    data = Tools().check_local("main")
+    assert data["findings"] == [] and said in data["notes"] and data["conclusion"] == "neutral"
+    repo.git("rm", "-q", "nul.py", "wide.cs", "hidden.js")
+    repo.git("commit", "-q", "-m", "Leave the image")
+    data = Tools().check_local("main")
+    assert not any("no diff" in note for note in data["notes"]) and data["conclusion"] == "success"
+
+
+@pytest.mark.parametrize("tries", [0, 60])
+def test_local_reviews_read_what_gits_diff_shows_and_leave_a_plain_move_alone(repo, monkeypatch, tries):
+    monkeypatch.setattr("stratum_open.runner.MAX_MOVED_TRIES", tries)  # with none, the moved files are read after the others
+    (repo.path / "tests").mkdir()
+    (repo.path / "lib").mkdir()
+    late = "// " + "é" * 5000 + "\n// \0\n"  # past the 8,000 bytes git looks at, not past 8,000 characters
+    (repo.path / "tests" / "late.js").write_text(late, encoding="utf-8")
+    (repo.path / "lib" / "wide.cs").write_text("class A {}\n", encoding="utf-16")
+    repo.git("add", ".")
+    repo.git("commit", "-q", "-m", "Two files with NUL bytes")
+    repo.git("branch", "-qf", "main")
+    repo.git("mv", "lib/wide.cs", "wide.cs")
+    repo.git("mv", "tests/late.js", "late.js")
+    (repo.path / "late.js").write_text(late + "eval(x)\n", encoding="utf-8")
+    repo.git("commit", "-q", "-am", "Move them, and edit one")
+    model = FakeModel(model_answer())
+    result, files, _, _ = cli.local_review("main", make_model=lambda policy: model)
+    assert [(f.path, f.status) for f in files] == [("late.js", "renamed"), ("wide.cs", "renamed")]
+    assert "eval(x)" in model.prompts[0][1] and result.complete and not any("no diff" in note for note in result.check_notes)
 
 
 @needs_sdk

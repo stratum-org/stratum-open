@@ -16,6 +16,8 @@ from typing import Callable, Iterable
 from stratum_open import util  # not `count`, which `pack` takes as a parameter
 
 _HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@ ?(.*)$")
+# Stands in a diff for the hunks of a changed file that GitHub or GitLab lists without them.
+WITHHELD = "Binary files differ (diff withheld)"
 
 
 @dataclass
@@ -41,6 +43,15 @@ class FileDiff:
     status: str = "modified"  # added | deleted | modified | renamed
     binary: bool = False
     hunks: list[Hunk] = field(default_factory=list)
+    # Changed, but its diff wasn't sent, so `binary` too. A file GitLab lists as renamed isn't: when it moved to where the
+    # checks do more, they read all of its text. Not in the repr, which the runner hashes to tell whether the model has
+    # been asked about this diff.
+    withheld: bool = field(default=False, repr=False)
+
+    @property
+    def no_diff(self) -> bool:
+        """Changed, with nothing to read of how: its diff wasn't sent, or git calls it binary. A submodule's shows its commits."""
+        return self.withheld or self.binary and not self.hunks and self.status != "deleted"
 
     @property
     def additions(self) -> int:
@@ -144,7 +155,8 @@ def _header_line(current: FileDiff, raw: str) -> None:
         current.path = _unquote(raw[len("rename to "):])
         current.status = "renamed"
     elif raw.startswith("Binary files ") or raw.startswith("GIT binary patch"):
-        current.binary = True
+        current.withheld = raw == WITHHELD
+        current.binary = not (current.withheld and current.status == "renamed")
     elif raw.startswith("--- "):
         old = _strip_prefix(_unquote(raw[4:].split("\t")[0]), "a/")
         if old != "/dev/null" and current.old_path is None:

@@ -227,6 +227,22 @@ def test_the_label_and_the_summary_line_on_a_likely_agent_pr():
     assert gh.labels[7].count("written-by-agent") == 1
 
 
+def test_the_label_goes_on_once_and_comes_off_whatever_its_case_in_the_repo(monkeypatch):
+    gh = agent_pr()
+    gh.created_labels = ["Triage: Agent-written"]
+    added = []
+    add = gh.add_labels
+    monkeypatch.setattr(gh, "add_labels", lambda number, labels: (added.extend(labels), add(number, labels)))
+    review(gh, LABEL)
+    review(gh, LABEL)
+    assert added.count("triage: agent-written") == 1 and "Triage: Agent-written" in gh.labels[7]
+    gh = FakeGitHub(diff=DIFF, body="Keeps the row; written by hand, as the description says, and tested.")
+    gh.created_labels = ["Triage: Agent-written"]
+    gh.add_labels(7, ["triage: agent-written"])
+    review(gh, LABEL)
+    assert "Triage: Agent-written" not in gh.labels[7]
+
+
 def test_a_possible_agent_pr_gets_the_line_and_no_label():
     gh = FakeGitHub(diff=DIFF)
     gh.pulls[7]["head"]["ref"] = "codex/keep-the-row"

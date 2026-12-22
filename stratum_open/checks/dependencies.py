@@ -574,6 +574,21 @@ def _inline_source(value: str) -> str:
     return next((source for source in ("registry", "remote", "local") if source in sources), "registry")
 
 
+_INLINE_PART = re.compile(
+    r"""(?<=[{,])\s*(?P<key>package|version)\s*=\s*["'](?P<text>[^"']*)["']|[{}]|""" + _COMMENT_OR_STRING.pattern
+)
+
+
+def _inline_text(value: str, key: str) -> str | None:
+    """The string an inline table gives `key` itself: not in a table inside it, a string or a comment."""
+    depth = 0
+    for part in _INLINE_PART.finditer(value):
+        if part["key"] == key and depth == 1:
+            return part["text"].strip()
+        depth += (part[0] == "{") - (part[0] == "}")
+    return None
+
+
 _CARGO_TABLE = re.compile(r"(?:target\..+\.|workspace\.)?(?:dev-|build-)?dependencies")
 _CARGO_SUBTABLE = re.compile(r"(?:target\..+\.|workspace\.)?(?:dev-|build-)?dependencies\.([A-Za-z0-9_-]+)")
 _CARGO_FIELDS = {
@@ -618,8 +633,7 @@ def _scan_cargo(lines: list[tuple[int, str]]) -> list[Entry]:
             continue
         name, _, field = key.partition(".")  # a dotted key: serde.workspace = true
         if value.lstrip().startswith("{"):
-            package = re.search(r"""\bpackage\s*=\s*["']([^"']+)["']""", value)
-            name, source = (package.group(1) if package else name), _inline_source(value)
+            name, source = _inline_text(value, "package") or name, _inline_source(value)
         else:
             source = {"path": "local", "workspace": "local", "git": "remote"}.get(field, "registry")
         entries.append((number, name, source))
@@ -891,7 +905,9 @@ def _toml_version(text: str) -> str | None:
     if not key_line:
         return None
     value = key_line.group("value").lstrip()
-    found = re.search(r"""\bversion\s*=\s*["']([^"']*)["']""", value) if value.startswith("{") else re.match(r"""["']([^"']*)["']""", value)
+    if value.startswith("{"):
+        return _inline_text(value, "version")
+    found = re.match(r"""["']([^"']*)["']""", value)
     return found.group(1).strip() if found else None
 
 

@@ -541,6 +541,16 @@ def test_a_key_that_only_ends_like_a_source_is_not_one(extra):
     assert new_names(diff("pyproject.toml", lines, new=True)) == [("pypi", "thing", 1, True)]
 
 
+@pytest.mark.parametrize("key,own", [("package", "serde"), ("version", "=1.0.0")])
+def test_a_cargo_packages_name_and_version_come_from_its_own_whole_keys(key, own):
+    fake = f'{key} = "{own}"'
+    for extra in (f"x-{fake}", f"x . {fake}", f"x = {{ a = {{ b = 1 }}, {fake} }}", f"x = ', {fake}'"):
+        lines = ["[dependencies]", 'serde = "=1.0.0"', f'thing = {{ {extra}, version = "=6.6.6" }}  # , {fake}']
+        assert pins(diff("Cargo.toml", lines, new=True)) == [("crates", "serde", "1.0.0", 2), ("crates", "thing", "6.6.6", 3)], extra
+    renamed = ["[dependencies]", 'json = { features = ["a", "}"], package = "serde_json", version = "=1.0.0" }']
+    assert pins(diff("Cargo.toml", renamed, new=True)) == [("crates", "serde_json", "1.0.0", 2)]
+
+
 @pytest.mark.parametrize("lines", [
     ["x = {a = 'C:\\', b = '{'}"],
     ["x = ['\\', '[']"],
@@ -588,6 +598,7 @@ def test_a_go_major_version_bump_is_not_new(old, new):
     ("pyproject.toml", ["[project]", "optional-dependencies = {" + '"a" = ["b"], ' * 4_000 + "}", 'dependencies = ["thing"]']),
     ("pyproject.toml", ["[tool.poetry.dependencies]", "x = [" + "{path }, " * 5_000 + "]", 'thing = "1.0"']),
     ("pyproject.toml", ["[project]", "a." * 20_000 + "b", '"a".' * 10_000 + "b = 1", '["' + "a" * 40_000, 'dependencies = ["thing"]']),
+    ("Cargo.toml", ["[dependencies]", "x = { " + "a, " * 13_000 + "}", "y = { version" + ' "a",' * 8_000 + " " * 20_000 + "}", 'thing = "1.0"']),
     ("Cargo.toml", ["[a]", 'x = ["""' + '\\"' * 20_000, "'''" * 13_000, '""" ' * 10_001, "]", "[dependencies]", 'thing = "1.0"']),
     # A table's long name isn't read again for each line under it.
     ("pyproject.toml", ["[tool.poetry.group." + "a" * 50_000 + ".dependencies.b]", *["x = [1]"] * 2_000, "[project]", 'dependencies = ["thing"]']),

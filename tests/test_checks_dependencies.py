@@ -450,6 +450,13 @@ def test_go_lines_whose_block_is_hidden():
     assert [name for _, name, _, _ in new_names(text)] == ["github.com/spf13/pflag", "github.com/acme/thing"]
 
 
+@pytest.mark.parametrize("path,table", [("pyproject.toml", "[tool.poetry.dependencies]"), ("Cargo.toml", "[dependencies]")])
+def test_a_source_in_a_comment_or_a_string_is_not_the_packages(path, table):
+    lines = [table, 'one = { version = "1.0" }  # path = "../one"', 'two = { version = "1.0", markers = "url = \'x\', path = \'x\'" }',
+             'three = { path = "../three" }  # git = "x"']
+    assert [(name, registry) for _, name, _, registry in new_names(diff(path, lines, new=True))] == [("one", True), ("two", True)]
+
+
 def test_a_go_version_bump_is_not_new():
     assert new_names(diff("go.mod", ["\tgolang.org/x/sync v0.8.0"], removed=["\tgolang.org/x/sync v0.7.0"], context=["require ("])) == []
 

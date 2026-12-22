@@ -528,6 +528,7 @@ def _strings_as_requirements(number: int, text: str, strict: bool) -> list[Entry
 
 def _inline_source(value: str) -> str:
     """Where a Poetry or Cargo entry comes from, by the keys of its inline table."""
+    value = _bare(value)  # `path =` in a string or a comment is no key
     if re.search(r"\b(?:path|workspace)\s*=", value):
         return "local"
     if re.search(r"\b(?:git|url)\s*=", value):

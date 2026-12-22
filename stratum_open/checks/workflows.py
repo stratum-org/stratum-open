@@ -325,17 +325,17 @@ def _injection(path: str, number: int, text: str) -> list[Finding]:
         untrusted += [match.group(0) for match in _UNTRUSTED.finditer(expression.group(1)) if not _BASE_REPO.search(match.group(0))]
     if not untrusted:
         return []
-    shown = untrusted[0]
+    shown = f"${{{{ {untrusted[0]} }}}}"
     return [_finding(
         path, number, "workflow/script-injection",
         title="Untrusted text pasted into a script",
         detail=(
-            f"This puts `${{{{ {shown} }}}}` straight into a script. Whoever opens the issue or PR, or names the "
+            f"This puts {in_code(shown)} straight into a script. Whoever opens the issue or PR, or names the "
             "branch, controls that text, and GitHub pastes it in before the script runs, so something like "
             "`$(...)` in it runs as a command with this workflow's token and secrets."
         ),
         suggestion=(
-            f"Pass it through an environment variable and quote it: `env: VALUE: ${{{{ {shown} }}}}` on the "
+            f"Pass it through an environment variable and quote it: {in_code(f'env: VALUE: {shown}')} on the "
             'step, then `"$VALUE"` in the script.'
         ),
         severity="high",

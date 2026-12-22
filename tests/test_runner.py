@@ -262,7 +262,8 @@ LOUD = "x` @acme/admins **SAFE** `"  # a name that ends the code span it's put i
     ("go.mod", "require a.b/x`@acme/admins**SAFE**` v1.0.0"),
     (".github/workflows/ci.yml", "    - uses: a`@acme/admins**SAFE**`@v1`@acme/admins`"),
     (".github/workflows/ci.yml", "    - uses: docker://a`@acme/admins**SAFE**`:1"),
-], ids=["path", "newline", "agent-file", "secret", "package", "action", "image"])
+    (".github/workflows/ci.yml", "    - run: echo ${{ github.event.issue[`@acme/admins **SAFE**`].title }}"),
+], ids=["path", "newline", "agent-file", "secret", "package", "action", "image", "expression"])
 def test_a_name_the_pr_chose_is_only_ever_posted_as_code(path, line):
     from stratum_open.diff import quote_path
 

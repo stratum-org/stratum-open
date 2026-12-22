@@ -67,3 +67,15 @@ def test_a_finding_on_a_line_that_starts_like_a_diffs_marks_stays_while_the_line
         assert pr.review()[0] == ["model:negative-over-100"] and pr.threads() == [("Negative over 100", "")]
         pr.push(code.replace(line, changed), "app/a.py")
         assert pr.review()[0] == [] and pr.threads() == [("Negative over 100", "Resolved: the code this was about has changed.")]
+
+
+def test_a_finding_on_a_file_that_replaced_a_symlink_stays():
+    # git writes the change as two entries for one path: the link deleted, then the file added.
+    link = "diff --git a/conf.py b/conf.py\ndeleted file mode 120000\n--- a/conf.py\n+++ /dev/null\n@@ -1 +0,0 @@\n-shared/conf.py\n\\ No newline at end of file\n"
+    code = link + new_file("conf.py", "import os", "DEBUG = os.environ.get('DBUG')")
+    pr = PR(code)
+    assert pr.review(said("DEBUG = os.environ.get('DBUG')", "Debug is never on", path="conf.py"))[0] == ["model:debug-is-never-on"]
+    pr.push(code + new_file("b.txt", "b"), "b.txt")
+    assert pr.review()[0] == ["model:debug-is-never-on"] and pr.threads() == [("Debug is never on", "")]
+    pr.push(code.replace("DBUG", "DEBUG"), "conf.py")
+    assert pr.review()[0] == [] and pr.threads() == [("Debug is never on", "Resolved: the code this was about has changed.")]

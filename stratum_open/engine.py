@@ -300,5 +300,6 @@ def carry(prior: list[dict], files: list[FileDiff], current: set[str], reviewed_
 
 def snippet_of(finding: Finding, files: list[FileDiff]) -> str:
     """The code a finding is on, saved with it so the next review can find it."""
-    file = next((f for f in files if f.path == finding.path), None)
+    # The last entry, as everywhere else: git gives a symlink that became a file two, the link deleted and the file added.
+    file = {f.path: f for f in files}.get(finding.path)
     return file.snippet(finding.line_start, finding.line_end) if file and finding.line_start else ""

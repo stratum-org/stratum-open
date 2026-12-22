@@ -171,17 +171,18 @@ _ASSIGNED = re.compile(
 # examples, tests or development (`.env.dev`, `examples/`), a password is there to be shared. `.env.local` is read:
 # it's where people keep their own keys, and it isn't meant to be committed.
 _ENV_FILE = re.compile(
-    r"(?i)(?!(?:.*[/._-])?(?:examples?|samples?|templates?|defaults?|demos?|docs?|test(?:s|ing)?|e2e|ci"
-    r"|dev(?:elopment|container)?)(?:[/._-]|$))"
+    r"(?i)(?!(?:.*[/._-])?(?:examples?|samples?|templates?|tpl|dist|defaults?|demos?|docs?|mocks?|test(?:s|ing)?|e2e|ci"
+    r"|dev(?:el(?:opment)?|container)?)(?:[/._-]|$))"
     r"(?:.*/)?(?:[^/]*\.env(?:[._-][^/]*)?|\.envrc|(?:[^/]*\.)?(?:docker|container)file(?:[._-][^/]*)?)$"
 )
 # Left out: the names whose values a frontend's build puts in its pages, the keys that Stripe, Mapbox and PostHog give out
 # for a page to carry, and the key a new Django project starts with.
+# After `TOKEN= SHA=3f7a...` the token is empty: the value is the next name's.
 _UNQUOTED = re.compile(
     rf"""(?ix)
     (?:(?P<env>^\s*env\s+)|^\#+|(?<!\S))
-    (?!\w*public_|vite_|react_app_|vue_app_|gatsby_|storybook_)
-    {_NAME}(?:\s*=\s*|(?(env)\s+|(?!)))
+    (?!\w*public_|vite_|react_app_|vue_app_|nuxt_env_|gatsby_|storybook_|mix_)
+    {_NAME}(?:\s*=(?!\s+\w+=[^\s=])\s*|(?(env)\s+|(?!)))
     (?P<q>)(?P<value>(?!pk[._]|phc_|django-insecure-)[^\s"'`]+)(?!\S)
     """
 )
@@ -196,8 +197,11 @@ _PLACEHOLDER = re.compile(
     r"(?i)change[_-]?me|example|dummy|test|sample|placeholder|your|fake|redacted|xxx|\*{3}|\.{3}|[<>]|\$\{|\{\{|%\(|%s|^\$"
     # Made to be committed: a value that SOPS, dotenvx or Jasypt has encrypted, and the name of a secret in AWS.
     r"|^enc(?:rypted)?[\[(:]|^arn:"
-    # The first keys of the chain that Hardhat and Anvil run on a developer's machine, the same for everybody.
-    r"|ac0974bec39a17e3|59c6995e998f97a5|5de4111afa1a4b94"
+    # The address of an Ethereum token's contract.
+    r"|^0x[\da-f]{40}$"
+    # Keys for a developer's machine, the same for everybody: the first of the chain that Hardhat and Anvil run, and
+    # those of Azurite, the Supabase CLI and reCAPTCHA's tests.
+    r"|ac0974bec39a17e3|59c6995e998f97a5|5de4111afa1a4b94|^Eby8vdM02xNOcqFl|^sb_secret_N7UND0|^6LeIxAcTAAAAAGG-"
 )
 # What a language fills in when it reads a double-quoted string. A `$` after a backslash or another `$`
 # is only a `$`, and so is one before a digit outside a shell.
@@ -274,11 +278,14 @@ def _real_value(value: str) -> bool:
 def _generated(value: str) -> bool:
     """Whether a value without quotes was made by a program, not typed: it has 12 characters or more in a row that keep
     switching between letters, capitals and digits. Names, paths, dates, a word with a number after it and digits in
-    order (`a1b2c3d4e5f6`) don't, and neither do most passwords people set for a database on their own machine."""
+    order (`a1b2c3d4e5f6`) don't, and neither do most passwords people set for a database on their own machine. A file's
+    name can (`my-project-3f7a9c1e5b8d.json`), so a value with an extension is left out."""
+    if re.search(r"\.[a-z][a-z\d]{1,3}$", value):
+        return False
     for part in re.split(r"[-_.:]", _PASSWORD_WORDS.sub("", value)):
         digits = re.findall(r"\d+", part)
         if (len(part) >= 12 and len(digits) > 1 and len(_SWITCH.findall(part)) * 4 >= len(part)
-                and not re.search("1234|4321", "".join(digits))):
+                and not re.search("1234|4321|010203", "".join(digits))):
             return True
     return False
 

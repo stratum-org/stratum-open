@@ -26,7 +26,7 @@ In test files, only the secrets with a known shape are reported. Values in files
 
 A value without quotes is left alone:
 
-- in files for examples, docs, tests or development, by their name or folder: `.env.dev`, `Dockerfile.test`, `examples/.env`
+- in files for examples, templates, docs, tests, CI or development, by their name or folder: `.env.dev`, `Dockerfile.test`, `examples/.env`
 - under a name whose value a frontend's build publishes: `NEXT_PUBLIC_...`, `VITE_...`, `REACT_APP_...`
 - in docker-compose files, whose passwords are mostly for a local setup
 

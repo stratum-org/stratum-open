@@ -23,14 +23,15 @@ A planted case is one token, so 4,000 random ones of each shape, from the same g
 | DigitalOcean, Shopify, Databricks, Postman, Sentry, Pulumi, RubyGems (hexadecimal), Slack app token | all |
 | Slack webhook | 3,998 |
 | Grafana | 3,997 |
-| Hugging Face, Docker Hub | 3,996 |
+| Docker Hub | 3,996 |
 | GitLab, Terraform Cloud | 3,995 |
 | Linear, Notion, Doppler | 3,994 |
 | SendGrid | 3,992 |
 | age | 3,991 |
+| Hugging Face | 3,990 |
 | Vault, 24 characters | 3,939 |
 
-GitLab and Vault give out tokens of more than one form, and Slack's app tokens can rotate. 4,000 of each of these were made for this run, GitLab's as its source makes them:
+GitLab, Vault, Slack and Doppler give out tokens of more than one form. 4,000 of each of these were made for this run, GitLab's as its source makes them:
 
 | Form | Caught, of 4,000 |
 | --- | --- |
@@ -42,6 +43,9 @@ GitLab and Vault give out tokens of more than one form, and Slack's app tokens c
 | Vault service token, 95 characters (`hvs.CAESI…`) | 3,998 |
 | Vault batch token, 160 characters | 3,982 |
 | Slack rotating app token (`xoxe.xapp-1-…`) | 3,989 |
+| Slack refresh token (`xoxe-1-…`) | 3,987 |
+| Slack trigger address of an Enterprise Grid organization (`/triggers/E…`) | all |
+| Doppler service account identity token (`dp.said.`) | 3,994 |
 
 Nearly all the misses are tokens that happen to spell a placeholder the check leaves alone, such as `xxx` or `test`. Those of Vault's short form are mostly tokens without a digit (see below). These tokens are made from the same description as the patterns, so they show that the patterns match the shapes, not that the shapes are right. The layout of Vault's long tokens and the length of Slack's rotating ones are the least certain: neither provider gives them.
 
@@ -58,6 +62,13 @@ The projects below hold few of these first letters, so names that start like a t
 | `glc_landcover/tiles/2020/europe/annual/north`, a path | Grafana's `glc_` wants the `eyJ` that its JSON starts with in base64 |
 
 They are now in the planted control or in the tests.
+
+A second reviewer then searched public code on Sourcegraph for each shape but age's, whose search was refused. Two flagged ordinary names:
+
+| Flagged in public code | What changed |
+| --- | --- |
+| `xoxe-self-hosted-refresh` and the like: 52 of the 127 different values found had no digit after `xoxe-` | Slack's refresh token wants a digit there and 50 characters or more after it |
+| `setHomeHasOnboardedApplicationData` and 11 more method names of Apple's HomeKit, each with `hf_` in front (left out here, since GitHub's own scanner takes them for tokens too) | A Hugging Face token wants two capitals together, which random letters nearly always have. One of the 12, `homeHubMixedHubVersionLearnMoreURL`, would still be flagged |
 
 ## The merged PRs
 
@@ -86,10 +97,11 @@ Most of the prefixes and lengths are from [gitleaks' rules](https://github.com/g
 - **Vault:** the 24-character token is from HashiCorp's documentation. gitleaks has only the long one.
 - **Docker Hub:** gitleaks has no rule. The prefixes are from Docker's API reference, the lengths from [betterleaks](https://github.com/betterleaks/betterleaks) (MIT).
 - **Doppler:** gitleaks has `dp.pt.` alone. The others are from Doppler's documentation.
+- **Hugging Face:** stricter, with two capitals together.
 - **Sentry and age:** `sntrya_`, `sntryi_` and `sntrym_` are from Sentry's source, and age's `PQ-` form is from its specification.
 - **Slack's app token:** stricter, with the length of the last part from gitleaks' own test tokens, and it may be the rotating form.
 - **Grafana's `glc_`:** stricter, with the `eyJ` of gitleaks' own test token.
-- **Looser than gitleaks':** Slack's `xoxe-` (10 characters or more, as this check already had for the other `xox` tokens; gitleaks wants 146), Slack's webhook (40 or more after `services/`; gitleaks wants 43), Sentry's `sntrys_` (gitleaks also looks for two of its fields) and Terraform Cloud's (gitleaks also wants the 14 characters before `.atlasv1.`). For most of the others gitleaks wants a quote, a space or the line's end after the token, and these patterns don't.
+- **Looser than gitleaks':** Slack's `xoxe-` (a digit and 50 characters or more; gitleaks wants 146), Slack's webhook (40 or more after `services/`; gitleaks wants 43), Sentry's `sntrys_` (gitleaks also looks for two of its fields) and Terraform Cloud's (gitleaks also wants the 14 characters before `.atlasv1.`). For most of the others gitleaks wants a quote, a space or the line's end after the token, and these patterns don't.
 
 What the provider itself says:
 
@@ -114,6 +126,8 @@ What the provider itself says:
 | Databricks, Linear, Postman | Nothing found on the pages read, so these are gitleaks' alone |
 
 Left out:
+- **GitLab's `glcbt-`, `glimt-`, `glwt-`, `gljsrt-` and `glhcat-`:** the first two for the reasons above. The others are for a workspace, one job's runner and the health check page, and each opens little.
+- **Older or rarer forms:** GitLab's runner registration token (`GR1348941`) and Hugging Face's organization token (`api_org_`), which gitleaks has, and Vault's recovery token (`hvr.`).
 - **Twilio's `SK` and 32 hexadecimal digits:** by Twilio's documentation that is the key's identifier. Its secret is a separate value with no prefix.
 - **Every rule that needs the provider's name near the value, JWTs and `curl` commands.**
 

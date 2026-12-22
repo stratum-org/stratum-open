@@ -103,7 +103,7 @@ _TOKENS = (
     ("an AWS access key", re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")),
     ("an API key", re.compile(r"(?<![\w-])sk-[A-Za-z0-9_-]{20,}")),
     ("a Stripe key", re.compile(r"\b[rs]k_live_[A-Za-z0-9]{20,}")),
-    ("a Slack token", re.compile(r"\b(?:xox[abeprs]-[A-Za-z0-9-]{10,}|xapp-\d-(?:[A-Z0-9]+-\d+-)?[A-Za-z0-9]{64})")),
+    ("a Slack token", re.compile(r"\b(?:xox[abprs]-[A-Za-z0-9-]{10,}|xoxe-\d[A-Za-z0-9-]{50,}|xapp-\d-(?:[A-Z0-9]+-\d+-)?[A-Za-z0-9]{64})")),
     ("a Google API key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}")),
     ("an npm token", re.compile(r"\bnpm_[A-Za-z0-9]{36}\b")),
     ("a PyPI token", re.compile(r"\bpypi-AgEIcHlwaS5vcmc[A-Za-z0-9_-]{50,}")),
@@ -111,13 +111,14 @@ _TOKENS = (
     # https://github.com/gitleaks/gitleaks). Docker Hub's lengths are from betterleaks (MIT), its successor,
     # and the rest from the providers: benchmark/results/2026-12-22-provider-tokens/notes.md says which.
     # A URL's slug or a class name can start with `gldt-`, and a method call or a host name with `hvs.`.
-    # So a short GitLab token needs a capital near its start, and a short Vault token a digit.
-    # Two of GitLab's are left out: a job token (`glcbt-`) stops working when its job ends, and Glimt is
-    # a football club, with match pages whose slugs look like an incoming mail token (`glimt-`).
+    # So a short GitLab token needs a capital near its start, and a short Vault token a digit. Apple's
+    # HomeKit methods start with `hf_`, so a Hugging Face token needs two capitals together.
+    # Left out, with others the notes name: GitLab's job token (`glcbt-`) stops working when its job ends, and
+    # Glimt is a football club, with match pages whose slugs look like an incoming mail token (`glimt-`).
     ("a GitLab token", re.compile(r"\bgl(?:agent|dt|ffct|ft|pat|ptt|rtr?|soat)-(?=[a-z0-9_-]{0,19}[A-Z])[A-Za-z0-9_-]{20,}")),
     ("a GitLab token", re.compile(r"\bgl(?:ptt-[a-f0-9]{40}|(?:ft|oas)-[a-f0-9]{64})")),
-    ("a Slack webhook", re.compile(r"\bhooks\.slack\.com/(?:services|triggers|workflows)/T[A-Z0-9]{8,}/[A-Za-z0-9/]{30,}")),
-    ("a Hugging Face token", re.compile(r"\bhf_[A-Za-z]{34}\b")),
+    ("a Slack webhook", re.compile(r"\bhooks\.slack\.com/(?:services|triggers|workflows)/[TE][A-Z0-9]{8,}/[A-Za-z0-9/]{30,}")),
+    ("a Hugging Face token", re.compile(r"\bhf_(?=[A-Za-z]{0,32}[A-Z]{2})[A-Za-z]{34}\b")),
     ("a DigitalOcean token", re.compile(r"\bdo[opr]_v1_[a-f0-9]{64}")),
     ("a Shopify token", re.compile(r"\bshp(?:at|ca|pa|ss)_[A-Fa-f0-9]{32}")),
     ("a SendGrid API key", re.compile(r"\bSG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}")),
@@ -129,7 +130,7 @@ _TOKENS = (
     ("a Sentry token", re.compile(r"\bsntr(?:y[aimu]_[a-f0-9]{64}|ys_eyJ[A-Za-z0-9+/=_-]{60,})")),
     ("a Grafana token", re.compile(r"\bgl(?:sa_[A-Za-z0-9]{32}_[A-Fa-f0-9]{8}|c_eyJ[A-Za-z0-9+/]{29,})")),
     ("a Vault token", re.compile(r"\bhv[bs]\.(?:(?=[A-Za-z]{0,23}[0-9])[A-Za-z0-9]{24}(?![\w-])|[A-Za-z0-9_-]{90,})")),
-    ("a Doppler token", re.compile(r"\bdp\.(?:audit|ct|pt|sa|scim|st(?:\.[a-z0-9_-]{2,35})?)\.[A-Za-z0-9]{40,}")),
+    ("a Doppler token", re.compile(r"\bdp\.(?:audit|ct|pt|sa(?:id)?|scim|st(?:\.[a-z0-9_-]{2,35})?)\.[A-Za-z0-9]{40,}")),
     ("a Pulumi token", re.compile(r"\bpul-[a-f0-9]{40}")),
     ("a Terraform Cloud token", re.compile(r"\batlasv1\.[A-Za-z0-9_=-]{60,}")),
     ("a RubyGems API key", re.compile(r"\brubygems_[a-f0-9]{48}")),

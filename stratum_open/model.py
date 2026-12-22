@@ -13,7 +13,7 @@ import os
 import re
 import time
 from dataclasses import dataclass, replace
-from typing import Any, Mapping
+from typing import Any, Iterator, Mapping
 from urllib.parse import urlparse
 
 import requests
@@ -325,10 +325,11 @@ def _billions(text: Any) -> float | None:
     return value / 1000 if unit.lower() == "m" else value
 
 
-def repair_text(text: str) -> str:
+def repair_text(text: str, *, straighten: bool = False) -> str:
     """Undo double-encoded UTF-8 ("lowâ€‘severity" for "low‑severity"),
     which models' replies pick up in transit, and drop U+FFFD, which marks
-    bytes lost for good. ftfy only touches text that shows the signature."""
+    bytes lost for good. ftfy only touches text that shows the signature.
+    `straighten` also turns curly quotes and full-width signs into plain ones."""
     if not text:
         return text
     try:
@@ -336,14 +337,21 @@ def repair_text(text: str) -> str:
 
         # Without the steps that straighten quotes, decode &quot; and the like: they break valid JSON, or change the
         # code in it. The others also drop raw control characters, which JSON can't hold.
-        text = ftfy.fix_text(text, unescape_html=False, uncurl_quotes=False, fix_latin_ligatures=False,
-                             fix_character_width=False, fix_line_breaks=False, normalization=None)
+        text = ftfy.fix_text(text, unescape_html=False, uncurl_quotes=straighten, fix_latin_ligatures=False,
+                             fix_character_width=straighten, fix_line_breaks=False, normalization=None)
     except ImportError:  # pragma: no cover  (a dependency; kept optional for embedders)
         pass
     return text.replace("�", "")
 
 
 _FILLED = r'"%s"\s*:\s*+\[?\s*(?=\{)'  # a key that holds an object, in a list or without one
+
+
+def _readings(body: str) -> Iterator[str]:
+    yield body
+    yield _TRAILING_COMMA.sub(r"\1", body)
+    # Curly quotes or full-width signs where JSON's own belong. Last, because inside a string they're the model's text.
+    yield _TRAILING_COMMA.sub(r"\1", repair_text(body, straighten=True))
 
 
 def parse_json(text: str, key: str = "") -> Any | None:
@@ -370,7 +378,7 @@ def parse_json(text: str, key: str = "") -> Any | None:
             tries += 1
             body = block[start:]
             decoded = None
-            for candidate in (body, _TRAILING_COMMA.sub(r"\1", body)):
+            for candidate in _readings(body):
                 try:
                     decoded, _ = decoder.raw_decode(candidate)
                     break

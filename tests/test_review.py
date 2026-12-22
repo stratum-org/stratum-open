@@ -485,6 +485,12 @@ def test_text_in_a_valid_reply_stays_as_the_model_wrote_it(text):
     assert salvage(reply[:-2]) == json.loads(reply)
 
 
+@pytest.mark.parametrize("old, written", [('"', "\u201c"), ('"', "\uff02"), (": ", "\uff1a"), (", ", "\uff0c")])
+def test_a_reply_with_curly_or_full_width_signs_for_jsons_own_is_read(old, written):
+    reply = '{"findings": [{"title": "Leaks", "line": 3}, ]}'
+    assert parse_json(reply.replace(old, written), "findings") == {"findings": [{"title": "Leaks", "line": 3}]}
+
+
 def test_a_raw_control_character_doesnt_lose_the_findings():
     assert parse_json('{"findings": [{"title": "Prints \x1b[31mred\x1b[0m\x07"}]}', "findings") == {"findings": [{"title": "Prints red"}]}
 

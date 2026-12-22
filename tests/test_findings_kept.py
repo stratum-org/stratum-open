@@ -566,7 +566,7 @@ def test_a_file_git_calls_binary_is_named_when_its_name_says_its_text(form):
     assert pr.review() == ([], READY, "success")
     body = pr.gh.issue_comments(7)[-1]["body"]
     assert "no diff" not in body and "The checks ran on all 10 files changed." in body
-    assert publish.State.decode(body).unread == []
+    assert publish.State.decode(body).unread == ["bin/tool", "bun.lockb"]  # by their names, these could be text later
 
     text = ["app/a.py", "tests/a_test.go", "requirements.txt", ".github/workflows/ci.yml", "Dockerfile", "settings.toml"]
     pr = PR(files := "".join(unsent(path, form=form) for path in ordinary + text))
@@ -577,6 +577,21 @@ def test_a_file_git_calls_binary_is_named_when_its_name_says_its_text(form):
     pr.push(files, *text)
     pr.gh.start_check_run = lambda *_: {"id": 1}
     assert named in post_early(pr.ctx(), 7).summary
+
+
+@pytest.mark.parametrize("path, others", [
+    ("templates/a.html", [f"assets/{n:03}.png" for n in range(300)]),
+    ("bin/deploy", []),
+    ("src/a.py", [f"assets/{n:03}.dat" for n in range(300)]),  # what the summary named comes first
+])
+def test_a_file_that_was_binary_is_read_once_it_has_a_diff_whatever_its_name(path, others):
+    filler = "".join(unsent(other, form="github, binary") for other in others)
+    pr = PR(new_file(".gitattributes", f"{path} -diff") + filler + unsent(path, form="github, binary"))
+    pr.review()
+    pr.push(filler + new_file(path, "total = 1") + new_file("b.txt", "b"), ".gitattributes", "b.txt")  # the file itself is as it was
+    review_pull(ctx := pr.ctx(), 7)
+    assert "total = 1" in ctx.model.prompts[0][1]
+    assert "and the 1 file the last review couldn't read" in pr.gh.issue_comments(7)[-1]["body"]
 
 
 def test_a_finding_stays_when_its_file_becomes_binary_whatever_its_name():

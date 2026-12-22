@@ -16,6 +16,7 @@ from typing import Any, Callable
 
 from stratum_open import agent_prs
 from stratum_open.checks import unreadable
+from stratum_open.checks.common import BINARY_EXTENSIONS, extension
 from stratum_open.checks.dependencies import OSV_RULES, REGISTRY_RULES
 from stratum_open.checks.tools import Worktree
 from stratum_open.diff import FileDiff, parse_diff, sendable
@@ -453,9 +454,11 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     # (Whatever failed this time was either changed since the old head or
     # already in its `unread`; anything else was read at the old head.)
     keep_head = len(json.dumps(unread)) + len(json.dumps(unread_tries)) > MAX_UNREAD_BYTES
-    # The model reads a file that has no diff once it has one. Only as many as fit: with the old
-    # head kept for them, every review would read the whole PR again for as long as they have none.
-    unsent = [f.path for f in files if unreadable(f, policy) and not policy.ignored(f.path)]
+    # The model reads a file that has no diff once it has one, whatever its name. Only as many as fit,
+    # those named as not read first: with the old head kept for them, every review would read the whole
+    # PR again for as long as they have none.
+    unsent = [f.path for f in sorted(files, key=lambda f: not unreadable(f, policy))
+              if f.no_diff and not policy.ignored(f.path) and extension(f.path) not in BINARY_EXTENSIONS]
     while unsent and len(json.dumps(unread + unsent)) > MAX_UNREAD_BYTES:
         unsent = unsent[:len(unsent) // 2]
     new_state = publish.State(

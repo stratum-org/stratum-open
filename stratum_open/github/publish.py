@@ -629,6 +629,14 @@ _LEVEL = {"critical": "failure", "high": "failure", "medium": "warning", "low": 
 conclusion = default_conclusion
 
 
+def check_text(body: str) -> str:
+    """The check run's summary: the comment above its first folded block, in
+    whole lines, so a cut never leaves a file's name half in its code span. A
+    "<details>" inside a line is part of a name."""
+    text = body.split("\n<details>")[0]
+    return text if len(text) <= 2000 else text[:2000].rpartition("\n")[0]
+
+
 def publish_check(gh: GitHub, head_sha: str, findings: list[Finding], summary_text: str, *, conclusion: str,
                   name: str = CHECK_NAME, quiet_inline: set[str] | None = None, run_id: int | None = None) -> None:
     """`quiet_inline`: with `review.quiet`, the fingerprints that have an
@@ -650,7 +658,7 @@ def publish_check(gh: GitHub, head_sha: str, findings: list[Finding], summary_te
         }
         for f in findings if f.anchored
     ][:MAX_ANNOTATIONS]
-    gh.check_run(head_sha, name, conclusion, title, summary_text[:2000], "", annotations, **({"run_id": run_id} if run_id else {}))
+    gh.check_run(head_sha, name, conclusion, title, summary_text, "", annotations, **({"run_id": run_id} if run_id else {}))
 
 
 def early_check_title(findings: list[Finding]) -> str:

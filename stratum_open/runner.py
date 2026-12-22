@@ -473,7 +473,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     except GitHubError as exc:
         ctx.log(f"couldn't post the summary comment: {exc}")
     try:
-        publish.publish_check(gh, head, findings, body.split("<details>")[0], conclusion=conclusion, name=policy.review.check_name,
+        publish.publish_check(gh, head, findings, publish.check_text(body), conclusion=conclusion, name=policy.review.check_name,
                               quiet_inline=summary.inline if policy.review.quiet else None,
                               **({"run_id": early.check_run} if early and early.check_run else {}))
     except GitHubError as exc:
@@ -569,9 +569,9 @@ def post_early(ctx: Context, number: int) -> Outcome:
     # Read the summary again just before writing it, as `review_pull` does, so an `ignore` that landed meanwhile is kept.
     latest = publish.find_summary(gh.issue_comments(number), ctx.bot) or existing
     raw_state = publish.state_text(latest["body"]) if latest else ""
-    text = publish.render_early(summary, state, raw_state, early).split("<details>")[0]
+    text = publish.check_text(publish.render_early(summary, state, raw_state, early))
     try:
-        early.check_run = int(gh.start_check_run(head, policy.review.check_name, publish.early_check_title(findings), text[:2000])["id"])
+        early.check_run = int(gh.start_check_run(head, policy.review.check_name, publish.early_check_title(findings), text)["id"])
     except (GitHubError, KeyError, TypeError, ValueError) as exc:
         ctx.log(f"couldn't start the check run: {exc}")
     body = publish.render_early(summary, state, raw_state, early)
@@ -600,8 +600,8 @@ def stop_early(gh: GitHub, number: int, head: str, *, bot: str, name: str, run_i
         title = (gh.check_run_output(run_id).get("title") or "").replace("Model: still running.", "Model: didn't finish.")
         if "Model: didn't finish." not in title:
             title = "Checks only: the model's review didn't finish."
-        text = body.split("<details>")[0] if body is not None else "The model's review didn't finish, so this has only the checks."
-        gh.check_run(head, name, conclusion, title, text[:2000], "", [], run_id=run_id)
+        text = publish.check_text(body) if body is not None else "The model's review didn't finish, so this has only the checks."
+        gh.check_run(head, name, conclusion, title, text, "", [], run_id=run_id)
     return body is not None
 
 

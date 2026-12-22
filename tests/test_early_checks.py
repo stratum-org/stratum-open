@@ -309,6 +309,19 @@ def test_a_critical_check_finding_fails_the_check_when_the_model_never_finishes(
     assert gh.checks[-1]["conclusion"] == "failure"
 
 
+@pytest.mark.parametrize("names", [["a<details>", "b"], [f"{n}{' w' * 80}" for n in range(9)]], ids=["details", "too-long"])
+def test_the_check_run_has_the_comments_first_lines_whole_whatever_a_name_holds(names):
+    """Cut inside a name, its code span would stay open, and the name would be read as Markdown."""
+    paths = [f"b/.github/workflows/{name}.yml" for name in names]
+    gh = GitHub(diff="".join(f"diff --git {p} {p}\nnew file mode 100644\n--- /dev/null\n+++ {p}\n@@ -0,0 +1 @@\n+on: push\n" for p in paths))
+    ctx = context(gh, None)
+    for step in (lambda: post_early(ctx, 7), lambda: stop_early(gh, 7, HEAD, bot=BOT, name="Stratum"), lambda: review_pull(ctx, 7)):
+        step()
+        text = gh.checks[-1]["summary"]
+        assert gh.issue_comments_[7][0]["body"].startswith(text + "\n")
+        assert "workflows/b.yml`" in text if len(names) == 2 else 1500 < len(text) <= 2000
+
+
 def test_stopping_leaves_a_newer_commits_early_post_alone():
     gh = GitHub(diff=DIFF)
     old = post_early(context(gh, FakeModel()), 7).early

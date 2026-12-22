@@ -15,6 +15,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Callable
 
 from stratum_open import agent_prs
+from stratum_open.checks.dependencies import OSV_RULES, REGISTRY_RULES
 from stratum_open.checks.tools import Worktree
 from stratum_open.diff import FileDiff, parse_diff, sendable
 from stratum_open.engine import EngineResult, analyze, default_conclusion, effective_policy, settle, snippet_of  # noqa: F401  (effective_policy: re-exported)
@@ -48,6 +49,7 @@ MAX_UNREAD_BYTES = 4000
 # repeat for the same input, so after these the file waits for a push or for `/stratum review`.
 # A server that couldn't be reached, or kept failing (429, 5xx), doesn't count: an outage passes.
 MAX_UNUSABLE_TRIES = 2
+LOOKUP_RULES = REGISTRY_RULES + OSV_RULES  # checks' findings the state keeps, as the model's: nothing may answer about them next time
 
 
 @dataclass
@@ -279,6 +281,10 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
                 problems.append(f"{result.salvaged_calls} of the model's replies were cut off; anything it found after the cut is missing.")
     elif ctx.model is None and not endpoint_off(ctx.policy.review.endpoint):  # off is the maintainers' choice, not a problem: the details say it
         problems.append("No model is configured, so this review has only the checks.")
+    if engine.unanswered:
+        names = list(dict.fromkeys(engine.unanswered))
+        problems.append("Couldn't check " + ", ".join(f"`{name}`" for name in names[:10]) + (f" and {len(names) - 10} more" if len(names) > 10 else "")
+                        + " at the package registry or OSV this time; what an earlier review found there stays.")
     large = engine.large
     # The files sent this time whose answer came back cut off or not the JSON asked for, each
     # with the reviews of this commit that have now had such an answer for it.
@@ -417,7 +423,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         agent=agent.line() if agent is not None else "", model_off=ctx.model is None and endpoint_off(ctx.policy.review.endpoint),
         same_issue=same_issue,
     )
-    saved = [publish.state_finding(f, snippet_of(f, files)) for f in findings if f.source == "model"]
+    saved = [publish.state_finding(f, snippet_of(f, files)) for f in findings if f.source == "model" or f.rule in LOOKUP_RULES]
     # What the model found under a check's finding is saved too: the check's rule may be ignored or muted later, and the
     # model isn't asked again.
     alone, _ = settle([f for f in every if f.source == "model"], ignored, ignored_rules)
@@ -458,8 +464,11 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         posted_early = _early_threads(threads, early, ctx.bot) if early else {}
         threads = [t for t in threads if not any(t is e for e in posted_early.values())]
         current = {f.fingerprint for f in findings}
+        saved_before = {f.get("fingerprint") for f in state.findings}
         for thread in threads:  # checks run on every push, so a check's finding that's gone is fixed
             marker = publish.thread_marker(thread, ctx.bot)
+            if marker and engine.unanswered and marker[1] in LOOKUP_RULES and marker[0] not in saved_before:
+                continue  # it wasn't there to be repeated (an older release's state, or a full one), so nothing says it's fixed
             if marker and not marker[1].startswith("model:") and marker[0] not in current:
                 gone.setdefault(marker[0], "Fixed: the check no longer finds this.")
         gone = {fp: why for fp, why in gone.items() if fp not in current}  # one that was covered may be back, the other ignored meanwhile
@@ -551,6 +560,7 @@ def post_early(ctx: Context, number: int) -> Outcome:
     engine = analyze(
         title=pull.get("title") or "", description=pull.get("body") or "", files=files, policy=ctx.policy, model=None,
         contents=contents, lookup=ctx.lookup, extra_findings=_repo_findings(ctx, files), worktree=worktree_for(ctx, pull),
+        previous=[f for f in state.findings if f.get("source") == "check"],
         exclude_fingerprints=set(state.ignored) | set(learned.fingerprints if learned else ()),
         exclude_rules=set(state.ignored_rules) | set(muted) | set(learned.rules if learned else ()),
     )

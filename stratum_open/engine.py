@@ -53,6 +53,7 @@ class EngineResult:
     model_settings: dict[str, Any] = field(default_factory=dict)  # dotted keys filled in for the model's family, e.g. gpt-oss's review.reasoning
     check_notes: list[str] = field(default_factory=list)  # coverage lines: the checks that couldn't run or finish (go vet, Clippy), and why
     covered: list[Finding] = field(default_factory=list)  # findings left out for another on the same lines, whose rule may be muted later
+    unanswered: list[str] = field(default_factory=list)  # dependencies no registry, or OSV, answered about; what `previous` says of them stays
 
 
 def analyze(
@@ -93,7 +94,8 @@ def analyze(
       one; an empty set means nothing new for the model to read. `first`: the
       paths the chunked review packs before the rest (files read again).
     - `previous`: the last review's findings (as saved by `state_finding`, with
-      their `snippet`); those whose code is still there are carried over.
+      their `snippet`); the model's whose code is still there are carried over,
+      and so are the checks' about a dependency that can't be looked up now.
     - `notes`, `guidance`: context for the prompt (history notes; the team's
       own docs and examples). `file_notes`: notes for one file's own call in
       the per-file passes, by path.
@@ -110,8 +112,9 @@ def analyze(
     policy, profile, profile_why, model_settings = _effective_policy(policy, model)
     registry = lookup if policy.dependencies.registry_lookup else None
     check_notes: list[str] = []
+    unanswered: list[str] = []
     checks = run_checks(files, policy, lookup=registry, contents=contents, pr_text=f"{title}\n{description or ''}",
-                        worktree=worktree, notes=check_notes)
+                        worktree=worktree, notes=check_notes, previous=previous or [], unanswered=unanswered)
 
     result: ReviewResult | None = None
     large: LargeReview | None = None
@@ -187,7 +190,7 @@ def analyze(
     total = score(kept, bonus) if score is not None else max(0, min(100, risk_score(kept) + bonus))
     verdict = conclusion(kept, total, complete) if conclusion is not None else default_conclusion(kept, complete, policy, total)
     return EngineResult(kept, gone, excluded, result, policy, profile, profile_why, total, verdict, complete, large=large,
-                        unread=unread, model_settings=model_settings, check_notes=check_notes, covered=covered)
+                        unread=unread, model_settings=model_settings, check_notes=check_notes, covered=covered, unanswered=unanswered)
 
 
 def settle(findings: list[Finding], fingerprints: Collection[str], rules: Collection[str],

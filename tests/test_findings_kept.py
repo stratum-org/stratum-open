@@ -1,16 +1,20 @@
 """Several reviews of one PR: a finding is dropped, closed or stops asking for
 a maintainer only when what it says is no longer so."""
 
+import inspect
 import itertools
 import json
+import re
+from datetime import datetime, timezone
 
 import pytest
+import requests
 from fakes import FakeGitHub, FakeModel
 
-from stratum_open.checks import PackageInfo
+from stratum_open.checks import PackageInfo, PackageLookup, dependencies
 from stratum_open.github import commands, publish
 from stratum_open.policy import parse_policy
-from stratum_open.runner import Context, review_pull
+from stratum_open.runner import Context, post_early, review_pull
 from stratum_open.storage import SQLiteStorage
 
 BOT = "stratum[bot]"
@@ -231,3 +235,120 @@ def test_an_ignored_finding_doesnt_come_back_in_other_words_but_takes_no_reporte
         pr.push(new_file("app/a.py", *lines, f"x = {n}"), "app/a.py")
         assert pr.review(finding)[0] == ["model:seats-counted-twice"]
     assert pr.threads() == [("Crash without a price", "Ignored on this PR."), ("Seats counted twice", "")]
+
+
+class Reply:
+    def __init__(self, data, status_code=200):
+        self.data, self.status_code = data, status_code
+
+    def json(self):
+        return self.data
+
+
+class Internet:
+    """PyPI, which has never heard of `nosuchpkg` and got `newpkg` today, and
+    OSV, with an advisory for `oldpkg` 1.0. Either can be `down`."""
+
+    def __init__(self):
+        self.down, self.missing = (), {"nosuchpkg"}
+
+    def get(self, url, **_):
+        if "pypi" in self.down:
+            raise requests.Timeout
+        name = url.split("/")[-2]
+        first = datetime.now(timezone.utc).isoformat() if name == "newpkg" else "2015-01-01T00:00:00Z"
+        return Reply({}, 404) if name in self.missing else Reply({"releases": {"1.0": [{"upload_time_iso_8601": first}]}})
+
+    def post(self, url, json, **_):
+        if "osv" in self.down or ("osv records" in self.down and url.endswith("/query")):
+            raise requests.Timeout
+        bad = [{"id": "GHSA-aaaa", "database_specific": {"severity": "CRITICAL"}}]
+        answers = [{"vulns": bad} if (q["package"]["name"], q["version"]) == ("oldpkg", "1.0") else {} for q in json.get("queries", [json])]
+        return Reply({"results": answers} if "queries" in json else answers[0])
+
+
+def asked(pr, internet, *down):
+    """A review with these services down."""
+    internet.down = down
+    pr.context["lookup"] = PackageLookup(internet)
+    return pr.review()
+
+
+OSV_ON = "dependencies:\n  known_vulnerabilities: true\n"
+FIXED = "Fixed: the check no longer finds this."
+
+
+@pytest.mark.parametrize("line, rule, down, conclusion", [
+    ("nosuchpkg", "deps/missing", "pypi", "neutral"),
+    ("newpkg", "deps/young", "pypi", "neutral"),
+    ("oldpkg==1.0", "deps/vulnerable", "osv", "failure"),
+    ("oldpkg==1.0", "deps/vulnerable", "osv records", "failure"),
+])
+def test_a_dependencys_finding_stays_while_nobody_answers_about_it(line, rule, down, conclusion):
+    pr, internet = PR(new_file("requirements.txt", line), OSV_ON), Internet()
+    first = asked(pr, internet)
+    assert rule in first[0] and first[1:] == (HUMAN, conclusion)
+    threads = pr.threads()
+    for n, outage in enumerate(((down,), ("pypi", "osv"), ())):
+        diff = new_file("requirements.txt", *["# needed"] * n, line)  # it's found on the line it's on now
+        pr.push(diff, "requirements.txt")
+        assert asked(pr, internet, *outage) == first and pr.threads() == threads
+        assert ("Couldn't check" in pr.gh.issue_comments(7)[-1]["body"]) == bool(outage)
+    pr.push(new_file("requirements.txt", "requests"), "requirements.txt")
+    assert rule not in asked(pr, internet, "pypi", "osv")[0]  # no answer is needed to see that the line is gone
+    assert (threads[first[0].index(rule)][0], FIXED) in pr.threads()
+
+
+def test_a_dependencys_finding_goes_once_the_answer_is_another_one():
+    pr, internet = PR(new_file("requirements.txt", "nosuchpkg", "oldpkg==1.0"), OSV_ON), Internet()
+    asked(pr, internet)
+    internet.missing = set()  # it has been published
+    assert "deps/missing" in asked(pr, internet, "pypi")[0]
+    assert "deps/missing" not in asked(pr, internet)[0] and ("nosuchpkg isn't on PyPI", FIXED) in pr.threads()
+    pr.push(new_file("requirements.txt", "nosuchpkg", "oldpkg==2.0"), "requirements.txt")
+    assert "deps/vulnerable" not in asked(pr, internet, "osv")[0]  # that was about version 1.0
+    assert ("oldpkg 1.0 has a known vulnerability", FIXED) in pr.threads()
+
+
+def test_the_checks_posted_early_keep_a_dependencys_finding_too():
+    pr, internet = PR(new_file("requirements.txt", "nosuchpkg")), Internet()
+    asked(pr, internet)
+    pr.push(new_file("requirements.txt", "# needed", "nosuchpkg"), "requirements.txt")
+    pr.gh.start_check_run = lambda *_: {"id": 1}
+    internet.down = ("pypi",)
+    pr.context["lookup"] = PackageLookup(internet)
+    assert [f.rule for f in post_early(pr.ctx(), 7).findings] == ["deps/missing"]
+    assert pr.threads() == [("nosuchpkg isn't on PyPI", "")]
+
+
+def test_a_dependency_past_the_most_that_are_looked_up_keeps_its_finding(monkeypatch):
+    monkeypatch.setattr(dependencies, "MAX_LOOKUPS", 1)
+    monkeypatch.setattr(dependencies, "MAX_PINS", 1)
+    pr, internet = PR(new_file("requirements.txt", "nosuchpkg"), OSV_ON), Internet()
+    asked(pr, internet)
+    pr.push(new_file("requirements.txt", "requests", "nosuchpkg"), "requirements.txt")
+    assert "deps/missing" in asked(pr, internet)[0] and "Couldn't check `nosuchpkg`" in pr.gh.issue_comments(7)[-1]["body"]
+    pr, internet = PR(new_file("requirements.txt", "oldpkg==1.0"), OSV_ON), Internet()
+    asked(pr, internet)
+    pr.push(new_file("requirements.txt", "requests==2.0", "oldpkg==1.0"), "requirements.txt")
+    assert "deps/vulnerable" in asked(pr, internet)[0] and "Couldn't check `oldpkg`" in pr.gh.issue_comments(7)[-1]["body"]
+
+
+def test_a_thread_the_state_says_nothing_of_isnt_called_fixed_during_an_outage():
+    pr, internet = PR(new_file("requirements.txt", "nosuchpkg")), Internet()
+    asked(pr, internet)
+    comment = pr.gh.issue_comments(7)[-1]  # as an older release saved it: only the model's findings
+    state = publish.State.decode(comment["body"])
+    state.findings = []
+    comment["body"] = publish.replace_state(comment["body"], state)
+    asked(pr, internet, "pypi")
+    assert ("nosuchpkg isn't on PyPI", "") in pr.threads()
+    assert "deps/missing" in asked(pr, internet)[0] and ("nosuchpkg isn't on PyPI", "") in pr.threads()
+    internet.missing = set()
+    asked(pr, internet)
+    assert ("nosuchpkg isn't on PyPI", FIXED) in pr.threads()
+
+
+def test_every_rule_that_takes_an_answer_is_one_that_outlasts_an_outage():
+    rules = set(re.findall(r'"(deps/\w+)"', inspect.getsource(dependencies)))
+    assert rules - {"deps/new", "deps/lookalike"} == {*dependencies.REGISTRY_RULES, *dependencies.OSV_RULES}

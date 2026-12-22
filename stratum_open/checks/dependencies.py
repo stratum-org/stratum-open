@@ -43,8 +43,8 @@ name, the ecosystem and the version.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
-from dataclasses import dataclass
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from typing import Any
 from urllib.parse import quote
@@ -68,6 +68,9 @@ MAX_PINS = 100  # pinned versions OSV is asked about per run, in one request; th
 MAX_VULNERABLE = 20  # of those, how many have their advisories read, a request each
 MAX_ADVISORIES_NAMED = 3
 UNRATED = "medium"  # a finding's severity when OSV gives none of the advisories one
+# The rules that take a registry's answer, and OSV's. With no answer, what the last review found stays.
+REGISTRY_RULES = ("deps/missing", "deps/young")
+OSV_RULES = ("deps/vulnerable",)
 
 
 @dataclass
@@ -102,10 +105,14 @@ def check(
     lookup: Any = None,
     contents: dict[str, str] | None = None,
     now: datetime | None = None,
+    previous: Sequence[dict[str, Any]] = (),
+    unanswered: list[str] | None = None,
 ) -> list[Finding]:
     """`lookup` is a `PackageLookup` (or anything with its `info` method, and
     its `advisories` method for the known-vulnerability findings); None
-    means no registry calls."""
+    means no registry calls. `unanswered` gets the names there was no answer
+    about, whose findings among `previous`, the last review's, are repeated."""
+    unanswered = unanswered if unanswered is not None else []
     now = now or datetime.now(timezone.utc)
     findings: list[Finding] = []
     asked: set[tuple[str, str]] = set()
@@ -118,14 +125,16 @@ def check(
             findings.append(_lookalike(dep, similar))
         if lookup is None or dep.ecosystem not in LOOKUP_ECOSYSTEMS:
             continue
-        if (dep.ecosystem, dep.key) not in asked and len(asked) >= MAX_LOOKUPS:
-            continue
-        asked.add((dep.ecosystem, dep.key))
+        left_out = (dep.ecosystem, dep.key) not in asked and len(asked) >= MAX_LOOKUPS
+        if not left_out:
+            asked.add((dep.ecosystem, dep.key))
         try:
-            info = lookup.info(dep.ecosystem, dep.name)
+            info = None if left_out else lookup.info(dep.ecosystem, dep.name)
         except Exception:  # a lookup problem means "unknown", never a failed review
             info = None
         if info is None:
+            unanswered.append(dep.name)
+            findings.extend(_earlier(previous, dep, REGISTRY_RULES, f"`{dep.name}` "))
             continue
         if not info.exists:
             findings.append(_missing(dep))
@@ -135,11 +144,18 @@ def check(
                 findings.append(_young(dep, days))
     # registry_lookup is the consent for any lookup, so OSV needs both keys.
     if lookup is not None and policy.dependencies.registry_lookup and policy.dependencies.known_vulnerabilities:
-        findings.extend(_known_vulnerable(files, contents, lookup))
+        findings.extend(_known_vulnerable(files, contents, lookup, previous, unanswered))
     return findings
 
 
-def _known_vulnerable(files: list[FileDiff], contents: dict[str, str] | None, lookup: Any) -> list[Finding]:
+def _earlier(previous: Sequence[dict[str, Any]], dep: Dependency, rules: tuple[str, ...], about: str) -> list[Finding]:
+    """What the last review found under `rules` with `about` in the title, on the line `dep` is on now."""
+    return [replace(Finding.from_dict(data), line_start=dep.line, line_end=dep.line) for data in previous
+            if data.get("rule") in rules and data.get("path") == dep.path and about in data["title"]]
+
+
+def _known_vulnerable(files: list[FileDiff], contents: dict[str, str] | None, lookup: Any,
+                      previous: Sequence[dict[str, Any]], unanswered: list[str]) -> list[Finding]:
     ask = getattr(lookup, "advisories", None)  # a lookup written before this check has no such method
     pinned = find_pinned(files, contents) if ask is not None else []
     if not pinned:
@@ -148,14 +164,20 @@ def _known_vulnerable(files: list[FileDiff], contents: dict[str, str] | None, lo
     try:
         answers = ask(wanted)
     except Exception:  # as for the registries: a lookup problem means "unknown"
-        return []
-    if not isinstance(answers, dict):
-        return []
+        answers = None
+    if isinstance(answers, dict):
+        unknown = getattr(lookup, "unanswered", ())
+    else:
+        answers, unknown = {}, wanted
     findings = []
     for dep, version in pinned:
-        listed = answers.get((dep.ecosystem, dep.name, version))
+        pin = (dep.ecosystem, dep.name, version)
+        listed = answers.get(pin)
         if isinstance(listed, Advisories) and listed.ids:
             findings.append(_vulnerable(dep, version, listed))
+        elif pin in unknown or pin not in wanted:
+            unanswered.append(dep.name)
+            findings.extend(_earlier(previous, dep, OSV_RULES, f"`{dep.name}` {version} "))
     return findings
 
 
@@ -915,6 +937,7 @@ class PackageLookup:
         self.session = session or requests.Session()
         self.timeout = timeout
         self._cache: dict[tuple[str, str], PackageInfo | None] = {}
+        self.unanswered: set[tuple[str, str, str]] = set()  # the pins the last `advisories` got no full answer about
 
     def info(self, ecosystem: str, name: str) -> PackageInfo | None:
         key = (ecosystem, normalise(name, ecosystem))
@@ -984,6 +1007,7 @@ class PackageLookup:
                     return None
                 retries -= 1
 
+        self.unanswered = set(pins)
         if not pins:
             return {}
         queries = [
@@ -1000,11 +1024,13 @@ class PackageLookup:
             (pin, query) for pin, query, result in zip(pins, queries, results, strict=True)
             if isinstance(result, dict) and (result.get("vulns") or result.get("next_page_token"))
         ]
+        self.unanswered = {pin for pin, *_ in listed}
         found: dict[tuple[str, str, str], Advisories] = {}
         for pin, query in listed[:MAX_VULNERABLE]:
             data = None if down else ask("query", query)
             # A second page would make the count from this one wrong: unknown rather than understated.
             if data and not data.get("next_page_token") and isinstance(data.get("vulns"), list):
+                self.unanswered.discard(pin)
                 summary = _summary(*pin, data["vulns"])
                 if summary:
                     found[pin] = summary

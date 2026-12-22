@@ -268,7 +268,8 @@ def _malicious(dep: Dependency, version: str, listed: Advisories) -> Finding:
     return _finding(
         dep, "deps/malicious", f"`{dep.name}` {version} is listed as malicious", detail,
         f"Don't install it. Use a version {'that record doesn' if one else 'those records don'}'t cover, or another package if there is none. "
-        "Where it has already been installed, change the secrets that machine could read.",
+        "Where it has already been installed, change the secrets that machine could read. "
+        f"Unless you know and trust `{dep.name}`, don't use it at all: a record can list only some versions of a package that is malicious as a whole.",
         "critical", True, 0.9,
     )
 

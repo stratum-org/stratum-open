@@ -228,6 +228,13 @@ def test_a_test_the_pr_deletes_isnt_evidence(gh):
     ("Fixes acme/other#5, fixes #5, fixes https://github.com/Acme/Other/issues/6", "main", ["acme/other#5", 5, "acme/other#6"]),
     ("See #12; the prefix #13 stays", "main", []),
     ("<!-- fixes #99, as the template suggests -->\nA tidy-up.", "main", []),
+    ("Link the issue with `Fixes #123`.\r\n\r\nFixes #12", "main", [12]),
+    ("Like so:\r\n\r\n```md\r\nCloses #45\r\n\r\nCloses #46\r\n```\r\nFixes #12", "main", [12]),
+    ("~~~\n```\nCloses #45\n~~~\nFixes #12\n````\n```\nCloses #46", "main", [12]),  # a fence never closed runs to the end
+    ("Fixes `x` #45", "main", []),
+    ("A lone ` here.\n\nFixes #12\n\nand ` there; ```Closes #45``` is a span", "main", [12]),
+    ("- use ` here\r\n- Fixes #12\r\n- and ` there", "main", [12]),  # nor does a span cross into another list item
+    ("# A ` here\nFixes #12\n# And ` there", "main", [12]),
     ("Fixes #12", "release-2", []),  # GitHub links issues only from a PR into the default branch
     (None, "main", []),
 ])

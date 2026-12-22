@@ -67,6 +67,9 @@ RESERVE = 100
 # the runner gives it; afterwards only the example's name is known.
 ACTION_JOB = "stratum"
 _HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+# A fenced code block: up to a fence at least as long as its first, or to the end of the text.
+_FENCED = re.compile(r"^[ \t]*(`{3,}(?![^\n`]*`)|~{3,}).*?(?:^[ \t]*\1[`~]*[ \t\r]*$|\Z)", re.DOTALL | re.MULTILINE)
+_BLOCKS = re.compile(r"\n\s*\n|\n(?=[ \t]*(?:[-*+]|\d+[.)]|#+)[ \t])")  # between paragraphs, and before a list item or a heading
 # GitHub's closing keywords: "Fixes #12", "closes: owner/repo#12", "Resolved https://github.com/owner/repo/issues/12".
 _CLOSES = re.compile(
     r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?[ \t]+(?:https://github\.com/([\w.-]+/[\w.-]+)/issues/|([\w.-]+/[\w.-]+)?#)(\d+)\b",
@@ -231,7 +234,10 @@ def closing_issues(pull: dict, default_branch: str, repo: str) -> list[int | str
     can change after a PR is closed, while the description is the PR's own."""
     if ((pull.get("base") or {}).get("ref") or default_branch) != default_branch:
         return []
-    body = _HTML_COMMENT.sub("", pull.get("body") or "")  # a PR template's own "fixes #123" isn't the author's
+    # A PR template's own "fixes #123" isn't the author's, in a comment or in code: GitHub links nothing in either.
+    body = _FENCED.sub("", _HTML_COMMENT.sub("", pull.get("body") or ""))
+    # A code span ends with its paragraph, list item or heading, so a lone backtick can't hide the rest of the description.
+    body = "\n\n".join("".join("`" if kind == "code" else piece for kind, piece in _pieces(part)) for part in _BLOCKS.split(body))
     found = ((url or name or repo, int(number)) for url, name, number in _CLOSES.findall(body))
     return list(dict.fromkeys(number if where.lower() == repo.lower() else f"{where.lower()}#{number}" for where, number in found))[:10]
 

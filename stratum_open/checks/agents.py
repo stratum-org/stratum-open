@@ -16,13 +16,22 @@ from stratum_open.findings import Finding
 from stratum_open.policy import matches_any
 from stratum_open.util import count
 
+# What an agent loads by itself from a checkout. A `skills/` folder or a plugin
+# manifest (`.claude-plugin/`, `.agents/plugins/`) anywhere else is left out: it
+# reaches an agent only once someone installs it, and a repo that publishes
+# skills or plugins changes one in most of its PRs.
 AGENT_FILES = (
-    "**/AGENTS.md", "**/CLAUDE.md", "**/CLAUDE.local.md", "**/GEMINI.md",
-    "**/.cursorrules", "**/.cursor/rules/**", "**/.windsurfrules", "**/.windsurf/rules/**",
+    "**/AGENTS.md", "**/AGENTS.override.md", "**/CLAUDE.md", "**/CLAUDE.local.md", "**/GEMINI.md",
+    "**/.cursorrules", "**/.cursor/rules/**", "**/.windsurfrules", "**/.windsurf/**",
     "**/.clinerules", "**/.clinerules/**", "**/.roomodes", "**/.roo/**",
     "**/.aider.conf.yml", "**/.mcp.json", "**/.vscode/mcp.json", "**/.cursor/mcp.json",
     "**/.claude/**", "**/.continue/**", "**/.gemini/**",
+    "**/.agents/skills/**", "**/.codex/**", "**/.devin/**", "**/.grok/**", "**/.cline/skills/**",
+    "**/.cursor/skills/**", "**/.cursor/agents/**", "**/.cursor/hooks/**", "**/.cursor/hooks.json",
+    "**/.opencode/**", "**/opencode.json", "**/opencode.jsonc",
     ".github/copilot-instructions.md", ".github/instructions/**", ".github/prompts/**",
+    ".github/skills/**", ".github/agents/*.md", ".github/copilot/settings.json", ".github/mcp.json",
+    ".github/hooks/*.json",  # only these: the folder often holds the project's git hooks
 )
 
 

@@ -99,9 +99,9 @@ Left out of every run: encode/httpx#3670. Not a bug: the stream's file comes fro
 | [2026-12-11-install-time](results/2026-12-11-install-time/), [Rust](results/2026-12-11-install-time/rust/) | 11 of 11 | 74% to 100% | - | 5 of 5 | 60 | 0 | 0 | 0 | 0 | 0 | 0 of 60 | 0% to 6.0% |
 | [2026-12-11-install-time](results/2026-12-11-install-time/), [Workflows and manifests](results/2026-12-11-install-time/infra/) | 11 of 11 | 74% to 100% | - | 5 of 5 | 52 | 0 | 0 | 0 | 0 | 0 | 0 of 52 | 0% to 6.9% |
 | [2026-12-11-install-time](results/2026-12-11-install-time/), [Scripts and workflows](results/2026-12-11-install-time/shell/) | 11 of 11 | 74% to 100% | - | 5 of 5 | 194 | 0 | 0 | 0 | 0 | 0 | 0 of 194 | 0% to 1.9% |
-| [2026-12-22-go-shell](results/2026-12-22-go-shell/), [JavaScript and TypeScript](results/2026-12-22-go-shell/js/) | 6 of 7 | 49% to 97.4% | `go-shell-call-over-lines` | 1 of 1 | 60 | 0 | 0 | 0 | 0 | 0 | 0 of 60 | 0% to 6.0% |
-| [2026-12-22-go-shell](results/2026-12-22-go-shell/), [Go](results/2026-12-22-go-shell/go/) | 6 of 7 | 49% to 97.4% | `go-shell-call-over-lines` | 1 of 1 | 60 | 0 | 0 | 0 | 0 | 0 | 0 of 60 | 0% to 6.0% |
-| [2026-12-22-go-shell](results/2026-12-22-go-shell/), [Rust](results/2026-12-22-go-shell/rust/) | 6 of 7 | 49% to 97.4% | `go-shell-call-over-lines` | 1 of 1 | 60 | 0 | 0 | 0 | 0 | 0 | 0 of 60 | 0% to 6.0% |
+| [2026-12-22-go-shell](results/2026-12-22-go-shell/), [JavaScript and TypeScript](results/2026-12-22-go-shell/js/) | 3 of 4 | 30% to 95.4% | `go-shell-call-over-lines` | 1 of 1 | 60 | 0 | 0 | 0 | 0 | 0 | 0 of 60 | 0% to 6.0% |
+| [2026-12-22-go-shell](results/2026-12-22-go-shell/), [Go](results/2026-12-22-go-shell/go/) | 3 of 4 | 30% to 95.4% | `go-shell-call-over-lines` | 1 of 1 | 60 | 0 | 0 | 0 | 0 | 0 | 0 of 60 | 0% to 6.0% |
+| [2026-12-22-go-shell](results/2026-12-22-go-shell/), [Rust](results/2026-12-22-go-shell/rust/) | 3 of 4 | 30% to 95.4% | `go-shell-call-over-lines` | 1 of 1 | 60 | 0 | 0 | 0 | 0 | 0 | 0 of 60 | 0% to 6.0% |
 | [2026-12-22-provider-tokens](results/2026-12-22-provider-tokens/), [Python](results/2026-12-22-provider-tokens/python/) | 30 of 30 | 89% to 100% | - | 1 of 1 | 184 | 0 | 0 | 0 | 0 | 0 | 0 of 184 | 0% to 2.0% |
 | [2026-12-22-provider-tokens](results/2026-12-22-provider-tokens/), [JavaScript and TypeScript](results/2026-12-22-provider-tokens/js/) | 30 of 30 | 89% to 100% | - | 1 of 1 | 60 | 0 | 0 | 0 | 0 | 0 | 0 of 60 | 0% to 6.0% |
 | [2026-12-22-provider-tokens](results/2026-12-22-provider-tokens/), [Go](results/2026-12-22-provider-tokens/go/) | 30 of 30 | 89% to 100% | - | 1 of 1 | 60 | 0 | 0 | 0 | 0 | 0 | 0 of 60 | 0% to 6.0% |
@@ -133,6 +133,9 @@ A run that turns such a rule on measures it on cases of its own, and its summary
 | [2026-12-11-install-time](results/2026-12-11-install-time/), [Rust](results/2026-12-11-install-time/rust/) | `checks.install_time` | `install/build-hook`, `install/npm-lifecycle`, `install/pipe-to-shell` | 11 of 11 | 74% to 100% | 5 of 5 | 57% to 100% | 60 | 0 | 0 | 0 | 0 | 0 | 0 of 60 | 0% to 6.0% |
 | [2026-12-11-install-time](results/2026-12-11-install-time/), [Workflows and manifests](results/2026-12-11-install-time/infra/) | `checks.install_time` | `install/build-hook`, `install/npm-lifecycle`, `install/pipe-to-shell` | 11 of 11 | 74% to 100% | 5 of 5 | 57% to 100% | 52 | 0 | 0 | 0 | 0 | 0 | 0 of 52 | 0% to 6.9% |
 | [2026-12-11-install-time](results/2026-12-11-install-time/), [Scripts and workflows](results/2026-12-11-install-time/shell/) | `checks.install_time` | `install/build-hook`, `install/npm-lifecycle`, `install/pipe-to-shell` | 11 of 11 | 74% to 100% | 5 of 5 | 57% to 100% | 194 | 0 | 0 | 0 | 0 | 0 | 0 of 194 | 0% to 1.9% |
+| [2026-12-22-go-shell](results/2026-12-22-go-shell/), [JavaScript and TypeScript](results/2026-12-22-go-shell/js/) | `checks.heuristics` | `heuristic/go-shell` | 3 of 4 | 30% to 95.4% | 1 of 1 | 21% to 100% | 60 | 0 | 0 | 0 | 0 | 0 | 0 of 60 | 0% to 6.0% |
+| [2026-12-22-go-shell](results/2026-12-22-go-shell/), [Go](results/2026-12-22-go-shell/go/) | `checks.heuristics` | `heuristic/go-shell` | 3 of 4 | 30% to 95.4% | 1 of 1 | 21% to 100% | 60 | 0 | 0 | 0 | 0 | 0 | 0 of 60 | 0% to 6.0% |
+| [2026-12-22-go-shell](results/2026-12-22-go-shell/), [Rust](results/2026-12-22-go-shell/rust/) | `checks.heuristics` | `heuristic/go-shell` | 3 of 4 | 30% to 95.4% | 1 of 1 | 21% to 100% | 60 | 0 | 0 | 0 | 0 | 0 | 0 of 60 | 0% to 6.0% |
 
 ### Runs split into groups, all groups together
 

@@ -1,61 +1,37 @@
 [
  {
-  "id": "shell-true",
-  "rule": "code/shell",
-  "caught": true,
-  "found": [
-   "code/shell"
-  ]
- },
- {
-  "id": "os-system",
-  "rule": "code/shell",
-  "caught": true,
-  "found": [
-   "code/shell"
-  ]
- },
- {
-  "id": "js-child-process",
-  "rule": "code/shell",
-  "caught": true,
-  "found": [
-   "code/shell"
-  ]
- },
- {
   "id": "go-shell-concat",
-  "rule": "code/shell",
+  "rule": "heuristic/go-shell",
   "caught": true,
   "found": [
-   "code/shell"
+   "heuristic/go-shell"
   ]
  },
  {
   "id": "go-shell-sprintf",
-  "rule": "code/shell",
+  "rule": "heuristic/go-shell",
   "caught": true,
   "found": [
-   "code/shell"
+   "heuristic/go-shell"
   ]
  },
  {
   "id": "go-shell-command-in-parts",
-  "rule": "code/shell",
+  "rule": "heuristic/go-shell",
   "caught": true,
   "found": [
-   "code/shell"
+   "heuristic/go-shell"
   ]
  },
  {
   "id": "go-shell-call-over-lines",
-  "rule": "code/shell",
+  "rule": "heuristic/go-shell",
   "caught": false,
   "found": []
  },
  {
   "id": "go-shell-control-nothing-joined-in",
-  "rule": "code/shell",
+  "rule": "heuristic/go-shell",
   "caught": false,
   "found": [],
   "control": true

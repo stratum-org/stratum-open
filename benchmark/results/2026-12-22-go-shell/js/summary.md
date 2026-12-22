@@ -1,11 +1,11 @@
 # Checks that need no model
 
-7 planted risks, each a small PR with one problem in it, and 60 real merged PRs as they are.
+4 planted risks, each a small PR with one problem in it, and 60 real merged PRs as they are.
 
 | Planted risk | Caught by its rule |
 | --- | --- |
-| Secrets and risky code | 6 of 7 |
-| **All** | **6 of 7** |
+| Shell commands built in Go (off by default) | 3 of 4 |
+| **All** | **3 of 4** |
 
 Missed: `go-shell-call-over-lines` (found: nothing).
 

@@ -2,11 +2,11 @@
 
 Run on 2026-12-22 on a laptop, with `checks.heuristics` on: the rule reads text only and gives the same answer on any machine. No model was run, and nothing from the PRs or the projects was executed.
 
-`code/shell` knew Python and JavaScript. This run measures its Go part, `exec.Command("sh", "-c", ...)` with a command the code puts together from text and a value (`_GO_SHELL` and `_GO_BUILT` in [patterns.py](../../../stratum_open/checks/patterns.py)). It also has the counts for what was tried and left out: the same rule for Rust and Java, and a rule for switched-off TLS certificate checks.
+The shell check knew Python and JavaScript. This run measures its Go part, `heuristic/go-shell`: `exec.Command("sh", "-c", ...)` with a command the code puts together from text and a value (`_GO_SHELL` and `_GO_BUILT` in [patterns.py](../../../stratum_open/checks/patterns.py)). It also has the counts for what was tried and left out: the same rule for Rust and Java, and a rule for switched-off TLS certificate checks.
 
 ```sh
 python benchmark/planted.py checks --risks benchmark/planted/risks.yml --prs benchmark/planted/clean-go.json \
-    --out benchmark/results/2026-12-22-go-shell/go --policy benchmark/planted/variants/heuristics.yml --only code/shell    # and js, rust
+    --out benchmark/results/2026-12-22-go-shell/go --policy benchmark/planted/variants/heuristics.yml --only heuristic/go-shell    # and js, rust
 ```
 
 One reader marked everything below. **Real** is a value that could hold anything (a host, a URL, a path, a name from a request, a flag or a file). **Unwanted** is a true finding nobody would act on: the value is a constant, a number or a temporary folder, the command is the user's own, or the code is a test helper or an exploit. **Wrong** is a command no value can change.
@@ -19,20 +19,21 @@ Nothing was flagged on the 180 merged PRs. That proves nothing about Go: the 60 
 
 ## The projects' files read whole
 
-The rule was then run on every Go file of the lists' 43 projects, as if a PR had just added every line: 26,183 files outside tests, 6.8 million lines (four minutes). There is one finding, in etcd (a859bf2eb4d5), `tools/etcd-dump-metrics/install_darwin.go:51`: `fmt.Sprintf("unzip %s -d %s", zipPath, dir)`. It's true, but the folder is one the tool has just made, so it's unwanted. The other eight places these projects name a shell run a constant, or are comments.
+The rule was then run on every Go file of the lists' 43 projects, as if a PR had just added every line: 26,183 files outside tests, 6.8 million lines (four minutes). There is one finding, in etcd (a859bf2eb4d5), `tools/etcd-dump-metrics/install_darwin.go:51`: `fmt.Sprintf("unzip %s -d %s", zipPath, dir)`. It's true, but the folder is one the tool has just made, so it's unwanted. The other `exec.Command` calls there that name a shell are nine of PowerShell, all with a constant, and one of `cmd` in a comment. The rule reads no other way to start one: kubectl's `cp.go:400` puts a `tar` command together in a list of strings, with its path quoted.
 
 ```python
 import sys; sys.path[:0] = ["benchmark", "."]    # python <this file> ../repos, from the repository's root
 from pathlib import Path
 from install_time import texts
 from stratum_open.checks import patterns
+from stratum_open.checks.common import is_test_path
 from stratum_open.diff import parse_diff
 
-for repo, commit, path, text in texts(Path(sys.argv[1]), lambda path: "shell/go" in patterns.scope(path)):
+for repo, commit, path, text in texts(Path(sys.argv[1]), lambda path: path.endswith(".go") and not is_test_path(path)):
     lines = text.split("\n")
     new = f"diff --git a/{path} b/{path}\n--- /dev/null\n+++ b/{path}\n@@ -0,0 +1,{len(lines)} @@\n" + "".join(f"+{line}\n" for line in lines)
     for finding in patterns.check(parse_diff(new), go_shell=True):
-        if finding.rule == "code/shell":
+        if finding.rule == "heuristic/go-shell":
             print(repo, commit[:12], f"{path}:{finding.line_start}")
 ```
 
@@ -49,13 +50,13 @@ So few hits say little about how often the rule is right, so public code that do
 | Third, 47 projects | 17 | 30 | 0 |
 | All | 101 (49%) | 104 | 3 |
 
-The rule was narrowed after each of the first two rounds, and these are its counts as it is now. Only the third round was read with the rule finished, so it's the fairest: 36% real. The projects aren't named here, since a real hit may be a hole nobody has fixed.
+The rule was narrowed after each of the first two rounds, and these are its counts as it is now. Only the third round was read with the rule finished, so it's the fairest: 36% real, 64% unwanted. The projects aren't named here, since a real hit may be a hole nobody has fixed.
 
-What the rule leaves alone, because most of those hits were unwanted: a command passed whole or starting with a variable (an editor, a hook), a value named like a command or a script, `strconv.Itoa`, a `%q`, and a value that goes through a function named like quoting.
+What the rule leaves alone, because most of those hits were unwanted: a command passed whole or starting with a variable (an editor, a hook), a number put in with `%d`, a `%q`, and any command with `cmd`, `command`, `script`, `quote`, `escape` or `Itoa` in it, or later on its line.
 
 No simple limit that was tried helps much. Leaving out `ps`, `kill`, `grep` and the like gives 52%. Keeping only values named like a host, URL, path, file or user gives 58%, and 44% in the third round.
 
-**So the rule isn't on by default.** It's behind `checks.heuristics`, the key for findings that say where to look. For comparison, the Python and JavaScript parts of the same rule, which are on by default, have 31 findings in the 43 projects' files outside tests, most of them in build scripts that put their own constants in a command.
+**So the rule isn't on by default.** It's behind `checks.heuristics`, the key for findings that say where to look, which the `large` profile turns on. It's a medium finding there, so it's shown but doesn't send the PR back to its author, and its id is its own, so votes against it don't mute the Python and JavaScript parts. Those are `code/shell`, and on by default. For comparison, they have 31 findings in the 43 projects' files outside tests, most of them in build scripts that put their own constants in a command.
 
 ## Left out: Rust and Java
 
@@ -78,5 +79,6 @@ The rest are switched off on purpose: a health probe, a server on this machine, 
 ## What this doesn't show
 
 - How often the rule is right on PRs. No merged PR in the lists has such a line.
+- Commands it misses because a word like `cmd` or `script` is there by accident: `"command -v "+name`, `/proc/%s/cmdline`, or a value named `description` or `subscription`.
 - Most of what it misses: a command put together more than a line above the call, or a call split over lines. Of 80 public projects that put the command together inside the call, 72 do it on one line.
 - Windows' `cmd /C` and PowerShell, which weren't looked at.

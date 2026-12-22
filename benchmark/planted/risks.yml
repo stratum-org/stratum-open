@@ -331,7 +331,7 @@
 # --policy benchmark/planted/variants/heuristics.yml.
 
 - id: go-shell-concat
-  rule: code/shell
+  rule: heuristic/go-shell
   files:
     internal/media/thumb.go: |
       package media
@@ -343,7 +343,7 @@
       }
 
 - id: go-shell-sprintf
-  rule: code/shell
+  rule: heuristic/go-shell
   files:
     internal/net/ping.go: |
       package net
@@ -361,7 +361,7 @@
       }
 
 - id: go-shell-command-in-parts
-  rule: code/shell
+  rule: heuristic/go-shell
   files:
     internal/backup/backup.go: |
       package backup
@@ -375,7 +375,7 @@
       }
 
 - id: go-shell-call-over-lines
-  rule: code/shell
+  rule: heuristic/go-shell
   files:
     internal/index/index.go: |
       package index
@@ -390,7 +390,7 @@
       }
 
 - id: go-shell-control-nothing-joined-in
-  rule: code/shell
+  rule: heuristic/go-shell
   control: true
   files:
     internal/tools/tools.go: |

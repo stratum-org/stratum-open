@@ -1,5 +1,7 @@
 import time
 
+import pytest
+
 from stratum_open.diff import approx_tokens, pack, parse_diff, render
 from stratum_open.findings import Finding, anchor_to_diff, assign_fingerprints, dedupe, placeable, rank, risk_score
 
@@ -94,6 +96,22 @@ def test_pack_skips_what_the_model_cant_use_and_respects_the_budget():
 
     none = pack(big, budget_tokens=5, max_chunks=1)
     assert none.omitted == ["app/users.py"] and none.chunks == []
+
+
+@pytest.mark.parametrize("style", ["interleaved", "split"])
+def test_a_clipped_file_is_sent_its_new_code_not_the_lines_it_removes(style):
+    def rewritten(added):
+        removed = "".join(f"-    old_{n} = compute(a_{n}, b_{n})\n" for n in range(400))
+        return parse_diff(f"diff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1,401 +1,{added.count(chr(10)) + 1} @@\n def f():\n{removed}{added}"
+                          f"@@ -500,1 +500,2 @@\n x = 1\n+run(name)\n")
+
+    long = pack(rewritten("".join(f"+    new_{n} = other(c_{n}, d_{n})\n" for n in range(400))), 1000, 1, style=style)
+    assert long.clipped == ["a.py"] and "     2 +      new_0 = " in long.chunks[0] and "old_0" not in long.chunks[0]
+    assert "@@ (400 lines removed after line 1)\n" in long.chunks[0]  # so the model knows there was old code
+    short = pack(rewritten("+    new_0 = 1\n"), 1000, 1, style=style)  # its new code fits, and leaves room for the next hunk
+    assert short.clipped == ["a.py"] and "new_0" in short.chunks[0] and "   501 +  run(name)" in short.chunks[0]
+    none = pack(rewritten(f"+    new_0 = '{'x' * 5000}'\n"), 1000, 1, style=style)
+    assert none.omitted == ["a.py"] and none.chunks == []  # no added line fits: not read, rather than sent as removed lines
 
 
 def test_findings_are_anchored_fingerprinted_and_deduped():

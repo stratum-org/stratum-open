@@ -139,13 +139,15 @@ _TOKENS = (
 _PRIVATE_KEY = re.compile(r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----")
 _KEY_BODY = re.compile(r"[A-Za-z0-9+/=]{40,}")
 
-# A name ending in api key / token / password / secret, given a quoted value.
+# A name ending in api key / token / password / secret, given a quoted value. The run in the type
+# between them is possessive (`*+`): a space fits it and the `\s*` after it, and trying every split
+# of a long run of spaces takes quadratic time.
 _ASSIGNED = re.compile(
     r"""(?ix)
     (?<![\w.-])["']?
     (?P<name>[a-z0-9_.-]*?(?:api[_-]?key|secret[_-]?key|access[_-]?key|private[_-]?key|token|passw(?:or)?d|secret))
     ["']?\]?\s*
-    (?::\s*[a-z_][\w\[\]., |]*?\s*(?==))?
+    (?::\s*[a-z_][\w\[\]., |]*+\s*(?==))?
     (?:=>|:=|=|:)\s*
     [rbu]?(?P<q>["'])(?P<value>[^"'\s]{8,})(?P=q)
     """
@@ -319,13 +321,11 @@ def _is_code(text: str, pos: int, ext: str) -> bool:
     marker = _COMMENT_MARKER.get(ext)
     if marker is None:
         return True
-    strings = _strings(text)
     start = text.find(marker)
-    while start != -1 and start < pos:
-        if not any(begin < start < end for begin, end, _, _ in strings):
-            return False
-        start = text.find(marker, start + 1)
-    return True
+    for begin, end, _, _ in _strings(text):
+        if begin < start < end:
+            start = text.find(marker, end)
+    return not 0 <= start < pos
 
 
 def _in_string(text: str, pos: int) -> bool:

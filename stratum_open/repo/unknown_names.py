@@ -770,7 +770,10 @@ def _uses(tree: ast.Module, added: set[int]) -> tuple[list[tuple[ast.ImportFrom,
 
     def block(nodes: list[ast.stmt], guard: int, lazy: bool) -> None:
         for node in nodes:
-            visit(node, guard, lazy)
+            try:
+                visit(node, guard, lazy)
+            except RecursionError:  # a huge generated expression: the statements around it are still read
+                pass
             if isinstance(node, ast.If) and (_leaves(node.body) or _leaves(node.orelse)):
                 guard = max(guard, _feature_test(node.test))  # after `if not hasattr(…): return`, the rest runs only where the test passed
 

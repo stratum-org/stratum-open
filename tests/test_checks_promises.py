@@ -1,3 +1,5 @@
+import time
+
 import pytest
 from fakes import FakeGitHub
 
@@ -465,6 +467,17 @@ def test_unparseable_files_and_other_languages_are_skipped():
 def test_a_deeply_nested_file_is_read_without_an_error():
     deep = "x = " + "[" * 5000 + "]" * 5000 + ";\nasync function f() { await g(); g(); }\n"
     assert flagged(deep) == [(2, "`g()` isn't awaited")]
+
+
+@needs_parser
+@pytest.mark.parametrize("text,lines", [
+    ("async () => {" * 200 + "f();\n" * 600 + "await f();\n" * 1_300 + "}" * 200, range(1, 601)),
+    ("async () => { let db; db.save();\nawait db.save();\n" * 800 + "}" * 800, range(1, 1_601, 2)),  # each with its own `db`
+])
+def test_a_small_file_of_many_nested_calls_is_read_fast(text, lines):
+    start = time.process_time()
+    assert [line for line, _ in flagged(text)] == list(lines)
+    assert time.process_time() - start < 3
 
 
 def test_without_the_parser_or_the_text_it_says_nothing(monkeypatch):

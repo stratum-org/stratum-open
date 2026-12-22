@@ -888,6 +888,20 @@ def test_what_a_person_ignored_or_resolved_stays_so_when_the_file_moves():
             assert pr.threads() == threads, how
 
 
+def test_a_finding_voted_down_as_its_file_moves_is_closed_and_named_as_hidden():
+    pr = PR(new_file("app/a.py", *TOTAL, *SHELL), "review:\n  learn_from_history: true\n")
+    pr.review(DIVISION)
+    pr.gh.permissions["erin"] = "write"
+    pr.gh.reactions_[pr.gh.threads[0]["comments"][0]["id"]] = [{"content": "-1", "user": {"login": "erin"}}]
+    pr.gh.review_comments_[0]["reactions"] = {"-1": 1}
+    pr.push(new_file("app/b.py", *TOTAL, *SHELL), "app/a.py", "app/b.py")
+    for _ in range(2):
+        assert pr.review()[0] == ["code/shell"]
+        assert pr.threads() == [("Division by zero", "Hidden: maintainers rejected comments like this one on this PR."), OPEN[1]]
+        summary = pr.gh.issue_comments(7)[-1]["body"]
+        assert "**Hidden:** 1 comment like ones maintainers rejected on this PR." in summary and "Left out for that: Division by zero (`app/b.py` line 5)." in summary
+
+
 def test_a_moved_finding_goes_to_the_file_it_was_in():
     # Two files with the same line move at once, and only one has a finding.
     old, new = ["app/pay/total.py", "app/tax/total.py"], ["core/tax/total.py", "core/pay/total.py"]

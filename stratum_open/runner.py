@@ -298,7 +298,9 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
                 ctx.policy, lambda path: gh.file_text(path, ctx.default_branch, max_bytes=MAX_MOVED_BYTES), ctx.default_branch)
         except GitHubError as exc:
             problems.append(f"Couldn't read the project's instruction files ({exc.status}), so the model reviewed without them.")
-    ignored = set(state.ignored) | {moved.get(fp, fp) for fp in (learned.fingerprints if learned else ())}
+    if learned is not None:  # a vote is on the comment, which has the old fingerprint until this review moves it
+        learned.fingerprints = {moved.get(fp, fp): prs for fp, prs in learned.fingerprints.items()}
+    ignored = set(state.ignored) | set(learned.fingerprints if learned else ())
     ignored_rules = set(state.ignored_rules) | set(muted) | set(learned.rules if learned else ())
     engine = analyze(
         title=pull.get("title") or "", description=pull.get("body") or "", files=files, policy=review_policy, model=ctx.model,

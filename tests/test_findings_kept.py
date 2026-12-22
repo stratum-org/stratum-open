@@ -16,7 +16,8 @@ from fakes import FakeGitHub, FakeModel
 from stratum_open import runner
 from stratum_open.checks import PackageInfo, PackageLookup, bandit, dependencies, run_checks
 from stratum_open.diff import WITHHELD, parse_diff
-from stratum_open.engine import PATH_RULES
+from stratum_open.engine import PATH_RULES, settle
+from stratum_open.findings import Finding
 from stratum_open.github import commands, publish
 from stratum_open.github.api import GitHubError
 from stratum_open.gitlab.api import _git_diff
@@ -357,6 +358,18 @@ def test_an_ignored_finding_of_another_kind_doesnt_count_as_the_same_in_other_wo
     pr.comment("/stratum ignore", reply_to="Leaks the price")
     pr.push(new_file("app/a.py", *TOTAL, "x = 1"), "app/a.py")
     assert pr.review(said("\n".join(TOTAL[2:4]), "Halves what is charged"))[0] == ["model:halves-what-is-charged"]
+
+
+def test_an_ignored_finding_hides_only_what_lies_within_its_lines():
+    def found(line_start, line_end, path="app/a.py", category="bug", severity="high"):
+        return Finding(f"{severity} {line_start}", "", severity, category, path, line_start, line_end, fingerprint=f"{severity} {path} {line_start}")
+
+    crash, halves = found(2, 3), found(3, 4, severity="medium")  # crash is ignored, and shares a line with the other
+    for other, hides in ((found(1, 4), True), (found(3, 4), True), (found(4, 5), False), (found(1, 3), False), (found(1, 9, category="security"), False),
+                         (found(1, 9, path="app/b.py"), False), (found(None, None), False), (found(None, None, path=""), False)):
+        ignored = {crash.fingerprint, other.fingerprint}
+        assert settle([other, crash, halves], ignored, ())[0] == [halves] * (not hides), other
+        assert found(None, None, severity="medium") in settle([other, crash, found(None, None, severity="medium")], ignored, ())[0]
 
 
 def test_ignoring_what_the_model_says_of_a_line_leaves_the_checks_finding():

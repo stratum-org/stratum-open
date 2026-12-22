@@ -107,6 +107,22 @@ Editing the description doesn't start a review. The label changes at the next pu
 
 To see how many of your merged PRs this would have sent back, commit the key with `enabled: false` and [run a replay](try-it.md).
 
+## Say where to get help
+
+*(after 0.3.0)* The reasons say what's wrong. `triage.contributor_note` adds who to ask, or what to read:
+
+```yaml
+triage:
+  enabled: true
+  contributor_note: "Stuck? Ask in [Discussions](https://github.com/acme/widget/discussions)."
+```
+
+The summary comment shows it under the reasons when the label is `needs work` or `low effort`:
+
+> **From the maintainers:** Stuck? Ask in [Discussions](https://github.com/acme/widget/discussions).
+
+It's posted as you write it, Markdown included. So an `@name` in it pings that person on every such PR.
+
 ## PRs from first-time contributors
 
 GitHub holds their CI until a maintainer approves it. Untested code is never `ready`, so such a PR is `needs a maintainer`, unless it has something to fix or shows little effort.

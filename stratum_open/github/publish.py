@@ -483,6 +483,8 @@ def render_summary(summary: Summary, state: State) -> str:
         lines += [f"- {reason}" for reason in summary.triage.reasons]
         if summary.triage.evidence:
             lines.append("- In its favour: " + " ".join(summary.triage.evidence))
+        if summary.policy.triage.contributor_note and summary.triage.key in ("needs_work", "low_effort"):
+            lines += ["", f"**From the maintainers:** {summary.policy.triage.contributor_note}"]
         lines.append("")
     if summary.same_issue:
         lines += ["**Same issue:** " + " ".join(_same_issue(issue, others) for issue, others in sorted(summary.same_issue.items())), ""]

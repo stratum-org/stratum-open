@@ -19,7 +19,7 @@ from stratum_open.policy import parse_policy
 from stratum_open.review import GUIDANCE_CHARS
 from stratum_open.runner import Context, read_instructions, review_pull
 from stratum_open.storage import SQLiteStorage
-from stratum_open.triage import label_for
+from stratum_open.triage import Triage, label_for
 from stratum_open.triage_queue import update_queue
 
 BOT = "stratum[bot]"
@@ -431,6 +431,19 @@ def test_a_muted_rule_closes_its_threads(gh, tmp_path):
     review_pull(ctx, 7)
     dead = next(t for t in gh.threads if "Dead code" in t["comments"][0]["body"])
     assert dead["resolved"] and "Muted in this repository." in dead["comments"][0]["body"]
+
+
+@pytest.mark.parametrize("key, shown", [("needs_work", True), ("low_effort", True), ("ready", False), ("needs_human", False)])
+def test_the_contributor_note_is_for_a_pr_the_author_has_work_on(key, shown):
+    note = "Stuck? Ask @mona, or in [Discussions](https://github.com/acme/widget/discussions)."
+    summary = publish.Summary(findings=[], inline=set(), policy=parse_policy(None), model_name=None, triage=Triage(key, ["A reason."], ["CI passes."], 0))
+    without = publish.render_summary(summary, publish.State())
+    summary.policy = parse_policy(f"triage:\n  contributor_note: {json.dumps(note)}\n")
+    # As the maintainers wrote it: the link works, and so does the @name.
+    added = f"\n- In its favour: CI passes.\n\n**From the maintainers:** {note}\n\n**Findings:**"
+    body = publish.render_summary(summary, publish.State()).replace("Rules: `.stratum/policy.yml` on the default branch.", "Rules: the defaults (no `.stratum/policy.yml`).")
+    assert "From the maintainers" not in without and (added in body) == shown
+    assert body.replace(added, "\n- In its favour: CI passes.\n\n**Findings:**") == without
 
 
 def test_triage_labels_stay_off_by_default(gh):

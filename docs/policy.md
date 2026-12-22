@@ -174,6 +174,7 @@ Only imports the PR adds are flagged, so you can add a rule to a codebase that a
 | `triage.require_linked_issue` | `false` | A PR with no linked issue "needs work" |
 | `triage.close_without_issue` | `false` | Close it, too. Needs `require_linked_issue` |
 | `triage.require_sections` † | `[]` | A PR whose description lacks one of these [sections](triage.md#ask-for-sections-in-the-description), or leaves it empty, "needs work" |
+| `triage.contributor_note` † | `""` | A [sentence for the author](triage.md#say-where-to-get-help) of a PR that "needs work" or is "low effort" |
 | `triage.queue` † | `true` | Keep the [queue issue](triage.md#the-triage-queue) up to date |
 | `triage.labels.ready` | `triage: ready` | The label's name |
 | `triage.labels.needs_work` | `triage: needs work` | The label's name |

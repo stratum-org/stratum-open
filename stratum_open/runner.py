@@ -650,9 +650,10 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
 def _follow(ctx: Context, state: publish.State, files: list[FileDiff], since: set[str] | None) -> dict[str, str]:
     """`engine.follow` for the last review's findings, and for what was ignored."""
     def read(path: str) -> list[str]:
-        # The findings have the paths of the later of the two: a redraw moves `head` alone, and a review with too much unread `reviewed` alone.
+        # The findings have the paths of the later of the two: a redraw moves `head` alone, and a review with too much unread `reviewed`
+        # alone, which leaves no `head` when it's the first.
         try:
-            texts = [ctx.gh.file_text(path, at, max_bytes=MAX_MOVED_BYTES) for at in {state.reviewed, state.head}]
+            texts = [ctx.gh.file_text(path, at, max_bytes=MAX_MOVED_BYTES) for at in {state.reviewed, state.head or state.reviewed}]
         except GitHubError:
             return []
         return [text for text in texts if text is not None]

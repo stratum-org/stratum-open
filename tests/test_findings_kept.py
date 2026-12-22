@@ -961,6 +961,26 @@ def test_a_finding_that_moved_is_compared_with_the_file_it_moved_to(monkeypatch,
         assert len(pr.review()[0]) == len(stays) and [f["path"] for f in pr.state().findings] == stays
 
 
+def test_a_finding_of_a_first_review_that_left_too_much_unread_is_compared_too(monkeypatch):
+    pr = PR(new_file("app/a.py", *TOTAL))
+    pr.gh.files["app/a.py", "a" * 40] = "\n".join(TOTAL)
+    file_text = pr.gh.file_text
+
+    def refuses(path, ref, **kwargs):  # as GitLab answers when it's asked for no commit
+        if not ref:
+            raise GitHubError(400, "ref is empty")
+        return file_text(path, ref, **kwargs)
+
+    pr.gh.file_text = refuses
+    monkeypatch.setattr(runner, "MAX_UNREAD_BYTES", 10)
+    context = pr.ctx()
+    context.model = FakeModel(json.dumps({"summary": "s", "findings": [DIVISION]})[:-1] + ", {")  # cut off after the finding
+    review_pull(context, 7)
+    assert pr.state().head == "" and pr.threads() == OPEN[:1]
+    pr.push(new_file("app/b.py", "def share(half, n):", TOTAL[4]), "app/a.py", "app/b.py")
+    assert pr.review() == ([], READY, "success") and pr.threads()[0][1] == "Resolved: this file is no longer changed by the PR."
+
+
 def test_a_finding_moves_with_its_code_when_the_file_is_split_or_joined_to_another():
     rest = [f"RATE_{n} = {n}" for n in range(20)]
     for old, new in ((TOTAL + rest, TOTAL), (TOTAL, TOTAL + rest)):

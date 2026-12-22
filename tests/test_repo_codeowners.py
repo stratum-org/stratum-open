@@ -35,6 +35,10 @@ def test_folders_anchors_and_globs_follow_github():
     only = "*       @default\ndocs/* @docs\n"
     assert owners("docs/getting-started.md", only) == ("@docs",)
     assert owners("docs/build-app/troubleshooting.md", only) == ("@default",)  # docs/* is only docs' own files
+    root = "*  @default\n/* @root\n"
+    assert owners("README.md", root) == ("@root",)
+    assert owners("src/app.py", root) == owners("src/deep/app.py", root) == ("@default",)  # /* is only the root's own files
+    assert owners("src/deep/app.py", "* @default\n/** @all\n") == owners("src/deep/app.py", "* @default\n**/* @all\n") == ("@all",)
     assert owners("deeply/nested/logs/a.txt") == ("@octocat",)  # **/logs
     assert owners("web/apps/a.ts", "apps/ @octocat\n") == ("@octocat",)  # apps/ anywhere
     assert owners("web/build/logs/a.txt", "/build/logs/ @doctocat\n") == ()  # anchored to the root

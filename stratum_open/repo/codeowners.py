@@ -9,7 +9,7 @@
   - a trailing slash means a folder;
   - `*` stays inside one folder and `**` crosses them;
   - a match on a folder covers everything inside it, except that `dir/*`
-    covers only the files directly in `dir`.
+    covers only the files directly in `dir`, and `/*` those at the root.
 """
 
 from __future__ import annotations
@@ -93,7 +93,7 @@ def _compile(pattern: str) -> re.Pattern:
     anchored = pattern.startswith("/") or "/" in pattern.rstrip("/")
     folder = pattern.endswith("/")
     body = pattern.strip("/")
-    direct = not folder and body.endswith("/*") and not body.endswith("/**")  # src/*/ names folders, so it covers their contents
+    direct = pattern.endswith("/*")  # src/*/ names folders, so it covers their contents
     prefix = "" if anchored else "(?:.*/)?"
     suffix = "" if direct else "/.*" if folder else "(?:/.*)?"
     return re.compile(f"^{prefix}{glob_regex(body)}{suffix}$")

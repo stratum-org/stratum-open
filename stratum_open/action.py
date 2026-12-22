@@ -145,17 +145,18 @@ def _run(env: Mapping[str, str], event_name: str, payload: dict, gh: GitHub, loa
         # all of them if the title or description was edited since. The
         # skip settings apply here too; review.events doesn't, since this isn't
         # a PR event. A PR from a fork isn't named in the event, so it's found
-        # by the run's commit, fork and branch, and re-sorted only if Stratum
-        # has reviewed that commit. An event with no commit in it re-sorts a
-        # named PR at whatever its head is.
+        # by the run's commit, fork and branch. A PR is re-sorted only if
+        # Stratum has reviewed that commit. An event with no commit in it
+        # re-sorts a named PR at whatever its head is.
         run = payload.get("workflow_run") or {}
         named = [ref["number"] for ref in run.get("pull_requests") or [] if isinstance(ref, dict) and ref.get("number")]
         for pull in [gh.pull(number) for number in named] if named else _run_pulls(gh, run):
-            reason = skip_reason(pull, None, policy) or (None if named else _unreviewed(ctx, pull))
+            sha = run.get("head_sha") or pull["head"]["sha"]
+            reason = skip_reason(pull, None, policy) or (_unreviewed(ctx, pull) if sha == pull["head"]["sha"] else None)
             if reason:
                 print(f"PR #{pull['number']}: {reason}")
                 continue
-            outcome = review_pull(ctx, pull["number"], at=(run.get("head_sha") or "") if named else pull["head"]["sha"])
+            outcome = review_pull(ctx, pull["number"], at=sha)
             if outcome.status == "superseded":
                 print(f"PR #{outcome.number}: {outcome.note}, so its own review sorts it.")
             else:
@@ -202,7 +203,7 @@ def _run_pulls(gh: GitHub, run: dict) -> list[dict]:
 
 
 def _unreviewed(ctx: Context, pull: dict) -> str | None:
-    """Why a PR found by its CI run's commit isn't re-sorted: Stratum hasn't
+    """Why a PR isn't re-sorted when CI finishes on its head: Stratum hasn't
     reviewed that commit yet. That review comes from the PR's own event and
     reads the CI then. A CI result doesn't start it, so a workflow that holds
     an outside PR's review for approval (an `environment`) still holds it,

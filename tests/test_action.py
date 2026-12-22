@@ -767,6 +767,24 @@ def test_ci_finishing_on_a_named_prs_head_re_sorts_it_with_no_model_call(tmp_pat
     assert model.prompts == []  # the same commit: the model read it all last time
 
 
+def test_ci_finishing_while_a_named_pr_is_reviewed_leaves_it_to_that_review(tmp_path, monkeypatch, capsys):
+    """Two reviews of one commit would each post their comments and a check run, and the later one would strike the other's findings."""
+    gh = on_a_fork(FakeGitHub(diff=DIFF, ci=CI.HELD), repo="acme/widget", branch="feature")
+    second = FakeModel(model_answer())
+
+    class CIFinishesMeanwhile(FakeModel):
+        def complete(self, system, user, **kwargs):
+            gh.ci = CI.PASSED
+            assert run(tmp_path, monkeypatch, "workflow_run", branch_ci(gh), gh, second) == 0
+            return super().complete(system, user, **kwargs)
+
+    first = CIFinishesMeanwhile(model_answer())
+    review_pull(Context(gh=gh, policy=parse_policy(""), model=first, bot="stratum[bot]"), 7)
+    assert "PR #7: Stratum hasn't reviewed this commit yet" in capsys.readouterr().out
+    assert (len(first.prompts), second.prompts, len(gh.checks), len(gh.issue_comments_[7])) == (1, [], 1, 1)
+    assert "In its favour: CI passes." in summary_of(gh)  # the running review read the result
+
+
 def test_the_runners_cpu_gets_small_calls_unless_the_policy_says_otherwise():
     from stratum_open.action import context_from_env
     from stratum_open.policy import parse_policy

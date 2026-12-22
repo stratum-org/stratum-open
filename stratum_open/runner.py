@@ -402,12 +402,15 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         if engine.model_settings:
             coverage.append(model_settings_line(ctx.model.name, engine.model_settings))
     if learned is not None:
-        coverage.append(learned.problem or f"Learned from the repo's last {count(learned.read, 'inline comment')}: what maintainers "
-                        "rejected with 👎 or `/stratum ignore` is left out (review.learn_from_history).")
+        if learned.read is not None:
+            coverage.append(f"Learned from the repo's last {count(learned.read, 'inline comment')}: what maintainers "
+                            "rejected with 👎 or `/stratum ignore` is left out (review.learn_from_history).")
         if hidden:
             coverage.append("Left out for that: " + "; ".join(
                 f"{f.title} (`{f.path}`" + (f" line {f.line_start}" if f.line_start else "") + ")" if f.path else f.title for f in hidden[:10])
                 + (f"; and {len(hidden) - 10} more." if len(hidden) > 10 else "."))
+        if learned.problem:
+            coverage.append(learned.problem)
     summary = publish.Summary(
         findings=findings, inline=set(), policy=policy, model_name=ctx.model.name if ctx.model else None,
         model_summary=model_summary, matches_description=matches, mismatch=mismatch,

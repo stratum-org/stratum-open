@@ -123,6 +123,37 @@ def test_an_ignore_by_fingerprint_on_the_pr_counts_as_the_reply_would(gh):
     assert feedback.learn(gh, BOT).rules == {"workflow/unpinned-action": [10, 11, 12, 13, 14]}
 
 
+@pytest.mark.parametrize("how", ["reaction", "reply", "fingerprint", "rule"])
+def test_the_thumbs_up_count_however_the_votes_against_were_given(gh, how):
+    people = ("mona", "lisa", "otto", "rob", "sam")
+    against = [stratum_comment(fp=f"{n:012x}", pr=10 + n, down=int(how == "reaction")) for n in range(5)]
+    for comment, login in zip(against, people):
+        number = int(comment["pull_request_url"].rsplit("/", 1)[1])
+        if how == "reaction":
+            react(gh, comment, (login, "-1"))
+        elif how == "reply":
+            gh.history_review_comments.append(reply(comment, "/stratum ignore", login, pr=number))
+        else:
+            named = f"{number - 10:012x}" if how == "fingerprint" else "workflow/unpinned-action"
+            gh.issue_comments_[number] = [{"id": next(_ids), "body": f"/stratum ignore {named}", "user": {"login": login}}]
+    gh.history_review_comments += against
+    assert feedback.learn(gh, BOT).rules == {"workflow/unpinned-action": [10, 11, 12, 13, 14]}
+    liked = [stratum_comment(fp=f"{n:012x}", pr=n, up=5) for n in (20, 21)]
+    for comment in liked:
+        react(gh, comment, *((login, "+1") for login in people))
+    gh.history_review_comments += liked
+    assert feedback.learn(gh, BOT).rules == {}  # 5 against and 10 for
+
+
+def test_a_finding_ignored_once_and_liked_more_isnt_hidden_and_an_ignore_outranks_the_persons_own_thumbs_up(gh):
+    a = stratum_comment(fp="aaaaaaaaaaaa", rule="model:dead-code", up=3)
+    react(gh, a, ("lisa", "+1"), ("otto", "+1"), ("rob", "+1"))
+    gh.history_review_comments = [a, reply(a, "/stratum ignore", "mona")]
+    assert feedback.learn(gh, BOT).fingerprints == {}
+    react(gh, a, ("mona", "+1"))
+    assert feedback.learn(gh, BOT).fingerprints == {"aaaaaaaaaaaa": [3]}
+
+
 def test_an_ignore_with_a_reason_after_the_rule_counts_against_the_rule(gh):
     """Words after the rule or fingerprint are the maintainer's reason, as
     `/stratum ignore` reads them on the PR (#242)."""
@@ -165,6 +196,35 @@ def test_reads_are_bounded(gh):
     learned = feedback.learn(counting, BOT)
     assert asked == {"reactions": feedback.MAX_REACTION_READS, "permission": feedback.MAX_PEOPLE}
     assert len(learned.fingerprints) == feedback.MAX_PEOPLE  # the people past the limit aren't counted
+    assert learned.problem == ("The reactions on 40 of Stratum's earlier comments weren't read, so their 👍/👎 weren't counted. "
+                               "The access of 10 of the people who voted isn't known, so their votes weren't counted.")
+
+
+@pytest.mark.parametrize("how", ["reply", "rule"])
+def test_commands_from_people_without_write_access_dont_cost_the_maintainers_votes(gh, how):
+    comments = [stratum_comment(pr=10 + n, down=1) for n in range(5)]
+    for comment, login in zip(comments, ("mona", "lisa", "otto", "rob", "sam")):
+        react(gh, comment, (login, "-1"))
+    gh.history_review_comments = comments
+    for n in range(feedback.MAX_PEOPLE):
+        if how == "reply":
+            comments.append(reply(comments[0], "/stratum ignore", f"outsider{n}"))
+        else:
+            gh.issue_comments_[100 + n] = [{"id": next(_ids), "body": "/stratum ignore foo/bar", "user": {"login": f"outsider{n}"}}]
+    learned = feedback.learn(gh, BOT)
+    assert learned.rules == {"workflow/unpinned-action": [10, 11, 12, 13, 14]}
+    assert learned.problem == "The access of 5 of the people who voted isn't known, so their votes weren't counted."
+
+
+def test_votes_past_the_people_asked_about_hide_nothing_and_the_summary_says_so():
+    people = [f"person{n}" for n in range(16)]
+    gh = FakeGitHub(diff=DIFF, permissions=dict.fromkeys(people, "write"))
+    rejected, liked = stratum_comment(pr=10), stratum_comment(pr=11, up=10)
+    gh.history_review_comments = [rejected, liked] + [reply(rejected, "/stratum ignore", login, pr=10) for login in people[:6]]
+    react(gh, liked, *((login, "+1") for login in people[6:]))
+    learned = feedback.learn(gh, BOT)
+    assert learned.rules == {}  # 6 against and 10 for
+    assert learned.problem == "The access of 6 of the people who voted isn't known, so their votes weren't counted."
 
 
 def test_the_thumbs_down_are_read_before_the_thumbs_up(gh):
@@ -194,6 +254,16 @@ def test_github_refusing_a_read_hides_nothing_and_says_so(gh):
     offline = Offline(diff=DIFF)
     offline.history_review_comments = [stratum_comment(down=1)]
     assert "`/stratum ignore <rule>` there wasn't counted" in feedback.learn(offline, BOT).problem
+
+    class Tight(FakeGitHub):
+        def permission(self, login):
+            raise GitHubError(403, "API rate limit exceeded")
+
+    tight = Tight(diff=DIFF)
+    a = stratum_comment(down=1)
+    react(tight, a, ("mona", "-1"))
+    tight.history_review_comments = [a]
+    assert feedback.learn(tight, BOT).problem == "The access of 1 of the people who voted isn't known, so their votes weren't counted."
 
 
 def test_recent_comments_cost_one_call_per_hundred(monkeypatch):
@@ -301,6 +371,18 @@ def test_a_review_goes_on_when_the_history_cant_be_read():
     assert outcome.status == "published" and "Dead code" in {f.title for f in outcome.findings}
     body = limited.issue_comments_[7][0]["body"]
     assert "Couldn't read the repo's earlier inline comments (GitHub answered 403)" in body and "**Hidden:**" not in body
+    assert "Learned from" not in body
+
+
+def test_what_wasnt_read_is_said_beside_what_was_learned(gh):
+    gh.history_review_comments = [stratum_comment(fp=f"{n:012x}", rule="model:dead-code", pr=10 + n, down=1) for n in range(25)]
+    for comment in gh.history_review_comments:
+        react(gh, comment, ("mona", "-1"))
+    review_pull(context(gh, FakeModel(model_answer()), policy=LEARN), 7)
+    lines = gh.issue_comments_[7][0]["body"].split("\n")
+    at = next(n for n, line in enumerate(lines) if "Learned from the repo's last 25 inline comments" in line)
+    assert lines[at + 1] == "- Left out for that: Dead code (`app/users.py` line 7)."
+    assert lines[at + 2] == "- The reactions on 5 of Stratum's earlier comments weren't read, so their 👍/👎 weren't counted."
 
 
 def test_the_lookback_is_checked():

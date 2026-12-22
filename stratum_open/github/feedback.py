@@ -38,12 +38,15 @@ class _Access:
     def __init__(self, gh: GitHub, limit: int | None = None):
         self.gh, self.limit = gh, limit
         self.known: dict[str, bool] = {}
-        self.unsure: set[str] = set()  # those GitHub wouldn't say about
+        self.unsure: set[str] = set()  # those GitHub wouldn't say about, and those past the limit
 
     def __call__(self, login: str) -> bool:
         key = login.lower()
         if key not in self.known:
-            if key.endswith("[bot]") or (self.limit is not None and len(self.known) >= self.limit):
+            if key.endswith("[bot]"):
+                return False
+            if self.limit is not None and len(self.known) >= self.limit:
+                self.unsure.add(key)
                 return False
             try:
                 self.known[key] = self.gh.permission(login) in WRITE
@@ -122,7 +125,7 @@ class Learned:
     """What maintainers rejected in the repo's latest comments."""
     rules: dict[str, list[int]] = field(default_factory=dict)  # a rule muted by their votes -> the PRs where it was rejected
     fingerprints: dict[str, list[int]] = field(default_factory=dict)  # a model finding rejected on its own code -> those PRs
-    read: int = 0  # inline comments read
+    read: int | None = None  # inline comments read; None when GitHub refused
     problem: str = ""  # what couldn't be read, if anything
 
     def rejected_on(self, finding: Finding) -> list[int] | None:
@@ -152,7 +155,8 @@ def learn(gh: GitHub, bot: str, *, lookback: int = 100) -> Learned:
     rule). A rule is muted by the App's thresholds. A model finding is hidden
     by its fingerprint once maintainers voted against it more than for it.
     GitHub refusing a read (a rate limit, a token without access) hides less,
-    or nothing, and `problem` says so."""
+    or nothing, and `problem` says so, as it does for what is past
+    MAX_REACTION_READS and MAX_PEOPLE."""
     from stratum_open.github.commands import FINGERPRINT, parse  # commands imports the runner, which imports this
 
     learned = Learned()
@@ -166,27 +170,13 @@ def learn(gh: GitHub, bot: str, *, lookback: int = 100) -> Learned:
     marked = _marked(comments, bot)
     about = {comment["id"]: (fp, rule, _number(comment.get("pull_request_url"))) for comment, fp, rule in marked}
 
-    # Reactions take a call per comment: the 👎'd ones first, then the 👍'd ones that could outvote them.
-    def totals(comment: dict) -> tuple[int, int]:
-        counted = comment.get("reactions") or {}
-        return int(counted.get("+1") or 0), int(counted.get("-1") or 0)
-
-    down = [m for m in marked if totals(m[0])[1]]
-    contested = {m[1] for m in down} | {m[2] for m in down}
-    up = [m for m in marked if not totals(m[0])[1] and totals(m[0])[0] and (m[1] in contested or m[2] in contested)]
-    votes: dict[tuple[int, str], int] = {}  # (comment, voter) -> vote
-    failed = 0
-    for comment, _, _ in (down + up)[:MAX_REACTION_READS]:
-        try:
-            for voter, vote in _votes(gh.reactions(comment["id"]), maintainer):
-                votes[(comment["id"], voter.lower())] = vote
-        except (GitHubError, requests.RequestException):
-            failed += 1
-    for comment in comments:  # an ignore outranks a reaction by the same person
+    # Whether they have write access is asked last: anybody can type a command, and at most MAX_PEOPLE are asked about.
+    against: list[tuple[int, str]] = []  # (comment, person) for each ignore that names the finding
+    for comment in comments:
         root, login = comment.get("in_reply_to_id"), (comment.get("user") or {}).get("login") or ""
         command = parse(comment.get("body") or "")
-        if root in about and command and command[0] == "ignore" and login and maintainer(login):
-            votes[(root, login.lower())] = -1
+        if root in about and command and command[0] == "ignore" and login:
+            against.append((root, login))
 
     try:
         commands = gh.recent_issue_comments(lookback)
@@ -195,19 +185,40 @@ def learn(gh: GitHub, bot: str, *, lookback: int = 100) -> Learned:
         learned.problem = f"Couldn't read the repo's earlier PR comments ({_why(exc)}), so `/stratum ignore <rule>` there wasn't counted."
     # A fingerprint names one of Stratum's inline comments on that PR, as a reply would.
     by_fingerprint = {(number, fp): comment_id for comment_id, (fp, _, number) in about.items()}
-    ignored: set[tuple[int | None, str, str]] = set()  # (PR, person, rule)
+    ignored: list[tuple[int | None, str, str]] = []  # (PR, person, rule)
     for comment in commands:
         login = (comment.get("user") or {}).get("login") or ""
         command = parse(comment.get("body") or "")
-        if command and command[0] == "ignore" and command[1] and login and not publish._is_bot(comment, bot) and maintainer(login):
+        if command and command[0] == "ignore" and command[1] and login and not publish._is_bot(comment, bot):
             number = _number(comment.get("issue_url"))
             named = command[1].split()[0]  # the rest of the line is a reason, as handle() reads it
             if FINGERPRINT.fullmatch(named.lower()):
                 root = by_fingerprint.get((number, named.lower()))
                 if root is not None:
-                    votes[(root, login.lower())] = -1
+                    against.append((root, login))
                 continue  # not a rule, even when its comment is too old to be read
-            ignored.add((number, login.lower(), named))
+            ignored.append((number, login, named))
+
+    # Reactions take a call per comment: the 👎'd ones first, then the 👍'd ones that could outvote a 👎 or an ignore.
+    def totals(comment: dict) -> tuple[int, int]:
+        counted = comment.get("reactions") or {}
+        return int(counted.get("+1") or 0), int(counted.get("-1") or 0)
+
+    down = [m for m in marked if totals(m[0])[1]]
+    contested = {key for root in [m[0]["id"] for m in down] + [root for root, _ in against] for key in about[root][:2]}
+    contested |= {rule for _, _, rule in ignored}
+    up = [m for m in marked if not totals(m[0])[1] and totals(m[0])[0] and (m[1] in contested or m[2] in contested)]
+    unread = max(0, len(down + up) - MAX_REACTION_READS)
+    votes: dict[tuple[int, str], int] = {}  # (comment, voter) -> vote
+    for comment, _, _ in (down + up)[:MAX_REACTION_READS]:
+        try:
+            for voter, vote in _votes(gh.reactions(comment["id"]), maintainer):
+                votes[(comment["id"], voter.lower())] = vote
+        except (GitHubError, requests.RequestException):
+            unread += 1
+    for root, login in against:  # an ignore outranks a reaction by the same person
+        if maintainer(login):
+            votes[(root, login.lower())] = -1
 
     rules, findings = _Tally(), _Tally()
     for (comment_id, _), vote in votes.items():
@@ -215,13 +226,16 @@ def learn(gh: GitHub, bot: str, *, lookback: int = 100) -> Learned:
         rules.add(rule, vote, number)
         if rule.startswith("model:"):  # a check's finding goes by its rule alone
             findings.add(fp, vote, number)
-    for number, _, rule in ignored:
+    for number, _, rule in {(number, login.lower(), rule) for number, login, rule in ignored if maintainer(login)}:
         rules.add(rule, -1, number)
 
     learned.rules = {rule: rules.prs(rule) for rule in sorted(muted_by_votes(rules.votes))}
     learned.fingerprints = {fp: findings.prs(fp) for fp, (up, down) in findings.votes.items() if down > up}
-    if failed and not learned.problem:
-        learned.problem = f"Couldn't read the reactions on {failed} of Stratum's earlier comments, so their 👍/👎 weren't counted."
+    if unread:
+        learned.problem += f" The reactions on {unread} of Stratum's earlier comments weren't read, so their 👍/👎 weren't counted."
+    if maintainer.unsure:
+        learned.problem += f" The access of {len(maintainer.unsure)} of the people who voted isn't known, so their votes weren't counted."
+    learned.problem = learned.problem.strip()
     return learned
 
 

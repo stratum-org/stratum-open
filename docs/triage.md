@@ -145,7 +145,7 @@ Drafts aren't listed. Rebuilding it calls no model.
 | The line says | When |
 | --- | --- |
 | `waiting for the author: changes requested` | Someone with write access asked for changes, and since then the author hasn't changed the code or commented on the PR. A reply inside a review thread isn't seen |
-| `waiting for a maintainer: approved` | Someone with write access approved the code as it is now, no request for changes stands, no review thread on that code is open, and it has no conflict. Merge it, or give the second approval if your project asks for one |
+| `approved by a maintainer` | Someone with write access approved the code as it is now, no request for changes stands, no review thread on that code is open, and it has no conflict. Merge it, or give the second approval if your project asks for one |
 | `merge conflict for the author to resolve` | It can't be merged as it is. It may still be waiting for your review too |
 
 Otherwise the line says nothing about it. An approval by a bot, or by someone without write access, doesn't count, and a PR isn't called approved while it's `needs work` or its CI waits for a maintainer. Failing CI is known only on a PR that Stratum has reviewed, so look at the checks of the others. A review by itself doesn't rebuild the queue, so a line can be behind until the next rebuild.

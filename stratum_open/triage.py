@@ -277,7 +277,7 @@ def _score(facts: PRFacts, evidence: list[str], needs_work: list[str], low_effor
 
 
 def whose_turn(pull: dict, result: Triage | None) -> str:
-    """Whose turn it is on an open PR, or "" when that isn't clear. `pull` is
+    """Whose turn it is on an open PR, as far as its page says, or "". `pull` is
     as `open_pulls_with_comments` gives it, so every review in it is by someone
     with write access. One of an older commit says nothing of the newest."""
     reviews = pull.get("reviews") or []
@@ -293,7 +293,8 @@ def whose_turn(pull: dict, result: Triage | None) -> str:
     approved = any(r["state"] == "APPROVED" and r["on_head"] and not r["user"]["login"].endswith("[bot]") for r in reviews)
     if (approved and not asked and pull.get("mergeable") == "MERGEABLE" and pull.get("open_threads") is False
             and not (result and (result.key == "needs_work" or HELD in result.reasons))):
-        return "waiting for a maintainer: approved"  # to merge it, or for the second approval some projects ask for
+        # Not "waiting for a maintainer": its checks may be failing, or the project may ask for a second approval.
+        return "approved by a maintainer"
     return ""
 
 

@@ -58,7 +58,7 @@ def test_each_line_of_the_queue_says_whose_turn_it_is(fake_github, make_context)
     old = "0" * 40
     says = {
         1: ([requested()], "waiting for the author: changes requested"),
-        2: ([approved()], "waiting for a maintainer: approved"),
+        2: ([approved()], "approved by a maintainer"),
         3: ([], ""),
         4: ([requested(commit=old)], ""),  # pushed to since: nobody has said anything of what's there now
         5: ([approved(commit=old)], ""),
@@ -88,7 +88,7 @@ def test_a_conflict_github_hasnt_worked_out_yet_is_asked_about_once_more(fake_gi
         fake_github.mergeable[number], fake_github.opinions[number] = says, [approved()]
     fake_github.add_pull(6, diff=DIFF, draft=True)
     fake_github.mergeable[6] = ["UNKNOWN"]
-    conflict, merge = " · merge conflict for the author to resolve", " · waiting for a maintainer: approved"
+    conflict, merge = " · merge conflict for the author to resolve", " · approved by a maintainer"
     assert lines(update_queue(make_context(model=None), post=False)) == {
         n: f"- #{n} Add a thing{turn}" for n, turn in {1: conflict, 2: conflict, 3: merge, 4: "", 5: merge}.items()}
     [_, again] = fake_github.requests_to("POST", r"^/graphql$")
@@ -127,7 +127,7 @@ def test_an_open_thread_or_an_answer_leaves_it_unsaid_whose_turn_it_is(fake_gith
         comment(fake_github, number, "I'd rather not: see the issue.", login)
         fake_github.issue_comments[number][-1]["created_at"] = f"2026-01-0{day}T00:00:00Z"
     assert lines(update_queue(make_context(model=None), post=False)) == {
-        1: "- #1 Add a thing", 2: "- #2 Add a thing · waiting for a maintainer: approved",
+        1: "- #1 Add a thing", 2: "- #2 Add a thing · approved by a maintainer",
         3: "- #3 Add a thing", 4: "- #4 Add a thing · waiting for the author: changes requested"}
 
 

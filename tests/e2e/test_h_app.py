@@ -742,7 +742,7 @@ def test_the_app_keeps_the_triage_queue_issue(fake_github, tmp_path, monkeypatch
     assert server.rebuild_due() == ["acme/widget"]
     [queue] = fake_github.issues
     assert queue["title"] == TITLE and queue["user"]["login"] == "stratum[bot]"
-    assert "#7 Add a thing · waiting for a maintainer: approved" in queue["body"] and "#8" not in queue["body"]
+    assert "#7 Add a thing · approved by a maintainer" in queue["body"] and "#8" not in queue["body"]
 
     fake_github.pulls[7]["state"] = "closed"
     call(server, pr_event(number=7, action="closed"), delivery="d-2")

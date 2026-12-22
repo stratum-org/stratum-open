@@ -184,6 +184,35 @@ def test_the_daily_purge_reaches_every_installation_and_repo_past_one_that_fails
     assert any(line.startswith("acme/blocked: ") and "451" in line and "180 days" in line for line in logs)
 
 
+def test_the_daily_purge_moves_the_rows_of_a_renamed_repo_to_its_new_name(fake_github, tmp_path, monkeypatch):
+    """GitHub lists a renamed repo by its new name only, and an uninstall names it so too: rows left under the old name
+    would outlive both, and a rule muted there would come back."""
+    monkeypatch.setattr(Server, "_purge_loop", lambda self: None)  # the test calls purge_all itself
+    fake_github.installation_repos = [{"full_name": "acme/New", "default_branch": "main"}]
+    fake_github.renamed = {"acme/old": fake_github.installation_repos[0], "acme/moved-away": {"full_name": "other/repo"}}
+    storage = SQLiteStorage(str(tmp_path / "s.db"))
+    for repo in ("acme/Old", "acme/moved-away", "acme/deleted"):
+        storage.record_review(repo, 1, HEAD, 10, "s", [Finding("t", "d", path="x.py")])
+    with storage._tx() as db:
+        db.execute("UPDATE reviews SET created_at = ?", ((datetime.now(timezone.utc) - timedelta(days=400)).strftime("%Y-%m-%dT%H:%M:%SZ"),))
+    storage.record_review("acme/Old", 2, HEAD, 10, "s", [Finding("t", "d", path="x.py")])
+    storage.mute("acme/Old", "code/sql", "mona")
+    server = Server(AppAuth("1", _private_key(), api=fake_github.url), SECRET.decode(), storage, str(tmp_path / "repos"), env={}, workers=0,
+                    log=lambda line: None)
+    os.makedirs(server._clone_dir("acme/Old"))
+
+    server.purge_all()
+
+    assert not any(storage.export("acme/old").values()) and not os.path.exists(server._clone_dir("acme/Old"))
+    assert [review["pr"] for review in storage.export("acme/new")["reviews"]] == [2]  # PR 1's is past the 180 days
+    assert storage.muted_rules("acme/new") == {"code/sql"}
+    # The App isn't on these, as far as GitHub says, so nothing says how long to keep them.
+    assert storage.latest_findings("acme/moved-away", 1) and storage.latest_findings("acme/deleted", 1)
+    uninstall = {"action": "deleted", "installation": {"id": 1}, "repositories": [{"full_name": "acme/New"}]}
+    call(server, json.dumps(uninstall).encode(), event="installation")
+    assert not any(storage.export("acme/new").values())
+
+
 def _private_key() -> str:
     try:
         from cryptography.hazmat.primitives import serialization

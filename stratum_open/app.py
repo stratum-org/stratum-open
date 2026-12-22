@@ -16,6 +16,7 @@ Settings, all from the environment:
 from __future__ import annotations
 
 import base64
+import glob
 import hashlib
 import hmac
 import json
@@ -251,7 +252,9 @@ class Server:
 
     def _delete(self, repo: str) -> int:
         deleted = self.storage.delete_repo(repo)
-        shutil.rmtree(self._clone_dir(repo), ignore_errors=True)
+        for path in glob.glob(os.path.join(glob.escape(self.workdir), "*")):
+            if path.lower() == self._clone_dir(repo).lower():  # the clone keeps the case of the repo's name, which the rows don't
+                shutil.rmtree(path, ignore_errors=True)
         return deleted
 
     def enqueue(self, key: tuple, event: str, payload: dict) -> None:
@@ -445,6 +448,7 @@ class Server:
             self.storage.purge(findings_days=None, jobs_days=JOBS_DAYS)
         except Exception as exc:
             self.log(redact(f"purge: couldn't purge the job log: {type(exc).__name__}: {exc}"))
+        listed: dict[str, str] = {}  # each repo the App is installed on, in lower case -> a token for it
         for installation in self.auth.installations():
             try:
                 token = self.auth.token(installation["id"])
@@ -454,10 +458,33 @@ class Server:
                 continue
             for repo in repos:
                 name = repo["full_name"]
+                listed[name.lower()] = token
                 try:
                     self._purge_repo(token, name, repo.get("default_branch") or "main")
                 except Exception as exc:
                     self.log(redact(f"{name}: couldn't purge: {type(exc).__name__}: {exc}"))
+        for name in self.storage.repos():
+            if name not in listed:
+                self._follow_rename(name, listed)
+
+    def _follow_rename(self, old: str, listed: dict[str, str]) -> None:
+        """Rows of a repo no installation lists. GitHub redirects the old
+        name of a renamed or transferred repo to the repo, so if the App is
+        installed on that one, they move to its name, where the retention,
+        an uninstall, the votes and the mutes find them. The webhook for a
+        rename comes only to an App that subscribes to `repository` events."""
+        for token in dict.fromkeys(listed.values()):
+            try:
+                repo = GitHub(token, old, api=self.auth.api).repository()
+            except (GitHubError, requests.RequestException):  # most often a 404: not one this installation can read
+                continue
+            new = repo["full_name"]
+            if new.lower() in listed:
+                self.storage.rename_repo(old, new)
+                self._delete(old)
+                self.log(f"{old}: now {new}; moved its stored rows and deleted the old clone")
+                self._purge_repo(listed[new.lower()], new, repo.get("default_branch") or "main")
+                return
 
     def _purge_repo(self, token: str, repo: str, default_branch: str) -> None:
         try:

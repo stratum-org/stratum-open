@@ -59,6 +59,10 @@ keeps prompts and replies in the job log for its 14 days. Uninstalling the App
 deletes its rows at once, and drops any job still waiting for the repo; what a
 job running at that moment writes is deleted when it ends.
 
+When a repo is renamed or moved to another owner, and the App is installed on
+it there, the next daily purge moves its rows to the new name and deletes the
+clone under the old one.
+
 ## Stored fields
 
 Every column the GitHub App's database has, so this list can be checked against

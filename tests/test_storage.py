@@ -302,6 +302,24 @@ def test_deleting_a_repo_by_hand_leaves_its_votes_reset(storage):
     assert storage.rule_votes(REPO) == {}
 
 
+def test_a_renamed_repos_rows_move_to_its_new_name(storage):
+    storage.record_review(REPO, 7, "abc123", 70, "s", [finding()])
+    storage.record_job(REPO, 7, "review", "published")
+    for repo in (REPO, OTHER):
+        storage.record_vote(repo, "model:x", "fp1", 11, "mona", -1 if repo == REPO else 1)
+        storage.mute(repo, "code/sql", "mona")
+    storage.record_vote(REPO, "model:x", "fp1", 12, "mona", -1)
+    storage.unmute(REPO, "code/eval")
+    storage.delete_feedback("no/feedback")
+    assert storage.repos() == ["no/feedback", OTHER, "octo/widgets"]
+
+    storage.rename_repo(REPO, "Octo/Gadgets")
+    assert counts(storage, OTHER) == {"reviews": 1, "findings": 1, "jobs": 1, "votes": 2, "mutes": 1, "vote_resets": 1}
+    assert storage.rule_votes(OTHER) == {"model:x": (1, 1)}  # the vote read again under the new name is the newer one
+    storage.delete_repo(REPO)
+    assert storage.repos() == ["no/feedback", OTHER]
+
+
 def test_export_covers_every_table(tmp_path):
     path = str(tmp_path / "stratum.db")
     SQLiteStorage(path).close()
@@ -350,7 +368,7 @@ def _protocol_methods():
 @pytest.mark.parametrize("cls", [NullStorage, SQLiteStorage])
 def test_storages_match_the_protocol(cls):
     names = _protocol_methods()
-    assert len(names) == 15
+    assert len(names) == 17
     for name in names:
         assert inspect.signature(getattr(cls, name)) == inspect.signature(getattr(Storage, name)), name
 
@@ -363,6 +381,8 @@ def test_null_storage_stores_nothing():
     null.replace_votes(REPO, "rule", "fp", 1, {"alice": -1}, unsure={"bob": 1})
     null.mute(REPO, "rule", by="maintainer")
     null.unmute(REPO, "rule")
+    null.rename_repo(REPO, OTHER)
+    assert null.repos() == []
     assert null.rule_votes(REPO) == {}
     assert null.muted_rules(REPO) == set()
     assert null.latest_findings(REPO, 1) == []

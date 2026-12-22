@@ -244,8 +244,12 @@ class GitLab:
                                                       "author": {"name": c.get("author_name") or "", "email": c.get("author_email") or ""}}}
                 for c in commits if isinstance(c, dict)]
 
-    def linked_issues(self, number: int) -> list[int]:
-        return [i["iid"] for i in self.paginate(f"{self._mr(number)}/closes_issues") if isinstance(i.get("iid"), int)]
+    def linked_issues(self, number: int) -> list[int | str]:
+        """The issues MR `number` closes: this project's by number, another
+        one's by URL, since its number alone names something else here."""
+        here = (self._mrs.get(number) or self.get(self._mr(number))).get("project_id")
+        return [i["iid"] if i.get("project_id") == here else i.get("web_url") or "an issue in another project"
+                for i in self.paginate(f"{self._mr(number)}/closes_issues") if isinstance(i.get("iid"), int)]
 
     def same_issue_pulls(self, number: int) -> dict[int, list[str]]:
         """For each issue of this project that MR `number` closes, the other

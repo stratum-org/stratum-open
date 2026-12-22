@@ -24,9 +24,13 @@ AREAS: dict[str, tuple[str, ...]] = {
 # A test file or folder, which triage counts as tests. It names a whole folder
 # or file name, so latest_release.py, contest_entries.py and src/testimonials/
 # aren't tests, as substrings like "test_" or "/test" would make them.
-_TEST_FOLDER = r"(^|/)(tests?|__tests__)(/|$)"
+_TEST_FOLDER = r"(^|/)(tests?|__tests__)(/|$)|(^|/)[^/]+_tests?/"
 _TEST_NAME = r"(^|/)test_[^/]+$|_test\.\w+$|\.(test|spec)\.\w+$"
-TEST_PATH = re.compile(rf"{_TEST_FOLDER}|(^|/)spec(/|$)|{_TEST_NAME}")
+# Django's tests.py, Rust's tests.rs, user_tests.py, a root test.js. Only code:
+# tests.yml is usually the workflow that runs the tests. And test.py only at the
+# root: in a package it's more often a module about testing (werkzeug/test.py).
+_TEST_CODE = r"(^test|(^|/)tests|_tests)\.(py|rb|php|go|rs|java|kt|swift|cs|exs|c|cc|cpp|[cm]?[jt]sx?)$"
+TEST_PATH = re.compile(rf"{_TEST_FOLDER}|(^|/)spec(/|$)|{_TEST_NAME}|{_TEST_CODE}")
 
 # The "tests" area is narrower about spec/ folders: a file in one counts only
 # when it's named like a spec (spec/lib/parser_spec.rb). A spec/ folder often
@@ -35,13 +39,12 @@ TEST_PATH = re.compile(rf"{_TEST_FOLDER}|(^|/)spec(/|$)|{_TEST_NAME}")
 # shrinks. Triage only takes a test as evidence the change was checked, so it
 # keeps the wider TEST_PATH.
 #
-# The area also keeps four kinds of test file the old substring markers
-# found and TEST_PATH doesn't: Django's tests.py (and a root test.py), a
-# folder named like integration_tests/ or unit_test/, a file named like
-# user_tests.py or parser_tests.cpp, and a snapshot or other file named after
-# a test (__snapshots__/Button.test.tsx.snap). Losing them would let tests be
+# The area also keeps two kinds of file the old substring markers found and
+# TEST_PATH doesn't: any other file named test.*, tests.* or *_tests.*, and a
+# snapshot or other file named after a test
+# (__snapshots__/Button.test.tsx.snap). Losing them would let tests be
 # deleted there without a "tests weakened" finding.
-_TEST_AREA_ONLY = r"(^|/)tests?\.\w+$|(^|/)[^/]+_tests?/|_tests\.\w+$|\.(test|spec)\.[^/]+$"
+_TEST_AREA_ONLY = r"(^|/)tests?\.\w+$|_tests\.\w+$|\.(test|spec)\.[^/]+$"
 _TEST_AREA = re.compile(rf"{_TEST_FOLDER}|(^|/)spec/(.+/)?[^/]+_spec\.\w+$|{_TEST_NAME}|{_TEST_AREA_ONLY}")
 
 # The words of a path: runs of letters or of digits, split where camelCase

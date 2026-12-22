@@ -294,6 +294,8 @@ _UNTRUSTED = re.compile(
     r"|\bgithub\.head_ref\b"
 )
 _BASE_REPO = re.compile(r"\.(?:base|repository)\.")
+# A call that gives only true or false, whatever text it looks at. Strings are matched to step over one that spells such a call.
+_YES_OR_NO = re.compile(r"'[^']*'|\b(?:contains|startsWith|endsWith)\((?:[^()']|'[^']*')*\)", re.IGNORECASE)
 
 
 def _script_lines(lines: list[tuple[int, str]]) -> set[int]:
@@ -324,7 +326,8 @@ def _injection(path: str, number: int, text: str) -> list[Finding]:
     # A `${{` after the last `}}` never closes, and looking from each one to the end of the line is quadratic.
     for expression in _EXPRESSION.finditer(text, 0, text.rfind("}}") + 2):
         # `.base.` and `.repository.` (not `.head_repository.`) name the base repo, which its maintainers control.
-        untrusted += [match.group(0) for match in _UNTRUSTED.finditer(expression.group(1)) if not _BASE_REPO.search(match.group(0))]
+        pasted = _YES_OR_NO.sub(lambda match: match.group(0) if match.group(0).startswith("'") else " ", expression.group(1))
+        untrusted += [match.group(0) for match in _UNTRUSTED.finditer(pasted) if not _BASE_REPO.search(match.group(0))]
     if not untrusted:
         return []
     shown = f"${{{{ {untrusted[0]} }}}}"

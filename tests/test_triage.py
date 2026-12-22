@@ -76,6 +76,21 @@ def test_low_effort_needs_three_signals():
     assert triage(bare, [], off).key == "ready"
 
 
+def test_a_change_to_djangos_tests_py_is_a_test_change():
+    result = triage(facts(body="", linked_issues=[], paths=["polls/views.py", "polls/tests.py"]), [], POLICY)
+    assert result.key == "ready" and result.evidence == ["CI passes.", "Changes tests."]
+
+
+def test_deleting_a_test_isnt_evidence():
+    paths = ["src/dates.py", "tests/test_dates.py"]
+    result = triage(facts(body="", linked_issues=[], paths=paths, deleted={"tests/test_dates.py"}), [], POLICY)
+    assert result.key == "low_effort" and result.evidence == ["CI passes."]
+    assert result.reasons[-1] == "Code changed, and tests were only deleted."
+    # One test deleted and another changed is a test change.
+    kept = facts(paths=paths + ["tests/test_times.py"], deleted={"tests/test_dates.py"})
+    assert "Changes tests." in triage(kept, [], POLICY).evidence
+
+
 def test_ready_can_ask_for_evidence():
     """B3 in #50: with `triage.ready_min_evidence`, a PR nothing else fits is
     `ready` only with that many things in its favour, and `low effort` with
@@ -111,6 +126,13 @@ def test_ready_min_evidence_never_counts_what_isnt_known_against_a_pr():
     unread = triage(facts(paths=["src/dates.py"], linked_issues=None, ci=CI.PENDING), [], three)
     assert unread.key == "low_effort"
     assert unread.reasons[-1] == "Nothing in its favour, and this project's `ready` needs 3 (`triage.ready_min_evidence`)."
+
+
+def test_an_issue_in_another_repository_is_named_in_full_and_never_linked():
+    """`#5` would link to this repository's #5, and a bare `acme/other#5` would leave a mention there."""
+    policy = parse_policy("triage:\n  require_linked_issue: true\n")
+    result = triage(facts(linked_issues=["acme/other#5", 9]), [], policy)
+    assert result.key == "ready" and "Linked to `acme/other#5`, #9." in result.evidence
 
 
 def test_required_issue():
@@ -193,7 +215,16 @@ def test_a_clean_track_record_is_evidence():
 
 def test_path_and_description_helpers():
     assert is_test("tests/test_x.py") and is_test("src/x.test.ts") and is_test("pkg/x_test.go") and not is_test("src/latest.py")
+    # Django's tests.py, a *_tests file or folder, and Rust's tests.rs; not the workflow that runs them, or a module about testing.
+    for path in ("polls/tests.py", "tests.py", "test.js", "app/user_tests.py", "src/tests.rs", "integration_tests/api.py", "unit_test/a.cpp"):
+        assert is_test(path), path
+    for path in (".github/workflows/tests.yml", ".github/workflows/release_tests.yml", "requirements/tests.txt", "src/werkzeug/test.py"):
+        assert not is_test(path), path
     assert is_doc("docs/guide/intro.md") and is_doc("README.rst") and not is_doc("src/doc.py")
+    for path in ("LICENSE", "LICENSE-MIT", "vendor/LICENSE.APACHE", "License", "debian/changelog", "CHANGELOG.old", "AUTHORS.md"):
+        assert is_doc(path), path
+    for path in ("src/license.go", "app/models/authors.py", "app/authors_controller.rb", "lib/changelog.js", "src/LicenseValidator.java"):
+        assert not is_doc(path), path
     assert description_length("<!-- template -->\n- [ ] I ran the tests\n\n") == 0
 
 

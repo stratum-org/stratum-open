@@ -48,7 +48,8 @@ def test_the_queue_leaves_out_an_issue_a_pr_closes_in_another_repository(monkeyp
     [pull] = gh.open_pulls_with_comments(100)
     assert pull["linked_issues"] == [13]  # there, #12 is another issue than #12 here
     assert "closingIssuesReferences(first:10){nodes{number repository{nameWithOwner}}}" in asked[0]
-    assert gh.linked_issues(7) == [12, 13]  # triage asks only whether the PR links an issue, wherever it is
+    assert gh.linked_issues(7) == ["acme/other#12", 13]  # triage asks whether the PR links an issue, wherever it is, and names it
+    assert "closingIssuesReferences(first:10){nodes{number repository{nameWithOwner}}}" in asked[1]
 
 
 def test_an_issue_the_token_cant_read_costs_neither_the_queue_nor_the_pr(monkeypatch):

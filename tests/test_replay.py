@@ -214,17 +214,32 @@ def test_the_facts_are_those_of_the_prs_final_commit(gh):
     assert (clean.additions, clean.deletions, clean.files) == (4, 1, 2)  # counted from the diff: GitHub's list has no sizes
 
 
+def test_a_test_the_pr_deletes_isnt_evidence(gh):
+    add(gh, 14, diff=BARE + "diff --git a/tests/test_dates.py b/tests/test_dates.py\ndeleted file mode 100644\n"
+                            "--- a/tests/test_dates.py\n+++ /dev/null\n@@ -1 +0,0 @@\n-assert parse('1')\n")
+    row = replay(gh, last=1).rows[0]
+    assert row.files == 2 and row.evidence == ["CI passes.", "Linked to #3."]
+
+
 @pytest.mark.parametrize("body, base, issues", [
     ("Fixes #12", "main", [12]),
     ("This closes: #4, and RESOLVES acme/widget#5.\nfixed https://github.com/acme/widget/issues/6", "main", [4, 5, 6]),
     ("Fixes #12 and also fixes #12", "main", [12]),
+    ("Fixes acme/other#5, fixes #5, fixes https://github.com/Acme/Other/issues/6", "main", ["acme/other#5", 5, "acme/other#6"]),
     ("See #12; the prefix #13 stays", "main", []),
     ("<!-- fixes #99, as the template suggests -->\nA tidy-up.", "main", []),
+    ("Link the issue with `Fixes #123`.\r\n\r\nFixes #12", "main", [12]),
+    ("Like so:\r\n\r\n```md\r\nCloses #45\r\n\r\nCloses #46\r\n```\r\nFixes #12", "main", [12]),
+    ("~~~\n```\nCloses #45\n~~~\nFixes #12\n````\n```\nCloses #46", "main", [12]),  # a fence never closed runs to the end
+    ("Fixes `x` #45", "main", []),
+    ("A lone ` here.\n\nFixes #12\n\nand ` there; ```Closes #45``` is a span", "main", [12]),
+    ("- use ` here\r\n- Fixes #12\r\n- and ` there", "main", [12]),  # nor does a span cross into another list item
+    ("# A ` here\nFixes #12\n# And ` there", "main", [12]),
     ("Fixes #12", "release-2", []),  # GitHub links issues only from a PR into the default branch
     (None, "main", []),
 ])
 def test_linked_issues_are_the_closing_keywords_in_the_description(body, base, issues):
-    assert closing_issues({"body": body, "base": {"ref": base}}, "main") == issues
+    assert closing_issues({"body": body, "base": {"ref": base}}, "main", "Acme/Widget") == issues
 
 
 def test_a_pr_the_policy_wouldnt_review_is_listed_and_costs_no_request(gh):
@@ -340,7 +355,8 @@ def test_the_report_counts_labels_against_outcomes_and_says_what_it_left_out(gh)
     for said in ("The policy is today's: the defaults, since the repo has no `.stratum/policy.yml`.", "A job run again later doesn't count.",
                  "Stratum's own check and its Action's job aren't CI",
                  "The model's review.", "`track_record.affects_triage` does nothing here.", "`review.skip_labels` isn't applied.",
-                 "`deps/missing`, `deps/young`", "an issue linked only in GitHub's sidebar isn't counted"):
+                 "`deps/missing`, `deps/young`", "What OSV listed on that day (`deps/vulnerable`, `deps/malicious`)", "`checks.unknown_names`",
+                 "an issue linked only in GitHub's sidebar isn't counted"):
         assert said in footer, said
     assert "GitHub requests: 14, about 4.7 per PR." in footer
 

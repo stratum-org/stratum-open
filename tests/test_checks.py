@@ -121,6 +121,58 @@ def test_placeholders_and_lookups_are_not_secrets(line):
     assert "code/secret" not in rules(run(diff("app/config.py", [line])))
 
 
+@pytest.mark.parametrize("path,line", [
+    ("a.rb", 'new_token = "#{tap}/#{token}"'),
+    ("a.rb", 'token = "#{names.map{|n|n[0]}}:#{id}"'),
+    ("a.rb", 'cache_token = "refresh_token_#{id}"'),
+    ("lib/tasks/a.rake", 'token = "#{user}:#{hash}"'),
+    ("a.gemspec", 'token = "#{user}:#{hash}"'),
+    ("Rakefile", 'token = "#{user}:#{hash}"'),
+    ("sub/Gemfile", 'token = "#{user}:#{hash}"'),
+    ("a.sh", 'kSecret="AWS4$AWS_SECRET_ACCESS_KEY"'),
+    ("a.sh", 'kSecret="JDCLOUD2$JD_ACCESS_KEY_SECRET"'),
+    ("a.sh", 'auth_token="x-access-token:$token"'),
+    ("a.bash", 'auth_token="Bearer:$1"'),
+    ("a.swift", 'let token = "\\(user.name()):\\(pass)"'),
+    ("a.php", '$token = "{$user}:{$hash}";'),
+    ("a.php", '$token = "Bearer:$userToken";'),
+    ("a.kt", 'val token = "Bearer:$userToken"'),
+])
+def test_a_string_that_only_joins_variables_is_not_a_secret(path, line):
+    assert "code/secret" not in rules(run(diff(path, [line])))
+
+
+@pytest.mark.parametrize("path,line", [
+    # Only the string's own language fills it in, only between double quotes, and not after a backslash.
+    ("a.py", 'password = "abc$DEFG123"'),
+    ("a.yml", 'password: "S3cr3t$abc9"'),
+    ("a.js", 'password = "hunter2#{99}x"'),
+    ("a.sh", "PASSWORD='abc$DEFG123'"),
+    ("a.sh", 'PASSWORD="abc\\$DEFG123"'),
+    ("a.sh", 'PASSWORD="Pa$$w0rd!23"'),
+    ("a.rb", "password = 'hunter2#{99}x'"),
+    ("Rakefile", "password = 'hunter2#{99}x'"),
+    ("a.rb", 'password = "hunter2\\#{99}x"'),
+    ("a.php", '$password = "Passw$1rd99";'),
+    # And the rest of the string is still read.
+    ("a.rb", 'token = "a8f3k2l9q0w8e7r6#{id}"'),
+    ("Gemfile", 'token = "a8f3k2l9q0w8e7r6#{id}"'),
+    ("a.sh", 'TOKEN="u$USER:a8f3k2l9q0w8e7r6"'),
+    ("a.swift", 'let token = "\\(user):a8f3k2l9q0w8e7r6"'),
+    ("a.php", '$token = "{$user}:a8f3k2l9q0w8e7r6";'),
+])
+def test_a_password_that_only_looks_joined_or_is_next_to_a_variable_is_a_secret(path, line):
+    only(run(diff(path, [line])), "code/secret")
+
+
+@pytest.mark.parametrize("path,part", [("a.rb", "#{"), ("a.rb", "#{{}"), ("a.swift", "\\("), ("a.swift", "\\(()"), ("a.php", "{$"), ("a.php", "$a"), ("a.sh", "$a")])
+def test_a_long_line_of_variables_is_read_fast(path, part):
+    lines = [f'token = "{start}{part * (40_000 // len(part))}"' for start in ("", part[0] + "x")]
+    start = time.process_time()
+    run(diff(path, lines))
+    assert time.process_time() - start < 2
+
+
 @pytest.mark.parametrize("path", [".env.example", "config/settings.sample", "deploy/values.template.yaml"])
 def test_template_files_are_not_searched_for_secrets(path):
     assert "code/secret" not in rules(run(diff(path, ['API_KEY="a8f3k2l9q0w8e7r6"'])))
@@ -281,6 +333,18 @@ def test_fixed_commands_and_argument_lists_are_not_flagged(path, lines):
 ])
 def test_a_call_in_a_trailing_comment_is_not_flagged(path, line, expected):
     assert set(rules(run(diff(path, [line])))) & {"code/eval", "code/shell"} == expected
+
+
+@pytest.mark.parametrize("line,expected", [
+    ("const full = command.replace(/^npm exec (?:-- )?/, 'npx ');", set()),
+    (r"if (/^exec(\w+)/.test(name) || /exec (.*)/.test(name)) return;", set()),
+    (r"exec(command.replace(/^npm exec (?:-- )?/, 'npx '));", {"code/shell"}),
+    (r"name = line.match(/^npm exec (?:-- )?/); exec (command);", {"code/shell"}),
+    (r"exec(\u0063ommand);", {"code/shell"}),
+    ("exec(...args);", {"code/shell"}),
+])
+def test_exec_in_a_regex_runs_nothing(line, expected):
+    assert set(rules(run(diff("tools/run.js", ["import { exec } from 'node:child_process';", line])))) & {"code/shell"} == expected
 
 
 def test_a_line_of_many_strings_and_calls_is_read_fast():
@@ -679,6 +743,28 @@ def test_every_reference_in_an_expression_is_read_not_just_the_first():
     assert "github.event.workflow_run.head_branch" in findings[1].detail
 
 
+@pytest.mark.parametrize("expression", [
+    "contains(github.event.head_commit.message, '[release]')",
+    "startsWith(github.head_ref, 'release/')",
+    "!endswith( github.event.pull_request.title, '(it''s wip)' ) && 'yes' || 'no'",
+    "contains(github.event.pull_request.labels.*.name, 'ci')",
+])
+def test_a_call_that_gives_only_true_or_false_pastes_nothing_untrusted(expression):
+    assert "workflow/script-injection" not in workflow_rules([f"      - run: if [ ${{{{ {expression} }}}} = true ]; then make; fi"])
+
+
+@pytest.mark.parametrize("expression", [
+    "contains(github.head_ref, 'x') && github.head_ref || 'y'",
+    "github.head_ref || contains(github.event.head_commit.message, 'x')",
+    "format('contains({0}', github.head_ref)",
+    "format('contains(', github.head_ref, ')')",
+    "contains('a', 'b)') && format('{0}', github.head_ref)",
+    "join(github.event.pull_request.labels.*.name, 'contains()')",
+])
+def test_untrusted_text_beside_a_call_that_gives_true_or_false_is_script_injection(expression):
+    assert "workflow/script-injection" in workflow_rules([f"      - run: echo ${{{{ {expression} }}}}"])
+
+
 def test_an_expression_that_quotes_another_ones_start_is_read_whole():
     assert "workflow/script-injection" in workflow_rules(["      - run: echo ${{ github.event.issue.title || '${{' }}"])
 
@@ -687,6 +773,9 @@ def test_an_expression_that_quotes_another_ones_start_is_read_whole():
     ("${{" * 30_000, set()),
     ("${{ github.head_ref }}" + "${{" * 30_000, {"workflow/script-injection"}),
     ("${{ " + "github.event.issue." * 4_000 + " }}", set()),
+    ("${{ " + "contains(" * 5_000 + "github.head_ref }}", {"workflow/script-injection"}),
+    ("${{ contains(" + "'a', " * 10_000 + "github.head_ref }}", {"workflow/script-injection"}),
+    ("${{ contains(" + "'" * 40_001 + " }}", set()),
     ("git fetch " * 10_000, set()),
     ("git fetch " * 10_000 + "refs/pull/1/head", {"workflow/pwn-request"}),
 ])

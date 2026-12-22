@@ -260,18 +260,20 @@ class GitHub:
         commits = self.request("GET", f"{self._r}/commits", params={"author": login, "per_page": 100}, ok404=True) or []
         return {((c.get("commit") or {}).get("author") or {}).get("email") or "" for c in commits} - {""}
 
-    def linked_issues(self, number: int) -> list[int]:
+    def linked_issues(self, number: int) -> list[int | str]:
+        """The issues PR `number` closes: this repository's by number, another
+        one's as `owner/repo#5`, since #5 alone names something else here."""
         owner, name = self.repo.split("/", 1)
         data = self.graphql(
             "query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number)"
-            "{closingIssuesReferences(first:10){nodes{number}}}}}",
+            "{closingIssuesReferences(first:10){nodes{number repository{nameWithOwner}}}}}}",
             owner=owner, name=name, number=number,
         )
         closes = ((data.get("repository") or {}).get("pullRequest") or {}).get("closingIssuesReferences") or {}
-        numbers = _numbers(closes)
-        if closes.get("nodes") and not numbers:  # it links issues the token can't read: not the same as linking none
+        issues = [node for node in closes.get("nodes") or [] if isinstance(node, dict) and isinstance(node.get("number"), int)]
+        if closes.get("nodes") and not issues:  # it links issues the token can't read: not the same as linking none
             raise GitHubError(200, "the issues it closes can't be read")
-        return numbers
+        return [issue["number"] if _repository(issue) == self.repo.lower() else f"{_repository(issue)}#{issue['number']}" for issue in issues]
 
     def same_issue_pulls(self, number: int) -> dict[int, list[str]]:
         """For each issue of this repository that PR `number` closes, the
@@ -545,12 +547,12 @@ def _repository(node: dict) -> str:
     return ((node.get("repository") or {}).get("nameWithOwner") or "").lower()
 
 
-def _numbers(connection: dict | None, repo: str | None = None) -> list[int]:
+def _numbers(connection: dict | None, repo: str) -> list[int]:
     """The `number` of each node of a GraphQL connection, such as the issues
-    a PR closes. With `repo`, only that repository's: a number from another
-    one names something else here."""
+    a PR closes. Only this repository's: a number from another one names
+    something else here."""
     return [node["number"] for node in (connection or {}).get("nodes") or [] if isinstance(node, dict) and isinstance(node.get("number"), int)
-            and (repo is None or _repository(node) == repo.lower())]
+            and _repository(node) == repo.lower()]
 
 
 def _login(author: dict | None) -> str:

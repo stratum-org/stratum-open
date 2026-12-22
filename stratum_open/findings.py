@@ -142,8 +142,8 @@ def assign_fingerprints(findings: Iterable[Finding], files: list[FileDiff], cont
     titles: dict[str, str] = {}
     for finding in findings:
         finding.fingerprint = fingerprint(finding, by_path, contents)
-        # `slug` makes one of `a.b` and `a-b`, and of two long names that start the same: still two packages on one line.
-        if finding.rule.startswith("deps/") and titles.setdefault(finding.fingerprint, finding.title) != finding.title:
+        # `slug` makes one of `a.b` and `a-b`, and of two long titles that start the same: still two things found.
+        if finding.source == "check" and titles.setdefault(finding.fingerprint, finding.title) != finding.title:
             finding.fingerprint = hashlib.sha1(f"{finding.fingerprint}|{finding.title}".encode(), usedforsecurity=False).hexdigest()[:12]
 
 

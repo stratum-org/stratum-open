@@ -173,6 +173,15 @@ def test_two_check_findings_on_one_line_stay_apart():
     assign_fingerprints([a, b], files)
     assert a.fingerprint != b.fingerprint and dedupe([a, b]) == [a, b]
 
+    long = [Finding(f"`src/acme/backend/services/session_store.py` has no `{name}`", "x", "high", "bug", "app/users.py", 2, source="check", rule="code/unknown-name")
+            for name in ("make_token", "check_scope", "make_token")]
+    assign_fingerprints(long, files)
+    assert dedupe(long) == long[:2]
+    # The model words one problem differently from run to run.
+    reworded = [Finding(title, "x", "high", "bug", "app/users.py", 2) for title in ("No lock", "The lock is missing")]
+    assign_fingerprints(reworded, files)
+    assert reworded[0].fingerprint == reworded[1].fingerprint
+
 
 def test_a_dependency_finding_takes_the_place_only_of_those_about_the_same_package():
     def on_line_2(severity, rule, title, source="check"):

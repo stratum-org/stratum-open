@@ -613,6 +613,10 @@ def test_whatever_linters_find_on_a_line_is_shown_and_once_each(tmp_path):
     assign_fingerprints(both + other, files)
     assert [f.rule for f in dedupe(both + other)] == ["sarif/lint/R1", "sarif/lint/R2", "sarif/types/R1"]
 
+    hooks = read(tmp_path, log_of(*(result_at(text=f"React Hook useEffect has a missing dependency: '{name}'.") for name in ("userId", "token", "userId"))))[0]
+    assign_fingerprints(hooks, files)
+    assert dedupe(hooks) == hooks[:2]
+
 
 def test_a_rule_with_endless_tags_isnt_searched_again_for_each_result(tmp_path):
     def category(before):

@@ -333,13 +333,17 @@ def _where_now(finding: Finding, snippet: str, file: FileDiff) -> tuple[int, int
     if len(snippet) < MAX_SNIPPET:
         located = _find(lines, file, near=finding.line_start)
         return located[:2] if located else None
-    # Only the start of its code was saved, but its fingerprint is a hash of all of it.
-    more, side = finding.line_end - finding.line_start, file.new_side()
-    for start in sorted(side, key=lambda n: abs(n - finding.line_start)):
-        here = replace(finding, line_start=start, line_end=start + more)
-        if (_norm(side[start]).startswith(_norm(lines[0])) and file.can_comment(start, start + more)
-                and fingerprint(here, {file.path: file}) == finding.fingerprint):
-            return start, start + more
+    # Only the start of its code was saved, but its fingerprint is a hash of all of it. The hash passes over blank
+    # lines, so one may have come or gone: the code has as many lines that aren't blank as it had lines, or fewer.
+    start, saved = _norm(snippet), sum(1 for line in lines if line.strip())
+    code = [(number, _norm(text)) for number, text in sorted(file.new_side().items()) if text.strip()]
+    for at in sorted(range(len(code)), key=lambda i: abs(code[i][0] - finding.line_start)):
+        if not " ".join(text for _, text in code[at:at + saved]).startswith(start):
+            continue
+        for end, _ in reversed(code[at:at + finding.line_end - finding.line_start + 1]):
+            here = replace(finding, line_start=code[at][0], line_end=end)
+            if file.can_comment(here.line_start, end) and fingerprint(here, {file.path: file}) == finding.fingerprint:
+                return here.line_start, end
     return None
 
 

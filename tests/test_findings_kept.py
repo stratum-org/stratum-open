@@ -130,6 +130,8 @@ def test_a_finding_on_long_code_stays_until_any_of_it_changes():
         moved = new_file("app/a.py", "import os", "", "def f():", *lines)
         pr.push(moved, "app/a.py")
         assert pr.review() == kept and pr.threads() == [("Returns other people's rows", "")]
+        pr.push(moved.replace("\n+" + lines[-1], "\n+\n+" + lines[-1]).replace(f"+1,{len(lines) + 3} @@", f"+1,{len(lines) + 4} @@"), "app/a.py")
+        assert pr.review() == kept and pr.threads() == [("Returns other people's rows", "")]  # a blank line isn't a fix
         pr.push(moved.replace(lines[-1], lines[-1] + "  # fixed"), "app/a.py")
         assert pr.review() == ([], READY, "success")
         assert pr.threads() == [("Returns other people's rows", "Resolved: the code this was about has changed.")]

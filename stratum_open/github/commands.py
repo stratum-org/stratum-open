@@ -448,7 +448,7 @@ def _ask_prompt(ctx: Context, number: int, question: str, thread_root: int | Non
         f"PR title: {str(pull.get('title') or '')[:300]}\nPR description:\n{described(str(pull.get('body') or ''), 2000)}",
     ]
     findings = [f"- [{f.get('severity', '')}] {f.get('path') or 'the PR'}{':' + str(f['line_start']) if f.get('line_start') else ''} "
-                f"{str(f.get('title', ''))[:200]}" for f in state.findings[:MAX_ASK_FINDINGS] if not f.get("covered")]
+                f"{str(f.get('title', ''))[:200]}" for f in [f for f in state.findings if not f.get("covered")][:MAX_ASK_FINDINGS]]
     parts.append("Findings of Stratum's review:\n" + ("\n".join(findings) if findings else "None yet."))
     path = ""
     root = (gh.review_comment(thread_root) or {}) if thread_root is not None else {}

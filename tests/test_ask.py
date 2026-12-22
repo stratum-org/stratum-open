@@ -277,6 +277,19 @@ def test_without_a_review_the_findings_say_none_yet(gh):
     assert "Findings of Stratum's review:\nNone yet." in model.prompts[-1][1]
 
 
+def test_findings_that_arent_shown_take_no_room_in_the_prompt(gh):
+    ctx, model = reviewed(gh, "Fine.")
+    summary, state = publish.current_state(gh.issue_comments(7), ctx.bot)
+    shown = [f["title"] for f in state.findings]
+    hidden = [{**state.findings[0], "title": f"Hidden {n}", "covered": True} for n in range(commands.MAX_ASK_FINDINGS)]
+    many = [{**state.findings[0], "title": f"More {n}"} for n in range(commands.MAX_ASK_FINDINGS)]
+    state.findings = hidden + state.findings + many
+    summary["body"] = publish.replace_state(summary["body"], state)
+    handle(ctx, *comment_event("/stratum ask why?", login="carol"))
+    listed = model.prompts[-1][1].split("Findings of Stratum's review:\n")[1].split("\n\n")[0].split("\n")
+    assert len(listed) == commands.MAX_ASK_FINDINGS and [line.split(" ", 3)[3] for line in listed[:len(shown)]] == shown
+
+
 def test_a_templates_hidden_comments_dont_push_the_authors_words_out(gh):
     gh.pulls[7]["body"] = "<!--\n" + "Read the contributing guide before you send this.\n" * 50 + "-->\nAdds the import. Shows `<!--` and `-->` as text."
     model = FakeModel("Fine.")

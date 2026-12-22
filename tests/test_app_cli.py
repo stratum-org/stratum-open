@@ -588,6 +588,28 @@ def test_review_local_from_a_subfolder_with_diff_relative(tmp_path, capsys, monk
     assert "sub/app.py:2" in capsys.readouterr().out  # the path from the repo root, not from sub/
 
 
+@pytest.mark.parametrize("folder", [".", "server", "server/api"])
+def test_a_local_review_checks_the_module_rules_from_any_folder(committed, capsys, monkeypatch, folder):
+    repo, git = committed
+    files = {".stratum/policy.yml": "boundaries:\n  modules:\n    api: ['server/api/**']\n    db: ['server/db/**']\n"
+                                    "  forbid: ['api -> db']\n  severity: critical\n",
+             "server/api/one.py": "x = 1\n", "server/db/models.py": "y = 1\n"}
+    for path, text in files.items():
+        (repo / path).parent.mkdir(parents=True, exist_ok=True)
+        (repo / path).write_text(text)
+    git("add", ".")
+    git("commit", "-q", "-m", "Add the modules")
+    git("checkout", "-q", "-b", "feature")
+    (repo / "server/api/two.py").write_text("from ..db import models\n")
+    git("add", ".")
+    monkeypatch.chdir(repo / folder)
+    assert cli.main(["review", "--staged", "--no-model"]) == 1
+    assert capsys.readouterr().out == "server/api/two.py:1: critical boundaries/forbidden `api` must not import `db`\n"
+    git("commit", "-q", "-m", "Import db")
+    assert cli.main(["review", "--local", "main", "--no-model"]) == 1
+    assert "[boundaries/forbidden]" in capsys.readouterr().out
+
+
 def test_review_local_looks_names_up_in_the_modules_as_the_branch_leaves_them(tmp_path, capsys, monkeypatch):
     empty = tmp_path / "gitconfig"
     empty.write_text("")

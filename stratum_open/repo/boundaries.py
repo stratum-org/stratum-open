@@ -288,7 +288,7 @@ def _targets(resolver: Resolver, importer: str, imp: Import, module_of: Callable
 def _code_files_at(repo_dir: str, ref: str) -> list[str]:
     """`graph.code_files`, at a commit instead of the working tree."""
     try:
-        out = subprocess.run(["git", "-C", repo_dir, "ls-tree", "-r", "-z", "--name-only", ref],
+        out = subprocess.run(["git", "-C", repo_dir, "ls-tree", "--full-tree", "-r", "-z", "--name-only", ref],
                              capture_output=True, timeout=120, check=True).stdout.decode("utf-8", errors="replace")
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError):
         return []

@@ -76,6 +76,17 @@ def test_first_review_publishes_everything(gh):
     assert gh.labels[7] == [label_for(parse_policy(None), outcome.triage.key)]
 
 
+def test_the_triage_label_is_swapped_whatever_its_case_in_the_repo(gh):
+    gh.created_labels = ["Triage: Ready", "Triage: Needs work"]
+    gh.diff = FIXED
+    ctx = context(gh, None)
+    seen = []
+    for gh.ci in (CI.FAILED, CI.PASSED, CI.PASSED, CI.FAILED):
+        review_pull(ctx, 7)
+        seen.append(gh.labels[7])
+    assert seen == [["Triage: Needs work"], ["Triage: Ready"], ["Triage: Ready"], ["Triage: Needs work"]]
+
+
 def test_dry_run_publishes_nothing(gh):
     outcome = review_pull(context(gh, FakeModel(model_answer())), 7, post=False)
     assert outcome.status == "dry-run" and "Stratum review" in outcome.summary

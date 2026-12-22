@@ -664,20 +664,22 @@ def apply_agent_label(gh: GitHub, number: int, policy: Policy, likely: bool, kno
     wrote, and off one that no longer looks it. `known` is False when the
     PR's commits couldn't be read; a label already there then stays."""
     name = policy.triage.labels.agent_written
-    if likely and name not in current:
+    carried = [label for label in current if label.lower() == name.lower()]
+    if likely and not carried:
         gh.ensure_label(name, AGENT_COLOR, AGENT_DESCRIPTION)
         gh.add_labels(number, [name])
-    elif not likely and known and name in current:
-        gh.remove_label(number, name)
+    elif not likely and known and carried:
+        gh.remove_label(number, carried[0])
 
 
 def apply_label(gh: GitHub, number: int, policy: Policy, key: str, current: list[str]) -> None:
-    """Make the PR carry exactly one triage label."""
+    """Make the PR carry exactly one triage label. GitHub ignores the case of
+    a label's name, and a PR shows the repo's spelling, not the policy's."""
     wanted = label_for(policy, key)
-    for other in KEYS:
-        name = label_for(policy, other)
-        if name != wanted and name in current:
+    others = {label_for(policy, other).lower() for other in KEYS} - {wanted.lower()}
+    for name in current:
+        if name.lower() in others:
             gh.remove_label(number, name)
-    if wanted not in current:
+    if wanted.lower() not in {name.lower() for name in current}:
         gh.ensure_label(wanted, COLORS[key], DESCRIPTIONS[key])
         gh.add_labels(number, [wanted])

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import Any, Callable, Sequence
 
+from stratum_open.areas import CODE_EXTENSIONS, areas
 from stratum_open.checks import (
     actionlint, agents, awaits, bandit, clippy, common, dependencies, go_vet, heuristics, install_time, paths, patterns, promises, ruff,
     shellcheck, tests_weakened, workflows,
@@ -20,9 +21,10 @@ from stratum_open.checks.tools import Worktree
 from stratum_open.diff import FileDiff
 from stratum_open.findings import Finding
 from stratum_open.policy import Policy
+from stratum_open.repo.hotspots import SOURCE_EXTENSIONS
 from stratum_open.util import in_code
 
-__all__ = ["PackageInfo", "PackageLookup", "Worktree", "gained", "looks_binary", "moved_in", "run_checks"]
+__all__ = ["PackageInfo", "PackageLookup", "Worktree", "gained", "looks_binary", "moved_in", "run_checks", "unreadable"]
 
 # The checks here whose rules depend on a file's path. Of the others, hidden
 # Unicode looks at every path, and protected paths and coding-agent files at
@@ -49,6 +51,23 @@ def gained(file: FileDiff) -> int:
     return sum(len(scope(file.path) - scope(file.old_path or "")) for scope in _SCOPES)
 
 
+def unreadable(file: FileDiff, policy: Policy) -> bool:
+    """Whether the review has to say that it couldn't read the file: its diff
+    wasn't sent, or git calls it binary (one NUL byte is enough) though its
+    name says it's text: code, prose, configuration, or what a check here
+    knows by its path. A binary file the policy keeps from the model isn't
+    named, unless it's a workflow, which the default policy leaves to the
+    checks."""
+    path, ext = file.path, common.extension(file.path)
+    if file.withheld or not file.no_diff:
+        return file.withheld
+    if ext in common.BINARY_EXTENSIONS or policy.ignored(path) and not workflows.scope(path):
+        return False
+    name = common.basename(path)
+    return ((ext or name) in SOURCE_EXTENSIONS.union(CODE_EXTENSIONS, patterns.DOCS, patterns._FILLED_IN) or "config" in areas(name)
+            or agents.instruction_file(path) or any(scope(path) - scope("") for scope in _SCOPES))
+
+
 def run_checks(
     files: list[FileDiff],
     policy: Policy,
@@ -62,9 +81,9 @@ def run_checks(
     unanswered: list[str] | None = None,
 ) -> list[Finding]:
     """Every check over the PR's files. `lookup` asks package registries
-    about new dependencies, and OSV about pinned versions when
-    `dependencies.known_vulnerabilities` is on (both only when
-    `dependencies.registry_lookup` is on);
+    about new dependencies, and OSV about pinned versions and a new
+    package's newest when `dependencies.known_vulnerabilities` is on (both
+    only when `dependencies.registry_lookup` is on);
     `contents` maps a path to its full new text, when the caller has it, and
     lets the checks see past the diff's context. `pr_text` is the PR's title
     and description, for the heuristics. `worktree` is a checkout of the PR's

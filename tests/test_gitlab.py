@@ -155,17 +155,20 @@ def test_the_summary_footer_drops_the_command_hint():
     ({"old_path": "a.py", "new_path": "a.py", "deleted_file": True, "diff": "@@ -1 +0,0 @@\n-a\n"}, "deleted", False),
     ({"old_path": "a.py", "new_path": "b.py", "renamed_file": True, "diff": ""}, "renamed", False),
     ({"old_path": "a.py", "new_path": "b.py", "renamed_file": True, "diff": "@@ -1 +1 @@\n-a\n+b"}, "renamed", False),
-    ({"old_path": "logo.png", "new_path": "logo.png", "diff": ""}, "modified", True),
+    ({"old_path": "logo.png", "new_path": "logo.png", "diff": "Binary files a/logo.png and b/logo.png differ\n"}, "modified", True),
+    ({"old_path": "a.py", "new_path": "a.py", "new_file": True, "a_mode": "0", "b_mode": "100644", "diff": "", "too_large": False}, "added", False),
+    ({"old_path": "a.sh", "new_path": "a.sh", "a_mode": "100644", "b_mode": "100755", "diff": "", "collapsed": False}, "modified", False),
     ({"old_path": "big.json", "new_path": "big.json", "diff": "", "too_large": True}, "modified", True),
-], ids=["modified", "added", "deleted", "moved", "renamed-and-edited", "binary", "too-large"])
+    ({"old_path": "a.py", "new_path": "b.py", "renamed_file": True, "diff": "", "collapsed": True}, "renamed", False),
+], ids=["modified", "added", "deleted", "moved", "renamed-and-edited", "binary", "empty", "mode", "too-large", "renamed-and-collapsed"])
 def test_each_kind_of_file_parses_as_git_would_write_it(item, status, binary):
     [file] = parse_diff(_git_diff(item))
     assert (file.status, file.binary) == (status, binary)
+    assert file.withheld == bool(item.get("too_large") or item.get("collapsed"))
     assert file.path == item["new_path"] if status != "deleted" else file.path == item["old_path"]
     if status == "renamed":
         assert file.old_path == "a.py"
-    if item["diff"]:
-        assert file.hunks
+    assert bool(file.hunks) == item["diff"].startswith("@@")
 
 
 @pytest.mark.parametrize("name", ["db/1\n+++ b/docs/x.sql", "db/1\ndiff --git a/x b/x", "db/a\tb.sql", "db/a\rb", 'db/"a\\nb"', " x ", "db/é b/x"])

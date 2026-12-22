@@ -83,9 +83,12 @@ class Early:
 def render_early(summary: Summary, state: State, raw_state: str, early: Early) -> str:
     """The summary the checks post before the model has run. It carries the
     last review's state as it was, byte for byte, so the full review reads
-    the same state as it would without this post."""
+    the same state as it would without this post. When that leaves too little
+    room, the end of the list of findings is cut off."""
     body = render_summary(summary, replace(state))
-    return body[: body.rfind("\n<!-- stratum:state ")] + "\n" + early.encode() + "\n" + (raw_state or State().encode())
+    found, pending, rest = body[: body.rfind("\n<!-- stratum:state ")].partition("\n\n**The model's review:** ")
+    rest = pending + rest + "\n" + early.encode() + "\n" + (raw_state or State().encode())
+    return found[: COMMENT_LIMIT - len(rest)] + rest
 
 
 def stopped_body(body: str) -> str | None:
@@ -104,9 +107,10 @@ class State:
     # with a redraw (an ignore's), which isn't a review.
     reviewed: str = ""
     base: str = ""  # the base branch of the diff read up to `head`; "" in an older release's state
-    # The model's findings, and the checks' that take a registry's or OSV's answer, with "snippet". Last, with "covered", those
-    # left out for another on the same lines, and whether they were on the PR before that ("reported").
+    # The model's findings, and the checks' that take a registry's or OSV's answer, with "snippet". Then, with "covered", those
+    # left out for another on the same lines, and whether they were on the PR before that ("reported"). Last, the other checks'.
     findings: list[dict[str, Any]] = field(default_factory=list)
+    cut: bool = False  # `findings` isn't all of them: there was no room, or an older release, which saved fewer, wrote it
     # What the model said of the PR as a whole, as in `Summary`; "" when it hasn't answered. `said_of`: a hash
     # of what it said it of (the title, the description, and the diff of the files it can be sent).
     said_of: str = ""
@@ -145,6 +149,7 @@ class State:
                 reviewed=str(data.get("reviewed", data.get("head", ""))),  # an older release's state has only `head`
                 base=str(data.get("base") or ""),
                 findings=[f for f in data.get("findings", []) if isinstance(f, dict)],
+                cut=bool(data.get("cut", True)),
                 said_of=str(data.get("said_of") or ""),
                 model_summary=str(data.get("model_summary") or ""),
                 matches_description=str(data.get("matches_description") or ""),
@@ -506,7 +511,7 @@ def render_summary(summary: Summary, state: State) -> str:
     body = SUMMARY_MARKER + "\n" + unmarked("\n".join(lines))
     encoded = state.encode()
     while len(body) + len(encoded) > COMMENT_LIMIT and state.findings:
-        state.findings = state.findings[: len(state.findings) // 2]
+        state.findings, state.cut = state.findings[: min(len(state.findings), MAX_STATE_FINDINGS) - 1], True
         encoded = state.encode()
     return body[: COMMENT_LIMIT - len(encoded) - 1] + "\n" + encoded
 
@@ -683,20 +688,22 @@ def apply_agent_label(gh: GitHub, number: int, policy: Policy, likely: bool, kno
     wrote, and off one that no longer looks it. `known` is False when the
     PR's commits couldn't be read; a label already there then stays."""
     name = policy.triage.labels.agent_written
-    if likely and name not in current:
+    carried = [label for label in current if label.lower() == name.lower()]
+    if likely and not carried:
         gh.ensure_label(name, AGENT_COLOR, AGENT_DESCRIPTION)
         gh.add_labels(number, [name])
-    elif not likely and known and name in current:
-        gh.remove_label(number, name)
+    elif not likely and known and carried:
+        gh.remove_label(number, carried[0])
 
 
 def apply_label(gh: GitHub, number: int, policy: Policy, key: str, current: list[str]) -> None:
-    """Make the PR carry exactly one triage label."""
+    """Make the PR carry exactly one triage label. GitHub ignores the case of
+    a label's name, and a PR shows the repo's spelling, not the policy's."""
     wanted = label_for(policy, key)
-    for other in KEYS:
-        name = label_for(policy, other)
-        if name != wanted and name in current:
+    others = {label_for(policy, other).lower() for other in KEYS} - {wanted.lower()}
+    for name in current:
+        if name.lower() in others:
             gh.remove_label(number, name)
-    if wanted not in current:
+    if wanted.lower() not in {name.lower() for name in current}:
         gh.ensure_label(wanted, COLORS[key], DESCRIPTIONS[key])
         gh.add_labels(number, [wanted])

@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from stratum_open.checks import agents, patterns, run_checks, workflows
+from stratum_open.checks import agents, patterns, run_checks, unreadable, workflows
 from stratum_open.diff import parse_diff
 from stratum_open.policy import AlwaysHuman, Dependencies, Policy
 
@@ -857,12 +857,111 @@ def test_untrusted_text_outside_scripts_is_fine(lines):
     assert "workflow/script-injection" not in workflow_rules(lines)
 
 
+TITLE = "${{ github.event.issue.title }}"
+
+
+@pytest.mark.parametrize("above", [["jobs:", "  run:"], ["jobs:", '  "script":'], ["jobs:", "  run: &job"], ["jobs:", "  run:", "", f"    # {TITLE}"]])
+@pytest.mark.parametrize("lines", [
+    [f"    name: {TITLE}"],
+    [f"    if: {TITLE} == 'x'"],
+    ["    env:", f"      TITLE: {TITLE}"],
+    ["    steps:", "      - env:", f"          TITLE: {TITLE}", '        run: echo "$TITLE"', f"        name: {TITLE}"],
+])
+def test_a_job_called_run_is_not_a_script(above, lines):
+    assert "workflow/script-injection" not in workflow_rules(["on: issues", *above, *lines])
+
+
+@pytest.mark.parametrize("lines", [
+    ["defaults:", "  run:", f"    working-directory: {TITLE}"],
+    ["    strategy:", "      matrix:", "        run:", f"          - {TITLE}"],
+    [f"        payload: '{{\"title\": \"It''s {TITLE}\", \"run\": \"1\"}}'"],
+    ["jobs:", "  run: {", f'    name: "{TITLE}",', "    runs-on: ubuntu-latest, steps: []", "  }"],
+])
+def test_a_run_key_that_holds_no_script_is_not_one(lines):
+    assert "workflow/script-injection" not in workflow_rules(lines)
+
+
+@pytest.mark.parametrize("lines", [
+    ["        with:", "          body: |", f"            To test this locally, run: `gh pr checkout {TITLE}`", "", f"            run: {TITLE}"],
+    ["        env:", "          MSG: >-", f"            Hello, script: {TITLE}"],
+    ["        with:", "          payload: |", "            {", f'              "run": "{TITLE}"', "            }"],
+    ["        with:", "          payload: |", f'            {{"title": "x", "run": "{TITLE}"}}'],
+    ["        with:", "          args:", "            - |", f"              run: {TITLE}"],
+    ["        with:", '          body: "To test this,', f'            run: {TITLE}"'],
+    ["        with: {body: 'To test this,", f"            or that, run: {TITLE}'}}"],
+    [f"      - {{env: {{TITLE: '{TITLE}'}}, run: 'echo \"$TITLE\"'}}"],
+])
+def test_text_that_only_mentions_a_script_is_not_one(lines):
+    lines = ["jobs:", "  build:", "    steps:", "      - uses: ./a", *lines, f"      - run: echo {TITLE}"]
+    findings = run(diff(WORKFLOW, lines, new=True))
+    assert [f.line_start for f in findings if f.rule == "workflow/script-injection"] == [len(lines)]
+
+
+def test_a_job_written_on_one_line_still_has_its_scripts_read():
+    assert "workflow/script-injection" in workflow_rules(["jobs:", f'  run: {{runs-on: ubuntu-latest, steps: [{{name: a}}, {{run: "echo {TITLE}"}}]}}'])
+
+
+@pytest.mark.parametrize("job", ["run", "build"])
+@pytest.mark.parametrize("lines", [
+    [f"      - run: echo {TITLE}"],
+    [f'      - "run": echo {TITLE}'],
+    ["      - name: a", "        'run' : |2-", f"          name: {TITLE}"],
+    ["      - run:", "          # A comment, then the script.", "", f"          echo {TITLE}"],
+    ["      - run:", f'          "name: {TITLE}"'],
+    ["      - run:", "          >-", f"          name: {TITLE}"],
+    ["      - run: echo", f"          {TITLE}"],
+    ['      - run: "echo', "", f'          name: {TITLE}"'],
+    ["      - run: &greet |", f"          echo {TITLE}"],
+    ["      - run: !!str", f"          echo {TITLE}"],
+    [f'      - {{run: "echo {TITLE}"}}'],
+    [f'      - {{name: a, "run": "echo {TITLE}"}}'],
+    ["      - {", "          name: a,", f'          run: "echo {TITLE}",', "        }"],
+    ["      - {", f'          name: "a, \\"b\\"", run: "echo {TITLE}",', "        }"],
+    ['      - {name: a, run: "echo', f'                       {TITLE}"}}'],
+    [f"      - {{name: don't use a#b, run: 'echo {TITLE}'}}"],
+    ["      - uses: actions/github-script@" + "c" * 40, f'        with: {{script: "alert(`{TITLE}`)"}}'],
+    ['      - run: "echo', f'    {TITLE}"'],
+    ['      - {name: a, run: "echo', f'          {TITLE}"}}'],
+    ["      - {name: a, run:", f'          "echo {TITLE}"}}'],
+    ["      - {name: a,", f'         env: {{}}, run: "echo {TITLE}"}}'],
+    ["      - {? run", f'         : "echo {TITLE}"}}'],
+    ["      - ? run", f"        : echo {TITLE}"],
+    [f"      - &k run: echo {TITLE}"],
+    ["      - !!str run:", f"          echo {TITLE}"],
+    [f'      - "r\\u0075n": echo {TITLE}'],
+    # Not valid YAML, but easy to write by mistake and clear enough.
+    [f"      - run: echo Title: {TITLE}"],
+    # What looks like a block of text is inside a string, and what looks like a string is inside plain text.
+    ['      - name: "', "      x: |", '          "', f"        run: echo {TITLE}"],
+    ["      - name: a", '          "b', f"        run: echo {TITLE}"],
+])
+def test_a_steps_script_is_found_however_it_is_written(job, lines):
+    findings = run(diff(WORKFLOW, ["on: issues", "jobs:", f"  {job}:", "    steps:", *lines], new=True))
+    at = next(n for n, line in enumerate(lines, 5) if TITLE in line)
+    assert [f.line_start for f in findings if f.rule == "workflow/script-injection"] == [at]
+
+
+@pytest.mark.parametrize("line", [
+    "{run: a, " * 4_000, "{run: " + "a: b, " * 6_000, "a" + " " * 40_000 + "b", "{" * 40_000, "{" + ", " * 20_000, "{," + " " * 40_000, "{" + '"a", ' * 8_000 + '"', "{" + '\\"' * 20_000, "{" + ',"\\' * 13_000, "{" + ",'" * 13_333, "run: " + "&a " * 13_000, "run: |" + "-" * 40_000 + "x", "- " * 20_000, '"' * 40_000, "a" * 40_000,
+])
+def test_a_long_line_that_may_start_a_script_is_read_fast(line):
+    start = time.process_time()
+    assert "workflow/script-injection" in workflow_rules(["jobs:", "  run:", f"  - run: echo {TITLE}", f"    {line}", "      a"])
+    assert time.process_time() - start < 2
+
+
 def test_a_run_block_whose_start_is_hidden_needs_the_full_file():
     full = "jobs:\n  t:\n    steps:\n      - run: |\n          echo one\n          echo two\n          echo three\n          echo four\n          echo ${{ github.event.issue.body }}\n"
     text = diff(WORKFLOW, ["          echo ${{ github.event.issue.body }}"],
                 context=["          echo two", "          echo three", "          echo four"], start=6)
     assert "workflow/script-injection" not in rules(run(text))
     assert "workflow/script-injection" in rules(run(text, contents={WORKFLOW: full}))
+
+
+@pytest.mark.parametrize("context", [['          "'], ["          fi"], ["          }, {"], ["  a:", '    b"']])
+def test_the_end_of_a_string_whose_start_is_hidden_hides_no_script(context):
+    findings = run(diff(WORKFLOW, [f"      - run: echo {TITLE}"], context=context, start=30))
+    assert [f.line_start for f in findings if f.rule == "workflow/script-injection"] == [30 + len(context)]
 
 
 def test_a_gap_in_the_diff_ends_the_run_block():
@@ -1191,6 +1290,23 @@ def test_the_name_of_a_file_moved_unread_stays_in_its_code_span():
 @pytest.mark.parametrize("path", ["assets/logo.png", "assets/font.woff2", "dist/app.wasm"])
 def test_a_moved_binary_file_is_not_checked_or_named(path):
     assert rules(run(moved(f"tests/fixtures/{path.rsplit('/', 1)[-1]}", path))) == []
+
+
+@pytest.mark.parametrize("named, paths", [
+    (True, ["app/a.py", "tests/a_test.go", "src/A.CS", "db/a.sql", "README.md", "requirements.txt", "requirements/dev.in", "go.mod", "Dockerfile",
+            "x.ps1", ".gitlab-ci.yml", ".github/workflows/ci.yml", ".github/actions/a/action.yml", ".env", "settings.toml", "tsconfig.json", ".cursorrules",
+            "Gemfile", "a.gemspec", "run.zsh"]),
+    (False, ["logo.png", "a.woff2", "a.zip", "bin/tool", "a.dat", "a.xlsx", "a.keystore", "model.safetensors", "bun.lockb", "config.bin", "config/a.icns",
+             "settings.icns", "Settings.nib", "config.xcf", "configuration.docx", "docker.vsdx", "nginx.heic", ".env.gpg", ".env.enc", ".claude/a.xlsx",
+             ".claude/logo.png", ".github/scripts/a.py", "vendor/a.go", "dist/a.js", "poetry.lock", "package-lock.json"]),
+])
+def test_a_binary_file_is_one_the_review_should_have_read_when_its_name_says_its_text(named, paths):
+    files = parse_diff("".join(f"diff --git a/{path} b/{path}\nindex 1..2 100644\nBinary files a/{path} and b/{path} differ\n" for path in paths))
+    assert [f.path for f in files if unreadable(f, Policy()) == named] == paths
+    [submodule] = parse_diff("diff --git a/three.js b/three.js\nindex 1..2 160000\n--- a/three.js\n+++ b/three.js\n@@ -1 +1 @@\n"
+                             "-Subproject commit 1\n+Subproject commit 2\n")
+    [deleted] = parse_diff("diff --git a/a.py b/a.py\ndeleted file mode 100644\nindex 1..0\nBinary files a/a.py and /dev/null differ\n")
+    assert not unreadable(submodule, Policy()) and not unreadable(deleted, Policy())
 
 
 def test_looks_binary_is_gits_nul_test():

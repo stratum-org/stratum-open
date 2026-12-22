@@ -15,16 +15,17 @@ from typing import Any, Callable, Iterator
 
 import requests
 
-from stratum_open.diff import quote_path
+from stratum_open.diff import WITHHELD, quote_path
 from stratum_open.platform import CI
 from stratum_open.util import retry_after
 
 API = "https://api.github.com"
 TIMEOUT = 30  # seconds, per call
 RETRIES = 2  # extra tries on 5xx and rate limits
-WRITE = {"admin", "maintain", "write"}  # the permission() roles with write access
+WRITE = {"admin", "write"}  # the permission() roles with write access
 _NEXT = re.compile(r'<([^>]+)>;\s*rel="next"')
 _COMMENTS = "pageInfo{hasNextPage endCursor} nodes{databaseId body author{login __typename}}"  # a page of a PR's comments, in GraphQL
+EMPTY_FILE = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"  # git's hash of a file with nothing in it
 PULL_PAGES = (50, 10)  # open PRs a query asks for, with their comments; the next size after GitHub gives up on one
 
 
@@ -224,8 +225,8 @@ class GitHub:
 
     def pull_diff(self, number: int) -> str:
         """The PR's diff ("" when it changes nothing). GitHub refuses one over
-        its size limit; the file list's patches stand in for it then (each
-        capped by GitHub too)."""
+        its size limit; the file list's patches stand in for it then. GitHub
+        lists a big file with its count of changes and no patch."""
         try:
             return self.request("GET", f"{self._r}/pulls/{number}", accept="application/vnd.github.diff") or ""
         except GitHubError as exc:
@@ -240,13 +241,15 @@ class GitHub:
                 # A move with no edits has no patch, and isn't binary: write it as git does.
                 parts.append(f"{header}similarity index 100%\nrename from {quote_path(old)}\nrename to {quote_path(new)}\n")
                 continue
+            if file.get("changes") and not file.get("patch") and file["status"] != "removed":  # nothing reads a deleted file's text
+                file["patch"] = WITHHELD
             if file["status"] == "added":
                 header += f"new file mode 100644\n--- /dev/null\n+++ {b}\n"
             elif file["status"] == "removed":
                 header += f"deleted file mode 100644\n--- {a}\n+++ /dev/null\n"
             else:
                 header += f"--- {a}\n+++ {b}\n"
-            parts.append(header + (file.get("patch") or "Binary files differ") + "\n")
+            parts.append(header + (file.get("patch") or ("" if file.get("sha") == EMPTY_FILE else "Binary files differ")) + "\n")
         return "".join(parts)
 
     def pull_commits(self, number: int) -> list[dict]:
@@ -308,7 +311,8 @@ class GitHub:
         workflow don't count."""
         runs = [r for r in self.paginate(f"{self._r}/commits/{sha}/check-runs") if r.get("name") not in ignore]
         status = self.get(f"{self._r}/commits/{sha}/status")
-        return _ci_verdict(runs, [s.get("state") for s in status.get("statuses", [])], lambda: self._held(sha))
+        # The statuses come 30 to a page; `state` sums them all up. With none it says pending, which isn't one running.
+        return _ci_verdict(runs, [status.get("state")] if status.get("statuses") else [], lambda: self._held(sha))
 
     def ci_state_at(self, sha: str, when: str, *, ignore: set[str]) -> CI:
         """`ci_state` as it stood at `when`, a time as GitHub writes one: of
@@ -458,11 +462,11 @@ class GitHub:
         self.graphql("mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{id}}}", id=thread_id)
 
     def permission(self, login: str) -> str:
-        """admin | maintain | write | triage | read | none."""
+        """admin | write | read | none: the base of the person's role, so
+        maintain is write, and triage is read. A custom role has a name of
+        its own (`role_name`), which says nothing about what it allows."""
         data = self.request("GET", f"{self._r}/collaborators/{login}/permission", ok404=True)
-        if not data:
-            return "none"
-        return (data.get("user") or {}).get("role_name") or data.get("permission") or "none"
+        return (data or {}).get("permission") or "none"
 
     # ── checks, labels, issues ───────────────────────────────────────────
 

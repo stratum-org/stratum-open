@@ -11,6 +11,7 @@ from stratum_open.checks import dependencies, run_checks
 from stratum_open.checks.dependencies import Advisories, PackageInfo, PackageLookup, find_new, find_pinned, lookalike, normalise
 from stratum_open.checks.popular import ESTABLISHED, MISTAKEN
 from stratum_open.diff import parse_diff
+from stratum_open.findings import dedupe
 from stratum_open.policy import Dependencies, Policy, parse_policy
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
@@ -71,9 +72,17 @@ def test_a_requirement_from_a_url_is_new_but_not_from_the_registry():
     ("requirements_test.txt", "requirements"), ("MANIFEST.in", None), ("docs/notes.txt", None),
     ("web/package.json", "npm"), ("package-lock.json", None), ("pyproject.toml", "pyproject"), ("crates/a/Cargo.toml", "cargo"),
     ("go.mod", "go"), ("go.sum", None),
+    ("app.requirements.in", "requirements"), ("requirements-dev.lock.txt", "requirements"), ("myrequirements.txt", None), ("requirementsdev.txt", None),
 ])
 def test_manifests_are_recognised(path, kind):
     assert dependencies.manifest_kind(path) == kind
+
+
+def test_a_long_name_is_told_from_a_manifest_fast():
+    start = time.process_time()
+    assert dependencies.manifest_kind("-requirements" * 3_000) is None
+    assert dependencies.manifest_kind("-requirements" * 3_000 + ".txt") == "requirements"
+    assert time.process_time() - start < 0.5
 
 
 def test_moving_a_dependency_between_files_is_not_new():
@@ -217,6 +226,31 @@ def test_a_file_that_setuptools_reads_dependencies_from_is_not_one(lines):
 
 def test_a_dotted_extra_whose_table_is_hidden_is_still_an_extra():
     assert new_names(diff("pyproject.toml", ['    "anyio",'], context=["optional-dependencies.test = ["], start=30)) == [("pypi", "anyio", 31, True)]
+
+
+@pytest.mark.parametrize("lines", [
+    ["[tool.poetry]", 'dependencies = {python = "^3.11", thing = "1.0"}'],
+    ["[tool.poetry]", 'dependencies = {near = {path = "../near", extras = ["a", "}"]}, thing = {version = "1.0"}}  # }'],
+    ["[tool.poetry.group.dev]", 'dependencies = {thing = "1.0"}'],
+    ["[tool.poetry]", 'group.dev = {dependencies.thing = "1.0"}'],
+    ["[tool.poetry]", 'group = {"a.b" = {optional = true, dependencies = {thing = "1.0"}}}'],
+    ['tool.poetry.dependencies.thing = "1.0"'],
+    ['tool = {poetry = {dev-dependencies = {thing = "1.0"}}}'],
+    ["[tool.poetry]", "dependencies = {", '    near = {path = "../near", extras = [', '        "a",', '    ]}, thing = "1.0",', "}"],
+    ['project = {name = "me", keywords = ["x"], dependencies = ["thing==1.0", "me[all]"]}'],
+    ['build-system = {build-backend = "x", requires = ["thing==1.0"]}'],
+    ['tool = {uv = {dev-dependencies = ["near", "thing==1.0"], sources = {near = {workspace = true}}}}'],
+])
+def test_an_inline_table_around_the_dependencies_hides_none(lines):
+    lines = [*lines, "[tool.other]", 'x = [{a = "b"},', '    {path = "y"}]']
+    at = next(n for n, line in enumerate(lines, 1) if "thing" in line)
+    assert new_names(diff("pyproject.toml", lines, new=True)) == [("pypi", "thing", at, True)]
+    assert pins(diff("pyproject.toml", lines, new=True)) == [("pypi", "thing", "1.0", at)]
+
+
+def test_a_poetry_packages_source_is_not_read_from_the_keys_below_it():
+    lines = ["[tool.poetry]", 'dependencies = {thing = "1.0"}', "x = [", '    {a = "b"},', '    {path = "y"},', "]"]
+    assert new_names(diff("pyproject.toml", lines, new=True)) == [("pypi", "thing", 2, True)]
 
 
 def test_a_pyproject_line_whose_section_is_hidden_must_look_like_a_requirement():
@@ -484,6 +518,115 @@ def test_a_cargo_name_can_be_quoted_or_dotted(header, key):
     assert new_names(diff("Cargo.toml", [f'{key} = "=1.0.1"'], removed=[f'{key} = "=1.0.0"'], context=[header])) == []
 
 
+# `cargo metadata` (1.100) reads each as the crate `thing`. One inline table over several lines is TOML 1.1.
+@pytest.mark.parametrize("top,below", [
+    (['dependencies.thing = "=1.0.0"'], []),
+    (['dev-dependencies.thing = {version = "=1.0.0"}'], []),
+    (['build-dependencies.thing.version = "=1.0.0"'], []),
+    (['dev_dependencies.thing = "=1.0.0"'], []),
+    (["target.'cfg(a = \"b.c\")'.dependencies.thing = \"=1.0.0\""], []),
+    (['workspace.dependencies.thing = "=1.0.0"'], []),
+    (['dependencies = {thing = "=1.0.0"}'], []),
+    (['dependencies = {near = {path = "../near", features = ["a", "}"]}, thing = {features = [], version = "=1.0.0"}}  # }'], []),
+    (["target = {'cfg(unix)' = {dev-dependencies = {thing = \"=1.0.0\"}}}"], []),
+    (["target.'cfg(unix)' = {dependencies.thing = \"=1.0.0\"}"], []),
+    (["dependencies = { # x = {", '    near = {path = "../near", features = [', '        "a", # ]', '    ]}, thing = "=1.0.0"', "    , }"], []),
+    (['dependencies = {near = {path = "../near", x = """', '}, {, """}, thing = "=1.0.0"}'], []),
+    (['dependencies = {alias = {package = "thing", version = "=1.0.0"}}'], []),
+    ([], ["[target]", "'cfg(unix)'.dependencies.thing = \"=1.0.0\""]),
+    ([], ["[target.'cfg(unix)']", 'dependencies = {thing = "=1.0.0"}']),
+    ([], ["[workspace]", 'dependencies = {thing = "=1.0.0"}']),
+    ([], ["[dependencies]", 'alias = {"package" = "thing", version = "=1.0.0"}']),
+    ([], ["[build_dependencies]", 'thing = "=1.0.0"']),
+])
+def test_a_crate_is_found_however_the_tables_around_it_are_written(top, below):
+    lines = [*top, "[package]", 'name = "a"', 'metadata = {dependencies = {other = "1.0"}}', *below, "[features]", 'x = ["=1.0.0"]']
+    at = next(n for n, line in enumerate(lines, 1) if "thing" in line)
+    assert new_names(diff("Cargo.toml", lines, new=True)) == [("crates", "thing", at, True)]
+    assert pins(diff("Cargo.toml", lines, new=True)) == [("crates", "thing", "1.0.0", at)]
+
+
+@pytest.mark.parametrize("lines", [
+    ["[dependencies]", 'alias.version = "=1.0.0"', 'alias.package = "thing"'],
+    ["[dependencies]", "alias = {", '    version = "=1.0.0",', '    package = "thing",', "}"],
+    ["[dependencies.alias]", 'version = "=1.0.0"', '"package" = "thing"'],
+])
+def test_a_crates_name_and_version_can_each_have_a_line(lines):
+    version, name = (next(n for n, line in enumerate(lines, 1) if what in line) for what in ("1.0.0", "thing"))
+    assert new_names(diff("Cargo.toml", lines, new=True)) == [("crates", "thing", name, True)]
+    assert pins(diff("Cargo.toml", lines, new=True)) == [("crates", "thing", "1.0.0", version)]
+    # The other crate's version is still there, and only the line that names it changes.
+    renamed = diff("Cargo.toml", lines[name - 1:name], removed=[lines[name - 1].replace("thing", "serde_json")], context=lines[:name - 1])
+    assert new_names(renamed) == [("crates", "thing", name, True)]
+
+
+@pytest.mark.parametrize("context,old,new", [
+    (["[dependencies]"], ['serde = "1.0"'], 'serde = {package = """evil""", version = "1.0"}'),
+    (["[dependencies]"], ['serde = {package = "serde", version = "1.0"}'], "serde = {version = '''1.0''', package = '''evil'''}"),
+    (["[dependencies.serde]", 'version = "1.0"'], [], 'package = """evil"""'),
+])
+def test_another_crate_under_the_name_of_one_that_was_there_is_new(context, old, new):
+    assert new_names(diff("Cargo.toml", [new], removed=old, context=context)) == [("crates", "evil", len(context) + 1, True)]
+    assert new_names(diff("Cargo.toml", [new.replace("1.0", "1.1")], removed=[new], context=context)) == []
+
+
+def test_a_crates_name_that_starts_on_the_next_line_does_not_pass_for_its_alias():
+    lines = ['serde = {version = "1.0", package = """', 'evil"""}']
+    assert len(new_names(diff("Cargo.toml", lines, removed=['serde = "1.0"'], context=["[dependencies]"]))) == 1
+
+
+@pytest.mark.parametrize("path,lines", [
+    ("Cargo.toml", ["[dependencies]", 'thing = """=1.0.0"""']),
+    ("Cargo.toml", ["[dependencies]", "thing = {version = '''=1.0.0'''}"]),
+    ("pyproject.toml", ["[tool.poetry.dependencies]", 'thing = """1.0.0"""']),
+    ("pyproject.toml", ["[tool.poetry.dependencies]", "thing = {version = '''1.0.0'''}"]),
+])
+def test_a_version_between_three_quotes_is_a_pin(path, lines):
+    assert [pin[1:] for pin in pins(diff(path, lines, new=True))] == [("thing", "1.0.0", 2)]
+
+
+def test_an_escaped_quote_does_not_end_a_string_between_three():
+    lines = ["[package]", 'description = """a\\"""', "x = '''", '"""', "[dependencies]", 'thing = "1.0"']
+    assert new_names(diff("Cargo.toml", lines, new=True)) == [("crates", "thing", 6, True)]
+
+
+@pytest.mark.parametrize("added,there,new", [
+    ('serde.features = ["derive"]', 'serde.version = "1"', []),
+    ('serde.features = ["derive"]', 'serde.git = "https://example.com/serde"', []),
+    ('serde.package = "evil"', 'serde.version = "1"', [("crates", "evil", 2, True)]),
+])
+def test_a_line_above_the_version_of_a_crate_that_was_there_is_new_only_if_it_names_another(added, there, new):
+    text = "\n".join(["diff --git a/Cargo.toml b/Cargo.toml", "--- a/Cargo.toml", "+++ b/Cargo.toml", "@@ -1,2 +1,3 @@",
+                      " [dependencies]", f"+{added}", f" {there}"]) + "\n"
+    assert new_names(text) == new
+
+
+@pytest.mark.parametrize("path,first,rest", [
+    ("Cargo.toml", 'dependencies.evil = "=1.0.0"', []),
+    ("Cargo.toml", 'dependencies = {evil = "=1.0.0"}', []),
+    ("Cargo.toml", "[dependencies]", ['evil = "=1.0.0"']),
+    ("requirements.txt", "evil==1.0.0", []),
+])
+def test_a_byte_order_mark_hides_no_package(path, first, rest):
+    text = diff(path, ["\ufeff" + first, *rest], new=True)
+    assert [found[1:3] for found in new_names(text)] == [("evil", 1 + len(rest))]
+    assert [pin[1:] for pin in pins(text)] == [("evil", "1.0.0", 1 + len(rest))]
+
+
+@pytest.mark.parametrize("path,context,ecosystem", [("Cargo.toml", [], "crates"), ("pyproject.toml", ["[tool.poetry]"], "pypi")])
+def test_only_what_is_new_in_an_inline_table_of_dependencies_is_new(path, context, ecosystem):
+    old = 'dependencies = {one = "1.0", two = {version = "1.0"}, "ruamel.yaml" = "1.0"}'
+    new = 'dependencies = {one = "1.1", two = {version = "1.0"}, "ruamel.yaml" = "1.1", three = "1.0"}'
+    assert new_names(diff(path, [new], removed=[old], context=context)) == [(ecosystem, "three", len(context) + 1, True)]
+    apart = ['dependencies.one = "1.1"', 'dependencies.two = {version = "1.0"}']
+    assert new_names(diff(path, apart, removed=[old], context=context)) == []
+
+
+def test_a_bump_of_a_version_with_a_dotted_key_of_its_own_is_not_new():
+    text = diff("Cargo.toml", ['dependencies.thing.version = "=1.0.1"'], removed=['dependencies.thing.version = "=1.0.0"'])
+    assert new_names(text) == [] and pins(text) == [("crates", "thing", "1.0.1", 1)]
+
+
 def test_a_cargo_line_whose_section_is_hidden_must_look_like_a_dependency():
     text = (
         "diff --git a/Cargo.toml b/Cargo.toml\n--- a/Cargo.toml\n+++ b/Cargo.toml\n"
@@ -494,6 +637,12 @@ def test_a_cargo_line_whose_section_is_hidden_must_look_like_a_dependency():
         '+lto = "fat"\n'
     )
     assert new_names(text) == [("crates", "thiserror", 13, True)]
+
+
+def test_a_cargo_line_whose_section_is_hidden_can_name_its_section_itself():
+    lines = ['json = {package = "serde_json", version = "1"}', 'dependencies.one = "1"', 'dependencies = {two = {version = "1"}}', "target.'cfg(unix)'.dependencies.three = \"1\""]
+    for line, name in zip(lines, ["serde_json", "one", "two", "three"], strict=True):
+        assert new_names(diff("Cargo.toml", [line], start=30)) == [("crates", name, 30, True)]
 
 
 GO_MOD = """module example.com/demo
@@ -590,6 +739,38 @@ def test_a_go_major_version_bump_is_not_new(old, new):
     assert len(new_names(diff("go.mod", [f"\t{new}"], removed=["\tgithub.com/you/lib/v2 v2.0.0"], context=["require ("]))) == 1
 
 
+# ── names and versions with escapes ──────────────────────────────────────
+
+
+@pytest.mark.parametrize("path,lines,line", [
+    ("Cargo.toml", ["[dependencies]", '"\\u0065vil" = "=1.0.0"'], 2),
+    ("Cargo.toml", ["[dependencies]", '"\\U00000065v\\x69l" = "=1.0\\u002e0"'], 2),
+    ("Cargo.toml", ['["dep\\u0065ndencies"]', 'evil = "\\u003d1.0.0"'], 2),
+    ("Cargo.toml", ["[dependencies]", 'serde = {"p\\u0061ckage" = "\\u0065vil", version = "=1.0.0"}'], 2),
+    ("pyproject.toml", ["[project]", 'dependencies = ["\\u0065vil\\u003d=1.0.0"]'], 2),
+    ("pyproject.toml", ["[tool.poetry.dependencies]", '"\\u0065vil" = {"v\\u0065rsion" = "1.0.0"}'], 2),
+    ("package.json", ["{", '  "dependencies": {', '    "\\u0065vil": "\\u0031.0.0"', "  }", "}"], 3),
+])
+def test_a_name_or_a_version_written_with_escapes_is_read_as_the_package_manager_does(path, lines, line):
+    ecosystem = {"Cargo.toml": "crates", "pyproject.toml": "pypi", "package.json": "npm"}[path]
+    text = diff(path, lines, new=True)
+    assert new_names(text) == [(ecosystem, "evil", line, True)] and pins(text) == [(ecosystem, "evil", "1.0.0", line)]
+
+
+def test_a_package_in_its_own_table_can_have_escapes_in_its_name():
+    text = diff("Cargo.toml", ['[dependencies."\\u0065vil"]', 'version = "=1.0.0"'], new=True)
+    assert new_names(text) == [("crates", "evil", 1, True)] and pins(text) == [("crates", "evil", "1.0.0", 2)]
+
+
+def test_writing_a_name_without_its_escapes_adds_no_package():
+    assert new_names(diff("Cargo.toml", ['evil = "1"'], removed=['"\\u0065vil" = "1"'], context=["[dependencies]"])) == []
+
+
+def test_an_escape_that_would_end_its_string_stays_one():
+    lines = ["[dependencies]", 'near = {features = ["\\u0022", "\\\\u0022"], path = "../near"}', 'thing = "1.0"']
+    assert new_names(diff("Cargo.toml", lines, new=True)) == [("crates", "thing", 3, True)]
+
+
 # ── long lines ───────────────────────────────────────────────────────────
 
 
@@ -610,10 +791,22 @@ def test_a_go_major_version_bump_is_not_new(old, new):
     ("pyproject.toml", ["[tool.poetry.group." + "a" * 50_000 + ".dependencies.b]", *["x = [1]"] * 2_000, "[project]", 'dependencies = ["thing"]']),
     ("Cargo.toml", ["[target." + "a." * 50_000 + "b]", *["x = 1"] * 4_000, "[dependencies]", 'thing = "1.0"']),
     ("pyproject.toml", ["[tool.uv.sources." + "a." * 50_000 + "b]", *["path = 1"] * 2_000, "[tool.poetry.dependencies]", 'thing = "1.0"']),
+    ("Cargo.toml", ["dependencies = {" + 'a = {path = "a"}, ' * 2_500 + 'thing = "1.0"}']),
+    ("Cargo.toml", ["target = {" + "a = {" * 8_000, "}" * 8_000, "[dependencies]", 'thing = "1.0"']),
+    ("Cargo.toml", ["target." + "a" * 20_000 + " = {" + "a = 1, " * 3_000 + "}", "dependencies = {" + "a, " * 13_000 + "}", 'dev-dependencies.thing = "1.0"']),
+    ("pyproject.toml", ["[tool.poetry]", "group = {" + "a = {dependencies = {}}, " * 1_600 + 'b = {dependencies = {thing = "1.0"}}}']),
+    ("Cargo.toml", ["[dependencies]", '"' + "\\\\" * 20_000 + '" = "1"', '"' + "\\u" * 20_000 + '" = "1"', 'thing = "1.0"']),
 ])
 def test_a_long_line_of_a_manifest_is_read_fast(path, lines):
     start = time.process_time()
     assert new_names(diff(path, lines, new=True))[-1][1].endswith("thing")
+    assert time.process_time() - start < 2
+
+
+def test_a_long_line_removed_from_a_manifest_is_read_fast():
+    old = "dependencies." + "a" * 30_000 + " = {" + "a = 1, " * 6_000 + "}"
+    start = time.process_time()
+    assert len(new_names(diff("pyproject.toml", ['thing = "1.0"'], removed=[old], context=["[tool.poetry.dependencies]"]))) == 1
     assert time.process_time() - start < 2
 
 
@@ -1140,11 +1333,11 @@ class FakeOSV:
         return reply
 
 
-def record(id, *, aliases=(), label=None, spans=(), name="requests", ecosystem="PyPI", kind="ECOSYSTEM", **extra):
+def record(id, *, aliases=(), label=None, spans=(), versions=(), name="requests", ecosystem="PyPI", kind="ECOSYSTEM", **extra):
     """An OSV record: `spans` are (introduced, fixed) pairs, each its own range, and `label` is the database's severity."""
     ranges = [{"type": kind, "events": [{"introduced": start}] + ([{"fixed": end}] if end else [])} for start, end in spans]
     return {
-        "id": id, "aliases": list(aliases), "affected": [{"package": {"name": name, "ecosystem": ecosystem}, "ranges": ranges}],
+        "id": id, "aliases": list(aliases), "affected": [{"package": {"name": name, "ecosystem": ecosystem}, "ranges": ranges, "versions": list(versions)}],
         **({"database_specific": {"severity": label}} if label else {}), **extra,
     }
 
@@ -1155,7 +1348,7 @@ def listed(*ids):
 
 REQUESTS_2_19_1 = [
     record("GHSA-x84v-xcm2-53pg", aliases=["CVE-2018-18074", "PYSEC-2018-28"], label="HIGH", spans=[("0", "2.20.0")]),
-    record("PYSEC-2018-28", aliases=["CVE-2018-18074", "GHSA-x84v-xcm2-53pg"], spans=[("0", "2.20.0")]),
+    record("PYSEC-2018-28", aliases=["CVE-2018-18074", "GHSA-x84v-xcm2-53pg"], spans=[("0", "2.20.0")], versions=["2.19.0", "2.19.1"]),
     record("GHSA-j8r2-6x86-q33q", aliases=["CVE-2023-32681"], label="MODERATE", spans=[("2.3.0", "2.31.0")]),
     record("PYSEC-2023-74", aliases=["CVE-2023-32681"], spans=[("2.3.0", "2.31.0")]),
 ]
@@ -1317,6 +1510,131 @@ def test_a_version_with_a_mal_id_is_read_before_the_ordinary_ones(monkeypatch):
     found = PackageLookup(session).advisories([("pypi", "requests", "2.19.1"), ("pypi", "litellm", "1.82.8")])
     assert list(found) == [("pypi", "litellm", "1.82.8")]
     assert [body.get("version") for _, body, _, _ in session.calls] == [None, "1.82.8"]
+
+
+class FakeRegistryAndOSV(FakeOSV):
+    """One package on its registry, with OSV's records that match its newest version."""
+
+    def __init__(self, data, records=()):
+        super().__init__(batch=[FakeResponse(200, {"results": [listed(*(r["id"] for r in records)) if records else {}]})], query=[FakeResponse(200, {"vulns": list(records)})])
+        self.data = data
+
+    def get(self, url, timeout=None, headers=None):
+        return FakeResponse(200, self.data)
+
+    def asked(self):
+        return [(q["package"]["name"], q["version"]) for url, body, _, _ in self.calls if url == BATCH for q in body["queries"]]
+
+
+def on_pypi_now(newest, *versions, yanked=(), uploaded="2020-01-01T00:00:00Z"):
+    return {"info": {"version": newest}, "releases": {v: [{"upload_time_iso_8601": uploaded, "yanked": v in yanked}] for v in versions}}
+
+
+def on_npm_now(newest, *versions, created="2020-01-01T00:00:00Z"):
+    return {"dist-tags": {"latest": newest}, "versions": {v: {} for v in versions}, "time": {"created": created}}
+
+
+def package_json(name, spec):
+    return diff("package.json", ["{", '  "dependencies": {', f'    "{name}": "{spec}"', "  }", "}"])
+
+
+FONTUS = [{"id": "MAL-2026-18271", "affected": [on_pypi("fontus", versions=["0.0.1", "0.0.2", "0.0.3"])]}]  # half of PyPI's MAL records only list versions
+ELECTORN = [{"id": "MAL-2025-19413", "affected": [on_npm("electorn", ranges=[{"type": "SEMVER", "events": [{"introduced": "0"}]}])]}]
+LITELLM_TODAY = on_pypi_now("1.114.2", "1.82.6", "1.114.2")
+
+
+@pytest.mark.parametrize("text,data,records,registry", [
+    (diff("requirements.txt", ["fontus>=0.0.1"]), on_pypi_now("0.0.3", "0.0.1", "0.0.2", "0.0.3"), FONTUS, "PyPI"),
+    (diff("requirements.txt", ["fontus"]), on_pypi_now("0.0.3", "0.0.3", "0.1.0", yanked=["0.1.0"]), FONTUS, "PyPI"),  # no range installs a yanked version
+    (package_json("electorn", "^1.0.0"), on_npm_now("1.0.1", "1.0.0", "1.0.1", created="2026-11-09T00:00:00Z"),
+     [*ELECTORN, record("GHSA-aaaa-aaaa-aaaa", name="electorn", ecosystem="npm", kind="SEMVER", spans=[("0", None)])], "npm"),
+])
+def test_a_new_package_whose_every_version_is_malicious_is_critical_whatever_the_range(text, data, records, registry):
+    session = FakeRegistryAndOSV(data, records)
+    (finding,) = dedupe(check(text, VULNERABLE, lookup=PackageLookup(session)))  # in place of deps/new, deps/lookalike and deps/young
+    name = records[0]["affected"][0]["package"]["name"]
+    assert (finding.rule, finding.severity, finding.needs_human, finding.title) == ("deps/malicious", "critical", True, f"`{name}` is listed as malicious")
+    assert f"lists every version of it on {registry} as malicious: {records[0]['id']}. " in finding.detail
+    assert finding.suggestion.startswith("Don't install it. ") and ("If you meant `electron`, fix the name." in finding.suggestion) == (name == "electorn")
+    assert "Unless you know" not in finding.suggestion and "OSV also lists" not in finding.detail
+    assert len(session.calls) == 2
+
+
+def test_a_good_package_whose_newest_version_is_malicious_is_high_and_names_it():
+    """litellm on 24 March 2026, before PyPI removed the two bad versions."""
+    session = FakeRegistryAndOSV(on_pypi_now("1.82.8", "1.82.6", "1.82.7", "1.82.8"), LITELLM_1_82_8)
+    (finding,) = dedupe(check(diff("requirements.txt", ["litellm>=1.80"]), VULNERABLE, lookup=PackageLookup(session)))
+    assert (finding.rule, finding.severity, finding.needs_human) == ("deps/malicious", "high", True)
+    assert finding.title == "The newest version of `litellm` is listed as malicious"
+    assert "lists 1.82.8, the newest on PyPI, as malicious: GHSA-5mg7-485q-xm76, MAL-2026-2144. " in finding.detail
+    assert finding.suggestion.startswith("Don't install 1.82.8. Pin `litellm` to a version those records don't cover.")
+
+
+DPDGROUP_CSS = [{"id": "MAL-2026-13444", "affected": [on_npm("dpdgroup-css", versions=["2.0.1"])]}]  # malicious as a whole; 2.0.0 is the same publisher's
+
+
+@pytest.mark.parametrize("spec", ["^2.0.0", "2.0.1"])
+def test_a_record_for_some_versions_doesnt_vouch_for_the_others(spec):
+    session = FakeRegistryAndOSV(on_npm_now("2.0.1", "2.0.0", "2.0.1", created="2026-11-01T00:00:00Z"), DPDGROUP_CSS)
+    findings = check(package_json("dpdgroup-css", spec), VULNERABLE, lookup=PackageLookup(session))
+    assert rules(findings) == ["deps/new", "deps/young", "deps/malicious"]
+    assert "Unless you know and trust `dpdgroup-css`, don't use it at all: " in findings[-1].suggestion
+    assert rules(dedupe(findings)) == ["deps/malicious"]  # what a review shows of them
+
+
+def test_a_package_with_every_release_yanked_isnt_called_malicious_as_a_whole():
+    session = FakeRegistryAndOSV(on_pypi_now("0.0.3", "0.0.3", yanked=["0.0.3"]), FONTUS)
+    (finding,) = dedupe(check(diff("requirements.txt", ["fontus"]), VULNERABLE, lookup=PackageLookup(session)))
+    assert (finding.severity, finding.title) == ("high", "The newest version of `fontus` is listed as malicious")
+
+
+def test_a_bad_release_that_is_gone_says_nothing_about_a_range():
+    """OSV is asked about the newest version: by name alone, it gives litellm's MAL record for good."""
+    session = FakeRegistryAndOSV(LITELLM_TODAY)
+    assert rules(check(diff("requirements.txt", ["litellm>=1.80"]), VULNERABLE, lookup=PackageLookup(session))) == ["deps/new"]
+    assert session.asked() == [("litellm", "1.114.2")]
+
+
+def test_ordinary_advisories_say_nothing_about_a_range():
+    session = FakeRegistryAndOSV(on_pypi_now("2.19.1", "2.19.1"), REQUESTS_2_19_1)
+    assert rules(check(diff("requirements.txt", ["requests>=2"]), VULNERABLE, lookup=PackageLookup(session))) == ["deps/new"]
+
+
+@pytest.mark.parametrize("spec", ["^0.0.1-security", "latest"])
+def test_a_range_that_gets_npms_empty_placeholder_is_not_malware(spec):
+    session = FakeRegistryAndOSV(on_npm_now("0.0.1-security", "0.0.1-security", "0.0.0", "0.0.2"), FS)
+    assert rules(check(package_json("fs", spec), VULNERABLE, lookup=PackageLookup(session))) == ["deps/new"] and session.calls == []
+
+
+def test_a_pinned_new_package_is_asked_about_at_its_pin_and_gets_one_finding():
+    session = FakeRegistryAndOSV(LITELLM_TODAY, LITELLM_1_82_8)
+    (finding,) = dedupe(check(diff("requirements.txt", ["litellm==1.82.8"]), VULNERABLE, lookup=PackageLookup(session)))
+    assert session.asked() == [("litellm", "1.82.8")] and finding.title == "`litellm` 1.82.8 is listed as malicious"
+
+
+def test_the_other_packages_in_the_file_keep_their_findings():
+    listing = {("npm", "electorn", "1.0.1"): Advisories(("MAL-2025-19413",), malicious=("MAL-2025-19413",), malicious_spans=(((), None, None),))}
+    lookup = FakeAdvisories(listing, {"electorn": PackageInfo(True, None, "1.0.1", ("1.0.1",)), "ghost": PackageInfo(False), "chalk": PackageInfo(True, None, "6.0.1", ("6.0.1",))})
+    text = diff("package.json", ["{", '  "dependencies": {', '    "electorn": "^1.0.0",', '    "ghost": "^1.0.0",', '    "chalk": "^6.0.0"', "  }", "}"])
+    findings = check(text, VULNERABLE, lookup=lookup)
+    assert [(f.rule, f.line_start) for f in findings if f.line_start != 3] == [("deps/new", 4), ("deps/missing", 4), ("deps/new", 5)]
+    assert [f.rule for f in dedupe(findings) if f.line_start == 3] == ["deps/malicious"]
+    assert lookup.pins == [[("npm", "electorn", "1.0.1"), ("npm", "chalk", "6.0.1")]]
+    lookup.pins.clear()
+    assert "deps/malicious" not in rules(check(text, lookup=lookup)) and lookup.pins == [], "off unless the policy asks"
+
+
+def test_the_newest_version_is_the_registrys_own_choice():
+    def info(ecosystem, data):
+        found = PackageLookup(FakeRegistryAndOSV(data)).info(ecosystem, "x")
+        return found.newest, found.versions
+
+    assert info("pypi", on_pypi_now("1.1", "1.0", "1.1", "2.0rc1", "1.2", yanked=["1.2"])) == ("1.1", ("1.0", "1.1", "2.0rc1"))
+    assert info("npm", on_npm_now("1.1.0", "1.0.0", "1.1.0", "2.0.0-beta.1")) == ("1.1.0", ("1.0.0", "1.1.0", "2.0.0-beta.1"))
+    crate = {"crate": {"default_version": "0.1.10"}, "versions": [{"num": "0.1.10", "yanked": False}, {"num": "0.1.9", "yanked": True}]}
+    assert info("crates", crate) == ("0.1.10", ("0.1.10",))
+    for odd in ({}, {"dist-tags": "odd"}, {"dist-tags": {"latest": 7}, "versions": {}}, {"time": {"unpublished": {}}}):
+        assert info("npm", odd) == (None, ())
 
 
 FS = [{"id": "MAL-2025-21003", "affected": [on_npm("fs", ranges=[{"type": "SEMVER", "events": [{"introduced": "0"}]}])]}]

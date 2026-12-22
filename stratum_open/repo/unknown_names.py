@@ -288,12 +288,9 @@ def _answered(tree: ast.Module) -> set[str] | None:
     args = shim.args
     if shim.decorator_list or args.vararg or args.kwarg or args.kwonlyargs or len(args.posonlyargs + args.args) != 1:
         return None
-    last = shim.body[-1]
-    while isinstance(last, ast.If) and last.orelse:
-        last = last.orelse[-1]
-    if not isinstance(last, ast.Raise):
-        return None  # it returns something for the rest too
     asked = (args.posonlyargs + args.args)[0].arg
+    if not _refuses(shim.body, asked):
+        return None  # it returns something for the rest too
     parents = {child: node for node in ast.walk(shim) for child in ast.iter_child_nodes(node)}
     names: set[str] = set()
     for node in ast.walk(shim):
@@ -318,6 +315,26 @@ def _answered(tree: ast.Module) -> set[str] | None:
         if above is shim:
             return None
     return names
+
+
+def _refuses(body: list[ast.stmt], asked: str) -> bool:
+    """Whether a shim's code ends in an error for a name it doesn't look for:
+    `raise`, `{"old": …}[name]`, or `if name != "old": raise …` before the rest."""
+    def is_asked(node: ast.AST) -> bool:
+        return isinstance(node, ast.Name) and node.id == asked
+
+    for node in body:
+        if (isinstance(node, ast.If) and isinstance(node.test, ast.Compare) and is_asked(node.test.left)
+                and isinstance(node.test.ops[0], (ast.NotEq, ast.NotIn)) and _refuses(node.body, asked)):
+            return True
+    last = body[-1]
+    if isinstance(last, ast.If):
+        return bool(last.orelse) and _refuses(last.orelse, asked)
+    if isinstance(last, ast.Try):
+        return all(_refuses(part, asked) for part in (last.body, *(handler.body for handler in last.handlers)))
+    if isinstance(last, ast.Return) and isinstance(last.value, ast.Subscript):
+        return isinstance(last.value.value, ast.Dict) and is_asked(last.value.slice)
+    return isinstance(last, ast.Raise)
 
 
 def _is_text(node: ast.AST) -> bool:

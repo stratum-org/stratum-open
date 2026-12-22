@@ -47,7 +47,7 @@ def test_the_queue_leaves_out_an_issue_a_pr_closes_in_another_repository(monkeyp
     monkeypatch.setattr(gh, "graphql", graphql)
     [pull] = gh.open_pulls_with_comments(100)
     assert pull["linked_issues"] == [13]  # there, #12 is another issue than #12 here
-    assert "closingIssuesReferences(first:10){nodes{number repository{nameWithOwner}}}" in asked[0]
+    assert "closingIssuesReferences(first:10){nodes{number stateReason closedAt repository{nameWithOwner}}}" in asked[0]
     assert gh.linked_issues(7) == ["acme/other#12", 13]  # triage asks whether the PR links an issue, wherever it is, and names it
     assert "closingIssuesReferences(first:10){nodes{number repository{nameWithOwner}}}" in asked[1]
 
@@ -67,6 +67,27 @@ def test_an_issue_the_token_cant_read_costs_neither_the_queue_nor_the_pr(monkeyp
     del answer["errors"]
     with pytest.raises(GitHubError):  # [] would say it links no issue, and `close_without_issue` closes a PR for that
         gh.linked_issues(7)
+
+
+def test_reviews_the_token_cant_read_cost_the_queue_only_their_phrase(monkeypatch):
+    gh = GitHub("t", "acme/widget")
+    node = {"number": 7, "headRefOid": "a" * 40, "mergeable": "MERGEABLE", "reviewThreads": None, "latestOpinionatedReviews": {"nodes": [None]}}
+    path = ["repository", "pullRequests", "nodes", 0]
+    answer = {"data": {"repository": {"pullRequests": {"nodes": [node]}}},
+              "errors": [{"message": "Resource not accessible", "path": [*path, "reviewThreads"]},
+                         {"message": "Resource not accessible", "path": [*path, "latestOpinionatedReviews", "nodes", 0]}]}
+    monkeypatch.setattr(gh, "request", lambda *args, **kwargs: answer)
+    [pull] = gh.open_pulls_with_comments(100)
+    assert (pull["reviews"], pull["open_threads"], pull["mergeable"]) == (None, None, "MERGEABLE")
+
+
+def test_a_pr_isnt_done_when_an_issue_it_closes_cant_be_read(monkeypatch):
+    gh = GitHub("t", "acme/widget")
+    done = {"number": 3, "stateReason": "COMPLETED", "closedAt": "2026-02-01T00:00:00Z", "repository": {"nameWithOwner": "acme/widget"}}
+    nodes = [{"number": n, "createdAt": "2026-01-01T00:00:00Z", "closingIssuesReferences": {"nodes": closes}}
+             for n, closes in ((7, [done]), (8, [done, None]), (9, []))]
+    monkeypatch.setattr(gh, "graphql", lambda query, **variables: {"repository": {"pullRequests": {"nodes": nodes}}})
+    assert [(p["number"], p["done"]) for p in gh.open_pulls_with_comments(100)] == [(7, True), (8, False), (9, False)]
 
 
 @pytest.mark.parametrize("base, role, writes", [

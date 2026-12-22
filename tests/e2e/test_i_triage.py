@@ -40,6 +40,97 @@ def test_the_queue_groups_open_prs_that_close_the_same_issue_from_its_one_query(
     assert [r for r in fake_github.requests if r["path"] != "/graphql"] == []
 
 
+def approved(login: str = "erin", **more) -> dict:
+    return {"state": "APPROVED", "login": login, **more}
+
+
+def requested(login: str = "erin", **more) -> dict:
+    return {"state": "CHANGES_REQUESTED", "login": login, **more}
+
+
+def lines(body: str) -> dict[int, str]:
+    """Each PR's own line in the queue."""
+    return {int(found[1]): found[0] for found in re.finditer(r"^- #(\d+) [^(\n].*$", body, re.M)}
+
+
+def test_each_line_of_the_queue_says_whose_turn_it_is(fake_github, make_context):
+    old = "0" * 40
+    says = {
+        1: ([requested()], "waiting for the author: changes requested"),
+        2: ([approved()], "waiting for a maintainer: approved"),
+        3: ([], ""),
+        4: ([requested(commit=old)], ""),  # pushed to since: nobody has said anything of what's there now
+        5: ([approved(commit=old)], ""),
+        6: ([approved(writes=False)], ""),  # neither counts from someone without write access
+        7: ([requested(writes=False)], ""),
+        8: ([{"state": "DISMISSED", "login": "erin"}], ""),
+        9: ([approved(), requested("frank", commit=old)], ""),  # still asked for: GitHub doesn't let it be merged
+        10: ([approved("helper[bot]")], ""),
+        11: ([approved(), requested("frank")], "waiting for the author: changes requested"),
+    }
+    for number, (opinions, _) in says.items():
+        fake_github.add_pull(number, diff=DIFF, title="Add a thing")
+        fake_github.opinions[number] = opinions
+    fake_github.add_pull(12, diff=DIFF, draft=True)
+    fake_github.opinions[12] = [approved()]
+    body = update_queue(make_context(model=None), post=False)
+    assert lines(body) == {n: f"- #{n} Add a thing" + (f" · {turn}" if turn else "") for n, (_, turn) in says.items()}
+    assert len(fake_github.requests_to("POST", r"^/graphql$")) == 1
+    assert "erin" not in body and "frank" not in body
+
+
+def test_a_conflict_github_hasnt_worked_out_yet_is_asked_about_once_more(fake_github, make_context, monkeypatch):
+    waits = []
+    monkeypatch.setattr("stratum_open.github.api.time.sleep", waits.append)
+    for number, says in {1: ["CONFLICTING"], 2: ["UNKNOWN", "CONFLICTING"], 3: ["UNKNOWN", "MERGEABLE"], 4: ["UNKNOWN"], 5: ["MERGEABLE"]}.items():
+        fake_github.add_pull(number, diff=DIFF, title="Add a thing")
+        fake_github.mergeable[number], fake_github.opinions[number] = says, [approved()]
+    fake_github.add_pull(6, diff=DIFF, draft=True)
+    fake_github.mergeable[6] = ["UNKNOWN"]
+    conflict, merge = " · merge conflict for the author to resolve", " · waiting for a maintainer: approved"
+    assert lines(update_queue(make_context(model=None), post=False)) == {
+        n: f"- #{n} Add a thing{turn}" for n, turn in {1: conflict, 2: conflict, 3: merge, 4: "", 5: merge}.items()}
+    [_, again] = fake_github.requests_to("POST", r"^/graphql$")
+    assert waits == [5] and all(f"p{n}:" in again["body"]["query"] for n in (2, 3, 4)) and "p6:" not in again["body"]["query"]
+
+
+def test_the_queue_is_rebuilt_when_github_wont_say_which_prs_conflict(fake_github, make_context, monkeypatch):
+    monkeypatch.setattr("stratum_open.github.api.time.sleep", lambda seconds: fake_github.fail("POST", r"^/graphql$", 403))
+    fake_github.add_pull(1, diff=DIFF, title="Add a thing")
+    fake_github.mergeable[1], fake_github.opinions[1] = ["UNKNOWN", "MERGEABLE"], [approved()]
+    ctx = make_context(model=None)
+    ctx.gh.log = (logged := []).append
+    assert lines(update_queue(ctx, post=False)) == {1: "- #1 Add a thing"}
+    assert len(logged) == 1 and logged[0].startswith("GitHub didn't say which open PRs conflict")
+
+
+def test_an_open_thread_or_an_answer_leaves_it_unsaid_whose_turn_it_is(fake_github, make_context):
+    for number, opinions in {1: [approved()], 2: [approved()], 3: [requested()], 4: [requested()]}.items():
+        fake_github.add_pull(number, diff=DIFF, title="Add a thing", author="carol")
+        fake_github.opinions[number] = opinions
+    for number in (1, 2):
+        fake_github.review_comments.append({"id": number, "pull_request_number": number, "body": "Why?", "user": {"login": "frank"}})
+    fake_github.resolved.add(2)
+    for number, login, day in ((3, "carol", 3), (4, "frank", 3), (4, "carol", 1)):  # changes were requested on the 2nd
+        comment(fake_github, number, "I'd rather not: see the issue.", login)
+        fake_github.issue_comments[number][-1]["created_at"] = f"2026-01-0{day}T00:00:00Z"
+    assert lines(update_queue(make_context(model=None), post=False)) == {
+        1: "- #1 Add a thing", 2: "- #2 Add a thing · waiting for a maintainer: approved",
+        3: "- #3 Add a thing", 4: "- #4 Add a thing · waiting for the author: changes requested"}
+
+
+def test_a_pr_whose_issue_was_done_since_is_asked_about_and_left_open(fake_github, make_context):
+    done, before = ("COMPLETED", "2026-02-01T00:00:00Z"), ("COMPLETED", "2025-12-01T00:00:00Z")  # the PRs were opened on 1 January
+    fake_github.issue_ends = {11: done, 12: done, 13: ("NOT_PLANNED", done[1]), 14: before, 15: ("REOPENED", None)}
+    for number, issues in {1: [11], 2: [11, 12], 3: [11, 99], 4: [13], 5: [14], 6: [15], 7: [99], 8: []}.items():
+        fake_github.add_pull(number, diff=DIFF, title="Add a thing", linked_issues=issues)
+    fake_github.add_pull(9, diff=DIFF, draft=True, linked_issues=[12])
+    body = update_queue(make_context(model=None), post=True)
+    assert ("### May be done already? (2)\n\nThe issues these PRs close were closed as completed after the PR was opened.\n\n"
+            "- #2 (not reviewed yet): #11, #12\n- #1 (not reviewed yet): #11\n\n") in body
+    assert len(lines(body)) == 8 and fake_github.closed == []
+
+
 @pytest.mark.slow
 def test_queue_with_a_thousand_open_prs_is_capped(fake_github, make_context):
     for n in range(1, 1001):

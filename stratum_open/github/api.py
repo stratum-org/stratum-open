@@ -24,9 +24,10 @@ TIMEOUT = 30  # seconds, per call
 RETRIES = 2  # extra tries on 5xx and rate limits
 WRITE = {"admin", "write"}  # the permission() roles with write access
 _NEXT = re.compile(r'<([^>]+)>;\s*rel="next"')
-_COMMENTS = "pageInfo{hasNextPage endCursor} nodes{databaseId body author{login __typename}}"  # a page of a PR's comments, in GraphQL
+_COMMENTS = "pageInfo{hasNextPage endCursor} nodes{databaseId body createdAt author{login __typename}}"  # a page of a PR's comments, in GraphQL
 EMPTY_FILE = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"  # git's hash of a file with nothing in it
 PULL_PAGES = (50, 10)  # open PRs a query asks for, with their comments; the next size after GitHub gives up on one
+MERGEABLE_WAIT = 5  # seconds GitHub gets to work out which open PRs conflict, before it's asked again
 
 
 class GitHubError(Exception):
@@ -99,12 +100,12 @@ class GitHub:
             match = _NEXT.search(response.headers.get("Link", ""))
             url, params = (match.group(1), None) if match else (None, None)
 
-    def graphql(self, query: str, *, optional: str = "", **variables) -> dict:
-        """The answer's data. An error raises, except one about the `optional` field alone, which comes back null."""
+    def graphql(self, query: str, *, optional: tuple[str, ...] = (), **variables) -> dict:
+        """The answer's data. An error raises, except one about an `optional` field alone, which comes back null."""
         data = self.request("POST", "/graphql", json={"query": query, "variables": variables})
         if not isinstance(data, dict):
             raise GitHubError(200, "GraphQL answered with something that isn't an object")
-        errors = [e for e in data.get("errors") or [] if not (optional and isinstance(e, dict) and optional in (e.get("path") or []))]
+        errors = [e for e in data.get("errors") or [] if not (isinstance(e, dict) and set(optional) & set(e.get("path") or []))]
         if errors:
             raise GitHubError(200, "; ".join(e.get("message", "") for e in errors if isinstance(e, dict)))
         return data.get("data") or {}
@@ -156,10 +157,20 @@ class GitHub:
         """The newest `limit` open PRs, drafts included, newest first as
         `/pulls` lists them, each with its "comments" in `issue_comments`'
         shape. A PR has only what the triage queue reads: "number", "title",
-        "draft", "user" and "linked_issues", the issues of this repository it
-        closes. One GraphQL query per 50 PRs, and one more for each further
-        100 comments on a PR with more than 100: 1 point of GitHub's GraphQL
-        rate limit each, and no REST calls.
+        "draft", "user", "linked_issues", the issues of this repository it
+        closes, "done", whether each issue it closes was closed as completed
+        after the PR was opened, "mergeable" as GraphQL gives it,
+        "open_threads", whether one of its last 20 review threads is neither
+        resolved nor outdated, and "reviews", the last approval or request for
+        changes of each reviewer with write access. "on_head" is whether that
+        was of the PR's newest commit: GitHub moves a review to it when a push
+        leaves the PR's diff as it was, such as a merge of the base branch.
+        "open_threads" and "reviews" are None when they can't be read.
+
+        One GraphQL query per 50 PRs, 2 points of GitHub's GraphQL rate limit
+        each. One more, 1 point, for each further 100 comments on a PR with
+        more than 100, and one when GitHub hadn't worked out yet which PRs
+        conflict. No REST calls.
 
         GitHub gives up on a query after 10 seconds, and 50 PRs with long
         comment threads can take longer. So a page it gives up on is asked
@@ -173,10 +184,13 @@ class GitHub:
                 data = self.graphql(
                     "query($owner:String!,$name:String!,$first:Int!,$cursor:String){repository(owner:$owner,name:$name)"
                     "{pullRequests(states:OPEN,first:$first,after:$cursor,orderBy:{field:CREATED_AT,direction:DESC})"
-                    "{pageInfo{hasNextPage endCursor} nodes{number title isDraft author{login __typename}"
-                    "closingIssuesReferences(first:10){nodes{number repository{nameWithOwner}}}"
+                    "{pageInfo{hasNextPage endCursor} nodes{number title isDraft createdAt author{login __typename}"
+                    "closingIssuesReferences(first:10){nodes{number stateReason closedAt repository{nameWithOwner}}}"
+                    "headRefOid mergeable reviewThreads(last:20){nodes{isResolved isOutdated}}"
+                    "latestOpinionatedReviews(first:100,writersOnly:true){nodes{state submittedAt author{login __typename} commit{oid}}}"
                     "comments(first:100){" + _COMMENTS + "}}}}}",
-                    optional="closingIssuesReferences",  # an issue the token can't read mustn't cost the queue
+                    # An issue or a review the token can't read mustn't cost the queue.
+                    optional=("closingIssuesReferences", "reviewThreads", "latestOpinionatedReviews"),
                     owner=owner, name=name, first=min(sizes[0], limit - len(pulls)), cursor=cursor,
                 )
             except GitHubError as exc:
@@ -191,22 +205,52 @@ class GitHub:
             for node in page.get("nodes") or []:
                 if isinstance(node, dict) and isinstance(node.get("number"), int):
                     author = node.get("author")
+                    closes = (node.get("closingIssuesReferences") or {}).get("nodes") or []
+                    threads, reviews = ((node.get(name) or {}).get("nodes") for name in ("reviewThreads", "latestOpinionatedReviews"))
                     pulls.append({"number": node["number"], "title": node.get("title") or "", "draft": bool(node.get("isDraft")),
                                   "user": {"login": _login(author)} if author else None,
                                   "linked_issues": _numbers(node.get("closingIssuesReferences"), self.repo),
+                                  "done": bool(closes) and all(i and i.get("stateReason") == "COMPLETED" and (i["closedAt"] or "") > node["createdAt"]
+                                                              for i in closes),
+                                  "mergeable": node.get("mergeable"),
+                                  "open_threads": None if threads is None or None in threads else any(
+                                      not t["isResolved"] and not t["isOutdated"] for t in threads),
+                                  "reviews": None if reviews is None or None in reviews else [
+                                      {"state": r["state"], "submitted_at": r["submittedAt"] or "", "user": {"login": _login(r["author"])},
+                                       "on_head": (r["commit"] or {}).get("oid") == node["headRefOid"]} for r in reviews],
                                   "comments": self._all_comments(node["number"], node.get("comments") or {})})
             info = page.get("pageInfo") or {}
             if not info.get("hasNextPage") or not info.get("endCursor"):
                 break
             cursor = info["endCursor"]
+        self._ask_mergeable_again([p for p in pulls if p["mergeable"] == "UNKNOWN" and not p["draft"]])
         return pulls[:limit]
+
+    def _ask_mergeable_again(self, pulls: list[dict]) -> None:
+        """GitHub works out whether a PR conflicts only once it's asked, and
+        forgets it for every open PR when the base branch moves, as it does
+        just before most rebuilds. One it still doesn't know stays UNKNOWN."""
+        if not pulls:
+            return
+        time.sleep(MERGEABLE_WAIT)
+        owner, name = self.repo.split("/", 1)
+        try:
+            data = self.graphql("query($owner:String!,$name:String!){repository(owner:$owner,name:$name){"
+                                + " ".join(f"p{p['number']}:pullRequest(number:{p['number']}){{mergeable}}" for p in pulls) + "}}",
+                                owner=owner, name=name)
+        except GitHubError as exc:
+            self.log(f"GitHub didn't say which open PRs conflict ({exc}), so the queue doesn't either.")
+            return
+        for pull in pulls:
+            pull["mergeable"] = ((data.get("repository") or {}).get(f"p{pull['number']}") or {}).get("mergeable")
 
     def _all_comments(self, number: int, page: dict) -> list[dict]:
         """A PR's comments, from the first page of them a query brought on."""
         owner, name = self.repo.split("/", 1)
         comments: list[dict] = []
         while True:
-            comments += [{"id": c.get("databaseId"), "body": c.get("body") or "", "user": {"login": _login(c.get("author"))}}
+            comments += [{"id": c.get("databaseId"), "body": c.get("body") or "", "created_at": c.get("createdAt") or "",
+                          "user": {"login": _login(c.get("author"))}}
                          for c in page.get("nodes") or [] if isinstance(c, dict)]
             info = page.get("pageInfo") or {}
             if not info.get("hasNextPage") or not info.get("endCursor"):

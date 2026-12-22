@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from stratum_open.github import publish
 from stratum_open.runner import Context
-from stratum_open.triage import PRFacts, Triage, render_queue
+from stratum_open.triage import PRFacts, Triage, render_queue, whose_turn
 
 TITLE = "Stratum triage queue"
 MAX_PULLS = 100
@@ -30,6 +30,7 @@ def update_queue(ctx: Context, *, post: bool = True, poster: str | None = None) 
         result = None
         if found.get("key"):
             result = Triage(str(found["key"]), _strings(found.get("reasons")), _strings(found.get("evidence")), _number(found.get("score")))
+        facts.turn, facts.done = whose_turn(pull, result), bool(pull.get("done"))
         rows.append((facts, result))
     body = render_queue(rows, ctx.policy)
     return _post(ctx, body, poster or ctx.bot) if post else body

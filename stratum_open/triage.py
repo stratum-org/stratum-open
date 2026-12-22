@@ -75,6 +75,8 @@ class PRFacts:
     # One in another repository is text (`owner/repo#5`): its number alone names something else here.
     linked_issues: list[int | str] | None = field(default_factory=list)
     deleted: set[str] = field(default_factory=set)  # of `paths`, the files the PR deletes, or only takes lines out of, an assertion among them
+    turn: str = ""  # for the queue: whose turn it is, "" when that isn't clear
+    done: bool = False  # for the queue: every issue it closes was closed as completed since it was opened
 
     @property
     def unlinked(self) -> bool:
@@ -274,6 +276,27 @@ def _score(facts: PRFacts, evidence: list[str], needs_work: list[str], low_effor
     return len(evidence) - 1.5 * len(needs_work) - 0.5 * len(low_effort) - cost
 
 
+def whose_turn(pull: dict, result: Triage | None) -> str:
+    """Whose turn it is on an open PR, or "" when that isn't clear. `pull` is
+    as `open_pulls_with_comments` gives it, so every review in it is by someone
+    with write access. One of an older commit says nothing of the newest."""
+    reviews = pull.get("reviews") or []
+    asked = [r for r in reviews if r["state"] == "CHANGES_REQUESTED"]
+    last = max((r["submitted_at"] for r in asked if r["on_head"]), default=None)
+    author = (pull.get("user") or {}).get("login")
+    # An answer without a push may be a question, or a reason not to: then it isn't clear.
+    if last is not None and not any(c["user"]["login"] == author and c["created_at"] > last for c in pull["comments"]):
+        return "waiting for the author: changes requested"
+    if pull.get("mergeable") == "CONFLICTING":
+        # Not "waiting for the author": most PRs with a conflict are waiting for a first review.
+        return "merge conflict for the author to resolve"
+    approved = any(r["state"] == "APPROVED" and r["on_head"] and not r["user"]["login"].endswith("[bot]") for r in reviews)
+    if (approved and not asked and pull.get("mergeable") == "MERGEABLE" and pull.get("open_threads") is False
+            and not (result and (result.key == "needs_work" or HELD in result.reasons))):
+        return "waiting for a maintainer: approved"  # to merge it, or for the second approval some projects ask for
+    return ""
+
+
 def render_queue(rows: list[tuple[PRFacts, Triage | None]], policy: Policy) -> str:
     """The triage queue as one Markdown issue body."""
     lines = [
@@ -285,16 +308,23 @@ def render_queue(rows: list[tuple[PRFacts, Triage | None]], policy: Policy) -> s
     reviewed = [(f, t) for f, t in rows if t is not None]
     # Two PRs that close the same issue usually mean one of them won't be merged: worth deciding which before reviewing both.
     same = _same_issue(rows)
+    where = {facts.number: (f"`{label_for(policy, result.key)}`" if result else "not reviewed yet") for facts, result in rows}
     if same:
-        where = {facts.number: (f"`{label_for(policy, result.key)}`" if result else "not reviewed yet") for facts, result in rows}
         lines += [f"### Open PRs for the same issue ({len(same)})", ""]
         lines += [f"- #{issue}: " + ", ".join(f"#{n} ({where[n]})" for n in numbers) for issue, numbers in same.items()]
         lines.append("")
+    done = [facts for facts, _ in rows if facts.done and facts.linked_issues]
+    if done:
+        lines += [f"### May be done already? ({len(done)})", "", "The issues these PRs close were closed as completed after the PR was opened.", ""]
+        lines += [f"- #{f.number} ({where[f.number]}): " + ", ".join(f"#{issue}" for issue in f.linked_issues) for f in done] + [""]
     also = {}
     for n in {n for numbers in same.values() for n in numbers}:
         others = sorted({m for numbers in same.values() if n in numbers for m in numbers} - {n})
         # Every line naming every other PR could take the issue past GitHub's 65,536 characters.
         also[n] = " · same issue as " + ", ".join(f"#{m}" for m in others[:5]) + (f" and {len(others) - 5} more" if len(others) > 5 else "")
+    for facts, _ in rows:
+        if facts.turn:
+            also[facts.number] = also.get(facts.number, "") + f" · {facts.turn}"
     for key in sorted(order, key=order.get):
         group = sorted((pair for pair in reviewed if pair[1].key == key), key=lambda pair: -pair[1].score)
         if not group:

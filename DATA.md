@@ -170,7 +170,10 @@ repo stays.
 
 - **GitHub API calls:** reading the PR, its diff, the repo history, and the
   policy and the files `review.instruction_files` names (from the default
-  branch); posting comments, labels, the check run and the triage queue issue.
+  branch); for the triage queue, each open PR's comments, its reviews, whether
+  its review threads are resolved, whether it conflicts, and when and why the
+  issues it closes were closed, none of which is stored; posting comments,
+  labels, the check run and the triage queue issue.
 - **The model endpoint in the policy file.** With `model: local`, the default,
   that's a server the maintainers run, so code stays with them. With
   `review.instruction_files` set, it also gets the text of those files, up to

@@ -140,6 +140,18 @@ Drafts aren't listed. Rebuilding it calls no model.
 
 `triage.queue: false` *(after 0.3.0)* stops the rebuilds. Close the issue yourself.
 
+*(after 0.3.0)* A PR's line also says whose turn it is, when its page makes that clear:
+
+| The line says | When |
+| --- | --- |
+| `waiting for the author: changes requested` | Someone with write access asked for changes, and the author hasn't changed the code or commented since |
+| `waiting for a maintainer: approved` | Someone with write access approved the code as it is now, no request for changes stands, no review thread is open, and it has no conflict. Merge it, or give the second approval if your project asks for one |
+| `merge conflict for the author to resolve` | It can't be merged as it is. It may still be waiting for your review too |
+
+Otherwise the line says nothing about it. An approval by a bot, or by someone without write access, doesn't count, and a PR isn't called approved while it's `needs work` or its CI waits for a maintainer. A review by itself doesn't rebuild the queue, so a line can be behind until the next rebuild.
+
+*(after 0.3.0)* **May be done already?** lists the PRs whose linked issues were all closed as completed after the PR was opened. Often another PR fixed them, but sometimes an issue was closed by mistake, so look before you close the PR. Stratum doesn't close it.
+
 ## PRs written by coding agents
 
 *(after 0.3.0)*

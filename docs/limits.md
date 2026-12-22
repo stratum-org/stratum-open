@@ -36,7 +36,7 @@ GitHub gives the Action's token 1,000 REST requests an hour in a repo, and a sep
 
 - **`replay`** makes about 6 requests a PR (5 on 0.3.0).
 - **`review.learn_from_history`** makes at most 32 a review with the default look-back.
-- **The queue** *(after 0.3.0)* uses about 2 GraphQL points for 100 open PRs, plus a few REST requests to find and edit the issue. On 0.3.0 it makes one REST request per open PR.
+- **The queue** *(after 0.3.0)* uses about 5 GraphQL points for 100 open PRs, plus a few REST requests to find and edit the issue. On 0.3.0 it makes one REST request per open PR.
 - **`triage.agent_prs`** adds one, and **`review.instruction_files`** adds one per file.
 
 If GitHub refuses a request, the review carries on with what it has, and the summary says what's missing.

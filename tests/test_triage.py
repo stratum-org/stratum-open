@@ -8,7 +8,7 @@ from stratum_open.findings import Finding
 from stratum_open.platform import CI
 from stratum_open.policy import parse_policy
 from stratum_open.track_record import AuthorRecord, MergedPR, Strike
-from stratum_open.triage import HELD, PRFacts, description_length, is_doc, is_test, render_queue, triage, unfilled_sections
+from stratum_open.triage import HELD, PRFacts, description_length, is_doc, is_test, render_queue, triage, unfilled_sections, whose_turn
 
 POLICY = parse_policy(None)
 
@@ -400,6 +400,23 @@ def test_a_queue_line_names_five_of_the_other_prs_for_its_issue():
     assert "- #1 Fix · same issue as #2, #3, #4, #5, #6 and 94 more\n" in text
     assert "- #7 Fix · same issue as #1, #2, #3, #4, #5 and 94 more\n" in text
     assert "and" not in render_queue(rows[:6], POLICY).split("### Not reviewed yet")[1]
+
+
+def test_an_approved_pr_isnt_waiting_for_a_maintainer_when_stratum_says_what_to_fix():
+    pull = {"user": {"login": "dana"}, "comments": [], "mergeable": "MERGEABLE", "open_threads": False,
+            "reviews": [{"state": "APPROVED", "on_head": True, "submitted_at": "2026-01-02T00:00:00Z", "user": {"login": "erin"}}]}
+    for ci, turn in ((CI.PASSED, "waiting for a maintainer: approved"), (CI.FAILED, ""), (CI.HELD, "")):
+        assert whose_turn(pull, triage(facts(ci=ci), [], POLICY)) == turn
+    assert whose_turn({**pull, "open_threads": None}, None) == whose_turn({**pull, "reviews": None}, None) == ""  # not known
+    assert whose_turn({**pull, "mergeable": "CONFLICTING"}, None) == "merge conflict for the author to resolve"
+
+
+def test_a_queue_line_says_whose_turn_it_is_before_the_reasons():
+    first, second = facts(number=1, turn="waiting for a maintainer: approved"), facts(number=2, turn="waiting for the author: changes requested")
+    text = render_queue([(first, triage(first, [], POLICY)), (second, None)], POLICY)
+    assert "- #1 Fix parsing · +20/−4 · same issue as #2 · waiting for a maintainer: approved · CI passes.;" in text
+    assert "- #2 Fix parsing · same issue as #1 · waiting for the author: changes requested\n" in text
+    assert "done already" not in render_queue([(facts(done=True, linked_issues=[]), None)], POLICY)  # it closes another repository's issue
 
 
 def test_the_queue_pings_nobody_named_in_a_title():

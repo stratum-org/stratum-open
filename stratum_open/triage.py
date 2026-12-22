@@ -139,12 +139,16 @@ def _words(heading: str) -> str:
 def unfilled_sections(body: str, wanted: tuple[str, ...]) -> list[tuple[str, bool]]:
     """The `wanted` sections a description lacks or leaves empty, each with
     whether its heading is there. A section goes on through the smaller
-    headings under it, up to one that's wanted too. A template's text outside
-    a comment can't be told from an answer, so it counts as one."""
+    headings under it, up to one that's wanted too. A label in a list ends at
+    the list's next label; outside a list, labels can be the answer. A
+    template's text outside a comment can't be told from an answer, so it
+    counts as one."""
     names = {key: name for name in wanted if (key := _words(name))}
     answered: dict[str, bool] = {}
     section, depth = "", 0  # the wanted section a line is in, and its heading's level: 7 for a bold line, which the next one ends
-    for line in map(str.strip, _HTML_COMMENT.sub(r"\1", body).splitlines()):
+    item = None  # the indented bullet its heading starts with, if it's in a list
+    for raw in _HTML_COMMENT.sub(r"\1", body).splitlines():
+        line = raw.strip()
         if _UNANSWERED.fullmatch(line):
             continue
         marks = re.match(r"#{1,6}(?=\s|$)", line)
@@ -152,9 +156,12 @@ def unfilled_sections(body: str, wanted: tuple[str, ...]) -> list[tuple[str, boo
         text = line[level:] if marks else line
         label = None if _words(text) in names else _LABEL.match(text.strip())
         title, rest = (label[2] or label[3], label[4]) if label else (text, "")
+        bullet = re.match(r"\s*[-*+]\s", raw)
         if (key := _words(title)) in names:
-            section, depth, line = key, level, rest.strip(" *_:")
+            section, depth, line, item = key, level, rest.strip(" *_:"), bullet and bullet[0]
             answered.setdefault(key, False)
+        elif bullet and bullet[0] == item and label and not rest.startswith("//"):
+            section = ""
         elif marks or depth == 7 and _BOLD_LINE.fullmatch(line):
             section, line = section if level > depth else "", ""
         if section and line:

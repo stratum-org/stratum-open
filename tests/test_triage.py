@@ -319,6 +319,21 @@ def test_a_required_section_ends_where_the_next_one_starts():
     assert unfilled_sections("## Testing\n\n## Summary\nx\n\n## Testing\npytest", wanted) == []
 
 
+@pytest.mark.parametrize("label", ["- **AI disclosure:**", "* AI disclosure:", "  - **AI disclosure**"])
+def test_a_label_in_a_list_ends_where_the_lists_next_label_starts(label):
+    bullet = label[:label.index("AI")].rstrip("*")
+    for after in (f"{bullet}**Dependencies:** none", f"{bullet}Dependencies: none\nSee the issue.", f"{bullet}Dependencies:"):
+        assert unfilled_sections(f"{label}\n{after}", ("AI disclosure",)) == [("AI disclosure", True)]
+    # What's under the label is its answer, and so is an item that isn't a label.
+    for answer in (f"  {bullet}**Claude:** the tests", f"{bullet}Claude", f"{bullet}https://example.com/chat", "    none"):
+        assert unfilled_sections(f"{label}\n{answer}\n{bullet}**Dependencies:** none", ("AI disclosure",)) == []
+
+
+def test_labels_can_be_the_answer_to_one_outside_a_list():
+    for answer in ("**Before:** two dialogs\n**After:** one", "- **Before:** two dialogs\n- **After:** one"):  # real PRs do both
+        assert unfilled_sections(f"**Screenshots:**\n\n{answer}", ("Screenshots",)) == []
+
+
 @pytest.mark.parametrize("line", ["-" + " " * 60_000 + "x", "(" * 60_000, "<" * 60_000, "**" + "a" * 60_000, "- [" + " " * 60_000 + "x", ":a" * 30_000, "a:\n" * 20_000])
 def test_a_long_description_is_searched_for_sections_in_linear_time(line):
     start = time.perf_counter()

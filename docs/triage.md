@@ -100,6 +100,7 @@ Blank lines, `<!-- comments -->` and boxes nobody ticked aren't an answer. So in
 
 - Keep the instructions in comments. As plain text, they'd count as an answer.
 - Give "no" a box of its own, such as "No AI was used".
+- Make each section a heading, or a label in a list (`- **AI disclosure:**`). After a label outside a list, the next label's text counts as an answer.
 
 Like `require_linked_issue`, this goes for every PR Stratum reviews, yours and a bot's included. `review.skip_bots` and `review.skip_authors` leave some out, but then Stratum doesn't review them at all.
 

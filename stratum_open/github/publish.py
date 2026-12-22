@@ -186,8 +186,11 @@ def state_finding(finding: Finding, snippet: str) -> dict[str, Any]:
 
 def find_summary(comments: list[dict], bot: str) -> dict | None:
     """The latest summary comment Stratum wrote. Comments by anyone else are
-    never trusted, even if they copy the marker."""
-    mine = [c for c in comments if _is_bot(c, bot) and SUMMARY_MARKER in (c.get("body") or "")]
+    never trusted, even if they copy the marker. With the Action, other
+    workflows post under the same login and may quote a PR's title, so the
+    marker counts only where Stratum writes it: first, on a line of its own."""
+    first = (SUMMARY_MARKER + "\n", SUMMARY_MARKER + "\r\n")  # \r\n once someone has edited the comment on GitHub
+    mine = [c for c in comments if _is_bot(c, bot) and (c.get("body") or "").startswith(first)]
     return mine[-1] if mine else None
 
 

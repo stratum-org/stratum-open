@@ -29,7 +29,7 @@ from stratum_open.diff import FileDiff, sendable
 from stratum_open.findings import Finding, anchor_to_diff, assign_fingerprints, dedupe, rank, risk_score, severity_rank
 from stratum_open.model import is_model_failure
 from stratum_open.policy import Policy
-from stratum_open.review import VERIFY_PROMPTS, ReviewResult, _locate, failed_call, review, shown, verify_findings
+from stratum_open.review import VERIFY_PROMPTS, ReviewResult, _find, failed_call, review, shown, verify_findings
 from stratum_open.review_large import LargeReview, review_files, synthesize
 
 
@@ -252,7 +252,7 @@ def still_there(prior: list[dict], files: list[FileDiff]) -> list[dict]:
         file = by_path.get(data.get("path", ""))
         if (data.get("source") == "model" and file is not None and isinstance(data.get("line_start"), int)
                 and isinstance(data.get("snippet"), str) and data["snippet"]
-                and _locate(data["snippet"], file, near=data["line_start"]) is not None):
+                and _find(data["snippet"].split("\n"), file, near=data["line_start"]) is not None):
             kept.append(data)
     return kept
 
@@ -278,7 +278,7 @@ def carry(prior: list[dict], files: list[FileDiff], current: set[str], reviewed_
             continue
         snippet = data.get("snippet") if isinstance(data.get("snippet"), str) else ""
         if finding.line_start is not None and snippet.strip():
-            located = _locate(snippet, file, near=finding.line_start)
+            located = _find(snippet.split("\n"), file, near=finding.line_start)
             if located is None:
                 gone[fp] = "Resolved: the code this was about has changed."
                 continue

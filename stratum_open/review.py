@@ -765,7 +765,14 @@ def _locate(code: str, file: FileDiff, near: int | None) -> tuple[int, int, bool
     """Where the quoted code sits on the new side of the diff, preferring
     added lines and the match nearest the line number the model gave, and
     whether it matched blank lines included."""
-    wanted = [_norm(_NUMBERED.sub("", line).removeprefix("+")) for line in code.splitlines()]
+    lines = code.split("\n")  # as parse_diff does
+    # As it's written first: a line of code can start like the marks the model is shown the diff with (`100 - rate`).
+    return _find(lines, file, near) or _find([_NUMBERED.sub("", line).removeprefix("+") for line in lines], file, near)
+
+
+def _find(lines: list[str], file: FileDiff, near: int | None) -> tuple[int, int, bool] | None:
+    """`_locate` for lines of code taken as they are."""
+    wanted = [_norm(line) for line in lines]
     while wanted and not wanted[0]:
         wanted.pop(0)
     while wanted and not wanted[-1]:

@@ -56,3 +56,14 @@ def test_what_the_model_says_of_a_new_dependency_doesnt_make_the_pr_ready():
         pr = PR(new_file("requirements.txt", "leftpadx"))
         unpinned = said("leftpadx", "Not pinned", category=category, path="requirements.txt")
         assert pr.review(unpinned) == (["model:not-pinned", "deps/new"], HUMAN, "success")
+
+
+def test_a_finding_on_a_line_that_starts_like_a_diffs_marks_stays_while_the_line_does():
+    for line, changed in (("        100 - rate", "        rate"), ("+ item one", "item one")):
+        code = new_file("app/a.py", "first", line, "last")
+        pr = PR(code)
+        assert pr.review(said(line, "Negative over 100"))[0] == ["model:negative-over-100"]
+        pr.push(code + new_file("b.txt", "b"), "b.txt")
+        assert pr.review()[0] == ["model:negative-over-100"] and pr.threads() == [("Negative over 100", "")]
+        pr.push(code.replace(line, changed), "app/a.py")
+        assert pr.review()[0] == [] and pr.threads() == [("Negative over 100", "Resolved: the code this was about has changed.")]

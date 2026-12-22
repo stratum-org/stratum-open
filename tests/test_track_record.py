@@ -86,6 +86,39 @@ def test_merge_commit_pr_belongs_to_whoever_wrote_it_not_the_merger(repo):
     assert MAINTAINER not in result
 
 
+@pytest.mark.parametrize("nit_day", [19.5, 89])  # the maintainer's last commit, older than the window too or in it
+def test_a_pr_merged_long_after_it_was_written_belongs_to_its_author(repo, nit_day):
+    repo.squash(12, "Too old to count", email=ALICE, day=15)
+    repo.git("checkout", "-q", "-b", "cache")
+    for day, email in ((18, BOB), (19, BOB), (nit_day, MAINTAINER)):
+        repo.commit("cache", email=email, day=day)
+    repo.git("checkout", "-q", "main")
+    repo.git("merge", "-q", "--no-ff", "cache", "-m", "Merge pull request #20 from someone/cache\n\nAdd cache", day=90)
+    sha = repo.git("rev-parse", "HEAD")
+    repo.squash(21, "Undo", email=ALICE, day=92, body=f"This reverts commit {sha}.")
+
+    result = records(repo, window_days=30)
+    assert {author: record.summary() for author, record in result.items()} == {
+        "bob@example.com": "1 merged PR(s), 1 later reverted or fixed", "alice": "1 merged PR(s), 0 later reverted or fixed"}
+
+
+def test_a_pr_a_shallow_clone_cuts_short_is_credited_to_nobody(repo, tmp_path):
+    """The App clones with --shallow-since: here Bob's commits are cut off, and only the maintainer's last one is there."""
+    repo.squash(19, "Other", email=ALICE, day=80)
+    repo.git("checkout", "-q", "-b", "cache", "main~1")
+    for day, email in ((18, BOB), (19, BOB), (89, MAINTAINER)):
+        repo.commit("cache", email=email, day=day)
+    repo.git("checkout", "-q", "main")
+    repo.git("merge", "-q", "--no-ff", "cache", "-m", "Merge pull request #20 from someone/cache\n\nAdd cache", day=90)
+    sha = repo.git("rev-parse", "HEAD")
+    repo.squash(21, "Undo", email=ALICE, day=92, body=f"This reverts commit {sha}.")
+    since = (START + timedelta(days=69)).strftime("%Y-%m-%d")
+    repo.git("clone", "-q", f"--shallow-since={since}", f"file://{repo.path}", str(tmp_path / "clone"))
+
+    result = build_records(str(tmp_path / "clone"), now=NOW, window_days=30)
+    assert {author: record.summary() for author, record in result.items()} == {"alice": "1 merged PR(s), 0 later reverted or fixed"}
+
+
 def test_a_merge_commit_titled_like_the_pr_counts_as_its_merge(repo):
     """As in pallets/flask and rust-lang/cargo, whose merge commits read "Add cache (#20)"."""
     sha = repo.merge(20, "", "cache", [(BOB, "cache")], day=10, subject="Add cache (#20)")

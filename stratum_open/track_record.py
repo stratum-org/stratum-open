@@ -13,7 +13,8 @@ rebuilt from git whenever they're needed, and nothing here is stored.
 An author is a GitHub login when the commit email shows one (GitHub's noreply
 addresses), otherwise the lower-cased email; `.mailmap` is honoured. A merge
 commit's PR author is whoever wrote most of the PR's commits, not the person
-who merged it. PRs landed by rebase carry no PR number in git and aren't counted.
+who merged it. PRs landed by rebase carry no PR number in git and aren't counted,
+nor is a merged PR whose commits a shallow clone cuts off.
 """
 
 from __future__ import annotations
@@ -183,6 +184,8 @@ def _brought_in(landing: _Commit, by_sha: dict[str, _Commit], seen: set[str]) ->
 def _landed_pr(commit: _Commit, brought: list[_Commit]) -> tuple[int | None, str]:
     merge = _MERGE_SUBJECT.match(commit.subject) or _SQUASH_SUBJECT.search(commit.subject)  # a repo can title merges as it does squashes
     if merge and len(commit.parents) > 1:
+        if any(not c.parents for c in brought):  # a shallow clone cut its commits off: who wrote most of them isn't known
+            return None, ""
         authors = Counter(author_identity(c.email) for c in brought if len(c.parents) < 2)
         author = authors.most_common(1)[0][0] if authors else author_identity(commit.email)
         return int(merge.group(1)), author
@@ -238,12 +241,15 @@ def describe_subprocess_error(exc: BaseException, limit: int = 200) -> str:
 
 
 def _history(repo_dir: str, ref: str, since: datetime) -> dict[str, _Commit]:
+    """What landed on `ref` since then, and every commit a merge brought in,
+    also the ones written before `since`: they say whose PR it was."""
     # "@<seconds> +0000" is always read as a timestamp; a bare number is only
     # when it has 9+ digits, so a window back past 1973 would match nothing.
     # It takes no time before 1970, and no commit is that old.
+    before = _git(repo_dir, "rev-list", "-1", "--first-parent", f"--before=@{max(0, int(since.timestamp()))} +0000", ref).split()
     out = _git(
         repo_dir, "log", "-z", "--no-show-signature",  # the user's git config may ask for signatures
-        f"--since=@{max(0, int(since.timestamp()))} +0000", "--format=%H%x00%P%x00%aE%x00%ct%x00%B", ref,
+        "--format=%H%x00%P%x00%aE%x00%ct%x00%B", ref, *(f"^{sha}" for sha in before),
     )
     fields = iter(out.split("\0"))  # the one character a commit message can't hold
     # A commit's author chooses its date too: one past the year 9999 is more than a datetime holds.

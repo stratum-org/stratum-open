@@ -144,13 +144,15 @@ _TOKENS = (
 _PRIVATE_KEY = re.compile(r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----")
 _KEY_BODY = re.compile(r"[A-Za-z0-9+/=]{40,}")
 
-# A name ending in api key / token / password / secret, given a quoted value.
+# A name ending in api key / token / password / secret, given a quoted value. The run in the type
+# between them is possessive (`*+`): a space fits it and the `\s*` after it, and trying every split
+# of a long run of spaces takes quadratic time.
 _ASSIGNED = re.compile(
     r"""(?ix)
     (?<![\w.-])["']?
     (?P<name>[a-z0-9_.-]*?(?:api[_-]?key|secret[_-]?key|access[_-]?key|private[_-]?key|token|passw(?:or)?d|secret))
     ["']?\]?\s*
-    (?::\s*[a-z_][\w\[\]., |]*?\s*(?==))?
+    (?::\s*[a-z_][\w\[\]., |]*+\s*(?==))?
     (?:=>|:=|=|:)\s*
     [rbu]?(?P<q>["'])(?P<value>[^"'\s]{8,})(?P=q)
     """
@@ -158,6 +160,16 @@ _ASSIGNED = re.compile(
 _PLACEHOLDER = re.compile(
     r"(?i)change[_-]?me|example|dummy|test|sample|placeholder|your|fake|redacted|xxx|\*{3}|\.{3}|[<>]|\$\{|\{\{|%\(|%s|^\$"
 )
+# What a language fills in when it reads a double-quoted string. A `$` after a backslash or another `$`
+# is only a `$`, and so is one before a digit outside a shell.
+_SHELL_VARIABLE = re.compile(r"(?<![\\$])\$(?:[A-Za-z_]\w*|\d)")
+_PHP_VARIABLE = re.compile(r"(?<![\\$])(?:\{\$[^{}]*\}|\$[A-Za-z_]\w*)")
+_FILLED_IN = {
+    **dict.fromkeys((".sh", ".bash", ".zsh", ".ksh"), _SHELL_VARIABLE),
+    **dict.fromkeys((".php", ".kt", ".kts"), _PHP_VARIABLE),
+    **dict.fromkeys((".rb", ".rake", ".gemspec", "Rakefile", "Gemfile"), re.compile(r"(?<!\\)#\{(?:[^{}]|\{[^{}]*\})*\}")),
+    ".swift": re.compile(r"\\\((?:[^()]|\([^()]*\))*\)"),
+}
 _WORDY = re.compile(r"[^\W\d_]+(?:[_.-][^\W\d_]+)*")  # a field name like "access_token", not a secret
 _ENV_LOOKUP = re.compile(r"environ|getenv|process\.env|\bENV\[|\bsecrets\.|\benv\(")
 _TEMPLATE_FILE = re.compile(r"\.(?:example|sample|template|tmpl|dist)(?:\.|$)")
@@ -169,7 +181,7 @@ def _secrets(path: str, number: int, text: str, lines: dict[int, str], test: boo
     kind = _token_kind(text) or _private_key(number, text, lines)
     if kind is None and not test and not _ENV_LOOKUP.search(text):
         for match in _ASSIGNED.finditer(text):
-            if _real_value(match.group("value")):
+            if _real_value(match.group("value")) and _fixed(match.group("value"), match.group("q"), path):
                 kind = f"a hard-coded {_secret_word(match.group('name'))}"
                 break
     if kind is None:
@@ -213,6 +225,14 @@ def _real_value(value: str) -> bool:
     if _WORDY.fullmatch(value) and len(value) < 20:
         return False
     return not (value.startswith(("/", "./", "../", "~/")) or "://" in value)
+
+
+def _fixed(value: str, quote: str, path: str) -> bool:
+    """Whether a value's own text can be a secret, without the variables filled in. Next to one it takes 10
+    characters: the prefixes that request signing puts before a key (`AWS4`, `JDCLOUD2`) are shorter."""
+    filled_in = _FILLED_IN.get(extension(path) or basename(path)) if quote == '"' else None
+    parts = filled_in.split(value) if filled_in else [value]
+    return len(parts) == 1 or any(len(text) >= 10 and _real_value(text) for text in (part.strip(":/_.-") for part in parts))
 
 
 def _secret_word(name: str) -> str:
@@ -268,7 +288,8 @@ _PY_SHELL_CALL = re.compile(
     r"\b(?:os\.(?:system|popen)|subprocess\.(?:getoutput|getstatusoutput)|(?:asyncio\.)?create_subprocess_shell)\s*\("
 )
 _JS_CP_EXEC = re.compile(r"\b(?:child_process|childProcess|cp)\.exec(?:Sync)?\s*\(")
-_JS_BARE_EXEC = re.compile(r"(?<![\w.$])exec(?:Sync)?\s*\(")
+# In a regex, `exec (` can be followed by `?:`, `\w` or `.*`, which start no argument (`\u0061` can).
+_JS_BARE_EXEC = re.compile(r"(?<![\w.$])exec(?:Sync)?\s*\((?!\?|\\[^u]|\.[*+])")
 _JS_SHELL_OPTION = re.compile(r"\b(?:spawn|spawnSync|execFile|execFileSync)\s*\(.*\bshell\s*:\s*true\b")
 _GO_SHELL = re.compile(
     r"""\bexec\.Command(?:Context)?\((?:[^"`]*,)?\s*"(?:/(?:usr/)?bin/)?(?:ba|da|k|z)?sh"\s*,\s*"-\w*c"\s*,\s*"""
@@ -342,13 +363,11 @@ def _is_code(text: str, pos: int, ext: str) -> bool:
     marker = _COMMENT_MARKER.get(ext)
     if marker is None:
         return True
-    strings = _strings(text)
     start = text.find(marker)
-    while start != -1 and start < pos:
-        if not any(begin < start < end for begin, end, _, _ in strings):
-            return False
-        start = text.find(marker, start + 1)
-    return True
+    for begin, end, _, _ in _strings(text):
+        if begin < start < end:
+            start = text.find(marker, end)
+    return not 0 <= start < pos
 
 
 def _in_string(text: str, pos: int) -> bool:

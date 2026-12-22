@@ -9,7 +9,7 @@
   - a trailing slash means a folder;
   - `*` stays inside one folder and `**` crosses them;
   - a match on a folder covers everything inside it, except that `dir/*`
-    covers only the files directly in `dir`.
+    covers only the files directly in `dir`, and `/*` those at the root.
 """
 
 from __future__ import annotations
@@ -46,17 +46,23 @@ def read(checkout: str) -> str | None:
     return None
 
 
-def parse(text: str) -> list[Rule]:
+def parse(text: str, *, gitlab: bool = False) -> list[Rule]:
+    """The rules, in order. An owner that can't be one (`backend-team`, `docs@`)
+    is left out. GitHub skips a line with invalid syntax, so when none is left
+    an earlier line still owns the path; on GitLab, nobody does."""
     rules = []
     for raw in text.splitlines():
         line = re.split(r"(?<!\\)#", raw, maxsplit=1)[0].strip()  # "#" starts a comment unless escaped
         if not line:
             continue
-        pattern, *owners = line.split()
+        pattern, *listed = line.split()
+        owners = tuple(o for o in listed if "@" in o.rstrip("@"))
+        if listed and not owners and not gitlab:
+            continue
         try:
-            rules.append(Rule(pattern, tuple(o for o in owners if "@" in o), _compile(pattern.replace("\\#", "#"))))
+            rules.append(Rule(pattern, owners, _compile(pattern.replace("\\#", "#"))))
         except re.error:
-            continue  # GitHub skips a line it can't read, too
+            continue
     return rules
 
 
@@ -93,7 +99,7 @@ def _compile(pattern: str) -> re.Pattern:
     anchored = pattern.startswith("/") or "/" in pattern.rstrip("/")
     folder = pattern.endswith("/")
     body = pattern.strip("/")
-    direct = not folder and body.endswith("/*") and not body.endswith("/**")  # src/*/ names folders, so it covers their contents
+    direct = pattern.endswith("/*")  # src/*/ names folders, so it covers their contents
     prefix = "" if anchored else "(?:.*/)?"
     suffix = "" if direct else "/.*" if folder else "(?:/.*)?"
     return re.compile(f"^{prefix}{glob_regex(body)}{suffix}$")

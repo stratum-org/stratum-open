@@ -11,8 +11,9 @@ awaited it. So a call is flagged when:
 - the same callee (`self._fin.close`, `ensure_awaitable`) is awaited
   somewhere in the file, or on a line the PR removed,
 - and its value isn't awaited, passed to another call (`create_task(f())`,
-  `gather(f())`), entered by `async with`, yielded, or put in a name that is
-  awaited later or handed to an awaited call (`await wait_for(coro, 5)`).
+  `gather(f())`), entered by `async with`, looped over by `async for` (unless
+  the file or a removed line loops over `await f()`), yielded, or put in a name
+  that is awaited later or handed to an awaited call (`await wait_for(coro, 5)`).
 
 With the file's full text the code is parsed; without it only single lines are
 read, so less is caught.
@@ -29,6 +30,7 @@ from stratum_open.findings import Finding
 
 RULE = "code/missing-await"
 _AWAITED = re.compile(r"\bawait\s+([A-Za-z_][\w.]*)\s*\(")
+_AWAITED_LOOP = re.compile(r"^[ \t]*async\s+for\s.*\sin[\s(]+await\s+([A-Za-z_][\w.]*)\s*\(", re.MULTILINE)
 _ASYNC_DEF = re.compile(r"^\s*async\s+def\s")
 
 
@@ -47,7 +49,11 @@ def check(files: list[FileDiff], contents: dict[str, str] | None = None) -> list
         tree = _parse(text) if text is not None else None
         if tree is not None:
             # Each with a new-file line from its hunk, to place it in a class.
-            hits = _from_tree(tree, added, [(_anchor(hunk), name) for hunk, names in removed for name in names])
+            # The names an `async for` loops over as `await f()`, in the file or in a hunk's old lines.
+            loops = {name for node in ast.walk(tree) if isinstance(node, ast.AsyncFor) or getattr(node, "is_async", 0) for name in _awaits(node.iter)}
+            for hunk in file.hunks:
+                loops.update(_AWAITED_LOOP.findall("\n".join(line.text for line in hunk.lines if line.kind != "+")))
+            hits = _from_tree(tree, added, [(_anchor(hunk), name) for hunk, names in removed for name in names], loops)
         else:
             hits = _from_lines(removed, added)
         findings.extend(_finding(file.path, number, name) for number, name in sorted(set(hits)))
@@ -95,7 +101,7 @@ def _own(name: str) -> bool:
     return name.startswith(("self.", "cls."))
 
 
-def _from_tree(tree: ast.Module, added: set[int], removed: list[tuple[int, str]]) -> list[tuple[int, str]]:
+def _from_tree(tree: ast.Module, added: set[int], removed: list[tuple[int, str]], loops: set[str]) -> list[tuple[int, str]]:
     """`self.x.y` means something different in each class (one class's
     `self._file` can be a sync file, another's an async one), so those names
     count as awaited only within their class, and a removed one only in the
@@ -111,7 +117,7 @@ def _from_tree(tree: ast.Module, added: set[int], removed: list[tuple[int, str]]
                 mine = {n for n in _awaits(node) if _own(n)} | {n for at, n in removed if _own(n) and at in span}
                 scopes.append((node, mine))
             elif isinstance(node, ast.AsyncFunctionDef):
-                hits.extend(_in_async(node, added, module_wide | own))
+                hits.extend(_in_async(node, added, module_wide | own, loops))
                 scopes.append((node, own))
             elif isinstance(node, (ast.FunctionDef, ast.If, ast.Try, ast.TryStar, ast.ExceptHandler, ast.With, ast.AsyncWith,
                                    ast.For, ast.AsyncFor, ast.While, ast.Match, ast.match_case)):
@@ -119,8 +125,8 @@ def _from_tree(tree: ast.Module, added: set[int], removed: list[tuple[int, str]]
     return hits
 
 
-def _in_async(func: ast.AsyncFunctionDef, added: set[int], awaited: set[str]) -> list[tuple[int, str]]:
-    """Unawaited calls in one async function's own body."""
+def _in_async(func: ast.AsyncFunctionDef, added: set[int], awaited: set[str], loops: set[str]) -> list[tuple[int, str]]:
+    """Unawaited calls in one async function's own body. `loops`: the names whose awaited call an `async for` loops over."""
     parents: dict[ast.AST, ast.AST] = {}
     stack: list[ast.AST] = list(func.body)
     for child in func.body:
@@ -149,6 +155,8 @@ def _in_async(func: ast.AsyncFunctionDef, added: set[int], awaited: set[str]) ->
             continue  # awaited, or handed to something that takes a coroutine (create_task, gather)
         if isinstance(parent, ast.withitem) and isinstance(parents.get(parent), ast.AsyncWith):
             continue  # `async with pool.acquire() as conn:` awaits the context manager's __aenter__
+        if isinstance(parent, ast.AsyncFor) and call is parent.iter and name not in loops:
+            continue  # `async for item in f():` steps through an async generator, which can't be awaited
         if isinstance(parent, (ast.Assign, ast.AnnAssign)):
             targets = parent.targets if isinstance(parent, ast.Assign) else [parent.target]
             if any(isinstance(t, ast.Name) and t.id in awaited_names for t in targets):

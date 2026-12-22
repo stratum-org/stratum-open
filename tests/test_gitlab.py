@@ -52,7 +52,7 @@ def test_same_issue_pulls_asks_each_issue_for_the_other_open_mrs(monkeypatch):
     gl._mrs[7] = mr(7)  # as `pull` read it, so it isn't asked for again
     pages = {
         "/projects/acme%2Fwidget/merge_requests/7/closes_issues": [
-            {"iid": 12, "project_id": 42}, {"iid": 14, "project_id": 42}, {"iid": 15, "project_id": 8}],
+            {"iid": 12, "project_id": 42}, {"iid": 14, "project_id": 42}, {"iid": 15, "project_id": 8, "web_url": "https://gitlab.example/acme/other/-/issues/15"}],
         "/projects/acme%2Fwidget/issues/12/closed_by": [mr(7), mr(9), mr(4), mr(5, "merged"), mr(3, project=8)],
         "/projects/acme%2Fwidget/issues/14/closed_by": [mr(7), mr(6, "closed")],
         "/projects/acme%2Fwidget/issues/15/closed_by": [mr(7), mr(2)],
@@ -60,7 +60,8 @@ def test_same_issue_pulls_asks_each_issue_for_the_other_open_mrs(monkeypatch):
     monkeypatch.setattr(gl, "paginate", lambda path, **params: iter(pages[path]))
     # Not this MR, nor one merged or closed, nor one in another project (8); and that project's issue 15 isn't this one's.
     assert gl.same_issue_pulls(7) == {12: ["!4", "!9"]}
-    assert gl.linked_issues(7) == [12, 14, 15]  # triage asks only whether the MR links an issue, wherever it is
+    # Triage asks whether the MR links an issue, wherever it is, and names it.
+    assert gl.linked_issues(7) == [12, 14, "https://gitlab.example/acme/other/-/issues/15"]
 
 
 def test_the_suggestion_takes_gitlabs_header():

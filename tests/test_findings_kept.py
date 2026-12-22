@@ -335,27 +335,34 @@ class Reply:
 
 class Internet:
     """PyPI, which has never heard of `nosuchpkg` and got `newpkg` today, and
-    OSV, with an advisory for `oldpkg` 1.0 and a malware record for `badpkg`
-    1.1. Either can be `down`."""
+    OSV, with an advisory for `oldpkg` 1.0 and a malware record for the last
+    version of `badpkg` and for all of `allbad`. Either can be `down`."""
 
     def __init__(self):
         self.down, self.missing = (), {"nosuchpkg"}
         self.advisories = [{"id": "GHSA-aaaa", "database_specific": {"severity": "CRITICAL"}}]
-        self.malware = [{"id": "MAL-2026-1"}]
+        self.served, self.malware = {"badpkg": ["1.0", "1.1"]}, {"badpkg": ["1.1"], "allbad": ["1.0"]}
 
     def get(self, url, **_):
         if "pypi" in self.down:
             raise requests.Timeout
         name = url.split("/")[-2]
         first = datetime.now(timezone.utc).isoformat() if name == "newpkg" else "2015-01-01T00:00:00Z"
-        return Reply({}, 404) if name in self.missing else Reply({"releases": {"1.0": [{"upload_time_iso_8601": first}]}})
+        served = self.served.get(name, ["1.0"])
+        return Reply({}, 404) if name in self.missing else Reply({
+            "info": {"version": served[-1]}, "releases": {version: [{"upload_time_iso_8601": first, "yanked": False}] for version in served}})
 
     def post(self, url, json, **_):
         if "osv" in self.down or ("osv records" in self.down and url.endswith("/query")):
             raise requests.Timeout
-        listed = {("oldpkg", "1.0"): self.advisories, ("badpkg", "1.1"): self.malware}
-        answers = [{"vulns": listed.get((q["package"]["name"], q["version"]), [])} for q in json.get("queries", [json])]
+        answers = [{"vulns": self.records(q["package"]["name"], q["version"])} for q in json.get("queries", [json])]
         return Reply({"results": answers} if "queries" in json else answers[0])
+
+    def records(self, name, version):
+        bad = self.malware.get(name, [])
+        if version in bad:
+            return [{"id": "MAL-2026-1", "affected": [{"package": {"name": name, "ecosystem": "PyPI"}, "versions": bad}]}]
+        return self.advisories if (name, version) == ("oldpkg", "1.0") else []
 
 
 def asked(pr, internet, *down):
@@ -374,8 +381,6 @@ FIXED = "Fixed: the check no longer finds this."
     ("newpkg", "deps/young", "pypi", "neutral"),
     ("oldpkg==1.0", "deps/vulnerable", "osv", "failure"),
     ("oldpkg==1.0", "deps/vulnerable", "osv records", "failure"),
-    ("badpkg==1.1", "deps/malicious", "osv", "failure"),
-    ("badpkg==1.1", "deps/malicious", "osv records", "failure"),
 ])
 def test_a_dependencys_finding_stays_while_nobody_answers_about_it(line, rule, down, conclusion):
     pr, internet = PR(new_file("requirements.txt", line), OSV_ON), Internet()
@@ -403,6 +408,73 @@ def test_a_dependencys_finding_goes_once_the_answer_is_another_one():
     assert ("oldpkg 1.0 has a known vulnerability", FIXED) in pr.threads()
 
 
+@pytest.mark.parametrize("line, title, conclusion, outages", [
+    ("badpkg==1.1", "badpkg 1.1 is listed as malicious", "failure", ["osv", "osv records"]),
+    ("badpkg>=1.0", "The newest version of badpkg is listed as malicious", "neutral", ["osv", "osv records", "pypi"]),
+    ("allbad", "allbad is listed as malicious", "failure", ["osv", "osv records", "pypi"]),
+])
+def test_a_malicious_packages_finding_stays_in_place_of_the_others_while_nobody_answers(line, title, conclusion, outages):
+    pr, internet = PR(new_file("requirements.txt", line), OSV_ON), Internet()
+    first = asked(pr, internet)
+    assert first == (["deps/malicious"], HUMAN, conclusion) and pr.threads() == [(title, "")]
+    for outage in [(down,) for down in outages] + [("pypi", "osv")]:
+        assert asked(pr, internet, *outage) == first and pr.threads() == [(title, "")]
+        assert "Not checked at the package registry or OSV: `" in pr.gh.issue_comments(7)[-1]["body"]
+    internet.malware = {}  # the record was withdrawn
+    assert asked(pr, internet) == (["deps/new"], HUMAN, "success") and (title, FIXED) in pr.threads()
+
+
+@pytest.mark.parametrize("line, title", [
+    ("badpkg==1.1", "badpkg 1.1 is listed as malicious"), ("badpkg", "The newest version of badpkg is listed as malicious")])
+@pytest.mark.parametrize("how", ["muted", "reply", "midway"])
+def test_ignoring_a_malware_record_leaves_the_new_dependency_to_a_maintainer(tmp_path, line, title, how):
+    storage, internet = SQLiteStorage(str(tmp_path / "s.db")), Internet()
+    pr = PR(new_file("requirements.txt", line), OSV_ON, storage=storage, feedback=True)
+    assert asked(pr, internet, "osv") == (["deps/new"], HUMAN, "success")
+    assert asked(pr, internet)[0] == ["deps/malicious"]
+    assert pr.threads() == [("New dependency: badpkg", COVERED), (title, "")]  # which isn't fixed
+    if how == "muted":
+        storage.mute("acme/widget", "deps/malicious", by="erin")
+    elif how == "reply":
+        pr.comment("/stratum ignore", reply_to=title)
+    else:
+        pr.ignore_midway("deps/malicious")
+    assert asked(pr, internet) == (["deps/new"], HUMAN, "success")
+    assert asked(pr, internet, "pypi", "osv") == (["deps/new"], HUMAN, "success")
+
+
+@pytest.mark.parametrize("before, after, newest, down, stays", [
+    ("badpkg==1.1", "badpkg==1.0", None, ["osv"], False),
+    ("badpkg==1.1", "badpkg>=1.0", None, ["pypi", "osv"], False),  # who knows what that installs
+    ("badpkg==1.1", "badpkg>=1.0", None, ["osv"], True),  # 1.1 still
+    ("badpkg", "badpkg==1.0", None, ["osv"], False),
+    ("badpkg", "badpkg==1.0", None, ["pypi"], False),  # OSV's answer is enough for a pin
+    ("badpkg", "badpkg==1.1", None, ["osv"], True),
+    ("badpkg", "badpkg", "1.2", ["osv"], False),
+    ("allbad", "allbad==1.0", None, ["osv"], True),
+    ("allbad", "allbad", "1.1", ["osv"], True),
+])
+def test_a_malicious_versions_finding_isnt_repeated_about_another_version(before, after, newest, down, stays):
+    pr, internet = PR(new_file("requirements.txt", before), OSV_ON), Internet()
+    asked(pr, internet)
+    if newest:
+        internet.served[after] = ["1.0", newest]
+    pr.push(new_file("requirements.txt", after), "requirements.txt")
+    rules, label, _ = asked(pr, internet, *down)
+    assert (rules, label) == (["deps/malicious" if stays else "deps/new"], HUMAN)
+
+
+def test_a_malicious_versions_finding_outlasts_the_registry_too_once_it_was_the_newest():
+    pr, internet = PR(new_file("requirements.txt", "badpkg==1.1"), OSV_ON), Internet()
+    kept = asked(pr, internet)
+    pr.push(new_file("requirements.txt", "badpkg>=1.0"), "requirements.txt")
+    for down in (["osv"], ["pypi"], ["osv"], ["pypi", "osv"]):  # the PR stays the same, and nobody says it's gone
+        assert asked(pr, internet, *down) == kept == (["deps/malicious"], HUMAN, "failure")
+        assert pr.threads()[1:] == [("badpkg 1.1 is listed as malicious", "")]
+    internet.served["badpkg"].append("1.2")
+    assert asked(pr, internet, "osv") == (["deps/new"], HUMAN, "success")
+
+
 @pytest.mark.parametrize("before, path, line, stays", [
     ("badpkg==1.1", "requirements.txt", "BadPkg==1.1", True),
     ("badpkg==1.1", "requirements.txt", "badpkg==1.1.0", True),
@@ -415,17 +487,35 @@ def test_a_dependencys_finding_stays_however_and_wherever_the_pr_writes_it(befor
     pr, internet = PR(new_file("requirements.txt", before), OSV_ON), Internet()
     first = asked(pr, internet)
     pr.push(new_file(path, *line.split("\n")), path)
-    now = asked(pr, internet, "pypi", "osv")
-    assert now == first if stays else now == (["deps/new"], HUMAN, "success")
+    assert asked(pr, internet, "pypi", "osv") == (first if stays else (["deps/new"], HUMAN, "success"))
+
+
+def test_each_manifest_repeats_its_own_finding_about_a_dependency():
+    pr, internet = PR(new_file("requirements.txt", "badpkg==1.1") + new_file("requirements/prod.txt", "badpkg==1.1.0"), OSV_ON), Internet()
+    internet.malware["badpkg"].append("1.1.0")
+    first, threads = asked(pr, internet), pr.threads()
+    assert first[0] == ["deps/malicious"] * 2 and asked(pr, internet, "osv") == first and pr.threads() == threads
 
 
 def test_an_advisorys_thread_isnt_called_fixed_when_its_version_turns_out_to_be_malicious():
     pr, internet = PR(new_file("requirements.txt", "oldpkg==1.0"), OSV_ON), Internet()
     assert "deps/vulnerable" in asked(pr, internet)[0]
-    internet.advisories = internet.malware
-    rules, _, conclusion = asked(pr, internet)
-    assert "deps/malicious" in rules and conclusion == "failure"
+    internet.malware["oldpkg"] = ["1.0", "2.0"]
+    assert asked(pr, internet) == (["deps/malicious"], HUMAN, "failure")
     assert ("oldpkg 1.0 has a known vulnerability", COVERED) in pr.threads()
+    pr, internet = PR(new_file("requirements.txt", "oldpkg==1.0"), OSV_ON), Internet()
+    asked(pr, internet)
+    internet.malware["oldpkg"] = ["2.0"]
+    pr.push(new_file("requirements.txt", "oldpkg==2.0"), "requirements.txt")
+    assert asked(pr, internet)[0] == ["deps/malicious"] and ("oldpkg 1.0 has a known vulnerability", FIXED) in pr.threads()
+
+
+def test_an_unpinned_dependency_with_a_finding_is_asked_about_before_the_pins(monkeypatch):
+    monkeypatch.setattr(dependencies, "MAX_VULNERABLE", 1)
+    pr, internet = PR(new_file("requirements.txt", "oldpkg==1.0", "allbad"), OSV_ON), Internet()
+    assert "deps/malicious" in asked(pr, internet)[0]
+    internet.records = lambda name, version: internet.advisories  # its malware record withdrawn, an ordinary advisory left
+    assert "deps/malicious" not in asked(pr, internet)[0] and ("allbad is listed as malicious", FIXED) in pr.threads()
 
 
 def test_a_finding_to_repeat_doesnt_take_the_place_of_a_malware_record(monkeypatch):
@@ -481,13 +571,14 @@ def test_an_advisory_another_finding_covers_outlasts_an_outage():
 def test_a_dependency_with_a_finding_is_looked_up_before_the_limit_is_reached(monkeypatch):
     monkeypatch.setattr(dependencies, "MAX_LOOKUPS", 1)
     monkeypatch.setattr(dependencies, "MAX_PINS", 1)
-    for line, rule, left_out in (("nosuchpkg", "deps/missing", "`requests`"), ("oldpkg==1.0", "deps/vulnerable", "`oldpkg`, `requests`")):
+    for line, rule, left_out in (("nosuchpkg", "deps/missing", "`requests`"), ("oldpkg==1.0", "deps/vulnerable", "`oldpkg`, `requests`"),
+                                 ("badpkg", "deps/malicious", "`requests`"), ("badpkg==1.1", "deps/malicious", "`requests`")):
         pr, internet = PR(new_file("requirements.txt", line), OSV_ON), Internet()
         asked(pr, internet)
         pr.push(new_file("requirements.txt", "requests==2.0", line), "requirements.txt")
         assert rule in asked(pr, internet)[0]
         assert f"Not checked at the package registry or OSV: {left_out}." in pr.gh.issue_comments(7)[-1]["body"]
-        internet.missing, internet.advisories = set(), []  # it has been published, and the advisory withdrawn
+        internet.missing, internet.advisories, internet.malware = set(), [], {}  # it has been published, and OSV's records withdrawn
         assert rule not in asked(pr, internet)[0] and FIXED in [closed for _, closed in pr.threads()]
 
 

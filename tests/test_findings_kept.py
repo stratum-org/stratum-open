@@ -431,6 +431,23 @@ def test_a_finding_to_repeat_doesnt_take_the_place_of_a_malware_record(monkeypat
     assert {"deps/malicious", "deps/vulnerable"} <= set(asked(pr, internet)[0])
 
 
+def test_a_dependency_whose_name_would_leave_its_code_span_keeps_its_finding_too():
+    name = "x` @acme/admins `y"
+    pr = PR(new_file("package.json", "{", '  "dependencies": {', f'    "{name}": "^1.0.0"', "  }", "}"), lookup=Registry(missing={name}))
+    first = pr.review()
+    assert "deps/missing" in first[0]
+    pr.context["lookup"] = type("Down", (), {"info": lambda *_: None})()
+    threads = pr.threads()
+    assert pr.review() == first and pr.threads() == threads
+    comment = pr.gh.issue_comments(7)[-1]
+    assert "Not checked at the package registry or OSV: `x @acme/admins y`." in comment["body"]
+    state = publish.State.decode(comment["body"])  # as an older release saved it
+    state.findings = []
+    comment["body"] = publish.replace_state(comment["body"], state)
+    pr.review()
+    assert ("x @acme/admins y isn't on npm", "") in pr.threads()
+
+
 def test_the_checks_posted_early_keep_a_dependencys_finding_too():
     pr, internet = PR(new_file("requirements.txt", "nosuchpkg")), Internet()
     asked(pr, internet)

@@ -60,6 +60,21 @@ def test_forbidden_import_is_a_finding_and_an_allowed_one_is_not(tmp_path):
     assert finding.confidence == 0.9
 
 
+def test_a_new_folders_name_stays_in_its_code_span(tmp_path):
+    new = change("x` @acme `y/views.py", "+from server.db.models import User", new=True)
+    [finding] = boundary_findings([new], parse_policy("boundaries:\n  new_edges: warn\n"), write(tmp_path, CHECKOUT))
+    assert finding.title == "New dependency: `x @acme y` now imports `server`"
+    for text in (finding.title, finding.detail, finding.suggestion):
+        assert "@acme" not in "".join(text.split("`")[::2])
+
+
+def test_a_new_files_name_stays_in_its_code_span(tmp_path):
+    store = change("web/db/x` @acme `y/store.ts", "+export const get = 1", new=True)
+    client = change("web/api/client.ts", "+import { get } from '../db/x` @acme `y/store'", new=True)
+    [finding] = boundary_findings([store, client], POLICY, write(tmp_path, CHECKOUT))
+    assert "This line imports `web/db/x @acme y/store.ts`, which is in `db`." in finding.detail
+
+
 def test_a_module_can_be_named_by_its_folder(tmp_path):
     repo = write(tmp_path, CHECKOUT)
     diff = change("server/api/views.py", " import os", "+from server.db.models import User")

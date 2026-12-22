@@ -932,6 +932,19 @@ def test_a_package_missing_from_its_registry_is_high():
     assert "PyPI" in finding.title and lookup.asked == [("pypi", "fastjsonx")]
 
 
+def test_a_packages_name_stays_in_its_code_span_in_every_finding():
+    name = "x` @acme/admins `y"
+    answers = {name: PackageInfo(exists=False)}, {name: PackageInfo(True, NOW)}
+    manifest = diff("package.json", [f'    "{name}": "^1.0.0"'], context=["{", '  "dependencies": {'])
+    findings = [f for answer in answers for f in check(manifest, lookup=FakeLookup(answer))]
+    findings.append(dependencies._lookalike(dependencies.Dependency(name, "npm", "package.json", 3), "react"))
+    assert {f.rule for f in findings} == {"deps/new", "deps/missing", "deps/young", "deps/lookalike"}
+    for finding in findings:
+        assert "`x @acme/admins y`" in finding.title
+        for text in (finding.title, finding.detail, finding.suggestion):
+            assert "@acme" not in "".join(text.split("`")[::2])
+
+
 def test_a_brand_new_package_is_high_and_says_its_age():
     lookup = FakeLookup({"left-padx": PackageInfo(True, NOW - timedelta(days=3))})
     findings = check(diff("package.json", ['    "left-padx": "^1.0.0"'], context=["{", '  "dependencies": {']), lookup=lookup)

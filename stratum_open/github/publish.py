@@ -19,8 +19,9 @@ from stratum_open.engine import MAX_SNIPPET, default_conclusion
 from stratum_open.findings import Finding, counts, severity_rank
 from stratum_open.github.api import GitHub, GitHubError
 from stratum_open.policy import Policy
-from stratum_open.review import COMMAND, MIN_REPEATED_FILES
+from stratum_open.review import COMMAND, MIN_REPEATED_FILES, close_code
 from stratum_open.triage import COLORS, DESCRIPTIONS, KEYS, Triage, label_for
+from stratum_open.util import in_code
 
 CHECK_NAME = "Stratum"
 SUMMARY_MARKER = "<!-- stratum:summary -->"
@@ -99,6 +100,10 @@ def stopped_body(body: str) -> str | None:
 @dataclass
 class State:
     head: str = ""  # the last commit reviewed; the model read it all except `unread`
+    # The commit the last review was for. `head` stays at an older one when `unread` is too long to keep, and moves
+    # with a redraw (an ignore's), which isn't a review.
+    reviewed: str = ""
+    base: str = ""  # the base branch of the diff read up to `head`; "" in an older release's state
     # The model's findings, and the checks' that take a registry's or OSV's answer, with "snippet". Last, with "covered", those
     # left out for another on the same lines, and whether they were on the PR before that ("reported").
     findings: list[dict[str, Any]] = field(default_factory=list)
@@ -123,7 +128,9 @@ class State:
     def encode(self) -> str:
         data = asdict(self)
         data["findings"] = data["findings"][:MAX_STATE_FINDINGS]
-        raw = json.dumps(data, separators=(",", ":")).encode("utf-8")
+        # In UTF-8, since escapes take up to three times the room and names from the PR in here could then fill the
+        # comment. A lone surrogate has no UTF-8 form, so it stays an escape.
+        raw = json.dumps(data, separators=(",", ":"), ensure_ascii=False).encode("utf-8", "backslashreplace")
         return f"<!-- stratum:state {base64.b64encode(raw).decode('ascii')} -->"
 
     @classmethod
@@ -135,6 +142,8 @@ class State:
             data = json.loads(base64.b64decode(match.group(1)))
             return cls(
                 head=str(data.get("head", "")),
+                reviewed=str(data.get("reviewed", data.get("head", ""))),  # an older release's state has only `head`
+                base=str(data.get("base") or ""),
                 findings=[f for f in data.get("findings", []) if isinstance(f, dict)],
                 said_of=str(data.get("said_of") or ""),
                 model_summary=str(data.get("model_summary") or ""),
@@ -597,7 +606,7 @@ def _same_issue(issue: int, others: list[str]) -> str:
 
 
 def _listed(finding: Finding) -> str:
-    where = f"`{finding.path}`" + (f" line {finding.line_start}" if finding.line_start else "") if finding.path else "the PR"
+    where = in_code(finding.path) + (f" line {finding.line_start}" if finding.line_start else "") if finding.path else "the PR"
     return f"- **{LABEL[finding.severity]} · {finding.category}** in {where}: {finding.title}. {_short(finding.detail, 220)}"
 
 
@@ -616,7 +625,7 @@ def upsert_summary(gh: GitHub, number: int, existing: dict | None, body: str) ->
 
 def _short(text: str, limit: int) -> str:
     text = " ".join(text.split())
-    return text if len(text) <= limit else text[: limit - 1].rsplit(" ", 1)[0] + "…"
+    return text if len(text) <= limit else close_code(text[: limit - 1].rsplit(" ", 1)[0] + "…")
 
 
 # ── check run and labels ─────────────────────────────────────────────────
@@ -626,6 +635,14 @@ _LEVEL = {"critical": "failure", "high": "failure", "medium": "warning", "low": 
 
 # The rule lives in the engine, which computes it for every review.
 conclusion = default_conclusion
+
+
+def check_text(body: str) -> str:
+    """The check run's summary: the comment above its first folded block, in
+    whole lines, so a cut never leaves a file's name half in its code span. A
+    "<details>" inside a line is part of a name."""
+    text = body.split("\n<details>")[0]
+    return text if len(text) <= 2000 else text[:2000].rpartition("\n")[0]
 
 
 def publish_check(gh: GitHub, head_sha: str, findings: list[Finding], summary_text: str, *, conclusion: str,
@@ -649,7 +666,7 @@ def publish_check(gh: GitHub, head_sha: str, findings: list[Finding], summary_te
         }
         for f in findings if f.anchored
     ][:MAX_ANNOTATIONS]
-    gh.check_run(head_sha, name, conclusion, title, summary_text[:2000], "", annotations, **({"run_id": run_id} if run_id else {}))
+    gh.check_run(head_sha, name, conclusion, title, summary_text, "", annotations, **({"run_id": run_id} if run_id else {}))
 
 
 def early_check_title(findings: list[Finding]) -> str:

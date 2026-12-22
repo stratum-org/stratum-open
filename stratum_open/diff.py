@@ -186,6 +186,16 @@ def _unquote(path: str) -> str:
 
 _C_ESCAPES = {b"a": b"\a", b"b": b"\b", b"f": b"\f", b"n": b"\n", b"r": b"\r", b"t": b"\t", b"v": b"\v", b"\\": b"\\", b'"': b'"'}
 
+_QUOTES = str.maketrans({char.decode(): f"\\{name.decode()}" for name, char in _C_ESCAPES.items()})
+
+
+def quote_path(path: str) -> str:
+    """`path` as git writes it in a diff, for one put together from a forge's
+    file list: in C quotes when it holds a character that would end its line,
+    so the rest of a name can't read as a line of the diff."""
+    quoted = path.translate(_QUOTES)
+    return path if quoted == path == path.strip() else f'"{quoted}"'
+
 
 def _unescape(text: bytes) -> bytes:
     """git's C-style quoting undone: the named escapes and `\\NNN` octal

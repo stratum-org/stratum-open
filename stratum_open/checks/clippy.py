@@ -39,6 +39,7 @@ from stratum_open.checks import tools
 from stratum_open.checks.common import extension, find_program, is_test_path
 from stratum_open.diff import FileDiff
 from stratum_open.findings import Finding
+from stratum_open.util import in_code
 
 MAX_CRATES = 3
 TIMEOUT_SECONDS = 600  # over every crate: a first build of a big crate's dependencies takes minutes
@@ -146,7 +147,7 @@ def run_crate(worktree: str, root: str, paths: list[str], seconds: float) -> tup
             break
     problem = ""
     if error or result.returncode != 0:
-        where = f"the crate in `{root}`" if root else "the crate"
+        where = f"the crate in {in_code(root)}" if root else "the crate"
         first = tools.first_line(error) or tools.first_line(result.stderr)
         reason = tools.code_span(first) if first else f"exit code {result.returncode}"
         problem = f"Clippy couldn't build {where} ({reason}), so its findings there are missing."

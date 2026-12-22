@@ -31,6 +31,19 @@ def count(n: int, noun: str) -> str:
     return f"{n} {noun}{'' if n == 1 else 's'}"
 
 
+def in_code(text: str, limit: int = 200) -> str:
+    """Text a contributor chose (a path, a branch, a package's name) as a code
+    span: one line, no backticks, at most `limit` characters, so nothing in it
+    is read as Markdown or mentions anyone."""
+    text = " ".join(text.replace("`", "").split())
+    return f"`{text if len(text) <= limit else text[:limit - 1] + '…'}`"
+
+
+def close_code(text: str) -> str:
+    """`text`, just cut short, with the code span the cut left open closed."""
+    return text + "`" * (text.count("`") % 2)
+
+
 def redact(text: str) -> str:
     """`text` with anything shaped like a credential replaced, for anything
     that's written down: the database, a log line, an error message."""

@@ -4,7 +4,7 @@ from email.utils import format_datetime
 
 import pytest
 
-from stratum_open.util import count, retry_after
+from stratum_open.util import close_code, count, in_code, retry_after
 
 
 def date_header(offset: timedelta, zone: str) -> str:
@@ -32,6 +32,22 @@ def not_utc(monkeypatch):
 def test_count_is_singular_only_for_one():
     assert count(1, "file") == "1 file"
     assert [count(n, "serious finding") for n in (0, 2)] == ["0 serious findings", "2 serious findings"]
+
+
+@pytest.mark.parametrize("name, span", [
+    ("src/a b.py", "`src/a b.py`"),
+    ("x` @acme/admins `", "`x @acme/admins`"),
+    ("a\n\n@acme **b**\r\tc", "`a @acme **b** c`"),
+    ("d/" * 99 + "ab", "`" + "d/" * 99 + "ab`"),
+    ("d/" * 99 + "abc", "`" + "d/" * 99 + "a…`"),
+])
+def test_a_name_the_pr_chose_stays_in_one_code_span(name, span):
+    assert in_code(name) == span
+
+
+def test_a_cut_closes_the_code_span_it_opened():
+    assert close_code("changes `src/ap") == "changes `src/ap`"
+    assert close_code("changes `src/app.py` and") == "changes `src/app.py` and"
 
 
 @pytest.mark.parametrize("value", [None, "", "   "])

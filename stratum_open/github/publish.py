@@ -21,6 +21,7 @@ from stratum_open.github.api import GitHub, GitHubError
 from stratum_open.policy import Policy
 from stratum_open.review import COMMAND, MIN_REPEATED_FILES
 from stratum_open.triage import COLORS, DESCRIPTIONS, KEYS, Triage, label_for
+from stratum_open.util import close_code, in_code
 
 CHECK_NAME = "Stratum"
 SUMMARY_MARKER = "<!-- stratum:summary -->"
@@ -595,7 +596,7 @@ def _same_issue(issue: int, others: list[str]) -> str:
 
 
 def _listed(finding: Finding) -> str:
-    where = f"`{finding.path}`" + (f" line {finding.line_start}" if finding.line_start else "") if finding.path else "the PR"
+    where = in_code(finding.path) + (f" line {finding.line_start}" if finding.line_start else "") if finding.path else "the PR"
     return f"- **{LABEL[finding.severity]} · {finding.category}** in {where}: {finding.title}. {_short(finding.detail, 220)}"
 
 
@@ -614,7 +615,7 @@ def upsert_summary(gh: GitHub, number: int, existing: dict | None, body: str) ->
 
 def _short(text: str, limit: int) -> str:
     text = " ".join(text.split())
-    return text if len(text) <= limit else text[: limit - 1].rsplit(" ", 1)[0] + "…"
+    return text if len(text) <= limit else close_code(text[: limit - 1].rsplit(" ", 1)[0] + "…")
 
 
 # ── check run and labels ─────────────────────────────────────────────────

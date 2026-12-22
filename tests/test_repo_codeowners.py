@@ -74,6 +74,11 @@ def test_the_note_names_owners_in_code_style():
     assert codeowners.owners_note(codeowners.parse("/docs/ @d\n"), ["src/x.py"]) == []
 
 
+def test_the_note_keeps_a_files_name_in_its_code_span():
+    [note] = codeowners.owners_note(codeowners.parse("* @acme/core\n"), ["a` @mona `.md"])
+    assert note == "CODEOWNERS: `@acme/core` for `a @mona .md`."
+
+
 def test_each_changed_file_gets_who_imports_it_and_what_it_imports(tmp_path):
     for path, text in {
         "app/__init__.py": "",

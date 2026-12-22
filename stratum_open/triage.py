@@ -22,7 +22,7 @@ from stratum_open.platform import CI
 from stratum_open.policy import Policy
 from stratum_open.review import demention
 from stratum_open.track_record import AuthorRecord
-from stratum_open.util import count
+from stratum_open.util import close_code, count, in_code
 
 if TYPE_CHECKING:
     from stratum_open.agent_prs import AgentResult
@@ -130,7 +130,7 @@ def triage(
         needs_work.append("CI is failing.")
     blocking = [f for f in findings if f.severity == "critical" or (f.source == "check" and f.blocking and not f.needs_human)]
     if blocking:
-        needs_work.append(f"{count(len(blocking), 'serious finding')} to fix: " + "; ".join(sorted({f.title for f in blocking}))[:200] + ".")
+        needs_work.append(f"{count(len(blocking), 'serious finding')} to fix: " + close_code("; ".join(sorted({f.title for f in blocking}))[:200]) + ".")
     if policy.triage.require_linked_issue and facts.unlinked:
         needs_work.append("No linked issue, and this project asks for one.")
     if matches_description == "no":
@@ -200,7 +200,7 @@ def _needs_human_reasons(findings: list[Finding]) -> list[str]:
     for finding in findings:
         if finding.needs_human and (finding.rule, finding.path) not in seen:
             seen.add((finding.rule, finding.path))
-            where = f" (`{finding.path}`)" if finding.path else ""
+            where = f" ({in_code(finding.path)})" if finding.path else ""
             reasons.append(f"{finding.title}{where}.")
     return reasons[:8]
 
@@ -248,7 +248,7 @@ def render_queue(rows: list[tuple[PRFacts, Triage | None]], policy: Policy) -> s
             continue
         lines += [f"### {label_for(policy, key)} ({len(group)})", ""]
         for facts, result in group:
-            why = "; ".join(result.reasons or result.evidence)[:180]
+            why = close_code("; ".join(result.reasons or result.evidence)[:180])
             # Titles and finding titles (model text) alike: nobody named in them is pinged.
             lines.append(demention(f"- #{facts.number} {facts.title[:80]} · +{facts.additions}/−{facts.deletions}{also.get(facts.number, '')}"
                                    + (f" · {why}" if why else "")))

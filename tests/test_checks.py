@@ -953,6 +953,11 @@ def test_a_moved_file_without_its_text_is_named_in_a_low_finding():
     assert "checks/moved-unread" not in rules(run(moved("lib/helper.py", "app/helper.py")))  # it was checked before
 
 
+def test_the_name_of_a_file_moved_unread_stays_in_its_code_span():
+    finding = only(run(moved("tests/helper.py", "app/x` @acme `y.py")), "checks/moved-unread")
+    assert "`app/x @acme y.py`" in finding.detail
+
+
 @pytest.mark.parametrize("path", ["assets/logo.png", "assets/font.woff2", "dist/app.wasm"])
 def test_a_moved_binary_file_is_not_checked_or_named(path):
     assert rules(run(moved(f"tests/fixtures/{path.rsplit('/', 1)[-1]}", path))) == []

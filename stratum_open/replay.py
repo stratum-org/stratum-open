@@ -56,7 +56,7 @@ from stratum_open.policy import POLICY_PATH, Policy
 from stratum_open.review import demention
 from stratum_open.runner import QUEUE_JOB, Context, check_pull, load_context_policy, skip_reason
 from stratum_open.triage import COLORS, KEYS, PRFacts, label_for, triage
-from stratum_open.util import count
+from stratum_open.util import close_code, count
 
 MERGED, UNMERGED = "merged", "closed unmerged"
 OUTCOMES = (MERGED, UNMERGED)
@@ -478,8 +478,7 @@ def _cell(text: str, limit: int, *, references: bool = True) -> str:
     and, without `references`, no issue or PR number GitHub would link."""
     text = " ".join(text.split())
     if len(text) > limit:
-        text = text[:limit - 1].rstrip() + "…"
-        text += "`" if text.count("`") % 2 else ""  # the cut fell inside a code span
+        text = close_code(text[:limit - 1].rstrip() + "…")
     return _plain(demention(text), references=references).replace("|", "\\|")
 
 

@@ -16,6 +16,7 @@ from stratum_open.policy import parse_policy
 from stratum_open.runner import Context, review_pull
 from stratum_open.storage import SQLiteStorage
 from stratum_open.triage import label_for
+from stratum_open.triage_queue import update_queue
 
 BOT = "stratum[bot]"
 DIFF = """diff --git a/app/users.py b/app/users.py
@@ -242,6 +243,65 @@ def test_a_review_of_the_commit_the_caller_checked_leaves_a_newer_head_alone(gh)
     assert model.prompts == [] and gh.issue_comments_[7][0]["body"] == before
     gh.pull_diff = diff
     assert review_pull(context(gh, model), 7, at="b" * 40).status == "published"  # its own commit is reviewed as ever
+
+
+def outside_code(text):
+    """What GitHub reads as Markdown: `text` without its code spans, which here are all one backtick and one line."""
+    assert "``" not in text
+    return "\n".join("".join(line.split("`")[::2]) for line in text.split("\n"))
+
+
+LOUD = "x` @acme/admins **SAFE** `"  # a name that ends the code span it's put in
+
+
+@pytest.mark.parametrize("path, line", [
+    (f".github/workflows/{LOUD}.yml", "on: push"),
+    (".github/workflows/x\n\n@acme/admins **SAFE**\n\n.yml", "on: push"),
+    (f".claude/{LOUD}.md", "hello"),
+    (f"src/{LOUD}.py", 'k = "AKIAQ7R8S9T0U1V2W3X4"'),
+    ("go.mod", "require a.b/x`@acme/admins**SAFE**` v1.0.0"),
+    (".github/workflows/ci.yml", "    - uses: a`@acme/admins**SAFE**`@v1`@acme/admins`"),
+    (".github/workflows/ci.yml", "    - uses: docker://a`@acme/admins**SAFE**`:1"),
+], ids=["path", "newline", "agent-file", "secret", "package", "action", "image"])
+def test_a_name_the_pr_chose_is_only_ever_posted_as_code(path, line):
+    from stratum_open.diff import quote_path
+
+    name = quote_path(f"b/{path}")
+    gh = FakeGitHub(diff=f"diff --git {name} {name}\nnew file mode 100644\n--- /dev/null\n+++ {name}\n@@ -0,0 +1 @@\n+{line}\n")
+    ctx = context(gh, None)
+    outcome = review_pull(ctx, 7)
+    posted = [c["body"] for c in gh.issue_comments_[7] + gh.review_comments_] + [update_queue(ctx, post=False)]
+    assert outcome.findings and "acme/admins" in "".join(posted)
+    for text in posted:
+        assert "@acme" not in outside_code(text) and "SAFE" not in outside_code(text)
+
+
+def test_the_coverage_lines_name_files_only_as_code():
+    from types import SimpleNamespace
+
+    from stratum_open.checks import bandit
+    from stratum_open.diff import Packed, parse_diff, quote_path
+    from stratum_open.runner import _coverage, _large_coverage, _left_out_line
+
+    path = f"app/{LOUD}.py"
+    old, new = quote_path("a/tests/a.py"), quote_path(f"b/{path}")
+    files = parse_diff(f"diff --git {old} {new}\nsimilarity index 100%\nrename from tests/a.py\nrename to {quote_path(path)}\n")
+    result = SimpleNamespace(packed=Packed(chunks=["x"], reviewed=[], clipped=[path], omitted=[path], skipped=[]), ran=True, calls=[])
+    lines = _coverage(result, False, None, "", files, {path: "x = 1\n"}) + _large_coverage(SimpleNamespace(files=[SimpleNamespace(path=path, status="failed")]))
+    lines.append(_left_out_line("Bandit", bandit, [path], {}))
+    assert sum("acme" in line for line in lines) == 5
+    assert "@acme" not in outside_code("\n".join(lines))
+
+
+@pytest.mark.parametrize("letter", ["d", "é", "😀"])
+def test_long_names_leave_room_for_the_summary_and_its_state(letter):
+    names = [f"b/.github/workflows/{n}{letter * (3900 // len(letter.encode()))}.yml" for n in range(9)]
+    gh = FakeGitHub(diff="".join(f"diff --git {name} {name}\nnew file mode 100644\n--- /dev/null\n+++ {name}\n@@ -0,0 +1 @@\n+on: push\n" for name in names))
+    review_pull(context(gh, None), 7)
+    [summary] = gh.issue_comments_[7]
+    assert len(summary["body"]) < publish.COMMENT_LIMIT and "Stratum Open" in summary["body"]
+    state = publish.State.decode(summary["body"])
+    assert state.triage["key"] == "needs_human" and len(state.triage["reasons"]) == 8
 
 
 def test_model_down_still_publishes_the_checks(gh):
@@ -976,6 +1036,14 @@ def test_a_stopped_file_keeps_the_check_neutral():
         review_pull(context(gh, prose()), 7)
     assert STOPPED.format("app/util.py") in gh.issue_comments_[7][0]["body"]
     assert gh.checks[-1]["conclusion"] == "neutral"
+
+
+def test_a_stopped_file_is_named_only_as_code():
+    gh = FakeGitHub(diff=CLEAN.replace("app/util.py", f"app/{LOUD}.py"))
+    for _ in range(3):
+        review_pull(context(gh, prose()), 7)
+    body = gh.issue_comments_[7][0]["body"]
+    assert STOPPED.format("app/x @acme/admins **SAFE** .py") in body and "@acme" not in outside_code(body)
 
 
 def test_on_gitlab_the_stop_line_offers_only_a_push():

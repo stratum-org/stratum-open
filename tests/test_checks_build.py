@@ -443,6 +443,11 @@ def test_a_build_never_gets_the_jobs_tokens(monkeypatch, tmp_path):
     assert len(seen) == 3 and all(s["env"] is not None and "s1" not in s["env"].values() and "GOPATH" in s["env"] for s in seen)
 
 
+def test_names_from_the_pr_stay_inside_a_code_span():
+    assert tools.listed(["a` @acme `.go", "b.go"]) == "`a @acme .go`, `b.go`"
+    assert go_vet._module("/repo", "/repo/a` @acme `") == "the module in `a @acme`"
+
+
 def test_failure_reasons_from_the_tools_stay_inside_a_code_span(monkeypatch, tmp_path):
     installed(monkeypatch, "cargo")
     root = rust_crate(tmp_path / "r")

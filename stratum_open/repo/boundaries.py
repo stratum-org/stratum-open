@@ -52,6 +52,7 @@ from stratum_open.repo.graph import (
     JS_EXTENSIONS, MAX_FILES, PY_EXTENSIONS, SKIP_DIRS, Import, Resolver, _minified, _read, code_files, parse_imports,
 )
 from stratum_open.repo.hotspots import _read_at
+from stratum_open.util import in_code
 
 RULE = "boundaries/forbidden"
 NEW_EDGE_RULE = "boundaries/new-edge"
@@ -131,7 +132,7 @@ def _forbidden(file: FileDiff, source: str, target: str, rule: tuple[str, str, s
         title=f"`{source}` must not import `{target}`",
         detail=(
             f"`{source}` must not import `{target}` (rule `{a} -> {b}` in {POLICY_PATH})." + (f" Why: {why}" if why else "")
-            + f" This line imports {what}, which is in `{target}`.{also}"
+            + f" This line imports {in_code(what)}, which is in `{target}`.{also}"
         ),
         severity=severity,
         category="maintainability",
@@ -149,11 +150,13 @@ def _forbidden(file: FileDiff, source: str, target: str, rule: tuple[str, str, s
 
 
 def _new_edge(file: FileDiff, source: str, target: str, line: int, what: str, also: str, fail: bool) -> Finding:
+    names = in_code(f"{source} -> {target}")
+    source, target = in_code(source), in_code(target)
     return Finding(
-        title=f"New dependency: `{source}` now imports `{target}`",
+        title=f"New dependency: {source} now imports {target}",
         detail=(
-            f"Nothing in `{source}` imports `{target}` on the default branch. This line imports {what}, "
-            f"which is in `{target}`.{also} A new link between modules is easy to add and hard to take back."
+            f"Nothing in {source} imports {target} on the default branch. This line imports {in_code(what)}, "
+            f"which is in {target}.{also} A new link between modules is easy to add and hard to take back."
         ),
         severity="high" if fail else "low",
         category="maintainability",
@@ -161,8 +164,8 @@ def _new_edge(file: FileDiff, source: str, target: str, line: int, what: str, al
         line_start=line,
         line_end=line,
         suggestion=(
-            f"If `{source}` should depend on `{target}`, there's nothing to do. If not, reach it through code "
-            f"`{source}` already uses, or add `{source} -> {target}` to `boundaries.forbid` in {POLICY_PATH}."
+            f"If {source} should depend on {target}, there's nothing to do. If not, reach it through code "
+            f"{source} already uses, or add {names} to `boundaries.forbid` in {POLICY_PATH}."
         ),
         source="check",
         rule=NEW_EDGE_RULE,
@@ -271,7 +274,7 @@ def _targets(resolver: Resolver, importer: str, imp: Import, module_of: Callable
     that lands in a module."""
     resolved = resolver.resolve(importer, imp)
     if resolved or not guess:
-        return [(module, f"`{path}`", False) for path in resolved if (module := module_of(path))]
+        return [(module, path, False) for path in resolved if (module := module_of(path))]
     found = []
     named = f"{'.' * imp.level}{imp.module}"
     [own] = resolver.candidates(importer, replace(imp, names=())) or [[]]
@@ -281,7 +284,7 @@ def _targets(resolver: Resolver, importer: str, imp: Import, module_of: Callable
         if len(landing) == 1:
             # `from server import db` lands in `db` because of the name, so it's named too.
             what = (named + "." * bool(imp.module) + name) if name and landing != own_landing else named
-            found.append((landing.pop(), f"`{what}`", True))
+            found.append((landing.pop(), what, True))
     return found
 
 

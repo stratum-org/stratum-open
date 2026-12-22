@@ -6,7 +6,7 @@ Each run's summary.md holds that run's numbers, and the READMEs quote a few of
 them by hand, where a copy can drift. This reads every folder under
 benchmark/results/ with the scorers' own functions and writes
 benchmark/RESULTS.md: each number with its sample size, a 95% interval, and
-how much of it a person has marked. tests/test_results_page.py fails when the
+how much of it has been read and marked. tests/test_results_page.py fails when the
 page is out of date, or when a README quotes a figure the results don't give.
 
 Nothing here reviews a PR or calls a model. The page has no dates and no paths
@@ -286,7 +286,7 @@ def render(page: dict) -> str:
     lines = [
         "# Results",
         "",
-        "Every number the benchmarks give: its sample size, its 95% interval, how many runs it comes from, and how much of it a person has marked. "
+        "Every number the benchmarks give: its sample size, its 95% interval, how many runs it comes from, and how much of it has been read and marked. "
         "How each benchmark works is in the [README](README.md).",
         "",
         "This page is generated from the files in [results/](results/), so don't edit it. After adding or marking a run, run "
@@ -329,7 +329,7 @@ def _models_section(page: dict) -> list[str]:
         "",
         "- **Variant:** the run's name for what it changed in the Action's settings. `-` is the settings as they come.",
         "- **Cases:** how many PRs the run reviewed with the bug. *(dev)* is a run on the dev set alone, the cases a change is tuned on.",
-        f"- **Found:** a finding within {planted.LINES_NEAR} lines of the bug, which a person read and marked as describing it.",
+        f"- **Found:** a finding within {planted.LINES_NEAR} lines of the bug, which was read and marked as describing it, by a person unless the run's notes say otherwise.",
         "- **At least:** a finding near a bug isn't marked yet, so the count is a lower bound. "
         "Its interval runs up to where it would end if every such case were marked found.",
         f"- **Near the line when clean:** clean PRs with a finding within {planted.LINES_NEAR} lines of where the bug goes.",

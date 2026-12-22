@@ -1,0 +1,5 @@
+# The logic pass with ten lines of code around each hunk, for a thinking model with its thinking turned off.
+review:
+  reasoning: "off"
+  logic_pass: true
+  context_lines: 10

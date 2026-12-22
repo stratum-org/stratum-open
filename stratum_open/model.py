@@ -181,7 +181,12 @@ class Model:
                 data = self._post(f"{self.endpoint}/chat/completions", body)
                 break
             except ModelError as exc:
-                optional = next((key for key in ("reasoning_effort", "chat_template_kwargs", "response_format") if key in body), None)
+                # OpenAI's reasoning models refuse max_tokens and name the field they take instead. It's sent only to a
+                # server that names it: one that doesn't know it may ignore it, and answer with no limit at all.
+                if exc.status in (400, 422) and "max_tokens" in body and "max_completion_tokens" in str(exc):
+                    body["max_completion_tokens"] = body.pop("max_tokens")
+                    continue
+                optional = next((key for key in ("reasoning_effort", "chat_template_kwargs", "response_format", "temperature") if key in body), None)
                 # 400, or 422 from an API that checks the fields it's sent (Mistral's)
                 if exc.status not in (400, 422) or optional is None:
                     raise

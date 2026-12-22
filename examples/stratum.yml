@@ -1,4 +1,7 @@
-# Copy to .github/workflows/stratum.yml in your repo.
+# Copy to .github/workflows/stratum.yml in your repo. On a public repo, also add
+# an Actions policy that allows every event under `on:` below for this file
+# (Settings > Actions > Policies): GitHub blocks pull_request_target without one.
+# https://github.com/stratum-org/stratum-open#quick-start-the-github-action
 #
 # It runs on pull_request_target so it can comment on PRs from forks. That's
 # safe here because the workflow checks out your default branch, never the

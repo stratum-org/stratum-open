@@ -159,9 +159,9 @@ def test_json_that_is_not_the_expected_shape(pr, fake_model, make_context, logs,
 def test_context_window_exceeded_on_an_openai_server(pr, fake_openai_model, make_context, make_model, logs):
     error = {"error": {"message": "This model's maximum context length is 8192 tokens. However, your messages resulted in 9000 tokens.",
                        "type": "invalid_request_error", "code": "context_length_exceeded"}}
-    fake_openai_model.queue(Response.status(400, error), Response.status(400, error))
+    fake_openai_model.queue(*[Response.status(400, error)] * 3)
     outcome = review_pull(make_context(model=make_model(endpoint=fake_openai_model.url, retries=0)), 7)
-    assert [c["path"] for c in fake_openai_model.chat_calls] == ["/v1/chat/completions"] * 2  # once with JSON mode, once without
+    assert [c["path"] for c in fake_openai_model.chat_calls] == ["/v1/chat/completions"] * 3  # with JSON mode, without it, then without a temperature
     checks_only(pr, outcome, logs, says="maximum context length")
 
 

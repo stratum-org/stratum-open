@@ -1,0 +1,5 @@
+case,set,kind,path,line,model,variant,version,seconds,shown,calls,failed_calls,findings,near,error
+pallets/werkzeug#3337,dev,negated-condition,src/werkzeug/http.py,1356,hf.co/Zyphra/ZAYA1.5-8B-Diffusion-GGUF:Q4_K_M,reasoning-off-logic-context10,clean,232.2,yes,4,0,5,0,
+psf/requests#7496,dev,flipped-comparison,src/requests/models.py,241,hf.co/Zyphra/ZAYA1.5-8B-Diffusion-GGUF:Q4_K_M,reasoning-off-logic-context10,clean,92.9,yes,2,0,1,0,
+Textualize/textual#6464,dev,wrong-boolean,src/textual/screen.py,1532,hf.co/Zyphra/ZAYA1.5-8B-Diffusion-GGUF:Q4_K_M,reasoning-off-logic-context10,clean,146.3,yes,2,0,2,2,
+pypa/pip#14349,dev,off-by-one,src/pip/_internal/cli/autocompletion.py,144,hf.co/Zyphra/ZAYA1.5-8B-Diffusion-GGUF:Q4_K_M,reasoning-off-logic-context10,clean,133.2,yes,4,0,3,0,

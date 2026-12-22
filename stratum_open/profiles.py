@@ -13,7 +13,8 @@ context window, else whether it runs locally.
 Whatever the profile, a model family can need settings of its own
 (`MODEL_SETTINGS`): gpt-oss gets `review.reasoning: low`,
 `review.verify: strict`, `review.logic_pass: true` and
-`review.context_lines: 10`, again unless the policy file set them.
+`review.context_lines: 10`, and ZAYA1.5 `review.reasoning: off`, again unless
+the policy file set them.
 """
 
 from __future__ import annotations
@@ -74,6 +75,11 @@ MODEL_SETTINGS: tuple[tuple[re.Pattern[str], dict[str, tuple[Any, str]]], ...] =
         "review.verify": ("strict", "it halves the wrong comments and costs no real catches"),
         "review.logic_pass": (True, "with ten lines of context it found 27 of 39 planted bugs against 18, though a review takes about three times as long"),
         "review.context_lines": (10, "the logic pass finds more with the code around each change, and either alone finds only one or two more"),
+    }),
+    # hf.co/Zyphra/ZAYA1.5-8B-Diffusion-GGUF:Q4_K_M on Ollama, Zyphra/ZAYA1.5-8B-Diffusion on vLLM.
+    # Thinking, none of its 21 calls had an answer; without, all 86 did (2026-12-21-zaya-actions-cpu).
+    (re.compile(r"(?:^|/)zaya1\.5-", re.IGNORECASE), {
+        "review.reasoning": ("off", "otherwise the thinking uses up the output budget and the replies come back empty"),
     }),
 )
 

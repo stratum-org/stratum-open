@@ -222,7 +222,7 @@ def _secrets(path: str, number: int, text: str, lines: dict[int, str], test: boo
     if _TEMPLATE_FILE.search(basename(path).lower()):
         return []
     ext, kind = extension(path), _token_kind(text) or _private_key(number, text, lines)
-    if kind is None and not test and not _ENV_LOOKUP.search(text):
+    if kind is None and not test:
         for match in itertools.chain(_ASSIGNED.finditer(text), _UNQUOTED.finditer(text) if _ENV_FILE.match(path) else ()):
             if match.group("q") == "`" and (ext not in _BACKTICKS or len(text) > MAX_LINE or is_comment(text)
                                             or _WORDY.fullmatch(match.group("value")) or not _is_code(text, match.start("q"), ext)):
@@ -268,7 +268,7 @@ def _private_key(number: int, text: str, lines: dict[int, str]) -> str | None:
 
 
 def _real_value(value: str) -> bool:
-    if _PLACEHOLDER.search(value) or len(set(value)) < 5:
+    if _PLACEHOLDER.search(value) or _ENV_LOOKUP.search(value) or len(set(value)) < 5:
         return False
     if _WORDY.fullmatch(value.strip("_")) and len(value.strip("_")) < 20:
         return False

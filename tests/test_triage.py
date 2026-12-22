@@ -119,6 +119,37 @@ def test_changing_a_test_without_deleting_one_is_evidence(hunk):
     assert triage(pay_diff(hunk), [], POLICY).evidence == ["Changes tests."]
 
 
+@pytest.mark.parametrize("line", [
+    "from numpy.testing import assert_allclose",
+    "    assert_allclose,",  # one name of an import that spans several lines
+    "import static org.junit.jupiter.api.Assertions.assertTrue;",
+    "import assert from 'node:assert';",
+    "const assert = require('assert');",
+    "const should = require('chai').should();",
+    '\t"github.com/stretchr/testify/assert"',
+    "use pretty_assertions::assert_eq;",
+    "using static Xunit.Assert;",
+    "#include <assert.h>",
+])
+def test_taking_out_an_import_of_an_assertion_deletes_no_test(line):
+    assert triage(pay_diff(f"@@ -1,3 +1,2 @@\n a\n-{line}\n b"), [], POLICY).evidence == ["Changes tests."]
+    # With the assertion that used it, a test is gone.
+    assert triage(pay_diff(f"@@ -1,4 +1,2 @@\n a\n-{line}\n-    assert RATE == 2\n b"), [], POLICY).evidence == []
+
+
+@pytest.mark.parametrize("line", [
+    "    require.NoError(t, err)",
+    "const error = assert.throws(() => require('./pay'));",
+    "require('assert').equal(rate, 2);",
+    "using (var error = Assert.Throws<RateError>(Pay)) {",
+    'assert_output "2"',
+    "import('./pay').then(({ rate }) => expect(rate).toBe(2));",
+    "assertEquals(2, rate)",
+])
+def test_an_assertion_that_looks_like_an_import_still_counts(line):
+    assert triage(pay_diff(f"@@ -1,3 +1,2 @@\n a\n-{line}\n b"), [], POLICY).reasons[-1] == "Code changed, and tests were only deleted."
+
+
 def test_ready_can_ask_for_evidence():
     """B3 in #50: with `triage.ready_min_evidence`, a PR nothing else fits is
     `ready` only with that many things in its favour, and `low effort` with

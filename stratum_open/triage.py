@@ -51,6 +51,11 @@ _UNANSWERED = re.compile(r"(?:[-*+]|\d+[.)])\s*+(?:\[\s*+\].*+)?|[-*_\s]*+")
 # A line that checks something, in most languages' tests. A PR that only takes other lines out of a test file (a skip
 # marker, a sleep, an unused import) hasn't deleted a test.
 _ASSERTS = re.compile(r"assert(?!ion)|\bexpect\w*\s*[({.]|\braises\(|\.should\b|\bt\.(?:Error|Fatal)|\brequire\.\w+\(t\b", re.IGNORECASE)
+# One that only brings an assertion's name in: an import, `const assert = require("assert")`, or a line of a longer
+# import, which is a quoted path in Go and a name with a comma elsewhere. `require("assert").equal(a, b)` and C#'s
+# `using (var e = Assert.Throws(f))` check something; `require("chai").should()` doesn't.
+_IMPORT = re.compile(r"""\s*(?:(?:import|from|use)\s|using\s[^(]*$|#\s*include\b|(?:"[^"]*"|\w+,)$"""
+                     r"""|(?:(?:const|let|var)\b[^=]*=\s*)?require\(['"][^'"]*['"]\)(?!(?:\.\w+)*\((?!\))))""")
 MIN_DESCRIPTION_CHARS = 40
 # GitHub holds an outside contributor's `pull_request` workflows until a maintainer approves them
 # (first-time contributors by default; every outside collaborator, if the repo says so).
@@ -90,7 +95,7 @@ class PRFacts:
             author=(pull.get("user") or {}).get("login", ""), draft=bool(pull.get("draft")),
             additions=pull.get("additions", 0), deletions=pull.get("deletions", 0), paths=[f.path for f in files],
             deleted={f.path for f in files if f.status == "deleted"
-                     or (not f.additions and any(_ASSERTS.search(line) for line in f.removed()))},
+                     or (not f.additions and any(_ASSERTS.search(line) and not _IMPORT.match(line) for line in f.removed()))},
         )
 
 

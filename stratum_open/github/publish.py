@@ -19,9 +19,9 @@ from stratum_open.engine import default_conclusion
 from stratum_open.findings import Finding, counts, severity_rank
 from stratum_open.github.api import GitHub, GitHubError
 from stratum_open.policy import Policy
-from stratum_open.review import COMMAND, MIN_REPEATED_FILES
+from stratum_open.review import COMMAND, MIN_REPEATED_FILES, close_code
 from stratum_open.triage import COLORS, DESCRIPTIONS, KEYS, Triage, label_for
-from stratum_open.util import close_code, in_code
+from stratum_open.util import in_code
 
 CHECK_NAME = "Stratum"
 SUMMARY_MARKER = "<!-- stratum:summary -->"

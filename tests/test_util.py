@@ -5,7 +5,7 @@ from email.utils import format_datetime
 import pytest
 
 from stratum_open.checks.patterns import _token_kind
-from stratum_open.util import close_code, count, in_code, redact, retry_after
+from stratum_open.util import count, in_code, redact, retry_after
 
 
 def date_header(offset: timedelta, zone: str) -> str:
@@ -44,12 +44,6 @@ def test_count_is_singular_only_for_one():
 ])
 def test_a_name_the_pr_chose_stays_in_one_code_span(name, span):
     assert in_code(name) == span
-
-
-def test_a_cut_closes_the_code_span_it_opened():
-    assert close_code("changes `src/ap") == "changes `src/ap`"
-    assert close_code("changes `src/app.py` and") == "changes `src/app.py` and"
-    assert close_code("like ```python @app.route('/`x`') …") == "like ```python @app.route('/`x`') …```"
 
 
 # One of each kind the secrets check knows, in two pieces so nothing scanning this repo takes it for a real one.

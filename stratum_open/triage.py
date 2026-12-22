@@ -20,9 +20,9 @@ from stratum_open.areas import TEST_PATH
 from stratum_open.findings import Finding
 from stratum_open.platform import CI
 from stratum_open.policy import Policy
-from stratum_open.review import plain
+from stratum_open.review import close_code, plain
 from stratum_open.track_record import AuthorRecord
-from stratum_open.util import close_code, count, in_code
+from stratum_open.util import count, in_code
 
 if TYPE_CHECKING:
     from stratum_open.agent_prs import AgentResult

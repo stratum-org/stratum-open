@@ -53,10 +53,10 @@ from stratum_open.diff import parse_diff
 from stratum_open.github.api import GitHub, GitHubError
 from stratum_open.platform import CI
 from stratum_open.policy import POLICY_PATH, Policy
-from stratum_open.review import demention, plain, put_in_code
+from stratum_open.review import close_code, demention, plain, put_in_code
 from stratum_open.runner import QUEUE_JOB, Context, check_pull, load_context_policy, skip_reason
 from stratum_open.triage import COLORS, KEYS, PRFacts, label_for, triage
-from stratum_open.util import close_code, count
+from stratum_open.util import count
 
 MERGED, UNMERGED = "merged", "closed unmerged"
 OUTCOMES = (MERGED, UNMERGED)

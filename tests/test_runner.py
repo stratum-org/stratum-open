@@ -1066,6 +1066,15 @@ def test_a_stopped_file_keeps_the_check_neutral():
     assert gh.checks[-1]["conclusion"] == "neutral"
 
 
+@pytest.mark.parametrize("before", ["", "It escapes \\` by hand. "])
+def test_a_long_detail_cut_in_the_summary_closes_its_code(before):
+    detail = f"{before}The deploy step then runs `notify --to @acme/admins {'--channel releases ' * 12}` for each one."
+    gh = FakeGitHub(diff=DIFF)
+    review_pull(context(gh, FakeModel(model_answer([{"file": "app/users.py", "severity": "medium", "category": "bug", "title": "Notifies everyone", "detail": detail}]))), 7)
+    [line] = [line for line in gh.issue_comments_[7][0]["body"].split("\n") if "Notifies everyone. " in line]
+    assert line.endswith("…`") and "@acme" not in outside_code(line.replace("\\`", ""))
+
+
 def test_a_stopped_file_is_named_only_as_code():
     gh = FakeGitHub(diff=CLEAN.replace("app/util.py", f"app/{LOUD}.py"))
     for _ in range(3):

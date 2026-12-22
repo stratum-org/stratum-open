@@ -942,6 +942,14 @@ def _pieces(text: str):
         yield "text", text[start:]
 
 
+def close_code(text: str) -> str:
+    """`text`, just cut short, with the code span or block the cut left open
+    closed. The cut can go through the closing backticks too, so any at the
+    end are dropped first and written again."""
+    text = text.rstrip("`")
+    return text + next((run for kind, piece in _pieces(text) if kind == "text" for run in _TICKS.findall(piece)), "")
+
+
 def one_line(text: str) -> str:
     """Text for one line of a system prompt, its newlines and other control
     characters escaped: a PR's file name can hold a newline, and the text

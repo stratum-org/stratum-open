@@ -558,6 +558,16 @@ def test_demention_escapes_every_mention_github_would_link(text, escaped):
     assert demention(text) == escaped
 
 
+def test_a_cut_closes_the_code_span_it_opened():
+    from stratum_open.review import close_code
+
+    assert close_code("changes `src/ap") == "changes `src/ap`"
+    assert close_code("changes `src/app.py` and") == "changes `src/app.py` and"
+    assert close_code("like ```python @app.route('/`x`') …") == "like ```python @app.route('/`x`') …```"
+    assert close_code("escape \\` in `notify @acme …") == "escape \\` in `notify @acme …`"  # the first one opens nothing
+    assert close_code("cc ``@acme`") == "cc ``@acme``"  # cut inside the closing run
+
+
 # review.logic_pass: a second answer per chunk, from a prompt of its own.
 
 RETURN_LINE = {"file": "app/users.py", "code": "return cur.fetchone()", "line": 6, "severity": "high", "category": "bug",

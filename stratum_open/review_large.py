@@ -220,7 +220,10 @@ def review_files(
         shown_file = widened(file, contents, policy, budget)
         rendered = diffs.render(shown_file, style=style)
         if diffs.approx_tokens(rendered) > budget:
-            rendered = diffs._clip(shown_file, max(500, budget), diffs.approx_tokens, style)
+            rendered = diffs._clip(shown_file, max(500, budget), diffs.approx_tokens, style) if policy.review.large_patch == "clip" else ""
+            if not rendered:
+                review.reason = "too big for a call of its own"
+                continue
             review.clipped = True
         clipped = "This file is long, so only its first part is shown.\n" if review.clipped else ""
         user = FILE_USER.format(**parts, clipped=clipped, diff=rendered)
@@ -238,6 +241,8 @@ def review_files(
         answers.setdefault(task.file.path, []).append(data)
 
     for file, review in targets:
+        if review.reason:  # too big, so it wasn't sent
+            continue
         datas = answers.get(file.path, [])
         if not datas:
             review.status, review.reason = "failed", "the model didn't answer for this file"

@@ -66,6 +66,24 @@ def test_an_openai_server_gets_reasoning_effort_and_drops_what_it_refuses():
         ["reasoning_effort", "response_format"], ["response_format"], []]
 
 
+@pytest.mark.parametrize("reasoning, sent", [("low", "reasoning_effort"), ("off", "chat_template_kwargs")])
+@pytest.mark.parametrize("refused", ["response_format", "temperature", None])  # None: the reasoning field itself
+def test_a_field_the_error_names_is_the_only_one_dropped(refused, reasoning, sent):
+    refused = refused or sent
+
+    class Names(Recorder):
+        def post(self, url, json=None, **kwargs):
+            response = super().post(url, json, **kwargs)
+            others = "messages, model, max_tokens, response_format, temperature" if refused == sent else ""  # named, not refused
+            message = f"Unsupported value: '{refused}' is not supported with this model. {others}"
+            return response if response.ok else Response({"error": {"message": message, "param": refused}}, 400)
+
+    session = Names(OPENAI_REPLY, refuse={refused})
+    assert Model("https://api.example.com/v1", "o3", session=session, reasoning=reasoning).complete("s", "u").ok
+    assert len(session.bodies) == 2
+    assert session.bodies[1].keys() == {"model", "messages", "max_tokens", "response_format", "temperature", sent} - {refused}
+
+
 @pytest.mark.parametrize("reasoning, kwargs", [("default", None), ("low", None), ("off", {"enable_thinking": False})])
 def test_an_openai_server_is_told_not_to_think(reasoning, kwargs):
     session = Recorder(OPENAI_REPLY)
@@ -114,7 +132,7 @@ def test_an_openai_reasoning_model_gets_the_limit_under_its_new_name():
     reply = Model("https://api.example.com/v1", "o3", session=session).complete("s", "u", max_tokens=700)
     assert reply.ok and reply.text == '{"findings": []}'
     # Renamed at the first refusal, and no call goes without a limit, which could run up a bill.
-    assert [(body.get("max_tokens"), body.get("max_completion_tokens")) for body in session.bodies] == [(700, None)] + [(None, 700)] * 3
+    assert [(body.get("max_tokens"), body.get("max_completion_tokens")) for body in session.bodies] == [(700, None)] + [(None, 700)] * 2
 
 
 def test_a_refusal_that_keeps_naming_both_limits_renames_it_once():

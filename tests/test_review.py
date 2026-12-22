@@ -384,6 +384,48 @@ def test_a_reply_cut_off_mid_answer_keeps_the_findings_before_the_cut():
     assert result.calls[0]["salvaged"] is True
 
 
+@pytest.mark.parametrize("title", ["Update query has no WHERE clause", "Removed permission check", "Introduces privilege escalation"])
+def test_a_critical_finding_is_kept_though_its_title_starts_like_narration(title):
+    found = dict(json.loads(answer())["findings"][0], title=title, severity="critical")
+    assert [f.title for f in run(FakeModel(answer(findings=[found]))).findings] == [title]
+
+
+ASKED = json.loads(answer())
+CUT = json.dumps(dict(ASKED, findings=ASKED["findings"] * 2))[:-60]  # in its second finding
+
+
+@pytest.mark.parametrize("reply, complete", [
+    (json.dumps({"review": ASKED}), True),
+    ('The config sets {"debug": true} here.\n' + json.dumps(ASKED), True),
+    (json.dumps(ASKED["findings"]), False),
+    (json.dumps(dict(ASKED, findings=ASKED["findings"][0])), False),
+    ('If nothing is wrong I return {"summary": "", "findings": []}.\n' + json.dumps(ASKED), True),
+    ('If nothing is wrong I return {"summary": "", "findings": []}.\n' + CUT, False),
+    ("An empty {} is possible here.\n" + CUT, False),
+    ("[" + CUT, False),
+    ('The config is [{"debug": true}].\n' + CUT, False),
+], ids=["wrapped", "json-quoted-first", "bare-list", "one-finding-without-a-list", "empty-answer-quoted-first", "empty-answer-quoted-then-cut",
+        "stray-braces-then-cut", "in-a-list-and-cut", "list-quoted-then-cut"])
+def test_findings_in_another_shape_than_asked_are_read(reply, complete):
+    result = run(FakeModel(reply))
+    assert [f.title for f in result.findings] == ["SQL injection"]
+    assert result.complete is complete
+
+
+@pytest.mark.parametrize("reply", [
+    json.dumps(dict(ASKED, findings=None)), json.dumps(dict(ASKED, findings="SQL injection on line 5")), '{"status": "done"}',
+    'I return {"findings": []} if nothing is wrong.\n' + json.dumps(ASKED)[:-60],
+], ids=["null", "text", "another-object", "cut-off-in-its-first-finding"])
+def test_an_answer_with_no_list_of_findings_never_passes_for_a_clean_review(reply):
+    result = run(FakeModel(reply))
+    assert result.findings == [] and not result.complete
+
+
+def test_a_clean_answer_stays_clean_when_the_prose_after_it_holds_braces():
+    result = run(FakeModel(answer(findings=[]) + "\nThe {user_id} placeholder is fine."))
+    assert result.complete and result.summary.startswith("Switches")
+
+
 def test_near_json_and_mojibake_are_read():
     from stratum_open.model import parse_json, repair_text, salvage
 

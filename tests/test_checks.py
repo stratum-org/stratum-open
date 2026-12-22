@@ -1163,8 +1163,10 @@ def test_a_moved_binary_file_is_not_checked_or_named(path):
 
 @pytest.mark.parametrize("named, paths", [
     (True, ["app/a.py", "tests/a_test.go", "src/A.CS", "db/a.sql", "README.md", "requirements.txt", "requirements/dev.in", "go.mod", "Dockerfile",
-            "x.ps1", ".gitlab-ci.yml", ".github/workflows/ci.yml", ".github/actions/a/action.yml", ".env", "settings.toml", "tsconfig.json", ".cursorrules"]),
+            "x.ps1", ".gitlab-ci.yml", ".github/workflows/ci.yml", ".github/actions/a/action.yml", ".env", "settings.toml", "tsconfig.json", ".cursorrules",
+            "Gemfile", "a.gemspec", "run.zsh"]),
     (False, ["logo.png", "a.woff2", "a.zip", "bin/tool", "a.dat", "a.xlsx", "a.keystore", "model.safetensors", "bun.lockb", "config.bin", "config/a.icns",
+             "settings.icns", "Settings.nib", "config.xcf", "configuration.docx", "docker.vsdx", "nginx.heic", ".env.gpg", ".env.enc", ".claude/a.xlsx",
              ".claude/logo.png", ".github/scripts/a.py", "vendor/a.go", "dist/a.js", "poetry.lock", "package-lock.json"]),
 ])
 def test_a_binary_file_is_one_the_review_should_have_read_when_its_name_says_its_text(named, paths):

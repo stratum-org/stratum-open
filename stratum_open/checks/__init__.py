@@ -62,7 +62,8 @@ def unreadable(file: FileDiff, policy: Policy) -> bool:
         return file.withheld
     if ext in common.BINARY_EXTENSIONS or policy.ignored(path) and not workflows.scope(path):
         return False
-    return (ext in SOURCE_EXTENSIONS.union(CODE_EXTENSIONS, patterns.DOCS) or "config" in areas(common.basename(path))
+    name = common.basename(path)
+    return ((ext or name) in SOURCE_EXTENSIONS.union(CODE_EXTENSIONS, patterns.DOCS, patterns._FILLED_IN) or "config" in areas(name)
             or agents.instruction_file(path) or any(scope(path) - scope("") for scope in _SCOPES))
 
 

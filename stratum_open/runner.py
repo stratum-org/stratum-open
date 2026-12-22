@@ -505,7 +505,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         ctx.log(f"couldn't publish the check run: {exc}")
 
     if policy.triage.enabled and not facts.draft:
-        labels = label_names(pull)
+        labels = label_names(latest_pull)  # a command or a CI re-sort may have changed them during the review
         if agent is not None and policy.triage.agent_prs.label:
             try:
                 publish.apply_agent_label(gh, number, policy, agent.likely, agent.commits_read, labels)

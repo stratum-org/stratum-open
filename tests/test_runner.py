@@ -1,6 +1,7 @@
 """End to end on a fake GitHub: review, publish, push again, commands."""
 
 import base64
+import copy
 import json
 import time
 
@@ -440,6 +441,25 @@ def test_an_ignore_made_while_a_review_runs_is_kept(gh):
     assert "Dead code" not in summaries[0]["body"].split("<details>")[0]
     dead = next(t for t in gh.threads if "Dead code" in t["comments"][0]["body"])
     assert dead["resolved"] and "Ignored on this PR." in dead["comments"][0]["body"]
+
+
+def test_the_label_is_the_reviews_own_when_another_run_changed_it_meanwhile():
+    class GitHubAnswers(FakeGitHub):
+        def pull(self, number):  # GitHub's answer, which a later change doesn't reach
+            return copy.deepcopy(super().pull(number))
+
+    gh = GitHubAnswers(diff=CLEAN)
+    review_pull(context(gh, FakeModel(NO)), 7)
+    assert gh.labels[7] == ["triage: needs work"]
+
+    class SortedMeanwhile(FakeModel):
+        def complete(self, system, user, **kwargs):  # what an ignore, or CI finishing, can do to the label
+            gh.remove_label(7, "triage: needs work")
+            gh.add_labels(7, ["triage: ready"])
+            return super().complete(system, user, **kwargs)
+
+    assert review_pull(context(gh, SortedMeanwhile(NO)), 7, full=True).triage.key == "needs_work"
+    assert gh.labels[7] == ["triage: needs work"]
 
 
 def test_the_check_follows_findings_ignored_while_a_review_runs(gh):

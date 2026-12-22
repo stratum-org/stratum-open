@@ -677,6 +677,38 @@ def test_a_go_major_version_bump_is_not_new(old, new):
     assert len(new_names(diff("go.mod", [f"\t{new}"], removed=["\tgithub.com/you/lib/v2 v2.0.0"], context=["require ("]))) == 1
 
 
+# ── names and versions with escapes ──────────────────────────────────────
+
+
+@pytest.mark.parametrize("path,lines,line", [
+    ("Cargo.toml", ["[dependencies]", '"\\u0065vil" = "=1.0.0"'], 2),
+    ("Cargo.toml", ["[dependencies]", '"\\U00000065v\\x69l" = "=1.0\\u002e0"'], 2),
+    ("Cargo.toml", ['["dep\\u0065ndencies"]', 'evil = "\\u003d1.0.0"'], 2),
+    ("Cargo.toml", ["[dependencies]", 'serde = {"p\\u0061ckage" = "\\u0065vil", version = "=1.0.0"}'], 2),
+    ("pyproject.toml", ["[project]", 'dependencies = ["\\u0065vil\\u003d=1.0.0"]'], 2),
+    ("pyproject.toml", ["[tool.poetry.dependencies]", '"\\u0065vil" = {"v\\u0065rsion" = "1.0.0"}'], 2),
+    ("package.json", ["{", '  "dependencies": {', '    "\\u0065vil": "\\u0031.0.0"', "  }", "}"], 3),
+])
+def test_a_name_or_a_version_written_with_escapes_is_read_as_the_package_manager_does(path, lines, line):
+    ecosystem = {"Cargo.toml": "crates", "pyproject.toml": "pypi", "package.json": "npm"}[path]
+    text = diff(path, lines, new=True)
+    assert new_names(text) == [(ecosystem, "evil", line, True)] and pins(text) == [(ecosystem, "evil", "1.0.0", line)]
+
+
+def test_a_package_in_its_own_table_can_have_escapes_in_its_name():
+    text = diff("Cargo.toml", ['[dependencies."\\u0065vil"]', 'version = "=1.0.0"'], new=True)
+    assert new_names(text) == [("crates", "evil", 1, True)] and pins(text) == [("crates", "evil", "1.0.0", 2)]
+
+
+def test_writing_a_name_without_its_escapes_adds_no_package():
+    assert new_names(diff("Cargo.toml", ['evil = "1"'], removed=['"\\u0065vil" = "1"'], context=["[dependencies]"])) == []
+
+
+def test_an_escape_that_would_end_its_string_stays_one():
+    lines = ["[dependencies]", 'near = {features = ["\\u0022", "\\\\u0022"], path = "../near"}', 'thing = "1.0"']
+    assert new_names(diff("Cargo.toml", lines, new=True)) == [("crates", "thing", 3, True)]
+
+
 # ── long lines ───────────────────────────────────────────────────────────
 
 
@@ -701,6 +733,7 @@ def test_a_go_major_version_bump_is_not_new(old, new):
     ("Cargo.toml", ["target = {" + "a = {" * 8_000, "}" * 8_000, "[dependencies]", 'thing = "1.0"']),
     ("Cargo.toml", ["target." + "a" * 20_000 + " = {" + "a = 1, " * 3_000 + "}", "dependencies = {" + "a, " * 13_000 + "}", 'dev-dependencies.thing = "1.0"']),
     ("pyproject.toml", ["[tool.poetry]", "group = {" + "a = {dependencies = {}}, " * 1_600 + 'b = {dependencies = {thing = "1.0"}}}']),
+    ("Cargo.toml", ["[dependencies]", '"' + "\\\\" * 20_000 + '" = "1"', '"' + "\\u" * 20_000 + '" = "1"', 'thing = "1.0"']),
 ])
 def test_a_long_line_of_a_manifest_is_read_fast(path, lines):
     start = time.process_time()

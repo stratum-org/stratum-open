@@ -347,14 +347,14 @@ def find_new(files: list[FileDiff], contents: dict[str, str] | None = None) -> l
     for file, kind in manifests:
         ecosystem = _ECOSYSTEM[kind]
         removed.setdefault(ecosystem, set()).update(
-            normalise(name, ecosystem) for text in file.removed() for name in _loose_names(kind, text)
+            normalise(name, ecosystem) for text in file.removed() for name in _loose_names(kind, _unescaped(text))
         )
     removed_modules = {_GO_MAJOR.sub("", name) for name in removed.get("go", ())}
     found: list[Dependency] = []
     for file, kind in manifests:
         ecosystem = _ECOSYSTEM[kind]
         added = {number for number, _ in checked_lines(file, contents, scope)}
-        entries = _SCANNERS[kind](view(file, contents))
+        entries = _SCANNERS[kind]([(number, _unescaped(text)) for number, text in view(file, contents)])
         elsewhere = {normalise(name, ecosystem) for number, name, *_ in entries if number not in added}
         seen: set[str] = set()
         for number, name, source, *_ in entries:
@@ -385,6 +385,19 @@ def _quoted(match: re.Match) -> str:
     """The body of a `_STRING` match, whichever quote it used."""
     body = match.group(1)
     return body if body is not None else match.group(2)
+
+
+# A character that a TOML or JSON string gives by its number, or any other escape: the `u0065` after a `\\` isn't one.
+_ESCAPE = re.compile(r"\\(?:x([0-9A-Fa-f]{2})|u([0-9A-Fa-f]{4})|U([0-9A-Fa-f]{8})|.)")
+
+
+def _unescaped(text: str) -> str:
+    """The line with each such character written out, if a name or a version can have it: `"\\u0065vil"` is `"evil"`."""
+    def written(match: re.Match) -> str:
+        number = int(match[1] or match[2] or match[3] or "0", 16)
+        return chr(number) if 32 <= number < 127 and chr(number) not in "\"'\\" else match[0]
+
+    return _ESCAPE.sub(written, text)
 
 
 def _requirement(text: str, strict: bool = False) -> tuple[str, str] | None:
@@ -864,7 +877,7 @@ def find_pinned(files: list[FileDiff], contents: dict[str, str] | None = None) -
         if not kind or file.binary:
             continue
         ecosystem = _ECOSYSTEM[kind]
-        lines = view(file, contents)
+        lines = [(number, _unescaped(text)) for number, text in view(file, contents)]
         added = {number for number, _ in checked_lines(file, contents, scope)}
         seen: set[tuple[str, str]] = set()
         for _, name, source, number, text in _SCANNERS[kind](lines):

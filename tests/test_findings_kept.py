@@ -325,6 +325,30 @@ def test_an_ignored_finding_doesnt_come_back_in_other_words_but_takes_no_reporte
     assert pr.threads() == [("Crash without a price", "Ignored on this PR."), ("Seats counted twice", "")]
 
 
+@pytest.mark.parametrize("ignored, other", [("critical", "high"), ("critical", "medium"), ("high", "medium")])
+def test_an_ignored_finding_doesnt_hide_a_less_severe_one_that_goes_past_its_lines(ignored, other):
+    crash, again = said("\n".join(TOTAL[1:3]), "Crash without a price", ignored), said(TOTAL[2], "None times seats", other)
+    halved = said("\n".join(TOTAL[2:4]), "Halves what is charged", other)
+    for first in ([crash], [crash, halved]):  # it's found once the other was ignored, or was covered by it until then
+        pr = PR(new_file("app/a.py", *TOTAL))
+        assert pr.review(*first)[0] == ["model:crash-without-a-price"]
+        pr.comment("/stratum ignore", reply_to="Crash without a price")
+        for n, said_now in enumerate(([halved, again], [crash, again], [])):
+            pr.push(new_file("app/a.py", *TOTAL, f"x = {n}"), "app/a.py")
+            assert pr.review(*said_now)[0] == ["model:halves-what-is-charged"]
+            assert pr.threads() == [("Crash without a price", "Ignored on this PR."), ("Halves what is charged", "")]
+
+
+def test_an_ignored_finding_of_another_kind_doesnt_count_as_the_same_in_other_words():
+    crash, leak = said("\n".join(TOTAL[1:3]), "Crash without a price", "high"), said("\n".join(TOTAL[1:]), "Leaks the price", "high", "security")
+    pr = PR(new_file("app/a.py", *TOTAL))
+    pr.review(crash, leak)
+    pr.comment("/stratum ignore", reply_to="Crash without a price")
+    pr.comment("/stratum ignore", reply_to="Leaks the price")
+    pr.push(new_file("app/a.py", *TOTAL, "x = 1"), "app/a.py")
+    assert pr.review(said("\n".join(TOTAL[2:4]), "Halves what is charged"))[0] == ["model:halves-what-is-charged"]
+
+
 def test_ignoring_what_the_model_says_of_a_line_leaves_the_checks_finding():
     sql = '    conn.execute("SELECT * FROM t WHERE id=" + uid)'
     bypass = said(sql, "Login bypass", "critical", "security")

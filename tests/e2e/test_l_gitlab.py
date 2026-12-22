@@ -526,6 +526,20 @@ def test_ci_state_ignores_stratums_own_job_and_allowed_failures(gl):
     assert all(r["query"]["ref"] == [ref] for r in gl.requests_to("GET", r"/statuses$"))
 
 
+@pytest.mark.parametrize("jobs, expected", [
+    ({"tests": "skipped"}, CI.NONE),
+    ({"tests": "manual"}, CI.NONE),  # waits for someone to start it
+    ({"tests": "manual", "deploy": "skipped"}, CI.NONE),
+    ({"tests": "success", "deploy": "manual"}, CI.PASSED),
+    ({"tests": "manual", "lint": "pending"}, CI.PENDING),
+    ({"tests": "failed", "deploy": "skipped"}, CI.FAILED),
+])
+def test_ci_whose_jobs_were_all_skipped_or_never_started_isnt_a_pass(gl, jobs, expected):
+    gl.add_mr(7, diff=DIFF)
+    gl.statuses[HEAD] = [{"name": name, "status": status} for name, status in {"stratum": "running", **jobs}.items()]
+    assert client(gl).ci_state(HEAD, ignore={"stratum"}) == expected
+
+
 def test_file_text_and_size_limit(gl):
     gl.files[("src/a b.py", HEAD)] = "x = 'é'\n"
     api = client(gl)

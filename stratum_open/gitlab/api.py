@@ -270,15 +270,16 @@ class GitLab:
 
     def ci_state(self, sha: str, *, ignore: set[str]) -> CI:
         """Failed when a job or status on the commit failed (one allowed to
-        fail doesn't count), pending while one is, none when there are none,
-        else passed. Stratum's own (`ignore`) don't count. Never held: GitLab
+        fail doesn't count), pending while one is, none when there are none
+        or every one was skipped or waits for someone to start it, else
+        passed. Stratum's own (`ignore`) don't count. Never held: GitLab
         doesn't hold a contributor's pipeline for approval as GitHub does."""
         params = {"ref": self._refs[sha]} if self._refs.get(sha) else {}
         states = [(s.get("status"), bool(s.get("allow_failure")))
                   for s in self.paginate(f"{self._p}/repository/commits/{sha}/statuses", **params) if s.get("name") not in ignore]
         if any(state in ("failed", "canceled") and not allowed for state, allowed in states):
             return CI.FAILED
-        if not states:
+        if all(state in ("skipped", "manual") for state, _ in states):
             return CI.NONE
         if any(state in PENDING for state, _ in states):
             return CI.PENDING

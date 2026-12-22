@@ -1,3 +1,4 @@
+import time
 from datetime import datetime, timezone
 
 import pytest
@@ -7,7 +8,7 @@ from stratum_open.findings import Finding
 from stratum_open.platform import CI
 from stratum_open.policy import parse_policy
 from stratum_open.track_record import AuthorRecord, MergedPR, Strike
-from stratum_open.triage import HELD, PRFacts, description_length, is_doc, is_test, render_queue, triage
+from stratum_open.triage import HELD, PRFacts, description_length, is_doc, is_test, render_queue, triage, unfilled_sections
 
 POLICY = parse_policy(None)
 
@@ -179,6 +180,97 @@ def test_linked_issues_that_couldnt_be_read_count_neither_way():
     assert triage(facts(body="", linked_issues=[], paths=["src/dates.py"]), [], low).key == "low_effort"
     assert triage(unknown, [], low).key == "ready"
     assert (facts(linked_issues=[]).unlinked, facts(linked_issues=None).unlinked, facts(linked_issues=[3]).unlinked) == (True, False, False)
+
+
+SECTIONS = parse_policy('triage:\n  require_sections: ["AI disclosure", "How was it tested"]\n')
+LACKING = "The description doesn't have every section this project asks for: "
+TEMPLATE = """## Summary
+<!-- What changes, and why? -->
+
+## AI disclosure
+<!--
+Which tools did you use, and for what?
+## Not a heading
+-->
+
+### How was it tested
+<!-- How do you know it works? -->
+- [ ] Unit tests
+- [ ] By hand
+
+---
+
+## Checklist
+- [x] I read the contributing guide
+"""
+
+
+def test_required_sections_are_off_by_default():
+    assert triage(facts(body=TEMPLATE), [], POLICY) == triage(facts(body=TEMPLATE), [], parse_policy("triage:\n  require_sections: []\n"))
+    assert triage(facts(body=TEMPLATE), [], POLICY).key == "ready"
+
+
+def test_a_description_without_a_required_section_needs_work_and_is_told_which():
+    result = triage(facts(), [], SECTIONS)
+    assert result.key == "needs_work"
+    assert result.reasons == [LACKING + "add `AI disclosure`, add `How was it tested`."]
+    assert triage(facts(body=""), [], SECTIONS).reasons == result.reasons
+    assert triage(facts(body=TEMPLATE), [], SECTIONS).reasons == [LACKING + "fill in `AI disclosure`, fill in `How was it tested`."]
+    half = TEMPLATE.replace("### How was it tested", "None used.").replace("- [ ] By hand", "- [x] By hand")
+    assert triage(facts(body=half), [], SECTIONS).reasons == [LACKING + "add `How was it tested`."]
+    filled = TEMPLATE.replace("- [ ] By hand", "- [x] By hand").replace("### How", "None used.\n\n### How")
+    assert triage(facts(body=filled), [], SECTIONS) == triage(facts(body=filled), [], POLICY)
+
+
+@pytest.mark.parametrize("heading", [
+    "## AI disclosure", "# AI DISCLOSURE", "###### ai disclosure ######", "## AI disclosure:", "## **AI Disclosure**", "### 🤖 AI disclosure",
+    "## :robot: AI disclosure", "## AI disclosure (required)", "## [AI disclosure](https://example.com/ai_policy)", "**AI disclosure**",
+    "**AI disclosure:**", "__AI disclosure__:", "AI disclosure:", "AI Disclosure", "<h3>AI disclosure</h3>",
+])
+def test_a_required_section_is_found_however_its_heading_is_written(heading):
+    wanted = ("AI disclosure",)
+    assert unfilled_sections(f"Fixes the parser.\n\n{heading}\n\nNone used.\n", wanted) == []
+    assert unfilled_sections(f"Fixes the parser.\r\n\r\n{heading}\r\n<!-- Which tools? -->\r\n\r\n# Notes\r\nSee the issue.\r\n", wanted) == [("AI disclosure", True)]
+    assert unfilled_sections("## Test\nNone used.\n", (heading,)) == [(heading, False)]  # nor does it matter how the policy writes it
+    assert unfilled_sections("## AI disclosure\nNone used.\n", (heading,)) == []
+
+
+@pytest.mark.parametrize("answer", [
+    "None.", "N/A", "- [x] No AI was used\n- [ ] AI was used", "* [X] No AI was used", "- Claude, for the tests", "1. Claude", "> none", "```\n# all of it\npytest\n```",
+    "![the output](https://example.com/a.png)", "**None used**", "### Tools\nClaude", "| Tool | For |\n| --- | --- |\n| Claude | tests |", "✅",
+])
+def test_what_counts_as_an_answer_under_a_required_heading(answer):
+    assert unfilled_sections(f"## AI disclosure\n<!-- Which tools? -->\n{answer}\n\n## Notes\n", ("AI disclosure",)) == []
+
+
+@pytest.mark.parametrize("nothing", ["", "<!-- none -->", "- [ ] No AI was used\n* [ ] AI was used\n- [] Both", "-\n- ", "1.\n2.", "---", "* * *", "### Tools\n#### For what"])
+def test_what_doesnt(nothing):
+    assert unfilled_sections(f"## AI disclosure\n{nothing}\n\n## Notes\nSee the issue.", ("AI disclosure",)) == [("AI disclosure", True)]
+
+
+@pytest.mark.parametrize("line", ["**AI disclosure:** none", "**AI disclosure**: none", "- **AI disclosure:** none", "AI disclosure: none", "## AI disclosure: none",
+                                  "**AI disclosure (required)** none"])
+def test_an_answer_can_follow_its_heading_on_the_line(line):
+    assert unfilled_sections(f"Fixes the parser.\n{line}\n## Notes\n", ("AI disclosure",)) == []
+
+
+def test_a_required_section_ends_where_the_next_one_starts():
+    wanted = ("Summary", "Testing")
+    # Real templates nest headings by size alone: an answer in a smaller one that's asked for too isn't this one's.
+    assert unfilled_sections("# Summary\n## Testing\npytest", wanted) == [("Summary", True)]
+    assert unfilled_sections("**Summary**\n\n**Screenshots**\nnone\n\n**Testing:** pytest", wanted) == [("Summary", True)]
+    assert unfilled_sections("**Summary:**\nTesting: pytest", wanted) == [("Summary", True)]
+    # A box in a list isn't a heading, and other headings that hold the words aren't this one.
+    assert unfilled_sections("## Checklist\n- [ ] Testing\n- [x] Docs\n## Testing the summary\npytest", wanted) == [("Summary", False), ("Testing", False)]
+    # The same heading twice: one answer will do.
+    assert unfilled_sections("## Testing\n\n## Summary\nx\n\n## Testing\npytest", wanted) == []
+
+
+@pytest.mark.parametrize("line", ["-" + " " * 60_000 + "x", "(" * 60_000, "<" * 60_000, "**" + "a" * 60_000, "- [" + " " * 60_000 + "x", ":a" * 30_000, "a:\n" * 20_000])
+def test_a_long_description_is_searched_for_sections_in_linear_time(line):
+    start = time.perf_counter()
+    unfilled_sections(f"## AI disclosure\n{line}", ("AI disclosure",))
+    assert time.perf_counter() - start < 2
 
 
 WHEN = datetime(2026, 10, 1, tzinfo=timezone.utc)

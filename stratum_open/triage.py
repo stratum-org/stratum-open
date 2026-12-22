@@ -43,6 +43,11 @@ _DOC_PATH = re.compile(r"(\.(md|rst|txt|adoc)$)|(^|/)docs?/|(^|/)((?-i:LICENSE|C
 # `<!--` or line in them; or code, where GitHub shows `<!--` as it's written.
 _HTML_COMMENT = re.compile(r"<!--.*?-->|(<!--.*|```.*?```|`[^`\n]*`)", re.DOTALL)
 _CHECKBOX = re.compile(r"^\s*+[-*]\s*\[[ xX]\].*$|^(\s+)", re.MULTILINE)
+# A heading written as text, and what follows it on its line: "**Testing:** pytest", "Testing: pytest".
+_LABEL = re.compile(r"(?:[-*+]\s++)?+(?:(\*\*|__)(.+?)\1|([^:]*):)(.*)")
+_BOLD_LINE = re.compile(r"(\*\*|__)(?:(?!\1).)+\1[\s:]*")
+# A line that answers nothing: a blank one, an unticked box, an empty list item, a rule.
+_UNANSWERED = re.compile(r"(?:[-*+]|\d+[.)])\s*+(?:\[\s*+\].*+)?|[-*_\s]*+")
 # A line that checks something, in most languages' tests. A PR that only takes other lines out of a test file (a skip
 # marker, a sleep, an unused import) hasn't deleted a test.
 _ASSERTS = re.compile(r"assert(?!ion)|\bexpect\w*\s*[({.]|\braises\(|\.should\b|\bt\.(?:Error|Fatal)|\brequire\.\w+\(t\b", re.IGNORECASE)
@@ -116,6 +121,38 @@ def description_length(body: str) -> int:
     return len(_CHECKBOX.sub(r"\1", _HTML_COMMENT.sub(r"\1", body or "")).strip())
 
 
+def _words(heading: str) -> str:
+    """A heading as it's compared: its words, without case, emoji, Markdown,
+    tags, punctuation or anything in parentheses ("(required)", a link)."""
+    return " ".join(re.findall(r"[^\W_]+", re.sub(r"\([^()]*\)|<[^<>]*>|:[\w+-]+:", " ", heading).casefold()))
+
+
+def unfilled_sections(body: str, wanted: tuple[str, ...]) -> list[tuple[str, bool]]:
+    """The `wanted` sections a description lacks or leaves empty, each with
+    whether its heading is there. A section goes on through the smaller
+    headings under it, up to one that's wanted too. A template's text outside
+    a comment can't be told from an answer, so it counts as one."""
+    names = {key: name for name in wanted if (key := _words(name))}
+    answered: dict[str, bool] = {}
+    section, depth = "", 0  # the wanted section a line is in, and its heading's level: 7 for one written as text
+    for line in map(str.strip, _HTML_COMMENT.sub(r"\1", body).splitlines()):
+        if _UNANSWERED.fullmatch(line):
+            continue
+        marks = re.match(r"#{1,6}(?=\s|$)", line)
+        level = marks.end() if marks else 7
+        text = line[level:] if marks else line
+        label = None if _words(text) in names else _LABEL.match(text.strip())
+        title, rest = (label[2] or label[3], label[4]) if label else (text, "")
+        if (key := _words(title)) in names:
+            section, depth, line = key, level, rest.strip(" *_:")
+            answered.setdefault(key, False)
+        elif marks or depth == 7 and _BOLD_LINE.fullmatch(line):
+            section, line = section if level > depth else "", ""
+        if section and line:
+            answered[section] = True
+    return [(name, key in answered) for key, name in names.items() if not answered.get(key)]
+
+
 def triage(
     facts: PRFacts,
     findings: list[Finding],
@@ -146,6 +183,10 @@ def triage(
         needs_work.append(f"{count(len(blocking), 'serious finding')} to fix: " + close_code("; ".join(sorted({f.title for f in blocking}))[:200]) + ".")
     if policy.triage.require_linked_issue and facts.unlinked:
         needs_work.append("No linked issue, and this project asks for one.")
+    unfilled = unfilled_sections(facts.body, policy.triage.require_sections)
+    if unfilled:
+        needs_work.append("The description doesn't have every section this project asks for: "
+                          + ", ".join(f"{'fill in' if there else 'add'} {in_code(name)}" for name, there in unfilled) + ".")
     if matches_description == "no":
         needs_work.append("The code doesn't do what the description says" + (f": {mismatch}" if mismatch else "."))
     if agent_rules and agent_rules.require_tests and code_paths and not tests_changed:

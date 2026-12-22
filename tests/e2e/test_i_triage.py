@@ -273,6 +273,21 @@ def test_triage_on_with_close_without_issue_closes_and_says_why(fake_github, mak
     assert_contract(fake_github, number=7, head=HEAD, logs=logs)
 
 
+def test_a_pr_without_a_required_section_is_labelled_told_which_and_never_closed(fake_github, make_context, logs):
+    body = "Adds a thing that the issue asked for, with tests.\n\n## AI disclosure\n<!-- Which tools? -->\n"
+    fake_github.add_pull(7, diff=DIFF.replace(SQL_LINE, "cur = 1"), body=body, linked_issues=[3])
+    ctx = make_context(policy_text=ON + "  require_linked_issue: true\n  close_without_issue: true\n  require_sections: [AI disclosure]\n", model=None)
+    review_pull(ctx, 7)
+    reason = "The description doesn't have every section this project asks for: fill in `AI disclosure`."
+    assert fake_github.labels_on(7) == ["triage: needs work"] and fake_github.closed == []
+    assert f"**Triage:** `triage: needs work`\n- {reason}\n" in fake_github.summary_comments(7)[0]["body"]
+    assert reason in update_queue(ctx, post=False)
+    fake_github.pulls[7]["body"] = body + "None used.\n"
+    review_pull(ctx, 7, full=True)
+    assert "triage: needs work" not in fake_github.labels_on(7) and reason not in fake_github.summary_comments(7)[0]["body"]
+    assert_contract(fake_github, number=7, head=HEAD, logs=logs)
+
+
 def test_the_queue_issue_is_updated_in_place(fake_github, make_context, logs):
     fake_github.add_pull(7, diff=DIFF)
     ctx = make_context(policy_text=ON)

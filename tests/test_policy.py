@@ -130,6 +130,7 @@ def test_services_is_hosted_stratums_section_and_is_accepted_unread():
         ("review:\n  endpoint: 8080", "review.endpoint must be text."),
         ("track_record:\n  followup_days: 0", "track_record.followup_days must be at least 1."),
         ("triage:\n  ready_min_evidence: -1", "triage.ready_min_evidence must be at least 0."),
+        ("triage:\n  require_sections: AI disclosure", "triage.require_sections must be a list of text values."),
         ("always_human:\n  paths: .github/**", "always_human.paths must be a list of text values."),
         ("version: 2", f"{POLICY_PATH} has version 2; this release reads version 1."),
         ("version: 0x" + "f" * 4_000, f"{POLICY_PATH} has version (too long to show); this release reads version 1."),

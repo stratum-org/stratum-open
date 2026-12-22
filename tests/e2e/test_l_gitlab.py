@@ -177,6 +177,14 @@ def test_triage_labels_and_status_off(gl, fake_model):
     assert gl.requests_to("GET", r"/merge_requests/7/closes_issues$")
 
 
+def test_an_mr_without_a_required_section_needs_work(gl, fake_model):
+    gl.add_mr(7, diff=DIFF, description="Adds a thing.\n\n## AI disclosure\n\nNone used.\n")
+    gl.set_policy('triage:\n  enabled: true\n  require_sections: ["AI disclosure", "How was it tested"]\n')
+    assert ci.main(env_for(gl, fake_model)) == 0
+    assert gl.mrs[7]["labels"] == ["triage: needs work"]
+    assert "- The description doesn't have every section this project asks for: add `How was it tested`.\n" in gl.summary_notes(7)[0]["body"]
+
+
 def test_the_summary_names_the_other_open_mrs_that_close_its_issues(gl, fake_model):
     for iid, closes, state in ((4, [3], "merged"), (7, [3, 5], "opened"), (9, [3], "opened")):
         gl.add_mr(iid, diff=DIFF, state=state)

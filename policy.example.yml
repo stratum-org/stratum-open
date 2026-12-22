@@ -123,6 +123,9 @@ triage:
                                #   A docs-only PR has no tests to change, so it has to reach the number with the others
   require_linked_issue: false  # true labels PRs with no linked issue "needs work"
   close_without_issue: false   # true closes them, with a comment saying why
+  require_sections: []         # e.g. ["AI disclosure", "How was it tested"]: a PR whose description lacks one of these headings, or
+                               #   has no answer under it, is "needs work". Name them as your PR template does, and keep the template's
+                               #   instructions in <!-- comments -->: as plain text they'd count as an answer
   queue: true                  # the "Stratum triage queue" issue; false stops rebuilding it (close the issue yourself)
   agent_prs:                   # PRs a coding agent likely wrote, by the signatures agents leave (https://stratum-open.readthedocs.io/en/latest/triage.html#prs-written-by-coding-agents).
                                #   Any key here, or review.agent_prs_logic_pass, adds a line on it to the summary and reads the PR's

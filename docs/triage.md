@@ -38,7 +38,7 @@ flowchart TD
 
 **A finding that needs a maintainer** is one the [checks page](checks.md) marks "needs a maintainer": a workflow change, a new dependency, a protected path. It comes first, so a PR with failing CI *and* a new dependency is `needs a maintainer`.
 
-**Something for the author to fix** is failing CI, a serious finding, a change that isn't what its description says, or a missing issue where you [require one](#require-a-linked-issue). A serious finding is any critical one, or a high one from a check. A high finding from the model alone doesn't count, since the model is wrong too often to send someone's PR back.
+**Something for the author to fix** is failing CI, a serious finding, a change that isn't what its description says, a missing issue where you [require one](#require-a-linked-issue), or a [section you ask for](#ask-for-sections-in-the-description) that's missing or empty. A serious finding is any critical one, or a high one from a check. A high finding from the model alone doesn't count, since the model is wrong too often to send someone's PR back.
 
 **Signs of low effort.** It takes three. One or two change nothing:
 
@@ -81,6 +81,31 @@ triage:
 ```
 
 With `require_linked_issue`, a PR with no linked issue is `needs work`. Closing is separate, and off by default. Stratum never closes a PR that needs a maintainer, and never closes one because GitHub failed to say whether it has an issue.
+
+## Ask for sections in the description
+
+*(after 0.3.0)* If your PR template has sections that every PR should fill in, name them:
+
+```yaml
+triage:
+  enabled: true
+  require_sections: ["AI disclosure", "How was it tested"]
+```
+
+A PR whose description lacks one of these headings, or has no answer under it, is `needs work`, and the reason names the section. Stratum sees that something is written there, not whether it's true, and never closes a PR for it.
+
+Name each section as your template does. The heading's level, case, emoji and punctuation don't matter, nor does anything in parentheses: `### 🤖 AI Disclosure (required)` counts, and so does a line such as `**AI disclosure:** none`.
+
+Blank lines, `<!-- comments -->` and boxes nobody ticked aren't an answer. So in your template:
+
+- Keep the instructions in comments. As plain text, they'd count as an answer.
+- Give "no" a box of its own, such as "No AI was used".
+
+Like `require_linked_issue`, this goes for every PR Stratum reviews, yours and a bot's included. `review.skip_bots` and `review.skip_authors` leave some out.
+
+Editing the description doesn't start a review. The label changes at the next push, or when a maintainer comments `/stratum review`.
+
+To see how many of your merged PRs this would have sent back, commit the key with `enabled: false` and [run a replay](try-it.md).
 
 ## PRs from first-time contributors
 

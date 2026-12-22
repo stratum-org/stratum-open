@@ -303,6 +303,14 @@ def test_each_pr_shows_whether_a_coding_agent_wrote_it_and_the_policy_decides_wh
     assert rows[1].reasons == [AGENT_HUMAN]
 
 
+def test_required_sections_are_looked_for_in_the_description(gh):
+    add(gh, 14, body="Fixes #3. Strips the input before parsing it.\n\n## How was it tested?\n\npytest, and by hand.\n")
+    gh.files[POLICY] = "triage:\n  require_sections: [How was it tested]\n"
+    rows = {row.number: row for row in replay(gh, state="merged").rows}
+    assert rows[14].key == "ready" and rows[11].key == "needs_work"
+    assert rows[11].reasons == ["The description doesn't have every section this project asks for: add `How was it tested`."]
+
+
 def test_state_and_last_choose_the_prs(gh):
     assert [row.number for row in replay(gh, state="merged").rows] == [12, 11]
     assert [row.number for row in replay(gh, state="closed").rows] == [13]

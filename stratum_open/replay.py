@@ -15,10 +15,11 @@ Each PR is judged as it was at its last push, as far as GitHub still knows:
 
 What can't be rebuilt afterwards is left out, never guessed, and the report
 says so (`notes`): the model's review, the author's track record, the labels
-the PR had then, what a package registry said that day. A track record as of
-a day could be built from a clone (`build_records` takes a `ref` and a `now`),
-but a replay has no clone, and it would take a walk of the history per PR and
-today's commit emails to match the login.
+the PR had then, what a package registry or OSV said that day, the checks that
+need a checkout. A track record as of a day could be built from a clone
+(`build_records` takes a `ref` and a `now`), but a replay has no clone, and it
+would take a walk of the history per PR and today's commit emails to match the
+login.
 
 Requests: two for the run (the repo, its policy) and one per 100 PRs listed;
 then per PR one for the diff, three for CI (check runs, statuses, and, unless
@@ -276,7 +277,9 @@ def notes(policy: Policy) -> list[str]:
         "- The author's track record as of that day, so `track_record.affects_triage` does nothing here.",
         "- The labels the PR had then, so `review.skip_labels` isn't applied.",
         "- Package registries: whether a new dependency existed, or was days old, on that day (`deps/missing`, `deps/young`).",
-        "- What needs the repo's history or an earlier review: `boundaries.new_edges`, `/stratum ignore` and muted rules.",
+        "- What OSV listed on that day (`deps/vulnerable`), so `dependencies.known_vulnerabilities` does nothing here.",
+        "- What needs a checkout: `checks.unknown_names`, `checks.removed_names`, `checks.go_vet`, `checks.clippy` and `boundaries.new_edges`.",
+        "- What maintainers said on an earlier review: `/stratum ignore` and muted rules.",
     ]
 
 

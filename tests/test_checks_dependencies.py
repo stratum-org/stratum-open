@@ -487,6 +487,24 @@ def test_a_source_in_a_comment_or_a_string_is_not_the_packages(path, table):
     assert [(name, registry) for _, name, _, registry in new_names(diff(path, lines, new=True))] == [("one", True), ("two", True)]
 
 
+@pytest.mark.parametrize("lines", [
+    ["x = {a = 'C:\\', b = '{'}"],
+    ["x = ['\\', '[']"],
+    ['x = {a = """', '{ \\""" {', '""""}'],
+    ['x = ["""', "[ ''' [", '""", \'\'\'', '[ """ \\', "'''']"],
+    ['x = """', "y = [", '"""'],
+    ["x = [  # not a string: \"\"\"", "]"],
+])
+@pytest.mark.parametrize("path,above,below", [
+    ("Cargo.toml", "[package.metadata]", ["[dependencies]", 'thing = "=1.0.0"']),
+    ("pyproject.toml", "[tool.other]", ["[project]", 'dependencies = ["thing==1.0.0"]']),
+])
+def test_a_bracket_in_a_string_hides_no_dependency_below(path, above, below, lines):
+    text = diff(path, [above, *lines, *below], new=True)
+    assert [(name, line) for _, name, line, _ in new_names(text)] == [("thing", len(lines) + 3)]
+    assert [version for _, _, version, _ in pins(text)] == ["1.0.0"]
+
+
 def test_a_go_version_bump_is_not_new():
     assert new_names(diff("go.mod", ["\tgolang.org/x/sync v0.8.0"], removed=["\tgolang.org/x/sync v0.7.0"], context=["require ("])) == []
 
@@ -515,6 +533,7 @@ def test_a_go_major_version_bump_is_not_new(old, new):
     ("package.json", ["{", '"dependencies": {', '\\"' * 25_000, '"thing": "^1.0.0"', "}", "}"]),
     ("pyproject.toml", ["[project]", "optional-dependencies = {" + '"a" = ["b"], ' * 4_000 + "}", 'dependencies = ["thing"]']),
     ("pyproject.toml", ["[tool.poetry.dependencies]", "x = [" + "{path }, " * 5_000 + "]", 'thing = "1.0"']),
+    ("Cargo.toml", ["[a]", 'x = ["""' + '\\"' * 20_000, "'''" * 13_000, '""" ' * 10_001, "]", "[dependencies]", 'thing = "1.0"']),
     # A table's long name isn't read again for each line under it.
     ("pyproject.toml", ["[tool.poetry.group." + "a" * 50_000 + ".dependencies.b]", *["x = [1]"] * 2_000, "[project]", 'dependencies = ["thing"]']),
     ("Cargo.toml", ["[target." + "a." * 50_000 + "b]", *["x = 1"] * 4_000, "[dependencies]", 'thing = "1.0"']),

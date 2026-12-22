@@ -321,8 +321,8 @@ Entry = tuple[int, str, str]
 # One alternative per quote, with the backslash kept out of the plain-character class, so a
 # backslash is consumed one way only: the ambiguous form backtracks exponentially on long lines.
 # A quote after a backslash opens nothing: when a string is left open, every `\"` in it would be
-# tried as a start, each read to the end of the line.
-_STRING = re.compile(r"""(?<!\\)(?:\"((?:\\.|[^"\\])*)\"|'((?:\\.|[^'\\])*)')""")
+# tried as a start, each read to the end of the line. Between single quotes TOML has no escapes.
+_STRING = re.compile(r"""(?<!\\)(?:\"((?:\\.|[^"\\])*)\"|'([^']*)')""")
 _NAME = re.compile(r"^([A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?)\s*(\[[^\]]*\])?\s*(.*)$", re.S)
 
 
@@ -368,24 +368,32 @@ _TOML_KEY = re.compile(r"""^\s*(?P<key>[A-Za-z0-9_.-]+|"[^"]*"|'[^']*')\s*=\s*(?
 _HIDDEN = "?"  # a section or array whose start is in a gap the diff doesn't show
 
 
+# A comment, or a string. One between three quotes can hold more quotes, and run past the end of the line.
+_COMMENT_OR_STRING = re.compile(
+    r"""#.*|"{3}(?:\\.|[^\\])*?"{3,5}|'{3}.*?'{3,5}|(?P<open>"{3}|'{3}).*|""" + _STRING.pattern
+)
+
+
 def _bare(text: str) -> str:
     """A line with its strings emptied and its comment cut, to count brackets."""
-    return re.sub(r"#.*$", "", _STRING.sub('""', text))
+    return _COMMENT_OR_STRING.sub(lambda match: "" if match.group().startswith("#") else '""', text)
 
 
-def _toml_depth(text: str) -> int:
+def _toml_depth(text: str) -> tuple[int, str]:
+    """How many brackets a line leaves open, and the quotes of a string it does."""
     bare = _bare(text)
-    return bare.count("[") + bare.count("{") - bare.count("]") - bare.count("}")
+    quote = next((match["open"] for match in _COMMENT_OR_STRING.finditer(text) if match["open"]), "")
+    return bare.count("[") + bare.count("{") - bare.count("]") - bare.count("}"), quote
 
 
 def _toml_lines(lines: list[tuple[int, str]]):
     """Walk TOML lines as (number, text, table, array_key, key, value):
     `table` is None when a gap hides the header, `array_key` names the
-    multi-line array the line sits in (`_HIDDEN` when that's hidden too),
-    and key/value are set on `key = value` lines."""
+    multi-line array, inline table or string the line sits in (`_HIDDEN` when
+    that's hidden too), and key/value are set on `key = value` lines."""
     table: str | None = ""
     array: str | None = None
-    depth = 0
+    depth, quote = 0, ""
     previous: int | None = None
     for number, text in lines:
         if number != (previous or 0) + 1:
@@ -395,8 +403,9 @@ def _toml_lines(lines: list[tuple[int, str]]):
             array = None  # keys and headers can't be inside an array
         if array is not None:
             yield number, text, table, array, None, None
-            depth += _toml_depth(text)
-            if (array == _HIDDEN and "]" in _bare(text)) or (array != _HIDDEN and depth <= 0):
+            change, quote = _toml_depth(quote + text)
+            depth += change
+            if (array == _HIDDEN and "]" in _bare(text)) or (array != _HIDDEN and depth <= 0 and not quote):
                 array, depth = None, 0
             continue
         header = _TABLE.match(text)
@@ -409,10 +418,9 @@ def _toml_lines(lines: list[tuple[int, str]]):
             key = key_line.group("key").strip("\"'")
             value = key_line.group("value")
             yield number, text, table, None, key, value
-            if value.lstrip().startswith(("[", "{")):  # an inline table goes on while an array in it does
-                depth = _toml_depth(value)
-                if depth > 0:
-                    array = key
+            depth, quote = _toml_depth(value)
+            if quote or (depth > 0 and value.lstrip().startswith(("[", "{"))):
+                array = key
             continue
         yield number, text, table, None, None, None
 

@@ -199,6 +199,22 @@ def test_project_rules_and_history_go_in_the_prompt():
     assert "     5 +      cur = conn.execute" in user
 
 
+def test_a_templates_hidden_comments_dont_push_the_authors_words_out_of_the_prompts():
+    from stratum_open.review_large import LargeReview, synthesize
+
+    template = "<!--\n" + "Read the contributing guide before you send this.\n" * 40 + "-->\n"
+    body = f"{template}\nAdds the import.{template}\nFixes #3."
+    chunked, walkthrough = FakeModel(), FakeModel("{}")
+    review(title="t", description=body, files=parse_diff(DIFF), policy=parse_policy(None), model=chunked)
+    synthesize(LargeReview(), [], title="t", description=body, policy=parse_policy(None), model=walkthrough)
+    for _, user in (chunked.prompts[0], walkthrough.prompts[0]):
+        assert "Description:\nAdds the import.\n\nFixes #3.\n" in user
+    for description, sent in ((template, "(no description)"), ("Writes `<!-- toc -->` first.", "Writes `<!-- toc -->` first.")):
+        model = FakeModel()
+        review(title="t", description=description, files=parse_diff(DIFF), policy=parse_policy(None), model=model)
+        assert f"Description:\n{sent}\n" in model.prompts[0][1]
+
+
 def test_a_file_name_with_a_newline_stays_on_one_line_of_the_system_prompt():
     from stratum_open.profiles import apply
     from stratum_open.review_large import review_files

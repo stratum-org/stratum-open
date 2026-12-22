@@ -32,8 +32,8 @@ from stratum_open.findings import Finding, severity_rank
 from stratum_open.model import Reply, parse_json
 from stratum_open.policy import Policy
 from stratum_open.review import (
-    FINDING_REST, GUIDANCE_CHARS, MAX_DESCRIPTION_CHARS, OUTPUT_RESERVE_TOKENS, _kept, _one_per_claim, _one_per_title, _text,
-    call_model, demention, one_line, prompt_parts, read_reply, widened,
+    FINDING_REST, GUIDANCE_CHARS, OUTPUT_RESERVE_TOKENS, _kept, _one_per_claim, _one_per_title, _text,
+    call_model, demention, described, one_line, prompt_parts, read_reply, widened,
 )
 from stratum_open.util import in_code
 
@@ -269,7 +269,7 @@ def synthesize(large: LargeReview, findings: list[Finding], *, title: str, descr
                 "line": f.line_start, "detail": f.detail[:300]} for f in findings[:SYNTHESIS_FINDINGS]]
     summaries = [{"file": f.path, "change_summary": f.change_summary, "risk_score": f.risk_score} for f in reviewed[:SYNTHESIS_FILES]]
     user = SYNTHESIS_USER.format(
-        mode=_mode(policy), title=title, description=(description or "").strip()[:MAX_DESCRIPTION_CHARS] or "(no description)",
+        mode=_mode(policy), title=title, description=described(description),
         findings=json.dumps(compact, indent=1) if compact else "(none)", files=json.dumps(summaries, indent=1) if summaries else "(none)",
     )
     reply, call = call_model(model, SYNTHESIS_SYSTEM, user, SYNTHESIS_TOKENS)

@@ -559,6 +559,28 @@ def test_a_repo_whose_policy_turns_the_model_off_gets_the_checks_from_the_app(fa
     assert "Couldn't do everything" not in summary and "No model is configured" not in summary
 
 
+@pytest.mark.parametrize("api, server_url", [
+    ("https://api.github.com", "https://github.com"),
+    ("https://ghe.corp.example/api/v3/", "https://ghe.corp.example"),
+    ("https://api.corp.example/api/v3", "https://api.corp.example"),
+    ("https://api.corp.ghe.com", "https://corp.ghe.com"),
+])
+def test_the_clone_and_its_token_go_to_the_server_whose_api_is_used(tmp_path, monkeypatch, api, server_url):
+    from stratum_open.app import AppAuth
+
+    ran: list[list[str]] = []
+    monkeypatch.setattr(Server, "_purge_loop", lambda self: None)
+    monkeypatch.setattr("stratum_open.app._git", ran.append)
+    server = Server(AppAuth("1", "key", api=api), SECRET.decode(), SQLiteStorage(str(tmp_path / "s.db")), str(tmp_path / "repos"),
+                    env={}, workers=0, log=lambda line: None)
+    path = server.checkout("acme/widget", "token", "main", 30)
+    os.makedirs(os.path.join(path, ".git"))  # a clone made before: the fetch names the server too, whatever its origin is
+    server.checkout("acme/widget", "token", "main", 30)
+    with_token = [args for args in ran if any("extraHeader" in arg for arg in args)]
+    assert ["clone" in args for args in with_token] == [True, False]
+    assert all(f"{server_url}/acme/widget.git" in args for args in with_token)
+
+
 def test_a_default_branch_with_no_commit_in_the_window_is_still_checked_out(tmp_path, monkeypatch):
     """`--shallow-since` selects nothing on a quiet branch and git fails; the
     clone (or the fetch into it) then takes the newest commit alone."""
@@ -566,10 +588,10 @@ def test_a_default_branch_with_no_commit_in_the_window_is_still_checked_out(tmp_
     (tmp_path / "gitconfig").write_text("")
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(tmp_path / "gitconfig"))
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
-    # Server.checkout clones from github.com: point that URL at the local repo.
+    # Server.checkout clones from the server StubAuth.api names: point that URL at the local repo.
     monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
     monkeypatch.setenv("GIT_CONFIG_KEY_0", f"url.{origin.resolve().as_uri()}.insteadOf")
-    monkeypatch.setenv("GIT_CONFIG_VALUE_0", "https://github.com/acme/widget.git")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", "https://github.invalid/acme/widget.git")
 
     def git(*args, when=None):
         env = {**os.environ, "GIT_AUTHOR_NAME": "a", "GIT_AUTHOR_EMAIL": "a@example.com", "GIT_COMMITTER_NAME": "a", "GIT_COMMITTER_EMAIL": "a@example.com"}

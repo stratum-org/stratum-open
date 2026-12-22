@@ -398,7 +398,10 @@ class Server:
         path = self._clone_dir(repo)
         header = "AUTHORIZATION: basic " + base64.b64encode(f"x-access-token:{token}".encode()).decode()
         since = (datetime.now(timezone.utc) - timedelta(days=window_days + 1)).strftime("%Y-%m-%d")
-        url = f"https://github.com/{repo}.git"
+        # The server whose API this is: https://HOST/api/v3 is GitHub Enterprise Server's, https://api.HOST the others'.
+        api = self.auth.api
+        server = api.removesuffix("/api/v3") if api.endswith("/api/v3") else api.replace("://api.", "://", 1)
+        url = f"{server}/{repo}.git"
         lock = self._repo_locks.setdefault(repo, threading.Lock())
         with lock:
             try:
@@ -459,7 +462,7 @@ class Server:
 
 def _clone_or_fetch(path: str, url: str, branch: str, header: str, shallow: str) -> None:
     if os.path.isdir(os.path.join(path, ".git")):
-        _git(["-c", f"http.extraHeader={header}", "-C", path, "fetch", "--quiet", shallow, "origin", branch])
+        _git(["-c", f"http.extraHeader={header}", "-C", path, "fetch", "--quiet", shallow, url, branch])
         _git(["-C", path, "checkout", "--quiet", "-B", branch, "FETCH_HEAD"])
         _git(["-C", path, "update-ref", f"refs/remotes/origin/{branch}", "FETCH_HEAD"])
     else:

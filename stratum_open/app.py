@@ -326,6 +326,13 @@ class Server:
     def context(self, installation_id: int, repo: str, default_branch: str) -> Context:
         token = self.auth.token(installation_id)
         gh = GitHub(token, repo, api=self.auth.api)
+
+        def sign(request: requests.PreparedRequest) -> requests.PreparedRequest:
+            # Asked for on every call: a token lasts an hour, and a review can outlast what's left of it.
+            request.headers["Authorization"] = f"Bearer {self.auth.token(installation_id)}"
+            return request
+
+        gh.session.auth = sign
         policy = with_env_off(load_context_policy(gh, default_branch), self.env)
         checkout = self.checkout(repo, token, default_branch, policy.track_record.window_days)
         return Context(

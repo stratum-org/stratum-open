@@ -543,6 +543,28 @@ def test_the_whole_app_flow_over_http_against_the_fakes(fake_github, fake_model,
     assert fake_github.requests_to("POST", r"/app/installations/1/access_tokens")
 
 
+def test_a_review_that_outlasts_its_token_is_posted_with_a_new_one(fake_github, fake_model, tmp_path, monkeypatch):
+    """An installation token lasts an hour, and the App reuses it from job to job: the review started with one that runs out
+    while the model reads."""
+    with monkeypatch.context() as patch:  # no workers or loops: the test runs the job itself
+        patch.setattr("threading.Thread.start", lambda self: None)
+        server = Server(AppAuth("1", _private_key(), api=fake_github.url), SECRET.decode(), SQLiteStorage(str(tmp_path / "s.db")),
+                        str(tmp_path / "repos"), env={"STRATUM_MODEL_ENDPOINT": fake_model.url}, workers=0, log=lambda line: None)
+    monkeypatch.setattr(server, "checkout", lambda *args: None)  # no clone of github.com
+    fake_github.add_pull(7, diff=DIFF)
+    clock, late, answer = time.time, [0], fake_model._next
+    monkeypatch.setattr(time, "time", lambda: clock() + late[0])
+
+    def slow_answer():
+        late[0], fake_github.token = 3600, "ghs_the_next_token"  # from here on GitHub refuses the first one
+        return answer()
+
+    monkeypatch.setattr(fake_model, "_next", slow_answer)
+    server.run("pull_request", json.loads(pr_event(action="opened")))
+    assert late == [3600] and server.storage.export("acme/widget")["jobs"][-1]["outcome"] == "published"
+    assert_contract(fake_github, number=7, head=HEAD, logs=[])
+
+
 def test_a_repo_whose_policy_turns_the_model_off_gets_the_checks_from_the_app(fake_github, fake_model, tmp_path, monkeypatch):
     """The server's operator sets an endpoint for every repo; one repo's
     `review.endpoint: off` still keeps its code from the model."""

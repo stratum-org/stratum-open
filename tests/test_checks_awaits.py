@@ -1,3 +1,5 @@
+import pytest
+
 from stratum_open.checks import awaits, run_checks
 from stratum_open.diff import parse_diff
 from stratum_open.policy import Policy
@@ -107,8 +109,26 @@ def test_an_await_dropped_from_an_async_for_is_still_flagged():
 
     text = {"app.py": "async def ask(q):\n    async for part in client.stream(q):\n        print(part)\n"}
     assert [f.line_start for f in awaits.check(edit("    async for part in await client.stream(q):"), text)] == [2]
+    assert [f.line_start for f in awaits.check(edit("    async for part in (await client.stream(q)):"), text)] == [2]
     # The method became an async generator: nothing is left to await.
     assert awaits.check(edit("    for part in await client.stream(q):"), text) == []
+
+    text = "async def ask(q):\n    async for part in (\n        client.stream(q)\n    ):\n        print(part)\n"
+    split = parse_diff("diff --git a/app.py b/app.py\n--- a/app.py\n+++ b/app.py\n@@ -1,5 +1,5 @@\n async def ask(q):\n     async for part in (\n"
+                       "-        await client.stream(q)\n+        client.stream(q)\n     ):\n         print(part)\n")
+    assert [f.line_start for f in awaits.check(split, {"app.py": text})] == [3]
+
+
+@pytest.mark.parametrize("loop,expected", [
+    ("    async for part in await db.stream(1):\n        print(part)", [6]),
+    ("    return [part async for part in (await db.stream(1))]", [5]),
+    # Either says nothing about a loop: a list of rows is awaited, and asyncpg's cursor() can be awaited or looped over.
+    ("    return [part for part in await db.stream(1)]", []),
+    ("    return await db.stream(1)", []),
+])
+def test_async_for_over_a_call_that_another_loop_of_the_file_awaits_is_flagged(loop, expected):
+    text = f"async def first(db):\n{loop}\n\nasync def second(db):\n    async for part in db.stream(2):\n        print(part)\n"
+    assert [line for line, _ in flagged(text)] == expected
 
 
 def test_sync_functions_and_nested_sync_defs_are_left_alone():

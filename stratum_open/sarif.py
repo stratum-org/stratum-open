@@ -39,6 +39,8 @@ SCHEMA = "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sar
 HOME = "https://github.com/stratum-org/stratum-open"
 HELP = f"{HOME}#what-it-does-on-each-pr"
 LEVEL = {"critical": "error", "high": "error", "medium": "warning", "low": "note"}
+# Code scanning names its check run for the file after the tool. It fails on Stratum's own findings, so it isn't read as CI.
+TOOL = "Stratum Open"
 
 # What GitHub's code scanning takes in one upload, from
 # https://docs.github.com/en/code-security/reference/code-scanning/sarif-files/sarif-support
@@ -103,7 +105,7 @@ def _log(results: list[Finding], without: list[Finding], total: int) -> dict[str
         "$schema": SCHEMA,
         "version": "2.1.0",
         "runs": [{
-            "tool": {"driver": {"name": "Stratum Open", "version": __version__, "informationUri": HOME, "rules": list(rules.values())}},
+            "tool": {"driver": {"name": TOOL, "version": __version__, "informationUri": HOME, "rules": list(rules.values())}},
             "results": [_result(f) for f in results],
             "properties": {
                 "findingsWithoutLine": [_result(f) for f in without],

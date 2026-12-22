@@ -55,6 +55,7 @@ from stratum_open.platform import CI
 from stratum_open.policy import POLICY_PATH, Policy
 from stratum_open.review import demention
 from stratum_open.runner import QUEUE_JOB, Context, check_pull, load_context_policy, skip_reason
+from stratum_open.sarif import TOOL as SARIF_TOOL
 from stratum_open.triage import COLORS, KEYS, PRFacts, label_for, triage
 from stratum_open.util import count
 
@@ -204,7 +205,7 @@ def _row(ctx: Context, pull: dict, default_branch: str) -> Row:
         facts = PRFacts.from_pull(pull, [f.path for f in files])
         # GitHub's list of PRs has no sizes; the final commit's diff does.
         facts.additions, facts.deletions = sum(f.additions for f in files), sum(f.deletions for f in files)
-        facts.ci = gh.ci_state_at(row.head, row.closed_at, ignore={policy.review.check_name, ACTION_JOB, QUEUE_JOB})
+        facts.ci = gh.ci_state_at(row.head, row.closed_at, ignore={policy.review.check_name, SARIF_TOOL, ACTION_JOB, QUEUE_JOB})
         facts.linked_issues = closing_issues(pull, default_branch)
         agent = detect(pull, facts.paths, gh.pull_commits(row.number))
     except GitHubError as exc:

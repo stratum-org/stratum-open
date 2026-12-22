@@ -26,6 +26,7 @@ from stratum_open.policy import Policy, endpoint_off, load_policy, matches_any
 from stratum_open.profiles import model_settings_line
 from stratum_open.review import ReviewResult, _worse
 from stratum_open.review_large import LargeReview
+from stratum_open.sarif import TOOL as SARIF_TOOL
 from stratum_open.storage import NullStorage, Storage
 from stratum_open.track_record import AuthorRecord, author_identity, build_records, describe_subprocess_error
 from stratum_open.triage import PRFacts, Triage, triage
@@ -331,7 +332,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     # the linked issues None, so the PR isn't called unlinked, or closed for it.
     facts = PRFacts.from_pull(pull, paths)
     try:
-        facts.ci = gh.ci_state(head, ignore={policy.review.check_name, QUEUE_JOB, *ctx.own_checks})
+        facts.ci = gh.ci_state(head, ignore={policy.review.check_name, SARIF_TOOL, QUEUE_JOB, *ctx.own_checks})
     except GitHubError as exc:
         problems.append(f"Couldn't read the CI status ({exc.status}).")
     try:

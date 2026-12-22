@@ -11,6 +11,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -65,7 +66,7 @@ def main(argv: list[str] | None = None) -> int:
 
     policy = sub.add_parser("policy", help="check a policy file")
     policy.add_argument("action", choices=["check"])
-    policy.add_argument("file", nargs="?", default=POLICY_PATH)
+    policy.add_argument("file", nargs="?", help=f"default: the repo's {POLICY_PATH}")
 
     replay = sub.add_parser("replay", help="what the checks and triage would have said on a repo's closed PRs; posts nothing")
     replay.add_argument("repo", help="owner/name")
@@ -91,7 +92,8 @@ def main(argv: list[str] | None = None) -> int:
 
     serve = sub.add_parser("serve", help="run the GitHub App's webhook server")
     serve.add_argument("--host", default="0.0.0.0")
-    serve.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8080")))
+    # A string, which argparse converts only when the command is `serve`: a bad PORT doesn't stop the others.
+    serve.add_argument("--port", type=int, default=os.environ.get("PORT") or "8080")
 
     action = sub.add_parser("action", help="the GitHub Action's entry point")
     step = action.add_mutually_exclusive_group()
@@ -199,6 +201,8 @@ def _review_local(args, base: str) -> int:
     local = local_review(base, make_model=None if args.no_model else model_from_policy, staged=args.staged)
     if local is None:
         print("Nothing is staged." if args.staged else f"No changes between {base} and HEAD.")
+        _write_sarif(args.sarif, [])  # so that an earlier run's findings don't stay in the files
+        _write_json(args.json, [])
         return 0
     result, files, _, model = local
     if model is not None:
@@ -251,12 +255,14 @@ def local_review(base: str, *, make_model=model_from_policy, no_build: str = "",
     try:
         # The flags keep out what the user's git config can change: an external
         # diff tool, textconv filters, other prefixes than a/ and b/, paths
-        # relative to a subfolder, and the number of context lines.
+        # relative to a subfolder, the number of context lines, and submodules
+        # shown as a log or left out (which .gitmodules can ask for too).
         text = _git(".", "diff", "--no-color", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/",
-                    "--no-relative", "-U3", "--find-renames", "--cached" if staged else f"{base}...HEAD")
+                    "--no-relative", "-U3", "--submodule=short", "--ignore-submodules=none", "--find-renames",
+                    "--cached" if staged else f"{base}...HEAD")
     except subprocess.CalledProcessError as exc:
         what = "read what's staged" if staged else f"compare {base} with HEAD"
-        sys.exit(f"git couldn't {what}: {(exc.stderr or '').strip() or 'is this a git repo, and does that branch exist?'}")
+        sys.exit(f"git couldn't {what}: {(exc.stderr or b'').decode('utf-8', 'replace').strip() or 'is this a git repo, and does that branch exist?'}")
     files = parse_diff(text)
     if not files:
         return None
@@ -459,14 +465,21 @@ def _print_findings(findings: list[Finding]) -> None:
 
 def _write_json(path: str | None, findings: list[Finding]) -> None:
     if path:
-        Path(path).write_text(json.dumps([f.to_dict() for f in findings], indent=2), encoding="utf-8")
+        try:
+            Path(path).parent.mkdir(parents=True, exist_ok=True)
+            Path(path).write_text(json.dumps([f.to_dict() for f in findings], indent=2), encoding="utf-8")
+        except OSError as exc:
+            sys.exit(f"Couldn't write {path}: {exc}")
 
 
 def _write_sarif(path: str | None, findings: list[Finding]) -> None:
     if path:
         from stratum_open.sarif import write
 
-        print(write(path, findings), file=sys.stderr)  # stdout is the review
+        try:
+            print(write(path, findings), file=sys.stderr)  # stdout is the review
+        except OSError as exc:
+            sys.exit(f"Couldn't write {path}: {exc}")
 
 
 # ── the rest ─────────────────────────────────────────────────────────────
@@ -506,10 +519,14 @@ def _record(args) -> int:
 
 
 def _policy(args) -> int:
-    path = Path(args.file)
+    # From a subfolder too, as local reviews find it. --show-cdup is the way up from here: empty at the top.
+    up = _git_or_none(".", "rev-parse", "--show-cdup") if shutil.which("git") else None
+    path = Path(args.file) if args.file else Path((up or "").strip(), POLICY_PATH)
     policy = parse_policy(path.read_text(encoding="utf-8") if path.exists() else None)
     if not path.exists():
         print(f"No {path}: the defaults apply.")
+        if up is None and not args.file:
+            print("git couldn't say where the repo's top folder is, so only this folder was looked in.")
     for error in policy.errors:
         print(f"error: {error}")
     for warning in policy.warnings:
@@ -659,7 +676,8 @@ def _token() -> str:
 
 
 def _git(repo: str, *args: str) -> str:
-    return subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True, encoding="utf-8", errors="replace", check=True).stdout
+    # Not `text=True`: Python would read a lone \r in a file as the end of a line, and the rest of the line as the diff's next one.
+    return subprocess.run(["git", "-C", repo, *args], capture_output=True, check=True).stdout.decode("utf-8", "replace")
 
 
 def _git_or_none(repo: str, *args: str) -> str | None:

@@ -20,6 +20,7 @@ import re
 from stratum_open.checks.common import checked_lines, view
 from stratum_open.diff import FileDiff
 from stratum_open.findings import Finding
+from stratum_open.util import in_code
 
 _WORKFLOW = re.compile(r"^\.github/workflows/[^/]+\.ya?ml$")  # GitHub runs only these
 _ACTION = re.compile(r"(?:^|/)action\.ya?ml$")
@@ -128,7 +129,7 @@ def _strip_comment(text: str) -> str:
 
 _ON = re.compile(r"""^\s*["']?on["']?\s*:(?P<rest>.*)$""")
 _TRIGGER_KEY = re.compile(
-    r"""^\s*(?:-\s+)?["']?(?P<name>pull_request(?:_target)?)["']?\s*(?::\s*(?:\{.*|null|~)?)?\s*$"""
+    r"""^\s*(?:-\s+)?["']?(?P<name>pull_request(?:_target)?)["']?\s*(?::\s*(?:\{.*|(?:null|~)\s*)?)?$"""
 )
 _HEAD = (
     r"github\.event\.pull_request\.head\.(?:sha|ref|repo\.full_name)|github\.head_ref"
@@ -136,10 +137,11 @@ _HEAD = (
 )
 # Checking out the PR's code: a `ref:`/`repository:` input naming its head,
 # or a git command fetching it. A bare `github.head_ref` elsewhere (often in
-# `concurrency:`) isn't a checkout.
+# `concurrency:`) isn't a checkout. Only the line's first git command is tried:
+# what follows it includes what follows any other.
 _HEAD_CHECKOUT = re.compile(
     rf"^\s*(?:-\s+)?(?:ref|repository)\s*:.*(?:{_HEAD})"
-    rf"|\bgit\s+(?:checkout|fetch|switch|pull)\b.*(?:{_HEAD})|\bgh\s+pr\s+checkout\b"
+    rf"|^(?>.*?\bgit\s+(?:checkout|fetch|switch|pull)\b).*(?:{_HEAD})|\bgh\s+pr\s+checkout\b"
 )
 
 
@@ -251,7 +253,7 @@ def _unpinned(path: str, number: int, target: str) -> list[Finding]:
     if target.startswith("docker://"):
         if "@sha256:" in target:
             return []
-        what, first_party = f"the Docker image `{target[len('docker://'):]}` by tag", False
+        what, first_party = f"the Docker image {in_code(target[len('docker://'):])} by tag", False
     else:
         if "@" not in target:
             return []
@@ -259,7 +261,7 @@ def _unpinned(path: str, number: int, target: str) -> list[Finding]:
         if _SHA.fullmatch(ref):
             return []
         first_party = action.split("/", 1)[0].lower() in ("actions", "github")
-        what = f"`{action}` at `{ref}`, a tag or branch"
+        what = f"{in_code(action)} at {in_code(ref)}, a tag or branch"
     detail = (
         f"This runs {what}, which its owner can point at different code at any time. "
         "The workflow would then run that code with its token and secrets."
@@ -281,17 +283,19 @@ def _unpinned(path: str, number: int, target: str) -> list[Finding]:
 
 # ── script injection ─────────────────────────────────────────────────────
 
-_RUN_BLOCK = re.compile(r"^\s*(?:-\s+)?(?P<key>run|script)\s*:\s*(?:[|>][-+0-9]*)?\s*(?:#.*)?$")
+_RUN_BLOCK = re.compile(r"^\s*(?:-\s+)?(?P<key>run|script)\s*:\s*(?:[|>][-+0-9]*\s*)?(?:#.*)?$")
 _RUN_INLINE = re.compile(r"^\s*(?:-\s+)?(?:run|script)\s*:\s*(?![|>])\S")
 _EXPRESSION = re.compile(r"\$\{\{(.*?)\}\}")
 # Text anyone can set by opening an issue or a PR, or pushing a branch.
 _UNTRUSTED = re.compile(
-    r"\bgithub\.event\.(?:issue|pull_request|comment|review|review_comment|head_commit|commits|pages|discussion"
+    r"(?<![\w.-])github\.event\.(?:issue|pull_request|comment|review|review_comment|head_commit|commits|pages|discussion"
     r"|discussion_comment|workflow_run)(?:\.[\w-]+|\[[^\]]*\]|\.\*)*?"
     r"\.(?:title|body|message|name|label|ref|email|head_ref|page_name|head_branch|display_title|default_branch)(?![\w.-])"
     r"|\bgithub\.head_ref\b"
 )
 _BASE_REPO = re.compile(r"\.(?:base|repository)\.")
+# A call that gives only true or false, whatever text it looks at. Strings are matched to step over one that spells such a call.
+_YES_OR_NO = re.compile(r"'[^']*'|\b(?:contains|startsWith|endsWith)\((?:[^()']|'[^']*')*\)", re.IGNORECASE)
 
 
 def _script_lines(lines: list[tuple[int, str]]) -> set[int]:
@@ -319,22 +323,24 @@ def _script_lines(lines: list[tuple[int, str]]) -> set[int]:
 
 def _injection(path: str, number: int, text: str) -> list[Finding]:
     untrusted = []
-    for expression in _EXPRESSION.finditer(text):
+    # A `${{` after the last `}}` never closes, and looking from each one to the end of the line is quadratic.
+    for expression in _EXPRESSION.finditer(text, 0, text.rfind("}}") + 2):
         # `.base.` and `.repository.` (not `.head_repository.`) name the base repo, which its maintainers control.
-        untrusted += [match.group(0) for match in _UNTRUSTED.finditer(expression.group(1)) if not _BASE_REPO.search(match.group(0))]
+        pasted = _YES_OR_NO.sub(lambda match: match.group(0) if match.group(0).startswith("'") else " ", expression.group(1))
+        untrusted += [match.group(0) for match in _UNTRUSTED.finditer(pasted) if not _BASE_REPO.search(match.group(0))]
     if not untrusted:
         return []
-    shown = untrusted[0]
+    shown = f"${{{{ {untrusted[0]} }}}}"
     return [_finding(
         path, number, "workflow/script-injection",
         title="Untrusted text pasted into a script",
         detail=(
-            f"This puts `${{{{ {shown} }}}}` straight into a script. Whoever opens the issue or PR, or names the "
+            f"This puts {in_code(shown)} straight into a script. Whoever opens the issue or PR, or names the "
             "branch, controls that text, and GitHub pastes it in before the script runs, so something like "
             "`$(...)` in it runs as a command with this workflow's token and secrets."
         ),
         suggestion=(
-            f"Pass it through an environment variable and quote it: `env: VALUE: ${{{{ {shown} }}}}` on the "
+            f"Pass it through an environment variable and quote it: {in_code(f'env: VALUE: {shown}')} on the "
             'step, then `"$VALUE"` in the script.'
         ),
         severity="high",

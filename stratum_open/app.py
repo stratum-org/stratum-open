@@ -16,6 +16,7 @@ Settings, all from the environment:
 from __future__ import annotations
 
 import base64
+import glob
 import hashlib
 import hmac
 import json
@@ -90,8 +91,13 @@ class AppAuth:
             cached = self._tokens.get(installation_id)
             if cached and cached[1] - time.time() > 300:
                 return cached[0]
-            response = self.session.post(f"{self.api}/app/installations/{installation_id}/access_tokens", headers=self._headers(), timeout=30)
-            response.raise_for_status()
+            try:
+                response = self.session.post(f"{self.api}/app/installations/{installation_id}/access_tokens", headers=self._headers(), timeout=30)
+                response.raise_for_status()
+            except requests.RequestException:
+                if cached and cached[1] > time.time():  # still good; the next call asks again
+                    return cached[0]
+                raise
             data = response.json()
             expires = datetime.fromisoformat(data["expires_at"].replace("Z", "+00:00")).timestamp()
             self._tokens[installation_id] = (data["token"], expires)
@@ -167,7 +173,7 @@ class Server:
 
     def verify(self, body: bytes, signature: str) -> bool:
         expected = "sha256=" + hmac.new(self.secret, body, hashlib.sha256).hexdigest()
-        return bool(self.secret) and hmac.compare_digest(expected, signature)
+        return bool(self.secret) and hmac.compare_digest(expected.encode(), signature.encode("utf-8", "replace"))
 
     def seen(self, delivery: str) -> bool:
         """Whether this delivery came in the last hour. GitHub redelivers a
@@ -251,15 +257,20 @@ class Server:
 
     def _delete(self, repo: str) -> int:
         deleted = self.storage.delete_repo(repo)
-        shutil.rmtree(self._clone_dir(repo), ignore_errors=True)
+        for path in glob.glob(os.path.join(glob.escape(self.workdir), "*")):
+            if path.lower() == self._clone_dir(repo).lower():  # the clone keeps the case of the repo's name, which the rows don't
+                shutil.rmtree(path, ignore_errors=True)
         return deleted
 
     def enqueue(self, key: tuple, event: str, payload: dict) -> None:
-        """A newer push replaces a review still waiting for the same PR."""
+        """A newer push replaces a review still waiting for the same PR. Its
+        payload keeps every action it stands for: `review.events`, which is
+        read when the job runs, may list only an earlier one."""
         with self._lock:
             self._forgotten.discard(key[0].lower())  # a webhook for it: installed again
             queued = key in self._pending
-            self._pending[key] = (event, payload)
+            actions = self._pending[key][1]["actions"] if queued else []
+            self._pending[key] = (event, {**payload, "actions": [*actions, payload.get("action", "")]})
             if not queued:
                 self._queue.put(key)
 
@@ -303,7 +314,8 @@ class Server:
         ctx = self.context(payload["installation"]["id"], repo, payload["repository"].get("default_branch") or "main")
         if event == "pull_request":
             number = payload["pull_request"]["number"]
-            reason = skip_reason(payload["pull_request"], payload.get("action", ""), ctx.policy)
+            action = next((a for a in payload.get("actions", []) if a in ctx.policy.review.events), payload.get("action", ""))
+            reason = skip_reason(payload["pull_request"], action, ctx.policy)
             if reason:
                 self.storage.record_job(repo, number, "review", "skipped", reason)
                 self._queue_after(ctx, payload)  # the queue lists PRs that aren't reviewed too
@@ -326,6 +338,13 @@ class Server:
     def context(self, installation_id: int, repo: str, default_branch: str) -> Context:
         token = self.auth.token(installation_id)
         gh = GitHub(token, repo, api=self.auth.api)
+
+        def sign(request: requests.PreparedRequest) -> requests.PreparedRequest:
+            # Asked for on every call: a token lasts an hour, and a review can outlast what's left of it.
+            request.headers["Authorization"] = f"Bearer {self.auth.token(installation_id)}"
+            return request
+
+        gh.session.auth = sign
         policy = with_env_off(load_context_policy(gh, default_branch), self.env)
         checkout = self.checkout(repo, token, default_branch, policy.track_record.window_days)
         return Context(
@@ -398,7 +417,10 @@ class Server:
         path = self._clone_dir(repo)
         header = "AUTHORIZATION: basic " + base64.b64encode(f"x-access-token:{token}".encode()).decode()
         since = (datetime.now(timezone.utc) - timedelta(days=window_days + 1)).strftime("%Y-%m-%d")
-        url = f"https://github.com/{repo}.git"
+        # The server whose API this is: https://HOST/api/v3 is GitHub Enterprise Server's, https://api.HOST the others'.
+        api = self.auth.api
+        server = api.removesuffix("/api/v3") if api.endswith("/api/v3") else api.replace("://api.", "://", 1)
+        url = f"{server}/{repo}.git"
         lock = self._repo_locks.setdefault(repo, threading.Lock())
         with lock:
             try:
@@ -434,6 +456,7 @@ class Server:
             self.storage.purge(findings_days=None, jobs_days=JOBS_DAYS)
         except Exception as exc:
             self.log(redact(f"purge: couldn't purge the job log: {type(exc).__name__}: {exc}"))
+        listed: dict[str, str] = {}  # each repo the App is installed on, in lower case -> a token for it
         for installation in self.auth.installations():
             try:
                 token = self.auth.token(installation["id"])
@@ -443,10 +466,36 @@ class Server:
                 continue
             for repo in repos:
                 name = repo["full_name"]
+                listed[name.lower()] = token
                 try:
                     self._purge_repo(token, name, repo.get("default_branch") or "main")
                 except Exception as exc:
                     self.log(redact(f"{name}: couldn't purge: {type(exc).__name__}: {exc}"))
+        for name in self.storage.repos():
+            if name not in listed:
+                try:
+                    self._follow_rename(name, listed)
+                except Exception as exc:
+                    self.log(redact(f"{name}: couldn't move its rows to its new name: {type(exc).__name__}: {exc}"))
+
+    def _follow_rename(self, old: str, listed: dict[str, str]) -> None:
+        """Rows of a repo no installation lists. GitHub redirects the old
+        name of a renamed or transferred repo to the repo, so if the App is
+        installed on that one, they move to its name, where the retention,
+        an uninstall, the votes and the mutes find them. The webhook for a
+        rename comes only to an App that subscribes to `repository` events."""
+        for token in dict.fromkeys(listed.values()):
+            try:
+                repo = GitHub(token, old, api=self.auth.api).repository()
+            except (GitHubError, requests.RequestException):  # most often a 404: not one this installation can read
+                continue
+            new = repo["full_name"]
+            if new.lower() in listed:
+                self.storage.rename_repo(old, new)
+                self._delete(old)
+                self.log(f"{old}: now {new}; moved its stored rows and deleted the old clone")
+                self._purge_repo(listed[new.lower()], new, repo.get("default_branch") or "main")
+                return
 
     def _purge_repo(self, token: str, repo: str, default_branch: str) -> None:
         try:
@@ -459,7 +508,7 @@ class Server:
 
 def _clone_or_fetch(path: str, url: str, branch: str, header: str, shallow: str) -> None:
     if os.path.isdir(os.path.join(path, ".git")):
-        _git(["-c", f"http.extraHeader={header}", "-C", path, "fetch", "--quiet", shallow, "origin", branch])
+        _git(["-c", f"http.extraHeader={header}", "-C", path, "fetch", "--quiet", shallow, url, branch])
         _git(["-C", path, "checkout", "--quiet", "-B", branch, "FETCH_HEAD"])
         _git(["-C", path, "update-ref", f"refs/remotes/origin/{branch}", "FETCH_HEAD"])
     else:

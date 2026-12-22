@@ -15,6 +15,7 @@ from functools import lru_cache
 from typing import Any, Iterable
 
 from stratum_open.diff import FileDiff
+from stratum_open.util import redact
 
 SEVERITIES = ("low", "medium", "high", "critical")
 CATEGORIES = ("bug", "security", "performance", "maintainability", "tests", "breaking-change", "supply-chain", "workflow")
@@ -45,7 +46,8 @@ class Finding:
         if self.line_start is not None and (self.line_end is None or self.line_end < self.line_start):
             self.line_end = self.line_start
         if not self.rule:
-            self.rule = f"{self.source}:{slug(self.title)}"
+            # The App stores the rule, and in a slug a token no longer has the shape storage redacts.
+            self.rule = f"{self.source}:{slug(redact(self.title))}"
 
     @property
     def anchored(self) -> bool:
@@ -183,21 +185,22 @@ def dedupe(findings: list[Finding]) -> list[Finding]:
     The most severe, anchored, confident copy wins."""
     kept: list[Finding] = []
     fingerprints: set[str] = set()
-    # The rules kept on each line, by path and category; "" for the model's. A lookup, not a
-    # comparison with every finding kept so far, which takes minutes on a file of thousands.
-    on: dict[tuple[str, str, int], set[str]] = {}
+    # The rules kept on each line, by path and category; "" for the model's; and whether they need a maintainer.
+    # A lookup, not a comparison with every finding kept so far, which takes minutes on a file of thousands.
+    on: dict[tuple[str, str, int], set[tuple[str, bool]]] = {}
     for finding in sorted(findings, key=lambda f: (-severity_rank(f.severity), not f.anchored, -f.confidence)):
         rule = finding.rule if finding.source == "check" else ""
         spots = [(finding.path, finding.category, n) for n in range(finding.line_start, finding.line_end + 1)] if finding.anchored else []
         if finding.fingerprint and finding.fingerprint in fingerprints:
             continue
-        # A check's own rule doesn't count: that's two things found on the same line.
-        if any(on.get(spot, set()) - {rule or None} for spot in spots):
+        # A check's own rule doesn't count: that's two things found on the same line. Nor does one that needs
+        # no maintainer, when this one does: without it, nobody would be asked to look.
+        if any(other != (rule or None) and (human or not finding.needs_human) for spot in spots for other, human in on.get(spot, ())):
             continue
         kept.append(finding)
         fingerprints.add(finding.fingerprint)
         for spot in spots:
-            on.setdefault(spot, set()).add(rule)
+            on.setdefault(spot, set()).add((rule, finding.needs_human))
     return kept
 
 

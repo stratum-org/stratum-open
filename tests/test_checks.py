@@ -1,3 +1,4 @@
+import time
 from dataclasses import replace
 from types import SimpleNamespace
 
@@ -75,6 +76,13 @@ def test_secrets_are_critical(line):
     assert finding.category == "security"
 
 
+def test_a_long_run_of_spaces_after_a_secrets_name_is_read_once():
+    lines = ["token: a" + " " * 40_000 + "b", "token: str" + " " * 40_000 + "= '9f8e7d6c5b4a3210'"]
+    start = time.process_time()
+    assert found(lines, "docs/notes.md") == [("code/secret", 2)]
+    assert time.process_time() - start < 2
+
+
 def test_the_secret_itself_is_never_repeated():
     finding = only(run(diff("app.py", ['API_KEY = "a8f3k2l9q0w8e7r6"'])), "code/secret")
     assert "a8f3k2l9q0w8e7r6" not in finding.title + finding.detail + finding.suggestion
@@ -113,6 +121,58 @@ def test_placeholders_and_lookups_are_not_secrets(line):
     assert "code/secret" not in rules(run(diff("app/config.py", [line])))
 
 
+@pytest.mark.parametrize("path,line", [
+    ("a.rb", 'new_token = "#{tap}/#{token}"'),
+    ("a.rb", 'token = "#{names.map{|n|n[0]}}:#{id}"'),
+    ("a.rb", 'cache_token = "refresh_token_#{id}"'),
+    ("lib/tasks/a.rake", 'token = "#{user}:#{hash}"'),
+    ("a.gemspec", 'token = "#{user}:#{hash}"'),
+    ("Rakefile", 'token = "#{user}:#{hash}"'),
+    ("sub/Gemfile", 'token = "#{user}:#{hash}"'),
+    ("a.sh", 'kSecret="AWS4$AWS_SECRET_ACCESS_KEY"'),
+    ("a.sh", 'kSecret="JDCLOUD2$JD_ACCESS_KEY_SECRET"'),
+    ("a.sh", 'auth_token="x-access-token:$token"'),
+    ("a.bash", 'auth_token="Bearer:$1"'),
+    ("a.swift", 'let token = "\\(user.name()):\\(pass)"'),
+    ("a.php", '$token = "{$user}:{$hash}";'),
+    ("a.php", '$token = "Bearer:$userToken";'),
+    ("a.kt", 'val token = "Bearer:$userToken"'),
+])
+def test_a_string_that_only_joins_variables_is_not_a_secret(path, line):
+    assert "code/secret" not in rules(run(diff(path, [line])))
+
+
+@pytest.mark.parametrize("path,line", [
+    # Only the string's own language fills it in, only between double quotes, and not after a backslash.
+    ("a.py", 'password = "abc$DEFG123"'),
+    ("a.yml", 'password: "S3cr3t$abc9"'),
+    ("a.js", 'password = "hunter2#{99}x"'),
+    ("a.sh", "PASSWORD='abc$DEFG123'"),
+    ("a.sh", 'PASSWORD="abc\\$DEFG123"'),
+    ("a.sh", 'PASSWORD="Pa$$w0rd!23"'),
+    ("a.rb", "password = 'hunter2#{99}x'"),
+    ("Rakefile", "password = 'hunter2#{99}x'"),
+    ("a.rb", 'password = "hunter2\\#{99}x"'),
+    ("a.php", '$password = "Passw$1rd99";'),
+    # And the rest of the string is still read.
+    ("a.rb", 'token = "a8f3k2l9q0w8e7r6#{id}"'),
+    ("Gemfile", 'token = "a8f3k2l9q0w8e7r6#{id}"'),
+    ("a.sh", 'TOKEN="u$USER:a8f3k2l9q0w8e7r6"'),
+    ("a.swift", 'let token = "\\(user):a8f3k2l9q0w8e7r6"'),
+    ("a.php", '$token = "{$user}:a8f3k2l9q0w8e7r6";'),
+])
+def test_a_password_that_only_looks_joined_or_is_next_to_a_variable_is_a_secret(path, line):
+    only(run(diff(path, [line])), "code/secret")
+
+
+@pytest.mark.parametrize("path,part", [("a.rb", "#{"), ("a.rb", "#{{}"), ("a.swift", "\\("), ("a.swift", "\\(()"), ("a.php", "{$"), ("a.php", "$a"), ("a.sh", "$a")])
+def test_a_long_line_of_variables_is_read_fast(path, part):
+    lines = [f'token = "{start}{part * (40_000 // len(part))}"' for start in ("", part[0] + "x")]
+    start = time.process_time()
+    run(diff(path, lines))
+    assert time.process_time() - start < 2
+
+
 @pytest.mark.parametrize("path", [".env.example", "config/settings.sample", "deploy/values.template.yaml"])
 def test_template_files_are_not_searched_for_secrets(path):
     assert "code/secret" not in rules(run(diff(path, ['API_KEY="a8f3k2l9q0w8e7r6"'])))
@@ -127,6 +187,82 @@ def test_tests_can_hold_fake_passwords_but_not_real_tokens():
     assert "code/secret" not in rules(run(diff("tests/test_login.py", ['login(password="s3cr3tPa55")'])))
     token = 'gh = "ghp_' + "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8" + '"'
     assert "code/secret" in rules(run(diff("tests/test_login.py", [token])))
+
+
+HEX = "9f8e7d6c5b4a32100f1e2d3c4b5a69788796a5b4c3d2e1f00123456789abcdef"
+MIXED = "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8S9t0U1v2W3x4Y5z6A7b8C9d0E1f2G3h4"
+
+
+@pytest.mark.parametrize("kind,token", [
+    ("a GitLab token", "glpat-" + "aB3-dE5_gH7jK9mN1pQ3"),
+    ("a GitLab token", "glptt-" + HEX[:40]),
+    ("a GitLab token", "glft-" + HEX + "-1234"),
+    ("a GitLab token", "acme-gldt-" + "aB3-dE5_gH7jK9mN1pQ3"),  # an instance's own prefix goes in front
+    ("a Slack token", "xapp-" + "1-A0B1C2D3E4F-1234567890123-" + HEX),
+    ("a Slack token", "xoxe.xapp-" + "1-" + MIXED * 2),
+    ("a Slack token", "xoxe-" + "1-" + MIXED),
+    ("a Slack webhook", "https://hooks.slack.com/" + "services/T0A1B2C3D4E/B5F6G7H8I9J/" + MIXED[:24]),
+    ("a Slack webhook", "https://hooks.slack.com/" + "triggers/E0A1B2C3D4E/1234567890123/" + HEX[:32]),
+    ("a Hugging Face token", "hf_" + "aBcDeFgHiJkLmNoPqRsTuVWXyZaBcDeFgH"),
+    ("a DigitalOcean token", "dop_v1_" + HEX),
+    ("a Shopify token", "shpat_" + HEX[:32]),
+    ("a SendGrid API key", "SG." + MIXED[:22] + "." + MIXED[:42] + "-"),
+    ("a Databricks token", "dapi" + HEX[:32]),
+    ("a Docker Hub token", "dckr_pat_" + MIXED[:27]),
+    ("a Docker Hub token", "dckr_oat_" + MIXED[:32]),
+    ("a Linear API key", "lin_api_" + MIXED[:40]),
+    ("a Notion token", "ntn_" + "12345678901" + MIXED[:35]),
+    ("a Postman API key", "PMAK-" + HEX[:24] + "-" + HEX[:34]),
+    ("a Sentry token", "sntryu_" + HEX),
+    ("a Sentry token", "sntrys_" + "eyJ" + MIXED + "_" + MIXED[:43]),
+    ("a Grafana token", "glsa_" + MIXED[:32] + "_" + HEX[:8]),
+    ("a Grafana token", "glc_" + "eyJ" + MIXED),
+    ("a Vault token", "hvs." + MIXED[:24]),
+    ("a Vault token", "hvs." + "CAESI" + "aBcDeFgH-jKlMnOpQ_sTuVwXyZ" + MIXED),
+    ("a Doppler token", "dp.pt." + MIXED[:43]),
+    ("a Doppler token", "dp.said." + MIXED[:43]),
+    ("a Doppler token", "dp.st.dev_eu." + MIXED[:43]),
+    ("a Pulumi token", "pul-" + HEX[:40]),
+    ("a Terraform Cloud token", MIXED[:14] + ".atlasv1." + MIXED[:67]),
+    ("a RubyGems API key", "rubygems_" + HEX[:48]),
+    ("an age secret key", "AGE-SECRET-KEY-" + "1" + "QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L" + "QPZRY9X8GF2TVDW0S3JN54KHCE"),
+])
+def test_a_providers_token_is_a_secret_by_its_shape(kind, token):
+    """In a test file, where no name around the token can give it away."""
+    assert f"looks like {kind}." in only(run(diff("tests/test_client.py", [f'connect("{token}")'])), "code/secret").detail
+
+
+@pytest.mark.parametrize("line", [
+    "GITLAB_TOKEN=glpat-" + "x" * 20,
+    ".glft-" + "navigation-container-wide { color: red }",
+    "https://example.com/match/bodo-glimt-rosenborg-2025-eliteserien-2025-05-24-180000/19354610",
+    "https://example.com/logos/bodo-glimt-" + HEX[:24] + ".svg",
+    "git checkout gloas-devnet-0-block-production",
+    "gldt-swap-v2-ledger-canister-id",
+    ".xapp-icon-chooser-dialog { color: red }",
+    "name: xapp-1-deployment",
+    "image: ric/xapp-1-2-3-rc1",
+    "POST https://hooks.slack.com/services/T00000000/B00000000/" + "X" * 24,
+    "from vision import hf_token_classification_pipeline_for_images",
+    "- (void)hf_" + "setHomeHasOnboardedApplicationData;",
+    "SLACK_REFRESH=xoxe-self-hosted-refresh",
+    "hvs.convert_to_normalized_floats(image)",
+    "hvs.ConvertToNormalizedFloats(image)",
+    "hvs.convert_rgb2hsv_normalized_floats(image)",
+    "https://hvs.us-east-1-production-cluster.example.com",
+    "s3://maps/glc_landcover/tiles/2020/europe/annual/north",
+    "git revert pul-" + HEX[:12],
+    "https://gitlab-ci-token:glcbt-" + "64_aB3dE5gH7jK9mN1pQ3sT@example.com/repo.git",  # dead once its job ends
+])
+def test_what_only_starts_like_a_providers_token_is_not_a_secret(line):
+    assert "code/secret" not in rules(run(diff("tests/test_client.py", [line])))
+
+
+@pytest.mark.parametrize("start", ["glpat-", "xapp-1-", "hvs."])
+def test_a_long_line_of_unfinished_tokens_is_read_in_one_pass(start):
+    started = time.monotonic()
+    patterns._token_kind(start * (1_000_000 // len(start)))
+    assert time.monotonic() - started < 20  # about 1 s; a pattern that read on to the end from each start takes many minutes
 
 
 # ── eval, shell, SQL ─────────────────────────────────────────────────────
@@ -197,6 +333,27 @@ def test_fixed_commands_and_argument_lists_are_not_flagged(path, lines):
 ])
 def test_a_call_in_a_trailing_comment_is_not_flagged(path, line, expected):
     assert set(rules(run(diff(path, [line])))) & {"code/eval", "code/shell"} == expected
+
+
+@pytest.mark.parametrize("line,expected", [
+    ("const full = command.replace(/^npm exec (?:-- )?/, 'npx ');", set()),
+    (r"if (/^exec(\w+)/.test(name) || /exec (.*)/.test(name)) return;", set()),
+    (r"exec(command.replace(/^npm exec (?:-- )?/, 'npx '));", {"code/shell"}),
+    (r"name = line.match(/^npm exec (?:-- )?/); exec (command);", {"code/shell"}),
+    (r"exec(\u0063ommand);", {"code/shell"}),
+    ("exec(...args);", {"code/shell"}),
+])
+def test_exec_in_a_regex_runs_nothing(line, expected):
+    assert set(rules(run(diff("tools/run.js", ["import { exec } from 'node:child_process';", line])))) & {"code/shell"} == expected
+
+
+def test_a_line_of_many_strings_and_calls_is_read_fast():
+    # Just under MAX_LINE. Only the last of the calls is one to flag, and in the second line a comment hides it.
+    python, javascript = '"#"' * 800 + "eval()" * 400, '"//"' * 700 + "eval()" * 300
+    start = time.process_time()
+    assert found([python + "eval(x)", python + " # eval(x)"]) == [("code/eval", 1)]
+    assert found([javascript + "eval(x)", javascript + " // eval(x)"], "app.js") == [("code/eval", 1)]
+    assert time.process_time() - start < 2
 
 
 DOCSTRING = [
@@ -586,6 +743,58 @@ def test_every_reference_in_an_expression_is_read_not_just_the_first():
     assert "github.event.workflow_run.head_branch" in findings[1].detail
 
 
+@pytest.mark.parametrize("expression", [
+    "contains(github.event.head_commit.message, '[release]')",
+    "startsWith(github.head_ref, 'release/')",
+    "!endswith( github.event.pull_request.title, '(it''s wip)' ) && 'yes' || 'no'",
+    "contains(github.event.pull_request.labels.*.name, 'ci')",
+])
+def test_a_call_that_gives_only_true_or_false_pastes_nothing_untrusted(expression):
+    assert "workflow/script-injection" not in workflow_rules([f"      - run: if [ ${{{{ {expression} }}}} = true ]; then make; fi"])
+
+
+@pytest.mark.parametrize("expression", [
+    "contains(github.head_ref, 'x') && github.head_ref || 'y'",
+    "github.head_ref || contains(github.event.head_commit.message, 'x')",
+    "format('contains({0}', github.head_ref)",
+    "format('contains(', github.head_ref, ')')",
+    "contains('a', 'b)') && format('{0}', github.head_ref)",
+    "join(github.event.pull_request.labels.*.name, 'contains()')",
+])
+def test_untrusted_text_beside_a_call_that_gives_true_or_false_is_script_injection(expression):
+    assert "workflow/script-injection" in workflow_rules([f"      - run: echo ${{{{ {expression} }}}}"])
+
+
+def test_an_expression_that_quotes_another_ones_start_is_read_whole():
+    assert "workflow/script-injection" in workflow_rules(["      - run: echo ${{ github.event.issue.title || '${{' }}"])
+
+
+@pytest.mark.parametrize("line,expected", [
+    ("${{" * 30_000, set()),
+    ("${{ github.head_ref }}" + "${{" * 30_000, {"workflow/script-injection"}),
+    ("${{ " + "github.event.issue." * 4_000 + " }}", set()),
+    ("${{ " + "contains(" * 5_000 + "github.head_ref }}", {"workflow/script-injection"}),
+    ("${{ contains(" + "'a', " * 10_000 + "github.head_ref }}", {"workflow/script-injection"}),
+    ("${{ contains(" + "'" * 40_001 + " }}", set()),
+    ("git fetch " * 10_000, set()),
+    ("git fetch " * 10_000 + "refs/pull/1/head", {"workflow/pwn-request"}),
+])
+def test_a_long_line_of_a_workflow_is_read_fast(line, expected):
+    start = time.process_time()
+    found = workflow_rules(["on: pull_request_target", "jobs:", "  a:", "    steps:", f"      - run: {line}"])
+    assert expected == set(found) & {"workflow/script-injection", "workflow/pwn-request"}
+    assert time.process_time() - start < 2
+
+
+def test_a_long_run_of_spaces_after_a_workflows_key_is_read_once():
+    spaces = " " * 20_000
+    lines = ["on:", f"  pull_request:{spaces}x", f"  pull_request_target:{spaces}", "jobs:", "  a:", "    steps:",
+             f"      - run:{spaces}x", f"      - run: |{spaces}", "          echo ${{ github.head_ref }}"]
+    start = time.process_time()
+    assert {"workflow/pull-request-target", "workflow/script-injection"} <= set(workflow_rules(lines))
+    assert time.process_time() - start < 2
+
+
 def test_untrusted_text_in_a_run_block_is_script_injection():
     lines = [
         "    steps:",
@@ -843,6 +1052,12 @@ def test_deleting_an_agent_file_counts():
     assert "agents/instructions" in rules(run(text))
 
 
+def test_an_agent_file_under_a_name_with_a_newline_counts():
+    name = '"b/.claude/skills/a\\nb/SKILL.md"'  # as git writes such a name in a diff
+    text = f"diff --git {name.replace('b/', 'a/', 1)} {name}\nnew file mode 100644\n--- /dev/null\n+++ {name}\n@@ -0,0 +1 @@\n+hello\n"
+    assert only(run(text), "agents/instructions").path == ".claude/skills/a\nb/SKILL.md"
+
+
 def test_bidi_controls_are_named():
     finding = only(run(diff("src/auth.js", ["if (isAdmin) { /* \u202e } \u2066if (isAdmin)\u2069 \u2066 begin admins only */"])), "unicode/hidden")
     assert finding.severity == "high" and finding.needs_human
@@ -945,6 +1160,11 @@ def test_a_moved_file_without_its_text_is_named_in_a_low_finding():
     finding = only(run(moved("tests/helper.py", "app/helper.py")), "checks/moved-unread")
     assert finding.severity == "low" and not finding.anchored and "`app/helper.py`" in finding.detail
     assert "checks/moved-unread" not in rules(run(moved("lib/helper.py", "app/helper.py")))  # it was checked before
+
+
+def test_the_name_of_a_file_moved_unread_stays_in_its_code_span():
+    finding = only(run(moved("tests/helper.py", "app/x` @acme `y.py")), "checks/moved-unread")
+    assert "`app/x @acme y.py`" in finding.detail
 
 
 @pytest.mark.parametrize("path", ["assets/logo.png", "assets/font.woff2", "dist/app.wasm"])

@@ -48,7 +48,8 @@ def test_the_queue_leaves_out_an_issue_a_pr_closes_in_another_repository(monkeyp
     [pull] = gh.open_pulls_with_comments(100)
     assert pull["linked_issues"] == [13]  # there, #12 is another issue than #12 here
     assert "closingIssuesReferences(first:10){nodes{number repository{nameWithOwner}}}" in asked[0]
-    assert gh.linked_issues(7) == [12, 13]  # triage asks only whether the PR links an issue, wherever it is
+    assert gh.linked_issues(7) == ["acme/other#12", 13]  # triage asks whether the PR links an issue, wherever it is, and names it
+    assert "closingIssuesReferences(first:10){nodes{number repository{nameWithOwner}}}" in asked[1]
 
 
 def test_an_issue_the_token_cant_read_costs_neither_the_queue_nor_the_pr(monkeypatch):
@@ -129,6 +130,24 @@ def test_a_too_big_diff_keeps_a_move_as_a_move(monkeypatch):
     move, edited = parse_diff(gh.pull_diff(7))
     assert (move.status, move.old_path, move.path, move.binary) == ("renamed", "docs/ci.yml", ".github/workflows/ci.yml", False)
     assert edited.binary
+
+
+@pytest.mark.parametrize("status", ["added", "removed", "modified", "renamed"])
+def test_a_too_big_diff_keeps_a_name_that_holds_a_newline(monkeypatch, status):
+    from stratum_open.diff import parse_diff
+
+    name = ".github/workflows/a\n+++ b/docs/x.yml"
+    gh = GitHub("t", "acme/widget")
+
+    def refuse(*args, **kwargs):
+        raise GitHubError(406, "diff too large")
+
+    monkeypatch.setattr(gh, "request", refuse)
+    monkeypatch.setattr(gh, "paginate", lambda path, **params: iter([
+        {"filename": name, "previous_filename": name, "status": status, "changes": 2, "patch": "@@ -1 +1 @@\n-a\n+b"},
+        {"filename": name, "previous_filename": name, "status": status, "changes": 0},
+    ]))
+    assert [file.path for file in parse_diff(gh.pull_diff(7))] == [name, name]
 
 
 def test_ci_is_read_as_it_stood_at_a_time(monkeypatch):

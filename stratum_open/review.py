@@ -221,7 +221,7 @@ class ReviewResult:
     packed: Packed | None = None
     calls: list[dict[str, Any]] = field(default_factory=list)
     failed_calls: int = 0
-    salvaged_calls: int = 0  # replies that weren't valid JSON, read in part
+    salvaged_calls: int = 0  # replies that weren't the JSON asked for, read in part
     dropped: int = 0  # findings the model returned that couldn't be used
     unread: set[str] = field(default_factory=set)  # paths in a chunk whose call failed or was cut off
     # Of those, the paths in a chunk whose call is likely to fail again for the same input: the model
@@ -410,12 +410,14 @@ def read_reply(reply: Reply, call: dict[str, Any], system: str, user: str, polic
     is noted in `call`, its entry in `calls`."""
     if log and policy.review.log_prompts:
         log(system + "\n\n" + user, reply.text)
-    data = parse_json(reply.text) if reply.ok else None
-    whole = isinstance(data, dict)
+    data = parse_json(reply.text, "findings") if reply.ok else None
+    # An object with no list of findings isn't the answer asked for, so it mustn't pass for one that found nothing.
+    whole = isinstance(data, dict) and (not data or isinstance(data.get("findings"), list))
     if not whole and reply.ok:
         # Usually cut off mid-answer: keep every finding before the break
         # rather than losing the whole chunk.
-        data = salvage(reply.text)
+        found = salvage(reply.text)
+        data = found and {**(data or {}), **found}  # with what else was read: a file's risk score, say
         if data is not None:
             call["salvaged"] = True
     if not isinstance(data, dict):
@@ -429,7 +431,8 @@ def _kept(raw_findings: Any, by_path: dict[str, FileDiff], policy: Policy, resul
     kept = []
     for raw in raw_findings if isinstance(raw_findings, list) else []:
         finding = _to_finding(raw, by_path)
-        if finding is not None and (_NARRATION.match(finding.title) or not shown(finding, policy)):
+        # "Update query has no WHERE clause" starts like narration too, and a missed critical one costs the most.
+        if finding is not None and (_NARRATION.match(finding.title) and finding.severity != "critical" or not shown(finding, policy)):
             finding = None
         if finding is None:
             result.dropped += 1
@@ -682,7 +685,8 @@ def _worse(answer: str, current: str) -> bool:
 def _to_finding(raw: Any, by_path: dict[str, FileDiff]) -> Finding | None:
     if not isinstance(raw, dict):
         return None
-    title = demention(_text(raw.get("title"), 120))
+    # A path or a detail is written after it on one line, and a backtick left open here would open the code there.
+    title = demention(close_code(_text(raw.get("title"), 120)))
     detail = demention(_text(raw.get("detail"), 1200))
     path = _match_path(_text(raw.get("file"), 300), by_path)
     if not title or not detail or path is None:
@@ -705,8 +709,10 @@ def _to_finding(raw: Any, by_path: dict[str, FileDiff]) -> Finding | None:
     replacement = replacement if isinstance(replacement, str) and replacement.strip() else None
     # A suggestion replaces the lines it sits on, so it's only offered where
     # the model showed which lines it meant: a quote that left out or added a
-    # blank line would have its replacement drop or add one too.
+    # blank line would have its replacement drop or add one too. Nor is one
+    # with half an emoji, which `_text` changes: it isn't the code meant.
     if replacement is not None and (not quoted or not exact or "..." in replacement
+                                    or _text(replacement, len(replacement)) != replacement.strip()
                                     or _norm(replacement) == _norm(file.snippet(start, end))):
         replacement = None
     if replacement is not None:
@@ -766,7 +772,14 @@ def _locate(code: str, file: FileDiff, near: int | None) -> tuple[int, int, bool
     """Where the quoted code sits on the new side of the diff, preferring
     added lines and the match nearest the line number the model gave, and
     whether it matched blank lines included."""
-    wanted = [_norm(_NUMBERED.sub("", line).removeprefix("+")) for line in code.splitlines()]
+    lines = code.split("\n")  # as parse_diff does
+    # As it's written first: a line of code can start like the marks the model is shown the diff with (`100 - rate`).
+    return _find(lines, file, near) or _find([_NUMBERED.sub("", line).removeprefix("+") for line in lines], file, near)
+
+
+def _find(lines: list[str], file: FileDiff, near: int | None) -> tuple[int, int, bool] | None:
+    """`_locate` for lines of code taken as they are."""
+    wanted = [_norm(line) for line in lines]
     while wanted and not wanted[0]:
         wanted.pop(0)
     while wanted and not wanted[-1]:
@@ -808,11 +821,12 @@ def _match_path(name: str, by_path: dict[str, FileDiff]) -> str | None:
 
 # An @name, as GitHub would link it. GitHub links any @name that doesn't
 # follow an ASCII letter, digit or "_" (so "user@example.com" isn't one, but
-# "x-@name", "x/@name" and "é@name" are). An "_" that starts italics or bold,
-# as in "_@name_", isn't part of the text, so it doesn't count; one inside a
-# word, as in "a_@name", does. A backtick before it means it's already in code.
+# "x-@name", "x/@name" and "é@name" are). An "_" that starts or ends italics or
+# bold, as in "_@name_" or "_x_@name", isn't part of the text, so a name after
+# any "_" counts here. Names that touch, as in "@a@b", are one match: with only
+# the first in code, the second would follow a code span instead of a letter.
 # And "/stratum " at the start of a line, where it starts a command, or after a space.
-_TO_CODE = re.compile(r"(?<![A-Za-z0-9`])(?<![A-Za-z0-9]_)@[A-Za-z0-9][A-Za-z0-9-]{0,38}(?![A-Za-z0-9])|(?<!\S)(?i:/stratum)(?= )")
+_TO_CODE = re.compile(r"(?<![A-Za-z0-9])(?:@[A-Za-z0-9][A-Za-z0-9-]{0,38})+(?![A-Za-z0-9])|(?<!\S)(?i:/stratum)(?= )")
 
 
 # A `/stratum` command, as the command parser reads it (github/commands.py runs
@@ -863,14 +877,7 @@ def demention(text: str) -> str:
     is never a command: no line of the result matches `COMMAND`, so `parse()`
     of it is None. The bot's own comments are skipped by the command parser
     too; this covers people, and a token the bot shares with one."""
-    def swap(match: re.Match) -> str:
-        # Already inside a code span: GitHub won't link it, and more backticks
-        # would break the span. A backtick with none after it opens no span.
-        if text.count("`", 0, match.start()) % 2 and "`" in text[match.end():]:
-            return match.group(0)
-        return f"`{match.group(0)}`"
-
-    text = _TO_CODE.sub(swap, text)
+    text = put_in_code(text, _TO_CODE)
     # Every line that reads as a command, fenced or not: this text goes into
     # longer comments, where a fence from another part (a title, a suggestion)
     # can open or close around it, so only a line that's never a command is
@@ -885,6 +892,78 @@ def demention(text: str) -> str:
     return text
 
 
+def plain(text: str) -> str:
+    """A title or a line of text from a PR, to post or to put in a report:
+    nobody named in it is paged, as in `demention()`, and each `<` outside
+    code is written `&lt;`, so GitHub renders no HTML from it: a `<details>`
+    would fold the rest of the page, and a `</table>` would end a table."""
+    return demention("".join(piece.replace("<", "&lt;") if kind == "text" else piece for kind, piece in _pieces(text)))
+
+
+_TICKS = re.compile(r"`+")
+
+
+def put_in_code(text: str, pattern: re.Pattern) -> str:
+    """`text` with each match of `pattern` in code, but for those that are in
+    a code span already, as GitHub's Markdown finds them."""
+    coded: set[int] = set()  # the positions in `text` that are in code
+    loose: set[int] = set()
+    at = 0
+    for kind, piece in _pieces(text):
+        if kind == "code":
+            coded.update(range(at, at + len(piece)))
+        elif kind == "text":
+            loose.update(len(run) for run in _TICKS.findall(piece))
+        at += len(piece)
+    # Backticks for the new code spans, as many as no unclosed run in the text has, so none of those can close one.
+    ticks = "`" * next(n for n in range(1, len(loose) + 2) if n not in loose)
+
+    def code(match: re.Match) -> str:
+        if match.start() in coded:
+            return match.group()
+        # Next to another backtick, the new ones would make a longer run, and a backslash would
+        # escape the first of them: a space keeps them apart.
+        before = " " if match.start() and text[match.start() - 1] in "`\\" else ""
+        after = " " if text[match.end():match.end() + 1] == "`" else ""
+        return f"{before}{ticks}{match.group()}{ticks}{after}"
+
+    return pattern.sub(code, text)
+
+
+def _pieces(text: str):
+    """`text` as GitHub's Markdown reads it, in order: ("code", a code span),
+    ("escape", a backslash and the character it escapes) and ("text", the
+    rest). A run of backticks with no closing run of its length is text."""
+    start = at = 0
+    while at < len(text):
+        if text[at] == "\\":
+            kind, end = "escape", at + 2
+        elif text[at] == "`":
+            run = _TICKS.match(text, at).group()
+            close = next((tick for tick in _TICKS.finditer(text, at + len(run)) if tick.group() == run), None)
+            if close is None:
+                at += len(run)
+                continue
+            kind, end = "code", close.end()
+        else:
+            at += 1
+            continue
+        if start < at:
+            yield "text", text[start:at]
+        yield kind, text[at:end]
+        start = at = end
+    if start < len(text):
+        yield "text", text[start:]
+
+
+def close_code(text: str) -> str:
+    """`text`, just cut short, with the code span or block the cut left open
+    closed. The cut can go through the closing backticks too, so any at the
+    end are dropped first and written again."""
+    text = text.rstrip("`")
+    return text + next((run for kind, piece in _pieces(text) if kind == "text" for run in _TICKS.findall(piece)), "")
+
+
 def one_line(text: str) -> str:
     """Text for one line of a system prompt, its newlines and other control
     characters escaped: a PR's file name can hold a newline, and the text
@@ -896,4 +975,5 @@ def one_line(text: str) -> str:
 def _text(value: Any, limit: int) -> str:
     if isinstance(value, list):
         value = " ".join(str(v) for v in value)
-    return str(value).strip()[:limit] if value is not None else ""
+    # A lone surrogate, half of an emoji's escape, can't be sent as UTF-8.
+    return str(value).strip()[:limit].encode("utf-8", "replace").decode("utf-8") if value is not None else ""

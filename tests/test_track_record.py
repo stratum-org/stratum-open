@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from stratum_open.repo.history import recent_commits
 from stratum_open.track_record import author_identity, build_records
 
 NOW = datetime(2026, 11, 1, tzinfo=timezone.utc)
@@ -38,13 +39,13 @@ class Repo:
     def squash(self, number, title, *, email, day, body=""):
         return self.commit(f"{title} (#{number})" + (f"\n\n{body}" if body else ""), email=email, day=day)
 
-    def merge(self, number, title, branch, commits, *, day, base="main", body=""):
+    def merge(self, number, title, branch, commits, *, day, base="main", body="", subject=""):
         """`commits` is a list of (email, message) on a new branch from `base`."""
         self.git("checkout", "-q", "-b", branch, base)
         for offset, (email, message) in enumerate(commits):
             self.commit(message, email=email, day=day - 1 + offset * 0.01)
         self.git("checkout", "-q", "main")
-        message = f"Merge pull request #{number} from someone/{branch}\n\n{title}" + (f"\n\n{body}" if body else "")
+        message = (subject or f"Merge pull request #{number} from someone/{branch}\n\n{title}") + (f"\n\n{body}" if body else "")
         self.git("merge", "-q", "--no-ff", branch, "-m", message, day=day)
         return self.git("rev-parse", "HEAD")
 
@@ -83,6 +84,51 @@ def test_merge_commit_pr_belongs_to_whoever_wrote_it_not_the_merger(repo):
     result = records(repo)
     assert [pr.title for pr in result["bob@example.com"].merged] == ["Add cache"]
     assert MAINTAINER not in result
+
+
+@pytest.mark.parametrize("nit_day", [19.5, 89])  # the maintainer's last commit, older than the window too or in it
+def test_a_pr_merged_long_after_it_was_written_belongs_to_its_author(repo, nit_day):
+    repo.squash(12, "Too old to count", email=ALICE, day=15)
+    repo.git("checkout", "-q", "-b", "cache")
+    for day, email in ((18, BOB), (19, BOB), (nit_day, MAINTAINER)):
+        repo.commit("cache", email=email, day=day)
+    repo.git("checkout", "-q", "main")
+    repo.git("merge", "-q", "--no-ff", "cache", "-m", "Merge pull request #20 from someone/cache\n\nAdd cache", day=90)
+    sha = repo.git("rev-parse", "HEAD")
+    repo.squash(21, "Undo", email=ALICE, day=92, body=f"This reverts commit {sha}.")
+
+    result = records(repo, window_days=30)
+    assert {author: record.summary() for author, record in result.items()} == {
+        "bob@example.com": "1 merged PR(s), 1 later reverted or fixed", "alice": "1 merged PR(s), 0 later reverted or fixed"}
+
+
+def test_a_pr_a_shallow_clone_cuts_short_is_credited_to_nobody(repo, tmp_path):
+    """The App clones with --shallow-since: here Bob's commits are cut off, and only the maintainer's last one is there."""
+    repo.squash(19, "Other", email=ALICE, day=80)
+    repo.git("checkout", "-q", "-b", "cache", "main~1")
+    for day, email in ((18, BOB), (19, BOB), (89, MAINTAINER)):
+        repo.commit("cache", email=email, day=day)
+    repo.git("checkout", "-q", "main")
+    repo.git("merge", "-q", "--no-ff", "cache", "-m", "Merge pull request #20 from someone/cache\n\nAdd cache", day=90)
+    sha = repo.git("rev-parse", "HEAD")
+    repo.squash(21, "Undo", email=ALICE, day=92, body=f"This reverts commit {sha}.")
+    since = (START + timedelta(days=69)).strftime("%Y-%m-%d")
+    repo.git("clone", "-q", f"--shallow-since={since}", f"file://{repo.path}", str(tmp_path / "clone"))
+
+    result = build_records(str(tmp_path / "clone"), now=NOW, window_days=30)
+    assert {author: record.summary() for author, record in result.items()} == {"alice": "1 merged PR(s), 0 later reverted or fixed"}
+
+
+def test_a_merge_commit_titled_like_the_pr_counts_as_its_merge(repo):
+    """As in pallets/flask and rust-lang/cargo, whose merge commits read "Add cache (#20)"."""
+    sha = repo.merge(20, "", "cache", [(BOB, "cache")], day=10, subject="Add cache (#20)")
+    repo.merge(21, "", "undo", [(ALICE, f"Revert\n\nThis reverts commit {sha}, reversing\nchanges made to abc1234.")],
+               day=11, subject='Revert "Add cache (#20)" (#21)')
+
+    result = records(repo)
+    assert [(pr.number, pr.title) for pr in result["bob@example.com"].merged] == [(20, "Add cache")]
+    assert [(s.pr.number, s.kind) for s in result["bob@example.com"].strikes] == [(20, "revert")]
+    assert [pr.number for pr in result["alice"].merged] == [21] and MAINTAINER not in result
 
 
 def test_github_revert_pr_is_counted_once(repo):
@@ -172,6 +218,35 @@ def test_prs_outside_the_window_are_left_out(repo):
 def test_a_window_back_past_1973_still_reads_the_history(repo, window_days):
     repo.squash(12, "Add login", email=ALICE, day=10)
     assert [pr.number for pr in records(repo, window_days=window_days)["alice"].merged] == [12]
+
+
+def test_no_commit_message_or_date_breaks_the_read(repo):
+    repo.squash(12, "Tidy \x1e the \x1f docs", email=BOB, day=10, body="One\x1e\x1ftwo")
+    repo.git("checkout", "-q", "-b", "far")
+    repo.git("commit", "-q", "--allow-empty", "-m", "far")
+    far = {**repo.env, "GIT_AUTHOR_NAME": "alice", "GIT_AUTHOR_EMAIL": ALICE, "GIT_COMMITTER_NAME": "alice", "GIT_COMMITTER_EMAIL": ALICE,
+           "GIT_COMMITTER_DATE": "@999999999999 +0000"}
+    subprocess.run(["git", "-C", repo.path, "commit", "-q", "--amend", "--allow-empty", "--reset-author", "-m", "In the year 33658"], env=far, check=True)
+    repo.git("checkout", "-q", "main")
+    repo.git("merge", "-q", "--no-ff", "far", "-m", "Merge pull request #13 from someone/far\n\nFar", day=11)
+
+    result = records(repo)
+    assert [(pr.number, pr.title) for pr in result["bob@example.com"].merged] == [(12, "Tidy \x1e the \x1f docs")]
+    assert [pr.number for pr in result["alice"].merged] == [13]
+
+
+def test_signatures_shown_in_the_log_change_nothing(repo):
+    repo.squash(12, "Add login", email=BOB, day=10)
+    signature = "gpgsig -----BEGIN SSH SIGNATURE-----\n U1NIU0lH\n -----END SSH SIGNATURE-----"
+    commit = repo.git("cat-file", "commit", "HEAD").replace("\n\n", f"\n{signature}\n\n", 1)
+    sha = subprocess.run(["git", "-C", repo.path, "hash-object", "-t", "commit", "-w", "--stdin"], input=commit + "\n",
+                         env=repo.env, check=True, capture_output=True, text=True).stdout.strip()
+    repo.git("reset", "-q", "--hard", sha)
+    repo.git("config", "log.showSignature", "true")
+    assert "signature" in repo.git("log", "-1", "--format=%s")  # git's own answer has a line more
+
+    assert [pr.number for pr in records(repo)["bob@example.com"].merged] == [12]
+    assert [commit.author for commit in recent_commits(repo.path, now=NOW)] == ["bob@example.com"]
 
 
 def test_stacked_pr_is_credited_only_with_its_own_commits(repo):

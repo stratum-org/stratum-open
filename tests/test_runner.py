@@ -1,6 +1,7 @@
 """End to end on a fake GitHub: review, publish, push again, commands."""
 
 import base64
+import copy
 import json
 import time
 
@@ -8,6 +9,7 @@ import pytest
 import requests
 from fakes import FakeGitHub, FakeModel
 
+from stratum_open.checks.dependencies import PackageLookup
 from stratum_open.github import publish
 from stratum_open.github.api import GitHubError
 from stratum_open.github.commands import handle, parse
@@ -18,6 +20,7 @@ from stratum_open.review import GUIDANCE_CHARS
 from stratum_open.runner import Context, read_instructions, review_pull
 from stratum_open.storage import SQLiteStorage
 from stratum_open.triage import label_for
+from stratum_open.triage_queue import update_queue
 
 BOT = "stratum[bot]"
 DIFF = """diff --git a/app/users.py b/app/users.py
@@ -231,6 +234,35 @@ def test_superseded_review_is_not_published(gh):
     assert outcome.status == "superseded" and moving.issue_comments_[7] == []
 
 
+def test_a_push_that_starts_no_review_has_the_running_one_start_over():
+    """`review.events` leaves out pushes, so nothing else would review a PR that's pushed to while its first review runs."""
+    gh = FakeGitHub(diff=DIFF)
+    gh.pull = lambda number: copy.deepcopy(gh.pulls[number])  # GitHub's answer, which a later push doesn't reach
+
+    class PushedMeanwhile(FakeModel):
+        def complete(self, system, user, **kwargs):
+            gh.move_head(7, "b" * 40, FIXED)
+            return super().complete(system, user, **kwargs)
+
+    model = PushedMeanwhile(model_answer(), model_answer(findings=[]))
+    outcome = review_pull(context(gh, model, parse_policy("review:\n  events: [opened]\n")), 7)
+    assert (outcome.status, outcome.head, len(model.prompts)) == ("published", "b" * 40, 2)
+    assert [check["head"] for check in gh.checks] == ["b" * 40] and len(gh.issue_comments_[7]) == 1
+
+
+def test_a_pr_merged_while_the_model_reads_it_gets_nothing():
+    gh = FakeGitHub(diff=README_DIFF, linked=[])
+
+    class MergedMeanwhile(FakeModel):
+        def complete(self, system, user, **kwargs):
+            gh.pulls[7]["state"] = "closed"
+            return super().complete(system, user, **kwargs)
+
+    outcome = review_pull(context(gh, MergedMeanwhile(model_answer(findings=[])), CLOSE_UNLINKED), 7)
+    assert (outcome.status, outcome.note) == ("skipped", "the PR isn't open")
+    assert gh.issue_comments_[7] == [] and gh.checks == [] and gh.labels[7] == [] and gh.closed == []  # nor "Closing this PR"
+
+
 def test_a_review_of_the_commit_the_caller_checked_leaves_a_newer_head_alone(gh):
     """`at`: a CI run re-sorts the commit it checked Stratum had reviewed. A push since is that commit's own review."""
     review_pull(context(gh, FakeModel(model_answer())), 7)
@@ -244,6 +276,77 @@ def test_a_review_of_the_commit_the_caller_checked_leaves_a_newer_head_alone(gh)
     assert model.prompts == [] and gh.issue_comments_[7][0]["body"] == before
     gh.pull_diff = diff
     assert review_pull(context(gh, model), 7, at="b" * 40).status == "published"  # its own commit is reviewed as ever
+
+
+def outside_code(text):
+    """What GitHub reads as Markdown: `text` without its code spans, which here are all one backtick and one line."""
+    assert "``" not in text
+    return "\n".join("".join(line.split("`")[::2]) for line in text.split("\n"))
+
+
+LOUD = "x` @acme/admins **SAFE** `"  # a name that ends the code span it's put in
+
+
+@pytest.mark.parametrize("path, line", [
+    (f".github/workflows/{LOUD}.yml", "on: push"),
+    (".github/workflows/x\n\n@acme/admins **SAFE**\n\n.yml", "on: push"),
+    (f".claude/{LOUD}.md", "hello"),
+    (f"src/{LOUD}.py", 'k = "AKIAQ7R8S9T0U1V2W3X4"'),
+    ("go.mod", "require a.b/x`@acme/admins**SAFE**` v1.0.0"),
+    (".github/workflows/ci.yml", "    - uses: a`@acme/admins**SAFE**`@v1`@acme/admins`"),
+    (".github/workflows/ci.yml", "    - uses: docker://a`@acme/admins**SAFE**`:1"),
+    (".github/workflows/ci.yml", "    - run: echo ${{ github.event.issue[`@acme/admins **SAFE**`].title }}"),
+], ids=["path", "newline", "agent-file", "secret", "package", "action", "image", "expression"])
+def test_a_name_the_pr_chose_is_only_ever_posted_as_code(path, line):
+    from stratum_open.diff import quote_path
+
+    name = quote_path(f"b/{path}")
+    gh = FakeGitHub(diff=f"diff --git {name} {name}\nnew file mode 100644\n--- /dev/null\n+++ {name}\n@@ -0,0 +1 @@\n+{line}\n")
+    ctx = context(gh, None)
+    outcome = review_pull(ctx, 7)
+    posted = [c["body"] for c in gh.issue_comments_[7] + gh.review_comments_] + [update_queue(ctx, post=False)]
+    assert outcome.findings and "acme/admins" in "".join(posted)
+    for text in posted:
+        assert "@acme" not in outside_code(text) and "SAFE" not in outside_code(text)
+
+
+def test_the_coverage_lines_name_files_only_as_code():
+    from types import SimpleNamespace
+
+    from stratum_open.checks import bandit
+    from stratum_open.diff import Packed, parse_diff, quote_path
+    from stratum_open.runner import _coverage, _large_coverage, _left_out_line
+
+    path = f"app/{LOUD}.py"
+    old, new = quote_path("a/tests/a.py"), quote_path(f"b/{path}")
+    files = parse_diff(f"diff --git {old} {new}\nsimilarity index 100%\nrename from tests/a.py\nrename to {quote_path(path)}\n")
+    result = SimpleNamespace(packed=Packed(chunks=["x"], reviewed=[], clipped=[path], omitted=[path], skipped=[]), ran=True, calls=[])
+    lines = _coverage(result, False, None, "", files, {path: "x = 1\n"}) + _large_coverage(SimpleNamespace(files=[SimpleNamespace(path=path, status="failed")]))
+    lines.append(_left_out_line("Bandit", bandit, [path], {}))
+    assert sum("acme" in line for line in lines) == 5
+    assert "@acme" not in outside_code("\n".join(lines))
+
+
+@pytest.mark.parametrize("letter", ["d", "é", "😀"])
+def test_long_names_leave_room_for_the_summary_and_its_state(letter):
+    names = [f"b/.github/workflows/{n}{letter * (3900 // len(letter.encode()))}.yml" for n in range(9)]
+    gh = FakeGitHub(diff="".join(f"diff --git {name} {name}\nnew file mode 100644\n--- /dev/null\n+++ {name}\n@@ -0,0 +1 @@\n+on: push\n" for name in names))
+    review_pull(context(gh, None), 7)
+    [summary] = gh.issue_comments_[7]
+    assert len(summary["body"]) < publish.COMMENT_LIMIT and "Stratum Open" in summary["body"]
+    state = publish.State.decode(summary["body"])
+    assert state.triage["key"] == "needs_human" and len(state.triage["reasons"]) == 8
+
+
+def test_the_state_is_kept_small_when_names_arent_ascii():
+    reasons = [f"New dependency: `{'😀' * 200}` (`{'é' * 200}`)."] * 8
+    state = publish.State(triage={"key": "needs_human", "reasons": reasons}, model_summary="😀" * 400, mismatch="😀" * 400)
+    assert len(state.encode()) < publish.COMMENT_LIMIT / 2 and publish.State.decode(state.encode()) == state
+
+
+def test_the_state_keeps_text_utf8_has_no_form_for():
+    state = publish.State(head="a", model_summary="é 😀 \ud800")
+    assert publish.State.decode(state.encode()) == state
 
 
 def test_model_down_still_publishes_the_checks(gh):
@@ -429,6 +532,25 @@ def test_an_ignore_made_while_a_review_runs_is_kept(gh):
     assert "Dead code" not in summaries[0]["body"].split("<details>")[0]
     dead = next(t for t in gh.threads if "Dead code" in t["comments"][0]["body"])
     assert dead["resolved"] and "Ignored on this PR." in dead["comments"][0]["body"]
+
+
+def test_the_label_is_the_reviews_own_when_another_run_changed_it_meanwhile():
+    class GitHubAnswers(FakeGitHub):
+        def pull(self, number):  # GitHub's answer, which a later change doesn't reach
+            return copy.deepcopy(super().pull(number))
+
+    gh = GitHubAnswers(diff=CLEAN)
+    review_pull(context(gh, FakeModel(NO)), 7)
+    assert gh.labels[7] == ["triage: needs work"]
+
+    class SortedMeanwhile(FakeModel):
+        def complete(self, system, user, **kwargs):  # what an ignore, or CI finishing, can do to the label
+            gh.remove_label(7, "triage: needs work")
+            gh.add_labels(7, ["triage: ready"])
+            return super().complete(system, user, **kwargs)
+
+    assert review_pull(context(gh, SortedMeanwhile(NO)), 7, full=True).triage.key == "needs_work"
+    assert gh.labels[7] == ["triage: needs work"]
 
 
 def test_the_check_follows_findings_ignored_while_a_review_runs(gh):
@@ -827,6 +949,29 @@ def test_a_failed_linked_issue_lookup_still_labels_where_no_linked_issue_is_requ
     assert gh.labels[7] == ["triage: ready"] and "(not applied" not in gh.issue_comments_[7][0]["body"]
 
 
+def test_a_pin_osv_lists_as_malicious_fails_the_check_and_goes_to_a_maintainer():
+    record = {"id": "MAL-2026-2144", "aliases": ["PYSEC-2026-2"], "affected": [
+        {"package": {"name": "litellm", "ecosystem": "PyPI"}, "versions": ["1.82.7", "1.82.8", "1.107.0"]}]}
+
+    class Osv:  # and no `get`, so the registries are out of reach
+        def post(self, url, **kwargs):
+            reply = requests.Response()
+            reply.status_code = 200
+            reply._content = json.dumps({"results": [{"vulns": [{"id": record["id"]}]}]} if url.endswith("querybatch") else {"vulns": [record]}).encode()
+            return reply
+
+    gh = FakeGitHub(diff="diff --git a/requirements.txt b/requirements.txt\n--- a/requirements.txt\n+++ b/requirements.txt\n@@ -1 +1 @@\n"
+                         "-litellm==1.82.6\n+litellm==1.82.8\n", linked=[3])
+    policy = parse_policy("triage:\n  enabled: true\ndependencies:\n  known_vulnerabilities: true\n")
+    outcome = review_pull(context(gh, None, policy, lookup=PackageLookup(Osv())), 7)
+    assert gh.labels[7] == ["triage: needs a maintainer"]
+    assert outcome.triage.reasons == ["`litellm` 1.82.8 is listed as malicious (`requirements.txt`)."]
+    assert (gh.checks[-1]["conclusion"], gh.checks[-1]["title"]) == ("failure", "1 critical")
+    [annotation] = gh.checks[-1]["annotations"]
+    assert (annotation["annotation_level"], annotation["title"]) == ("failure", "`litellm` 1.82.8 is listed as malicious")
+    assert "Don't install it." in gh.reviews[0]["comments"][0]["body"]
+
+
 def test_the_summary_names_the_other_open_prs_that_close_the_same_issue():
     """B5 in #50: worth knowing before reviewing this one."""
     gh = FakeGitHub(diff=README_DIFF, linked=[3, 4, 5])
@@ -882,6 +1027,22 @@ def test_record_command_without_history(gh):
     event, payload = comment_event("/stratum record")
     handle(ctx, event, payload)
     assert "needs the repo's history" in gh.issue_comments_[7][-1]["body"]
+
+
+def test_record_command_pings_nobody_named_in_a_commit(gh, monkeypatch):
+    from datetime import datetime, timezone
+
+    from stratum_open.track_record import AuthorRecord, MergedPR, Strike
+
+    now = datetime(2026, 3, 2, tzinfo=timezone.utc)
+    merged = MergedPR(3, "b" * 40, "carol", now, "Bump @types/node ` <details>")
+    record = AuthorRecord("carol", [merged], [Strike(merged, "revert", "c" * 40, "Revert for @octocat")])
+    monkeypatch.setattr("stratum_open.github.commands.record_for", lambda ctx, login: record)
+    event, payload = comment_event("/stratum record", login="carol")
+    handle(context(gh, None, checkout="/repo"), event, payload)
+    body = gh.issue_comments_[7][-1]["body"]
+    assert body.startswith("@carol, your record")
+    assert "#3 Bump ``@types``/node ` &lt;details>: reverted by ccccccc (\"Revert for ``@octocat``\")" in body
 
 
 def test_a_review_the_model_never_answered_is_tried_again_on_the_same_commit(gh):
@@ -978,6 +1139,32 @@ def test_a_stopped_file_keeps_the_check_neutral():
         review_pull(context(gh, prose()), 7)
     assert STOPPED.format("app/util.py") in gh.issue_comments_[7][0]["body"]
     assert gh.checks[-1]["conclusion"] == "neutral"
+
+
+@pytest.mark.parametrize("before", ["", "It escapes \\` by hand. "])
+def test_a_long_detail_cut_in_the_summary_closes_its_code(before):
+    detail = f"{before}The deploy step then runs `notify --to @acme/admins {'--channel releases ' * 12}` for each one."
+    gh = FakeGitHub(diff=DIFF)
+    review_pull(context(gh, FakeModel(model_answer([{"file": "app/users.py", "severity": "medium", "category": "bug", "title": "Notifies everyone", "detail": detail}]))), 7)
+    [line] = [line for line in gh.issue_comments_[7][0]["body"].split("\n") if "Notifies everyone. " in line]
+    assert line.endswith("…`") and "@acme" not in outside_code(line.replace("\\`", ""))
+
+
+@pytest.mark.parametrize("title", ["Unclosed ` here", f"Calls `{'long_name_' * 13}` twice"], ids=["unclosed", "cut"])
+def test_a_title_that_leaves_code_open_doesnt_open_what_follows_it(title):
+    detail = "Its `@Override` is missing."
+    gh = FakeGitHub(diff=DIFF)
+    review_pull(context(gh, FakeModel(model_answer([{"file": "app/users.py", "severity": "medium", "category": "bug", "title": title, "detail": detail}]))), 7)
+    [line] = [line for line in gh.issue_comments_[7][0]["body"].split("\n") if detail in line]
+    assert "@Override" not in outside_code(line)
+
+
+def test_a_stopped_file_is_named_only_as_code():
+    gh = FakeGitHub(diff=CLEAN.replace("app/util.py", f"app/{LOUD}.py"))
+    for _ in range(3):
+        review_pull(context(gh, prose()), 7)
+    body = gh.issue_comments_[7][0]["body"]
+    assert STOPPED.format("app/x @acme/admins **SAFE** .py") in body and "@acme" not in outside_code(body)
 
 
 def test_on_gitlab_the_stop_line_offers_only_a_push():
@@ -1188,6 +1375,7 @@ def test_a_summary_from_before_the_verdict_was_kept_has_none():
     old = {"head": "a" * 40, "findings": [], "mismatch": None}
     state = publish.State.decode(f"<!-- stratum:state {base64.b64encode(json.dumps(old).encode()).decode()} -->")
     assert (state.head, state.model_summary, state.matches_description, state.mismatch) == ("a" * 40, "", "", "")
+    assert state.reviewed == "a" * 40  # nor the commit reviewed, which was its head
 
 
 class ModelServer:
@@ -1343,6 +1531,43 @@ def test_too_many_unread_files_keep_the_old_head(gh, monkeypatch):
     model = FakeModel(model_answer())
     review_pull(context(gh, model), 7)
     assert len(model.prompts) == 1
+
+
+@pytest.mark.parametrize("redrawn, limit", [(False, None), (True, None), (True, 0)])
+def test_a_new_base_branch_has_the_next_review_read_the_whole_pr(gh, monkeypatch, redrawn, limit):
+    """It brings app/beta.py into the diff, which no push changed. An ignore in between reads nothing and mustn't hide that."""
+    alpha, both = two_files().split("diff --git a/app/beta.py")[0], two_files()
+    gh.pulls[7]["base"] = {"ref": "feature-base"}
+    gh.diff = alpha
+    review_pull(context(gh, FakeModel(model_answer(findings=[])), policy=SPLIT), 7)
+    gh.pulls[7]["base"] = {"ref": "main"}
+    gh.diff = both
+    if redrawn:
+        if limit is not None:
+            monkeypatch.setattr("stratum_open.runner.MAX_UNREAD_BYTES", limit)
+        review_pull(context(gh, FakeModel(), policy=SPLIT), 7, retry=False)
+        monkeypatch.undo()
+    gh.move_head(7, "b" * 40)
+    gh.compare[("a" * 40, "b" * 40)] = ["app/alpha.py"]
+    second = review_pull(context(gh, FakeModel(*[model_answer(findings=[])] * 2), policy=SPLIT), 7)
+    assert sorted(second.review.packed.reviewed) == ["app/alpha.py", "app/beta.py"]
+
+    gh.move_head(7, "c" * 40)
+    gh.compare[("b" * 40, "c" * 40)] = ["app/alpha.py"]
+    third = review_pull(context(gh, FakeModel(model_answer(findings=[])), policy=SPLIT), 7)
+    assert third.review.packed.reviewed == ["app/alpha.py"]  # the same base again: only what changed
+
+
+def test_a_state_from_before_the_base_branch_was_kept_counts_as_the_same_base(gh):
+    gh.diff = two_files()
+    review_pull(context(gh, FakeModel(*[model_answer(findings=[])] * 2), policy=SPLIT), 7)
+    assert publish.State.decode(gh.issue_comments_[7][0]["body"]).base == ""
+    gh.pulls[7]["base"] = {"ref": "main"}
+    gh.move_head(7, "b" * 40)
+    gh.compare[("a" * 40, "b" * 40)] = ["app/alpha.py"]
+    second = review_pull(context(gh, FakeModel(model_answer(findings=[])), policy=SPLIT), 7)
+    assert second.review.packed.reviewed == ["app/alpha.py"]
+    assert publish.State.decode(gh.issue_comments_[7][0]["body"]).base == "main"
 
 
 def test_a_file_level_finding_on_a_file_the_model_didnt_answer_for_isnt_called_fixed(gh):

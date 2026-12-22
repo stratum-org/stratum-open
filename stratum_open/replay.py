@@ -15,10 +15,11 @@ Each PR is judged as it was at its last push, as far as GitHub still knows:
 
 What can't be rebuilt afterwards is left out, never guessed, and the report
 says so (`notes`): the model's review, the author's track record, the labels
-the PR had then, what a package registry said that day. A track record as of
-a day could be built from a clone (`build_records` takes a `ref` and a `now`),
-but a replay has no clone, and it would take a walk of the history per PR and
-today's commit emails to match the login.
+the PR had then, what a package registry or OSV said that day, the checks that
+need a checkout. A track record as of a day could be built from a clone
+(`build_records` takes a `ref` and a `now`), but a replay has no clone, and it
+would take a walk of the history per PR and today's commit emails to match the
+login.
 
 Requests: two for the run (the repo, its policy) and one per 100 PRs listed;
 then per PR one for the diff, three for CI (check runs, statuses, and, unless
@@ -53,7 +54,7 @@ from stratum_open.diff import parse_diff
 from stratum_open.github.api import GitHub, GitHubError
 from stratum_open.platform import CI
 from stratum_open.policy import POLICY_PATH, Policy
-from stratum_open.review import demention
+from stratum_open.review import _pieces, close_code, demention, plain, put_in_code
 from stratum_open.runner import QUEUE_JOB, Context, check_pull, load_context_policy, skip_reason
 from stratum_open.triage import COLORS, KEYS, PRFacts, label_for, triage
 from stratum_open.util import count
@@ -67,9 +68,12 @@ RESERVE = 100
 # the runner gives it; afterwards only the example's name is known.
 ACTION_JOB = "stratum"
 _HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+# A fenced code block: up to a fence at least as long as its first, or to the end of the text.
+_FENCED = re.compile(r"^[ \t]*(`{3,}(?![^\n`]*`)|~{3,}).*?(?:^[ \t]*\1[`~]*[ \t\r]*$|\Z)", re.DOTALL | re.MULTILINE)
+_BLOCKS = re.compile(r"\n\s*\n|\n(?=[ \t]*(?:[-*+]|\d+[.)]|#+)[ \t])")  # between paragraphs, and before a list item or a heading
 # GitHub's closing keywords: "Fixes #12", "closes: owner/repo#12", "Resolved https://github.com/owner/repo/issues/12".
 _CLOSES = re.compile(
-    r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?[ \t]+(?:https://github\.com/[\w.-]+/[\w.-]+/issues/|(?:[\w.-]+/[\w.-]+)?#)(\d+)\b",
+    r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?[ \t]+(?:https://github\.com/([\w.-]+/[\w.-]+)/issues/|([\w.-]+/[\w.-]+)?#)(\d+)\b",
     re.IGNORECASE,
 )
 
@@ -111,7 +115,7 @@ class Row:
     score: float = 0.0
     findings: dict[str, int] = field(default_factory=dict)  # the checks' findings: rule -> how many
     ci: CI | None = None
-    linked_issues: list[int] = field(default_factory=list)
+    linked_issues: list[int | str] = field(default_factory=list)
     additions: int = 0
     deletions: int = 0
     files: int = 0
@@ -201,11 +205,11 @@ def _row(ctx: Context, pull: dict, default_branch: str) -> Row:
     try:
         files = parse_diff(gh.pull_diff(row.number))
         engine = check_pull(ctx, pull, files)
-        facts = PRFacts.from_pull(pull, [f.path for f in files])
+        facts = PRFacts.from_pull(pull, files)
         # GitHub's list of PRs has no sizes; the final commit's diff does.
         facts.additions, facts.deletions = sum(f.additions for f in files), sum(f.deletions for f in files)
         facts.ci = gh.ci_state_at(row.head, row.closed_at, ignore={policy.review.check_name, ACTION_JOB, QUEUE_JOB})
-        facts.linked_issues = closing_issues(pull, default_branch)
+        facts.linked_issues = closing_issues(pull, default_branch, gh.repo)
         agent = detect(pull, facts.paths, gh.pull_commits(row.number))
     except GitHubError as exc:
         if exc.status in (401, 403, 429):  # the token is refused or out of requests: the next PR would fare no better
@@ -223,16 +227,20 @@ def _row(ctx: Context, pull: dict, default_branch: str) -> Row:
     return row
 
 
-def closing_issues(pull: dict, default_branch: str) -> list[int]:
+def closing_issues(pull: dict, default_branch: str, repo: str) -> list[int | str]:
     """The issues a PR's description says it closes, by GitHub's closing
-    keywords. GitHub honours them only on a PR into the default branch, so
-    this does too. A live review asks GitHub, which also knows the issues
-    linked by hand in the sidebar; those can change after a PR is closed,
-    while the description is the PR's own."""
+    keywords, named as `GitHub.linked_issues` names them. GitHub honours them
+    only on a PR into the default branch, so this does too. A live review asks
+    GitHub, which also knows the issues linked by hand in the sidebar; those
+    can change after a PR is closed, while the description is the PR's own."""
     if ((pull.get("base") or {}).get("ref") or default_branch) != default_branch:
         return []
-    body = _HTML_COMMENT.sub("", pull.get("body") or "")  # a PR template's own "fixes #123" isn't the author's
-    return list(dict.fromkeys(int(number) for number in _CLOSES.findall(body)))[:10]
+    # A PR template's own "fixes #123" isn't the author's, in a comment or in code: GitHub links nothing in either.
+    body = _FENCED.sub("", _HTML_COMMENT.sub("", pull.get("body") or ""))
+    # A code span ends with its paragraph, list item or heading, so a lone backtick can't hide the rest of the description.
+    body = "\n\n".join("".join("`" if kind == "code" else piece for kind, piece in _pieces(part)) for part in _BLOCKS.split(body))
+    found = ((url or name or repo, int(number)) for url, name, number in _CLOSES.findall(body))
+    return list(dict.fromkeys(number if where.lower() == repo.lower() else f"{where.lower()}#{number}" for where, number in found))[:10]
 
 
 # ── the report ───────────────────────────────────────────────────────────
@@ -269,7 +277,9 @@ def notes(policy: Policy) -> list[str]:
         "- The author's track record as of that day, so `track_record.affects_triage` does nothing here.",
         "- The labels the PR had then, so `review.skip_labels` isn't applied.",
         "- Package registries: whether a new dependency existed, or was days old, on that day (`deps/missing`, `deps/young`).",
-        "- What needs the repo's history or an earlier review: `boundaries.new_edges`, `/stratum ignore` and muted rules.",
+        "- What OSV listed on that day (`deps/vulnerable`, `deps/malicious`), so `dependencies.known_vulnerabilities` does nothing here.",
+        "- What needs a checkout: `checks.unknown_names`, `checks.removed_names`, `checks.go_vet`, `checks.clippy` and `boundaries.new_edges`.",
+        "- What maintainers said on an earlier review: `/stratum ignore` and muted rules.",
     ]
 
 
@@ -478,72 +488,16 @@ def _cell(text: str, limit: int, *, references: bool = True) -> str:
     and, without `references`, no issue or PR number GitHub would link."""
     text = " ".join(text.split())
     if len(text) > limit:
-        text = text[:limit - 1].rstrip() + "…"
-        text += "`" if text.count("`") % 2 else ""  # the cut fell inside a code span
-    return _plain(demention(text), references=references).replace("|", "\\|")
+        text = close_code(text[:limit - 1].rstrip() + "…")
+    text = plain(text)
+    # demention() again: the name in "#12@name" isn't a mention until #12 is in code.
+    return (text if references else demention(put_in_code(text, _REFERENCE))).replace("|", "\\|")
 
 
-_TICKS = re.compile(r"`+")
 # What GitHub links to an issue or a PR, outside code: #12, owner/repo#12, GH-12, and their URLs.
 _REFERENCE = re.compile(
     r"https?://[^\s`]+?/(?:issues|pull|discussions)/\d+[^\s`]*|(?<![\w./-])(?:[\w.-]+/[\w.-]+)?#\d+\b|\b(?i:gh)-\d+\b"
 )
-
-
-def _plain(text: str, *, references: bool = True) -> str:
-    """`text` with each `<` outside code written `&lt;`, so GitHub renders no
-    HTML from a PR's title: a `<details>` would fold the rest of the report,
-    and a `</table>` would end the table. Without `references`, each issue or
-    PR number outside code goes in code too, where GitHub doesn't link it.
-    Code spans are found as GitHub's Markdown finds them, and are kept as
-    they are: a `<` shows as itself there."""
-    pieces = list(_pieces(text))
-    # Backticks for the new code spans, as many as no unclosed run in the text has, so none of those can close one.
-    loose = {len(run) for kind, piece in pieces if kind == "text" for run in _TICKS.findall(piece)}
-    ticks = "`" * next(n for n in range(1, len(loose) + 2) if n not in loose)
-    out: list[str] = []
-    for index, (kind, piece) in enumerate(pieces):
-        if kind == "text":
-            piece = piece.replace("<", "&lt;")
-            if not references:
-                line = f"{out[-1][-1:] if out else ''}{piece}{pieces[index + 1][1][:1] if index + 1 < len(pieces) else ''}"
-                shift = 1 if out else 0  # where `piece` starts in `line`
-
-                def code(match: re.Match, line=line, shift=shift) -> str:
-                    # Next to another backtick, the new ones would make a longer run: a space keeps them apart.
-                    before = " " if line[match.start() + shift - 1:match.start() + shift] == "`" else ""
-                    after = " " if line[match.end() + shift:match.end() + shift + 1] == "`" else ""
-                    return f"{before}{ticks}{match.group()}{ticks}{after}"
-
-                piece = _REFERENCE.sub(code, piece)
-        out.append(piece)
-    return "".join(out)
-
-
-def _pieces(text: str):
-    """`text` as GitHub's Markdown reads it, in order: ("code", a code span),
-    ("escape", a backslash and the character it escapes) and ("text", the
-    rest). A run of backticks with no closing run of its length is text."""
-    start = at = 0
-    while at < len(text):
-        if text[at] == "\\":
-            kind, end = "escape", at + 2
-        elif text[at] == "`":
-            run = _TICKS.match(text, at).group()
-            close = next((tick for tick in _TICKS.finditer(text, at + len(run)) if tick.group() == run), None)
-            if close is None:
-                at += len(run)
-                continue
-            kind, end = "code", close.end()
-        else:
-            at += 1
-            continue
-        if start < at:
-            yield "text", text[start:at]
-        yield kind, text[at:end]
-        start = at = end
-    if start < len(text):
-        yield "text", text[start:]
 
 
 # HTML

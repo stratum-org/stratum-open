@@ -8,7 +8,7 @@ a line, the new-file number of the added line it's about.
 
 from __future__ import annotations
 
-from typing import Callable
+from typing import Any, Callable, Sequence
 
 from stratum_open.checks import (
     actionlint, agents, awaits, bandit, clippy, common, dependencies, go_vet, heuristics, install_time, paths, patterns, promises, ruff,
@@ -20,6 +20,7 @@ from stratum_open.checks.tools import Worktree
 from stratum_open.diff import FileDiff
 from stratum_open.findings import Finding
 from stratum_open.policy import Policy
+from stratum_open.util import in_code
 
 __all__ = ["PackageInfo", "PackageLookup", "Worktree", "gained", "looks_binary", "moved_in", "run_checks"]
 
@@ -57,6 +58,8 @@ def run_checks(
     pr_text: str = "",
     worktree: Worktree | None = None,
     notes: list[str] | None = None,
+    previous: Sequence[dict[str, Any]] = (),
+    unanswered: list[str] | None = None,
 ) -> list[Finding]:
     """Every check over the PR's files. `lookup` asks package registries
     about new dependencies, and OSV about pinned versions when
@@ -67,6 +70,9 @@ def run_checks(
     and description, for the heuristics. `worktree` is a checkout of the PR's
     head, for the checks that build the code (go vet, Clippy); `notes` gets a
     coverage line for each of those that couldn't run, or finish.
+    `unanswered` gets the names of the dependencies no registry, or OSV,
+    answered about: what `previous`, the last review's findings, says of
+    those is repeated.
 
     One check failing never stops the others: it becomes a low finding
     saying which check didn't run."""
@@ -81,7 +87,7 @@ def run_checks(
         ("workflow", lambda: workflows.check(files, contents)),
         ("coding-agent files", lambda: agents.check_instruction_files(files)),
         ("hidden Unicode", lambda: agents.check_hidden_unicode(files)),
-        ("dependency", lambda: dependencies.check(files, policy, lookup=registry, contents=contents)),
+        ("dependency", lambda: dependencies.check(files, policy, lookup=registry, contents=contents, previous=previous, unanswered=unanswered)),
     ]
     if policy.checks.bandit:
         checks.append(("Bandit", lambda: bandit.check(files, contents, keep_low=policy.checks.bandit_low)))
@@ -130,7 +136,7 @@ def _moved_unread(files: list[FileDiff], contents: dict[str, str]) -> list[Findi
     unread = [file.path for file in files if moved_in(file) and file.path not in contents]
     if not unread:
         return []
-    named = ", ".join(f"`{path}`" for path in unread[:_MAX_LISTED]) + (f" and {len(unread) - _MAX_LISTED} more" if len(unread) > _MAX_LISTED else "")
+    named = ", ".join(in_code(path) for path in unread[:_MAX_LISTED]) + (f" and {len(unread) - _MAX_LISTED} more" if len(unread) > _MAX_LISTED else "")
     return [Finding(
         title="Moved files weren't checked in full",
         detail=(

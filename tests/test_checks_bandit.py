@@ -49,6 +49,14 @@ def test_only_issues_on_added_lines_bandit_is_sure_of_are_kept(monkeypatch):
     assert all(f.source == "check" and f.category == "security" for f in findings)
 
 
+def test_text_from_the_pr_stays_inside_a_code_span(monkeypatch):
+    monkeypatch.setattr(bandit, "available", lambda: True)
+    quoted = {**issue(1, severity="LOW", confidence="MEDIUM", test_id="B105"), "text": "Possible hardcoded password: 'x` @acme **y**'"}
+    monkeypatch.setattr(bandit, "run_bandit", lambda sources: [quoted])
+    [finding] = bandit.check(parse_diff(diff("app.py", ["password = 'x'"])), {"app.py": "password = 'x'\n"}, keep_low=True)
+    assert finding.detail == "Bandit flags this line: `Possible hardcoded password: 'x @acme **y**'`."
+
+
 def test_test_files_deleted_files_and_other_languages_are_not_sent(monkeypatch):
     sent = []
     monkeypatch.setattr(bandit, "available", lambda: True)

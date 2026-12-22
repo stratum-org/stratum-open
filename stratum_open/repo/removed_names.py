@@ -74,7 +74,7 @@ from stratum_open.repo.graph import SKIP_DIRS, _minified, _read
 from stratum_open.repo.unknown_names import (
     MAX_PR_FILES, _dunder, _failed, _is_init, _Missing, _missing_on, _nearest, _parse, _patched, _Repo, _top_level,
 )
-from stratum_open.util import count
+from stratum_open.util import count, in_code
 
 RULE = "code/removed-name"
 MAX_CHECKED = 50  # modified Python files read in one PR, the biggest removals first
@@ -358,9 +358,9 @@ def _finding(item: _Removed, file: FileDiff) -> Finding:
     seen = {first.path}
     others = [use for use in uses[1:] if use.path not in seen and not seen.add(use.path)]
     others += [use for use in uses[1:] if use not in others]
-    name, module = item.name, f"`{item.module}`"
+    name, module = item.name, in_code(item.module)
     removed = f"This PR removes {_KINDS[item.kind]} `{name}` from {module}, and nothing else there binds that name."
-    where = f"`{first.path}:{first.line}`"
+    where = in_code(f"{first.path}:{first.line}")
     if first.kind == "import":
         when = "when that function runs" if first.lazy else "as soon as that file is imported"
         fails = f" {where} still imports it, which raises ImportError {when}."
@@ -368,14 +368,14 @@ def _finding(item: _Removed, file: FileDiff) -> Finding:
         fails = f" {where} still uses `{first.written}.{name}`, which raises AttributeError when that line runs."
     more = ""
     if others:
-        listed = ", ".join(f"`{use.path}:{use.line}`" for use in others[:_SHOWN])
+        listed = ", ".join(in_code(f"{use.path}:{use.line}") for use in others[:_SHOWN])
         more = (f" {count(len(others), 'other line')} still use{'s' if len(others) == 1 else ''} it: {listed}"
                 + (f" and {len(others) - _SHOWN} more" if len(others) > _SHOWN else "") + ".")
     meant, _ = _nearest(name, item.added)
     those = "those lines" if others else "that line"
     if item.moved:
-        hint = f" The PR adds a `{name}` to `{item.moved}`, so this looks like a move that missed {those}."
-        suggestion = f"Import `{name}` from `{item.moved}` in {those}, or import it back into {module}."
+        hint = f" The PR adds a `{name}` to {in_code(item.moved)}, so this looks like a move that missed {those}."
+        suggestion = f"Import `{name}` from {in_code(item.moved)} in {those}, or import it back into {module}."
     elif meant:
         hint = f" The PR adds `{meant}` there, so this looks like a rename that missed {those}."
         suggestion = f"Change {those} to use `{meant}`, or keep `{name}` in {module} as an alias."

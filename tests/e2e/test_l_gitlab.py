@@ -133,6 +133,25 @@ def test_a_force_push_reviews_everything_again(gl, fake_model):
     assert "Reviewed only" not in gl.summary_notes(7)[0]["body"]
 
 
+def test_a_push_during_a_review_is_left_to_its_own_pipeline(gl, fake_model, monkeypatch, capsys):
+    """On GitHub a review starts over on a push that `review.events` leaves out. On GitLab every push has its own pipeline,
+    whatever that setting says, so both reviewed the commit and both posted."""
+    gl.add_mr(7, diff=DIFF)
+    gl.set_policy("review:\n  events: [opened]\n")
+    answer = fake_model._next
+
+    def pushed_meanwhile():
+        gl.move_head(7, "e" * 40, diff=FIXED)
+        return answer()
+
+    with monkeypatch.context() as patch:
+        patch.setattr(fake_model, "_next", pushed_meanwhile)
+        assert ci.main(env_for(gl, fake_model)) == 0
+    assert "MR !7: superseded" in capsys.readouterr().out and gl.posted_statuses("e" * 40) == []
+    assert ci.main(env_for(gl, fake_model, CI_PIPELINE_ID="78")) == 0
+    assert len(gl.posted_statuses("e" * 40)) == 1 and len(fake_model.chat_calls) == 2
+
+
 def test_a_person_resolving_a_thread_keeps_the_finding_from_coming_back(gl, fake_model):
     gl.add_mr(7, diff=DIFF)
     fake_model.default = Response.ok(json_reply([sql_finding()]))

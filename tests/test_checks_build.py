@@ -277,6 +277,26 @@ def test_clippy_finds_files_named_from_the_workspace_root(monkeypatch, tmp_path)
     assert "--locked" in seen[0]["command"] and seen[0]["cwd"] == str(tmp_path / "crates" / "a")
 
 
+@pytest.mark.parametrize("above,crate,locked", [
+    ('[workspace]\nmembers = ["a"]\n', '[package]\nname = "fuzz"\n', True),
+    ('[package]\nname = "a"\n[workspace.package]\nedition = "2021"\n', '[package]\nname = "fuzz"\n[lints]\nworkspace = true\n', True),
+    ('[workspace]\nmembers = ["a"]\n', '[package]\nname = "fuzz"\n\n[workspace]\n', False),
+    ('[package]\nname = "a"\n', '[package]\nname = "fuzz"\n', False),
+    # Other ways to write the table, a file only TOML 1.1 allows, and one Python can't read.
+    ('workspace.members = ["fuzz"]\n', '[package]\nname = "fuzz"\n', True),
+    ('workspace = { members = ["fuzz"] }\n', '[package]\nname = "fuzz"\n', True),
+    ('[workspace]\nmembers = ["fuzz"]\n[workspace.dependencies]\nserde = {\n  version = "1",\n}\n', '[package]\nname = "fuzz"\n', True),
+    ("x = " + "[" * 5_000, '[package]\nname = "fuzz"\n', False),
+])
+def test_only_the_lock_file_of_the_crates_own_workspace_counts(monkeypatch, tmp_path, above, crate, locked):
+    installed(monkeypatch, "cargo")
+    write(tmp_path, {"Cargo.toml": above, "Cargo.lock": "", "fuzz/Cargo.toml": crate, "fuzz/src/lib.rs": RUST_FILE})
+    seen = []
+    fake_run(monkeypatch, (0, "", ""), seen=seen)
+    clippy.check(parse_diff(new_file("fuzz/src/lib.rs", RUST_FILE)), Worktree(str(tmp_path)), [])
+    assert ("--locked" in seen[0]["command"]) is locked
+
+
 def test_a_crate_that_doesnt_build_is_a_coverage_line_not_a_finding(monkeypatch, tmp_path):
     installed(monkeypatch, "cargo")
     root = rust_crate(tmp_path)
@@ -290,6 +310,16 @@ def test_a_crate_that_doesnt_build_is_a_coverage_line_not_a_finding(monkeypatch,
     notes = []
     assert clippy.check(parse_diff(new_file("src/lib.rs", RUST_FILE)), Worktree(str(root)), notes) == []
     assert notes == ["Clippy couldn't build the crate (`error: no such command: 'clippy'`), so its findings there are missing."]
+
+
+def test_the_folder_of_a_crate_that_doesnt_build_stays_in_its_code_span(monkeypatch, tmp_path):
+    installed(monkeypatch, "cargo")
+    folder = "x` @acme `y"
+    write(tmp_path, {f"{folder}/Cargo.toml": "[package]\n", f"{folder}/src/lib.rs": RUST_FILE})
+    fake_run(monkeypatch, (101, "", "error: no such command\n"))
+    notes = []
+    clippy.check(parse_diff(new_file(f"{folder}/src/lib.rs", RUST_FILE)), Worktree(str(tmp_path)), notes)
+    assert notes == ["Clippy couldn't build the crate in `x @acme y` (`error: no such command`), so its findings there are missing."]
 
 
 def test_without_cargo_or_in_time_clippy_says_so(monkeypatch, tmp_path):
@@ -441,6 +471,11 @@ def test_a_build_never_gets_the_jobs_tokens(monkeypatch, tmp_path):
     go_vet.check(parse_diff(new_file("a.go", GO_FILE)), Worktree(str(go_module(tmp_path / "g"))), [])
     clippy.check(parse_diff(new_file("src/lib.rs", RUST_FILE)), Worktree(str(rust_crate(tmp_path / "r"))), [])
     assert len(seen) == 3 and all(s["env"] is not None and "s1" not in s["env"].values() and "GOPATH" in s["env"] for s in seen)
+
+
+def test_names_from_the_pr_stay_inside_a_code_span():
+    assert tools.listed(["a` @acme `.go", "b.go"]) == "`a @acme .go`, `b.go`"
+    assert go_vet._module("/repo", "/repo/a` @acme `") == "the module in `a @acme`"
 
 
 def test_failure_reasons_from_the_tools_stay_inside_a_code_span(monkeypatch, tmp_path):
@@ -647,6 +682,17 @@ def test_real_clippy_reports_a_correctness_lint_on_an_added_line(tmp_path):
     # The crate's own `allow` doesn't hide it.
     assert [(f.rule, f.line_start) for f in findings] == [("clippy/eq_op", 4)], notes
     assert not (root / "Cargo.lock").exists()
+
+
+@needs_clippy
+def test_real_clippy_builds_a_crate_of_its_own_workspace_below_a_lock_file(tmp_path):
+    root = rust_crate(tmp_path)
+    write(root, {"Cargo.lock": 'version = 3\n\n[[package]]\nname = "c"\nversion = "0.1.0"\n', "fuzz/src/lib.rs": RUST_FILE,
+                 "fuzz/Cargo.toml": '[package]\nname = "f"\nversion = "0.1.0"\nedition = "2021"\n\n[workspace]\n'})
+    notes = []
+    findings = clippy.check(parse_diff(new_file("fuzz/src/lib.rs", RUST_FILE)), Worktree(str(root)), notes)
+    assert [(f.rule, f.path) for f in findings] == [("clippy/eq_op", "fuzz/src/lib.rs")], notes
+    assert (root / "Cargo.lock").exists() and not (root / "fuzz" / "Cargo.lock").exists()
 
 
 @needs_clippy

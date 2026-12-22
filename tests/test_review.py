@@ -111,6 +111,15 @@ def test_a_quote_across_a_blank_line_is_found():
     assert _locate("import requests\n\n\ndef get_user(conn, user_id):", file, near=None) == (2, 4, False)  # one blank too many
 
 
+@pytest.mark.parametrize("line", ["    100 - rate", "+ item one", "1  | total", "    x = 'a\x0cb'", "x = 'a\u2028b'"])
+def test_a_line_that_looks_like_the_diffs_own_marks_is_found_as_it_is(line):
+    from stratum_open.review import _locate
+    text = "diff --git a/a.md b/a.md\nnew file mode 100644\n--- /dev/null\n+++ b/a.md\n@@ -0,0 +1,3 @@\n+first\n+" + line + "\n+item one\n"
+    [file] = parse_diff(text)
+    assert _locate(line, file, near=1) == (2, 2, True)
+    assert _locate(f"    2 +  {line}", file, near=1) == (2, 2, True)  # quoted with the marks the model is shown
+
+
 SPACED = """diff --git a/app/calc.py b/app/calc.py
 new file mode 100644
 --- /dev/null
@@ -384,6 +393,48 @@ def test_a_reply_cut_off_mid_answer_keeps_the_findings_before_the_cut():
     assert result.calls[0]["salvaged"] is True
 
 
+@pytest.mark.parametrize("title", ["Update query has no WHERE clause", "Removed permission check", "Introduces privilege escalation"])
+def test_a_critical_finding_is_kept_though_its_title_starts_like_narration(title):
+    found = dict(json.loads(answer())["findings"][0], title=title, severity="critical")
+    assert [f.title for f in run(FakeModel(answer(findings=[found]))).findings] == [title]
+
+
+ASKED = json.loads(answer())
+CUT = json.dumps(dict(ASKED, findings=ASKED["findings"] * 2))[:-60]  # in its second finding
+
+
+@pytest.mark.parametrize("reply, complete", [
+    (json.dumps({"review": ASKED}), True),
+    ('The config sets {"debug": true} here.\n' + json.dumps(ASKED), True),
+    (json.dumps(ASKED["findings"]), False),
+    (json.dumps(dict(ASKED, findings=ASKED["findings"][0])), False),
+    ('If nothing is wrong I return {"summary": "", "findings": []}.\n' + json.dumps(ASKED), True),
+    ('If nothing is wrong I return {"summary": "", "findings": []}.\n' + CUT, False),
+    ("An empty {} is possible here.\n" + CUT, False),
+    ("[" + CUT, False),
+    ('The config is [{"debug": true}].\n' + CUT, False),
+], ids=["wrapped", "json-quoted-first", "bare-list", "one-finding-without-a-list", "empty-answer-quoted-first", "empty-answer-quoted-then-cut",
+        "stray-braces-then-cut", "in-a-list-and-cut", "list-quoted-then-cut"])
+def test_findings_in_another_shape_than_asked_are_read(reply, complete):
+    result = run(FakeModel(reply))
+    assert [f.title for f in result.findings] == ["SQL injection"]
+    assert result.complete is complete
+
+
+@pytest.mark.parametrize("reply", [
+    json.dumps(dict(ASKED, findings=None)), json.dumps(dict(ASKED, findings="SQL injection on line 5")), '{"status": "done"}',
+    'I return {"findings": []} if nothing is wrong.\n' + json.dumps(ASKED)[:-60],
+], ids=["null", "text", "another-object", "cut-off-in-its-first-finding"])
+def test_an_answer_with_no_list_of_findings_never_passes_for_a_clean_review(reply):
+    result = run(FakeModel(reply))
+    assert result.findings == [] and not result.complete
+
+
+def test_a_clean_answer_stays_clean_when_the_prose_after_it_holds_braces():
+    result = run(FakeModel(answer(findings=[]) + "\nThe {user_id} placeholder is fine."))
+    assert result.complete and result.summary.startswith("Switches")
+
+
 def test_near_json_and_mojibake_are_read():
     from stratum_open.model import parse_json, repair_text, salvage
 
@@ -524,12 +575,26 @@ def test_the_verifier_is_shown_the_flagged_line_even_in_a_long_hunk():
     ("@some-org/security-team", "`@some-org`/security-team"),
     # GitHub doesn't link these, so they stay as they are.
     ("user@example.com", "user@example.com"),
-    ("a_@alice_b", "a_@alice_b"),
-    ("1_@alice", "1_@alice"),
     ("x `@alice` y", "x `@alice` y"),
     ("x ` @alice ` y", "x ` @alice ` y"),
     # A backtick with no closing one opens no code span, so GitHub links what follows.
-    ("Fix ` thing @octocat", "Fix ` thing `@octocat`"),
+    # It would close the new one, so that gets two backticks, or as many as no stray run has.
+    ("Fix ` thing @octocat", "Fix ` thing ``@octocat``"),
+    ("a ` b `` @alice and @bob", "a ` b `` ```@alice``` and ```@bob```"),
+    # Next to a backtick that isn't its own code span's, or a backslash, which would escape the first new one.
+    ("`@alice please", "` ``@alice`` please"),
+    ("`x`@alice y", "`x` `@alice` y"),
+    ("@alice` x", "``@alice`` ` x"),
+    ("\\@alice", "\\ `@alice`"),
+    ("`` @alice ` ``", "`` @alice ` ``"),
+    # An "_" that ends italics isn't part of the text. One in a word is, but the two look alike, so both are put in code.
+    ("_thanks to all_@alice", "_thanks to all_`@alice`"),
+    ("a_@alice_b", "a_`@alice`_b"),
+    ("1_@alice", "1_`@alice`"),
+    # GitHub links only the first of these, until that one is in code and the next follows it.
+    ("@bob@alice", "`@bob@alice`"),
+    ("`` @bob-@alice x", "`` `@bob-@alice` x"),
+    ("@bob_@alice_", "`@bob`_`@alice`_"),
     # A command in the model's words, in either form, so it never runs as one.
     ("@stratum review", "`@stratum` review"),
     ("ok\n  /Stratum review", "ok\n  `/Stratum` review"),
@@ -542,6 +607,16 @@ def test_the_verifier_is_shown_the_flagged_line_even_in_a_long_hunk():
 ])
 def test_demention_escapes_every_mention_github_would_link(text, escaped):
     assert demention(text) == escaped
+
+
+def test_a_cut_closes_the_code_span_it_opened():
+    from stratum_open.review import close_code
+
+    assert close_code("changes `src/ap") == "changes `src/ap`"
+    assert close_code("changes `src/app.py` and") == "changes `src/app.py` and"
+    assert close_code("like ```python @app.route('/`x`') …") == "like ```python @app.route('/`x`') …```"
+    assert close_code("escape \\` in `notify @acme …") == "escape \\` in `notify @acme …`"  # the first one opens nothing
+    assert close_code("cc ``@acme`") == "cc ``@acme``"  # cut inside the closing run
 
 
 # review.logic_pass: a second answer per chunk, from a prompt of its own.
@@ -718,7 +793,7 @@ def test_demention_never_leaves_a_line_that_reads_as_a_command(text):
 
 def test_a_long_s_command_is_put_in_code_where_it_starts():
     assert demention("```\n/ſtratum review\n```") == "```\n`/ſtratum` review\n```"
-    assert demention("`x\n\t/ſTRATUM review") == "`x\n\t`/ſTRATUM` review"
+    assert demention("`x\n\t/ſTRATUM review") == "`x\n\t``/ſTRATUM`` review"  # one backtick would close the stray one
 
 
 def test_call_model_never_raises_on_an_answer_that_is_not_a_reply():

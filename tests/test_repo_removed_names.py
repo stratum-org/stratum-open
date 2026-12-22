@@ -220,6 +220,26 @@ def test_a_use_the_pr_adds_is_reported_once(tmp_path):
     assert "`app/request.py:1` still imports it" in finding.detail and "app/views.py" not in finding.detail
 
 
+def test_the_name_of_a_file_that_still_uses_it_stays_in_its_code_span(tmp_path):
+    added = change("x` @acme `y/views.py", "+from app.http import parse_cookie", new=True)
+    [finding] = found(tmp_path, CHECKOUT | {"app/request.py": ""}, RENAME, added)
+    assert "`x @acme y/views.py:1` still imports it" in finding.detail
+
+
+def test_the_names_of_the_module_the_other_files_and_the_new_place_stay_in_their_code_spans(tmp_path):
+    folder = "x` @acme `y"
+    users = [change(f"{folder}/{name}.py", "+from app.http import parse_cookie", new=True) for name in ("a", "b")]
+    moved = change(f"{folder}/new.py", "+def parse_cookie(header):", "+    return header", new=True)
+    [elsewhere] = found(tmp_path / "1", CHECKOUT, DELETE, moved, *users)
+    assert "still use it: `x @acme y/a.py:1`, `x @acme y/b.py:1`. The PR adds a `parse_cookie` to `x @acme y/new.py`" in elsewhere.detail
+    renamed = change(f"{folder}/app/http.py", " import re", " ", " ", "-def parse_cookie(header):", "+def parse_cookies(header):", "     return header.split(';')")
+    [here] = found(tmp_path / "2", {f"{folder}/{path}": text for path, text in CHECKOUT.items()}, renamed)
+    assert here.title.startswith("`x @acme y/app/http.py` no longer has")
+    for finding in (elsewhere, here):
+        for text in (finding.title, finding.detail, finding.suggestion):
+            assert "@acme" not in "".join(text.split("`")[::2])
+
+
 def test_a_checkout_that_already_holds_the_change(tmp_path):
     files = CHECKOUT | {"app/http.py": HTTP.replace("parse_cookie", "parse_cookies")}
     assert found(tmp_path, files, RENAME) == []  # read as the default branch, the diff doesn't apply
@@ -391,6 +411,12 @@ def test_files_that_are_not_the_projects_python_are_left_alone(tmp_path):
     for path, text in (("app/request.py", "from app.http import parse_cookie\ndef broken(:\n"), ("node_modules/x/run.py", "from app.http import parse_cookie\n")):
         files = CHECKOUT | {"app/request.py": ""} | {path: text}
         assert found(tmp_path / path.replace("/", "-"), files, RENAME) == [], path
+
+
+def test_a_file_too_deep_to_follow_doesnt_hide_a_use_elsewhere(tmp_path):
+    deep = {"app/tables.py": "from app.http import parse_cookie\nif a == 0:\n    pass\n" + "".join(f"elif a == {i}:\n    pass\n" for i in range(600))}
+    [finding] = found(tmp_path, CHECKOUT | deep, RENAME)
+    assert finding.title == TITLE and "`app/request.py:1`" in finding.detail and "`app/tables.py:1`" in finding.detail
 
 
 def test_the_caps(tmp_path, monkeypatch):

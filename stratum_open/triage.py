@@ -20,12 +20,13 @@ from stratum_open.areas import TEST_PATH
 from stratum_open.findings import Finding
 from stratum_open.platform import CI
 from stratum_open.policy import Policy
-from stratum_open.review import demention
+from stratum_open.review import close_code, plain
 from stratum_open.track_record import AuthorRecord
-from stratum_open.util import count
+from stratum_open.util import count, in_code
 
 if TYPE_CHECKING:
     from stratum_open.agent_prs import AgentResult
+    from stratum_open.diff import FileDiff
 
 KEYS = ("needs_human", "needs_work", "low_effort", "ready")
 COLORS = {"ready": "0e8a16", "needs_work": "d93f0b", "low_effort": "fbca04", "needs_human": "5319e7"}
@@ -35,7 +36,8 @@ DESCRIPTIONS = {
     "low_effort": "Stratum: little evidence the change was checked",
     "needs_human": "Stratum: touches something a maintainer must look at",
 }
-_DOC_PATH = re.compile(r"(\.(md|rst|txt|adoc)$)|(^|/)docs?/|(^|/)(LICENSE|CHANGELOG|AUTHORS)[^/]*$", re.IGNORECASE)
+# LICENSE-MIT is a document; license.go and authors_controller.rb are code, so a longer name counts only in capitals.
+_DOC_PATH = re.compile(r"(\.(md|rst|txt|adoc)$)|(^|/)docs?/|(^|/)((?-i:LICENSE|CHANGELOG|AUTHORS)[^/]*|license|changelog|authors)$", re.IGNORECASE)
 _HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 _CHECKBOX = re.compile(r"^\s*[-*]\s*\[[ xX]\].*$", re.MULTILINE)
 MIN_DESCRIPTION_CHARS = 40
@@ -43,7 +45,7 @@ MIN_DESCRIPTION_CHARS = 40
 # (first-time contributors by default; every outside collaborator, if the repo says so).
 HELD = "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
 AGENT_HUMAN = "Likely written by a coding agent, and this project has a maintainer look at those (`triage.agent_prs.needs_maintainer`)."
-AGENT_TESTS = ("Likely written by a coding agent, and it changes code with no test changes; this project asks for tests on those "
+AGENT_TESTS = ("Likely written by a coding agent, and it changes code and adds or updates no test; this project asks for tests on those "
                "(`triage.agent_prs.require_tests`).")
 
 
@@ -59,7 +61,9 @@ class PRFacts:
     paths: list[str]
     ci: CI | None = None  # None = not known: the lookup failed
     # None = the lookup failed, so it isn't known whether the PR links one: never read as "no linked issue".
-    linked_issues: list[int] | None = field(default_factory=list)
+    # One in another repository is text (`owner/repo#5`): its number alone names something else here.
+    linked_issues: list[int | str] | None = field(default_factory=list)
+    deleted: set[str] = field(default_factory=set)  # of `paths`, the files the PR deletes
 
     @property
     def unlinked(self) -> bool:
@@ -67,11 +71,12 @@ class PRFacts:
         return self.linked_issues == []
 
     @classmethod
-    def from_pull(cls, pull: dict, paths: list[str]) -> PRFacts:
+    def from_pull(cls, pull: dict, files: list[FileDiff]) -> PRFacts:
         return cls(
             number=pull["number"], title=pull.get("title") or "", body=pull.get("body") or "",
             author=(pull.get("user") or {}).get("login", ""), draft=bool(pull.get("draft")),
-            additions=pull.get("additions", 0), deletions=pull.get("deletions", 0), paths=paths,
+            additions=pull.get("additions", 0), deletions=pull.get("deletions", 0), paths=[f.path for f in files],
+            deleted={f.path for f in files if f.status == "deleted"},
         )
 
 
@@ -123,14 +128,15 @@ def triage(
     if agent_rules and agent_rules.needs_maintainer:
         needs_human.append(AGENT_HUMAN)
     code_paths = [p for p in facts.paths if not is_doc(p) and not is_test(p)]
-    tests_changed = any(is_test(p) for p in facts.paths)
+    tests = [p for p in facts.paths if is_test(p)]
+    tests_changed = any(p not in facts.deleted for p in tests)  # a deleted test checks nothing
 
     needs_work = []
     if facts.ci == CI.FAILED:
         needs_work.append("CI is failing.")
     blocking = [f for f in findings if f.severity == "critical" or (f.source == "check" and f.blocking and not f.needs_human)]
     if blocking:
-        needs_work.append(f"{count(len(blocking), 'serious finding')} to fix: " + "; ".join(sorted({f.title for f in blocking}))[:200] + ".")
+        needs_work.append(f"{count(len(blocking), 'serious finding')} to fix: " + close_code("; ".join(sorted({f.title for f in blocking}))[:200]) + ".")
     if policy.triage.require_linked_issue and facts.unlinked:
         needs_work.append("No linked issue, and this project asks for one.")
     if matches_description == "no":
@@ -152,7 +158,7 @@ def triage(
     if facts.unlinked:
         low_effort.append("No linked issue.")
     if code_paths and not tests_changed:
-        low_effort.append("Code changed with no test changes.")
+        low_effort.append("Code changed, and tests were only deleted." if tests else "Code changed with no test changes.")
     if struck is not None and struck[1] >= 3 and struck[0] / struck[1] >= 0.5:
         low_effort.append(f"{struck[0]} of the author's last {struck[1]} merged PRs were later reverted or fixed.")
 
@@ -160,7 +166,7 @@ def triage(
     if facts.ci == CI.PASSED:
         evidence.append("CI passes.")
     if facts.linked_issues:
-        evidence.append("Linked to " + ", ".join(f"#{n}" for n in facts.linked_issues[:3]) + ".")
+        evidence.append("Linked to " + ", ".join(f"#{n}" if isinstance(n, int) else f"`{n}`" for n in facts.linked_issues[:3]) + ".")
     if tests_changed:
         evidence.append("Changes tests.")
     if matches_description == "yes":
@@ -200,7 +206,7 @@ def _needs_human_reasons(findings: list[Finding]) -> list[str]:
     for finding in findings:
         if finding.needs_human and (finding.rule, finding.path) not in seen:
             seen.add((finding.rule, finding.path))
-            where = f" (`{finding.path}`)" if finding.path else ""
+            where = f" ({in_code(finding.path)})" if finding.path else ""
             reasons.append(f"{finding.title}{where}.")
     return reasons[:8]
 
@@ -248,14 +254,14 @@ def render_queue(rows: list[tuple[PRFacts, Triage | None]], policy: Policy) -> s
             continue
         lines += [f"### {label_for(policy, key)} ({len(group)})", ""]
         for facts, result in group:
-            why = "; ".join(result.reasons or result.evidence)[:180]
+            why = close_code("; ".join(result.reasons or result.evidence)[:180])
             # Titles and finding titles (model text) alike: nobody named in them is pinged.
-            lines.append(demention(f"- #{facts.number} {facts.title[:80]} · +{facts.additions}/−{facts.deletions}{also.get(facts.number, '')}"
-                                   + (f" · {why}" if why else "")))
+            lines.append(plain(f"- #{facts.number} {facts.title[:80]} · +{facts.additions}/−{facts.deletions}{also.get(facts.number, '')}"
+                               + (f" · {why}" if why else "")))
         lines.append("")
     waiting = [f for f, t in rows if t is None]
     if waiting:
-        lines += [f"### Not reviewed yet ({len(waiting)})", ""] + [demention(f"- #{f.number} {f.title[:80]}{also.get(f.number, '')}") for f in waiting] + [""]
+        lines += [f"### Not reviewed yet ({len(waiting)})", ""] + [plain(f"- #{f.number} {f.title[:80]}{also.get(f.number, '')}") for f in waiting] + [""]
     return "\n".join(lines)
 
 

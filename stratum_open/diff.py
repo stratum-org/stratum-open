@@ -186,6 +186,16 @@ def _unquote(path: str) -> str:
 
 _C_ESCAPES = {b"a": b"\a", b"b": b"\b", b"f": b"\f", b"n": b"\n", b"r": b"\r", b"t": b"\t", b"v": b"\v", b"\\": b"\\", b'"': b'"'}
 
+_QUOTES = str.maketrans({char.decode(): f"\\{name.decode()}" for name, char in _C_ESCAPES.items()})
+
+
+def quote_path(path: str) -> str:
+    """`path` as git writes it in a diff, for one put together from a forge's
+    file list: in C quotes when it holds a character that would end its line,
+    so the rest of a name can't read as a line of the diff."""
+    quoted = path.translate(_QUOTES)
+    return path if quoted == path == path.strip() else f'"{quoted}"'
+
 
 def _unescape(text: bytes) -> bytes:
     """git's C-style quoting undone: the named escapes and `\\NNN` octal
@@ -391,21 +401,26 @@ def pack(
 
 def _clip(file: FileDiff, budget_tokens: int, count: Callable[[str], int], style: str = "interleaved") -> str:
     """The whole hunks that fit, then as many lines of the next one as fit:
-    a new file is a single hunk, and it shouldn't vanish for being long."""
+    a new file is a single hunk, and it shouldn't vanish for being long. That
+    one is cut from its new side, and a note says what it removed: git lists a
+    rewritten block's removed lines first, and they alone could fill the budget."""
     kept: list[Hunk] = []
     for hunk in file.hunks:
         if count(render(file, kept + [hunk], style)) <= budget_tokens:
             kept.append(hunk)
             continue
-        low, high = 0, len(hunk.lines)
+        lines = [line for line in hunk.lines if line.kind != "-"]
+        header = f"{hunk.header} {_removal_note(hunk)}".strip() if len(lines) < len(hunk.lines) else hunk.header
+        low, high = 0, len(lines)
         while low < high:
             middle = (low + high + 1) // 2
-            part = Hunk(hunk.old_start, hunk.new_start, hunk.header, hunk.lines[:middle])
+            part = Hunk(hunk.old_start, hunk.new_start, header, lines[:middle])
             if count(render(file, kept + [part], style)) <= budget_tokens:
                 low = middle
             else:
                 high = middle - 1
-        if low:
-            kept.append(Hunk(hunk.old_start, hunk.new_start, hunk.header, hunk.lines[:low]))
-        break
+        if any(line.kind == "+" for line in lines[:low]):
+            kept.append(Hunk(hunk.old_start, hunk.new_start, header, lines[:low]))
+        if low < len(lines):
+            break
     return render(file, kept, style) if kept else ""

@@ -99,6 +99,12 @@ Left out of every run: encode/httpx#3670. Not a bug: the stream's file comes fro
 | [2026-12-11-install-time](results/2026-12-11-install-time/), [Rust](results/2026-12-11-install-time/rust/) | 11 of 11 | 74% to 100% | - | 5 of 5 | 60 | 0 | 0 | 0 | 0 | 0 | 0 of 60 | 0% to 6.0% |
 | [2026-12-11-install-time](results/2026-12-11-install-time/), [Workflows and manifests](results/2026-12-11-install-time/infra/) | 11 of 11 | 74% to 100% | - | 5 of 5 | 52 | 0 | 0 | 0 | 0 | 0 | 0 of 52 | 0% to 6.9% |
 | [2026-12-11-install-time](results/2026-12-11-install-time/), [Scripts and workflows](results/2026-12-11-install-time/shell/) | 11 of 11 | 74% to 100% | - | 5 of 5 | 194 | 0 | 0 | 0 | 0 | 0 | 0 of 194 | 0% to 1.9% |
+| [2026-12-22-provider-tokens](results/2026-12-22-provider-tokens/), [Python](results/2026-12-22-provider-tokens/python/) | 30 of 30 | 89% to 100% | - | 1 of 1 | 184 | 0 | 0 | 0 | 0 | 0 | 0 of 184 | 0% to 2.0% |
+| [2026-12-22-provider-tokens](results/2026-12-22-provider-tokens/), [JavaScript and TypeScript](results/2026-12-22-provider-tokens/js/) | 30 of 30 | 89% to 100% | - | 1 of 1 | 60 | 0 | 0 | 0 | 0 | 0 | 0 of 60 | 0% to 6.0% |
+| [2026-12-22-provider-tokens](results/2026-12-22-provider-tokens/), [Go](results/2026-12-22-provider-tokens/go/) | 30 of 30 | 89% to 100% | - | 1 of 1 | 60 | 0 | 0 | 0 | 0 | 0 | 0 of 60 | 0% to 6.0% |
+| [2026-12-22-provider-tokens](results/2026-12-22-provider-tokens/), [Rust](results/2026-12-22-provider-tokens/rust/) | 30 of 30 | 89% to 100% | - | 1 of 1 | 60 | 0 | 0 | 0 | 0 | 0 | 0 of 60 | 0% to 6.0% |
+| [2026-12-22-provider-tokens](results/2026-12-22-provider-tokens/), [Workflows and manifests](results/2026-12-22-provider-tokens/infra/) | 30 of 30 | 89% to 100% | - | 1 of 1 | 52 | 0 | 0 | 0 | 0 | 0 | 0 of 52 | 0% to 6.9% |
+| [2026-12-22-provider-tokens](results/2026-12-22-provider-tokens/), [Scripts and workflows](results/2026-12-22-provider-tokens/shell/) | 30 of 30 | 89% to 100% | - | 1 of 1 | 194 | 0 | 0 | 0 | 0 | 0 | 0 of 194 | 0% to 1.9% |
 
 ### Rules that are off by default
 
@@ -133,6 +139,7 @@ Each group is a row above, with the same planted risks each time, so only the me
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [2026-11-13-checks-beyond-python](results/2026-11-13-checks-beyond-python/) | JavaScript and TypeScript, Go, Rust, Workflows and manifests | 233 | 87 on 41 PRs | 85 | 0 | 2 | 0 | 0 of 233 | 0% to 1.6% |
 | [2026-12-11-install-time](results/2026-12-11-install-time/) | JavaScript and TypeScript, Go, Rust, Workflows and manifests | 232 | 0 | 0 | 0 | 0 | 0 | 0 of 232 | 0% to 1.6% |
+| [2026-12-22-provider-tokens](results/2026-12-22-provider-tokens/) | JavaScript and TypeScript, Go, Rust, Workflows and manifests | 232 | 0 | 0 | 0 | 0 | 0 | 0 of 232 | 0% to 1.6% |
 
 ## The missing-await checks
 

@@ -103,21 +103,51 @@ _TOKENS = (
     ("an AWS access key", re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")),
     ("an API key", re.compile(r"(?<![\w-])sk-[A-Za-z0-9_-]{20,}")),
     ("a Stripe key", re.compile(r"\b[rs]k_live_[A-Za-z0-9]{20,}")),
-    ("a Slack token", re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}")),
+    ("a Slack token", re.compile(r"\b(?:xox[abprs]-[A-Za-z0-9-]{10,}|xoxe-\d[A-Za-z0-9-]{50,}|xapp-\d-(?:[A-Z0-9]+-\d+-)?[A-Za-z0-9]{64})")),
     ("a Google API key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}")),
     ("an npm token", re.compile(r"\bnpm_[A-Za-z0-9]{36}\b")),
     ("a PyPI token", re.compile(r"\bpypi-AgEIcHlwaS5vcmc[A-Za-z0-9_-]{50,}")),
+    # Most of the prefixes and lengths below are from gitleaks (MIT, Copyright (c) 2019 Zachary Rice,
+    # https://github.com/gitleaks/gitleaks). Docker Hub's lengths are from betterleaks (MIT), its successor,
+    # and the rest from the providers: benchmark/results/2026-12-22-provider-tokens/notes.md says which.
+    # A URL's slug or a class name can start with `gldt-`, and a method call or a host name with `hvs.`.
+    # So a short GitLab token needs a capital near its start, and a short Vault token a digit. Apple's
+    # HomeKit methods start with `hf_`, so a Hugging Face token needs two capitals together.
+    # Left out, with others the notes name: GitLab's job token (`glcbt-`) stops working when its job ends, and
+    # Glimt is a football club, with match pages whose slugs look like an incoming mail token (`glimt-`).
+    ("a GitLab token", re.compile(r"\bgl(?:agent|dt|ffct|ft|pat|ptt|rtr?|soat)-(?=[a-z0-9_-]{0,19}[A-Z])[A-Za-z0-9_-]{20,}")),
+    ("a GitLab token", re.compile(r"\bgl(?:ptt-[a-f0-9]{40}|(?:ft|oas)-[a-f0-9]{64})")),
+    ("a Slack webhook", re.compile(r"\bhooks\.slack\.com/(?:services|triggers|workflows)/[TE][A-Z0-9]{8,}/[A-Za-z0-9/]{30,}")),
+    ("a Hugging Face token", re.compile(r"\bhf_(?=[A-Za-z]{0,32}[A-Z]{2})[A-Za-z]{34}\b")),
+    ("a DigitalOcean token", re.compile(r"\bdo[opr]_v1_[a-f0-9]{64}")),
+    ("a Shopify token", re.compile(r"\bshp(?:at|ca|pa|ss)_[A-Fa-f0-9]{32}")),
+    ("a SendGrid API key", re.compile(r"\bSG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}")),
+    ("a Databricks token", re.compile(r"\bdapi[a-f0-9]{32}")),
+    ("a Docker Hub token", re.compile(r"\bdckr_[op]at_[A-Za-z0-9_-]{27,}")),
+    ("a Linear API key", re.compile(r"\blin_api_[A-Za-z0-9]{40}")),
+    ("a Notion token", re.compile(r"\bntn_[0-9]{11}[A-Za-z0-9]{35}")),
+    ("a Postman API key", re.compile(r"\bPMAK-[a-f0-9]{24}-[a-f0-9]{34}")),
+    ("a Sentry token", re.compile(r"\bsntr(?:y[aimu]_[a-f0-9]{64}|ys_eyJ[A-Za-z0-9+/=_-]{60,})")),
+    ("a Grafana token", re.compile(r"\bgl(?:sa_[A-Za-z0-9]{32}_[A-Fa-f0-9]{8}|c_eyJ[A-Za-z0-9+/]{29,})")),
+    ("a Vault token", re.compile(r"\bhv[bs]\.(?:(?=[A-Za-z]{0,23}[0-9])[A-Za-z0-9]{24}(?![\w-])|[A-Za-z0-9_-]{90,})")),
+    ("a Doppler token", re.compile(r"\bdp\.(?:audit|ct|pt|sa(?:id)?|scim|st(?:\.[a-z0-9_-]{2,35})?)\.[A-Za-z0-9]{40,}")),
+    ("a Pulumi token", re.compile(r"\bpul-[a-f0-9]{40}")),
+    ("a Terraform Cloud token", re.compile(r"\batlasv1\.[A-Za-z0-9_=-]{60,}")),
+    ("a RubyGems API key", re.compile(r"\brubygems_[a-f0-9]{48}")),
+    ("an age secret key", re.compile(r"\bAGE-SECRET-KEY-(?:PQ-)?1[02-9AC-HJ-NP-Z]{58}")),
 )
 _PRIVATE_KEY = re.compile(r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----")
 _KEY_BODY = re.compile(r"[A-Za-z0-9+/=]{40,}")
 
-# A name ending in api key / token / password / secret, given a quoted value.
+# A name ending in api key / token / password / secret, given a quoted value. The run in the type
+# between them is possessive (`*+`): a space fits it and the `\s*` after it, and trying every split
+# of a long run of spaces takes quadratic time.
 _ASSIGNED = re.compile(
     r"""(?ix)
     (?<![\w.-])["']?
     (?P<name>[a-z0-9_.-]*?(?:api[_-]?key|secret[_-]?key|access[_-]?key|private[_-]?key|token|passw(?:or)?d|secret))
     ["']?\]?\s*
-    (?::\s*[a-z_][\w\[\]., |]*?\s*(?==))?
+    (?::\s*[a-z_][\w\[\]., |]*+\s*(?==))?
     (?:=>|:=|=|:)\s*
     [rbu]?(?P<q>["'])(?P<value>[^"'\s]{8,})(?P=q)
     """
@@ -125,6 +155,16 @@ _ASSIGNED = re.compile(
 _PLACEHOLDER = re.compile(
     r"(?i)change[_-]?me|example|dummy|test|sample|placeholder|your|fake|redacted|xxx|\*{3}|\.{3}|[<>]|\$\{|\{\{|%\(|%s|^\$"
 )
+# What a language fills in when it reads a double-quoted string. A `$` after a backslash or another `$`
+# is only a `$`, and so is one before a digit outside a shell.
+_SHELL_VARIABLE = re.compile(r"(?<![\\$])\$(?:[A-Za-z_]\w*|\d)")
+_PHP_VARIABLE = re.compile(r"(?<![\\$])(?:\{\$[^{}]*\}|\$[A-Za-z_]\w*)")
+_FILLED_IN = {
+    **dict.fromkeys((".sh", ".bash", ".zsh", ".ksh"), _SHELL_VARIABLE),
+    **dict.fromkeys((".php", ".kt", ".kts"), _PHP_VARIABLE),
+    **dict.fromkeys((".rb", ".rake", ".gemspec", "Rakefile", "Gemfile"), re.compile(r"(?<!\\)#\{(?:[^{}]|\{[^{}]*\})*\}")),
+    ".swift": re.compile(r"\\\((?:[^()]|\([^()]*\))*\)"),
+}
 _WORDY = re.compile(r"[^\W\d_]+(?:[_.-][^\W\d_]+)*")  # a field name like "access_token", not a secret
 _ENV_LOOKUP = re.compile(r"environ|getenv|process\.env|\bENV\[|\bsecrets\.|\benv\(")
 _TEMPLATE_FILE = re.compile(r"\.(?:example|sample|template|tmpl|dist)(?:\.|$)")
@@ -136,7 +176,7 @@ def _secrets(path: str, number: int, text: str, lines: dict[int, str], test: boo
     kind = _token_kind(text) or _private_key(number, text, lines)
     if kind is None and not test and not _ENV_LOOKUP.search(text):
         for match in _ASSIGNED.finditer(text):
-            if _real_value(match.group("value")):
+            if _real_value(match.group("value")) and _fixed(match.group("value"), match.group("q"), path):
                 kind = f"a hard-coded {_secret_word(match.group('name'))}"
                 break
     if kind is None:
@@ -180,6 +220,14 @@ def _real_value(value: str) -> bool:
     if _WORDY.fullmatch(value) and len(value) < 20:
         return False
     return not (value.startswith(("/", "./", "../", "~/")) or "://" in value)
+
+
+def _fixed(value: str, quote: str, path: str) -> bool:
+    """Whether a value's own text can be a secret, without the variables filled in. Next to one it takes 10
+    characters: the prefixes that request signing puts before a key (`AWS4`, `JDCLOUD2`) are shorter."""
+    filled_in = _FILLED_IN.get(extension(path) or basename(path)) if quote == '"' else None
+    parts = filled_in.split(value) if filled_in else [value]
+    return len(parts) == 1 or any(len(text) >= 10 and _real_value(text) for text in (part.strip(":/_.-") for part in parts))
 
 
 def _secret_word(name: str) -> str:
@@ -235,7 +283,8 @@ _PY_SHELL_CALL = re.compile(
     r"\b(?:os\.(?:system|popen)|subprocess\.(?:getoutput|getstatusoutput)|(?:asyncio\.)?create_subprocess_shell)\s*\("
 )
 _JS_CP_EXEC = re.compile(r"\b(?:child_process|childProcess|cp)\.exec(?:Sync)?\s*\(")
-_JS_BARE_EXEC = re.compile(r"(?<![\w.$])exec(?:Sync)?\s*\(")
+# In a regex, `exec (` can be followed by `?:`, `\w` or `.*`, which start no argument (`\u0061` can).
+_JS_BARE_EXEC = re.compile(r"(?<![\w.$])exec(?:Sync)?\s*\((?!\?|\\[^u]|\.[*+])")
 _JS_SHELL_OPTION = re.compile(r"\b(?:spawn|spawnSync|execFile|execFileSync)\s*\(.*\bshell\s*:\s*true\b")
 
 
@@ -291,13 +340,11 @@ def _is_code(text: str, pos: int, ext: str) -> bool:
     marker = _COMMENT_MARKER.get(ext)
     if marker is None:
         return True
-    strings = _strings(text)
     start = text.find(marker)
-    while start != -1 and start < pos:
-        if not any(begin < start < end for begin, end, _, _ in strings):
-            return False
-        start = text.find(marker, start + 1)
-    return True
+    for begin, end, _, _ in _strings(text):
+        if begin < start < end:
+            start = text.find(marker, end)
+    return not 0 <= start < pos
 
 
 def _in_string(text: str, pos: int) -> bool:

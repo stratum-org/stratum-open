@@ -307,6 +307,20 @@ def test_review_staged_reads_only_what_is_staged(committed, capsys, monkeypatch)
     assert sent[0]["load.py"] == staged  # the index's copy, not the working tree's
 
 
+@pytest.mark.parametrize("after", [b" ", b"+"])
+def test_a_lone_carriage_return_hides_no_line(committed, capsys, after):
+    # Read as the end of a line, it left the rest of its own line as one more line of the hunk, and the hunk's last one out.
+    repo, git = committed
+    (repo / "keys.py").write_bytes(b'a = 1\nSPIN = "x\r' + after + b'y"\nAPI_KEY = "sk-live-0123456789abcdef0123"\n')
+    git("add", ".")
+    assert cli.main(["review", "--staged", "--no-model"]) == 1
+    assert capsys.readouterr().out == "keys.py:3: critical code/secret Possible secret in the code\n"
+    git("checkout", "-q", "-b", "feature")
+    git("commit", "-q", "-m", "Add a key")
+    assert cli.main(["review", "--local", "main", "--no-model"]) == 1
+    assert "keys.py:3  CRITICAL" in capsys.readouterr().out
+
+
 @pytest.mark.parametrize("fail_on, code", [(None, 0), ("low", 1), ("medium", 1), ("high", 1), ("critical", 0)])
 def test_fail_on_sets_the_exit_code_by_severity(committed, capsys, monkeypatch, fail_on, code):
     repo, git = committed
@@ -315,6 +329,56 @@ def test_fail_on_sets_the_exit_code_by_severity(committed, capsys, monkeypatch, 
     monkeypatch.setattr("stratum_open.checks.bandit.available", lambda: False)  # it would add a medium one
     assert cli.main(["review", "--staged", "--no-model", *(["--fail-on", fail_on] if fail_on else [])]) == code
     assert capsys.readouterr().out == "run.py:2: high code/eval `eval()` runs a string as code\n"
+
+
+@pytest.mark.parametrize("name, value", [("diff.submodule", "log"), ("diff.submodule", "diff"), ("diff.ignoreSubmodules", "all"),
+                                         ("submodule.lib.ignore", "all")])
+def test_a_submodule_change_is_reviewed_whatever_git_is_set_to(committed, capsys, name, value):
+    repo, git = committed
+    (repo / ".stratum").mkdir()
+    (repo / ".stratum" / "policy.yml").write_text("always_human:\n  paths: [lib]\n")
+    (repo / ".gitmodules").write_text('[submodule "lib"]\n\tpath = lib\n\turl = https://example.com/lib\n')
+    git("add", ".")
+    git("update-index", "--add", "--cacheinfo", f"160000,{'1' * 40},lib")
+    git("commit", "-q", "-m", "Add lib")
+    git("checkout", "-q", "-b", "feature")
+    git("config", name, value)
+    git("update-index", "--cacheinfo", f"160000,{'2' * 40},lib")
+    assert cli.main(["review", "--staged", "--no-model"]) == 0
+    assert capsys.readouterr().out == "lib: medium paths/always-human Protected path changed\n"
+    git("commit", "-q", "-m", "Bump lib")
+    assert cli.main(["review", "--local", "main", "--no-model"]) == 0
+    assert "[paths/always-human]" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("flag", ["--json", "--sarif"])
+def test_review_makes_the_output_files_folder_or_says_it_couldnt(committed, capsys, flag):
+    repo, git = committed
+    (repo / "app.py").write_text("x = 2\n")
+    git("add", ".")
+    assert cli.main(["review", "--staged", "--no-model", flag, "out/new/findings.json"]) == 0
+    assert json.loads((repo / "out/new/findings.json").read_text()) is not None
+    for path in ("out", "app.py/findings.json"):  # a folder, and a file where the folder would go
+        with pytest.raises(SystemExit) as exit_:
+            cli.main(["review", "--staged", "--no-model", flag, path])
+        assert str(exit_.value.code).startswith(f"Couldn't write {path}: ")
+
+
+@pytest.mark.parametrize("review", [["--staged"], ["--local", "main"]])
+def test_a_review_of_no_changes_empties_the_output_files(committed, tmp_path, review):
+    repo, git = committed
+    out, log = tmp_path / "out.json", tmp_path / "out.sarif"
+    command = ["review", *review, "--no-model", "--json", str(out), "--sarif", str(log)]
+    git("checkout", "-q", "-b", "feature")
+    (repo / "app.py").write_text('API_KEY = "sk-live-0123456789abcdef0123"\n')
+    git("add", ".")
+    if "--local" in review:
+        git("commit", "-q", "-m", "Add a key")
+    assert cli.main(command) == 1
+    assert len(json.loads(out.read_text())) == len(json.loads(log.read_text())["runs"][0]["results"]) == 1
+    git("reset", "-q", "--hard", "main")
+    assert cli.main(command) == 0
+    assert json.loads(out.read_text()) == json.loads(log.read_text())["runs"][0]["results"] == []
 
 
 def test_review_staged_says_once_when_bandit_and_ruff_didnt_run(committed, capsys, monkeypatch):
@@ -343,6 +407,38 @@ def test_review_staged_says_once_when_bandit_and_ruff_didnt_run(committed, capsy
     git("add", ".")
     assert cli.main(["review", "--staged", "--no-model", "--fail-on", "low"]) == 0
     assert "didn't run" not in capsys.readouterr().err  # neither is wanted
+
+
+def test_policy_check_finds_the_repos_policy_from_a_subfolder(committed, tmp_path, capsys, monkeypatch):
+    repo, git = committed
+    (repo / ".stratum").mkdir()
+    (repo / ".stratum" / "policy.yml").write_text("review: [1]\n")
+    (repo / "sub").mkdir()
+    monkeypatch.chdir(repo / "sub")
+    assert cli.main(["policy", "check"]) == 1
+    assert "error: review must be a mapping." in capsys.readouterr().out
+    git("worktree", "add", "-q", "--detach", str(tmp_path / "linked"))
+    (tmp_path / "linked" / "sub").mkdir()
+    monkeypatch.chdir(tmp_path / "linked" / "sub")  # a checkout of its own, with no policy
+    assert cli.main(["policy", "check"]) == 0
+    assert capsys.readouterr().out.strip() == f"No {Path('..', '.stratum', 'policy.yml')}: the defaults apply."
+
+
+def test_policy_check_says_when_git_couldnt_find_the_repos_top_folder(committed, tmp_path, capsys, monkeypatch):
+    repo, _ = committed
+    (repo / ".stratum").mkdir()
+    (repo / ".stratum" / "policy.yml").write_text("review: [1]\n")
+    (repo / "sub").mkdir()
+    said = "git couldn't say where the repo's top folder is, so only this folder was looked in."
+    monkeypatch.chdir(repo / "sub")
+    with monkeypatch.context() as patch:
+        patch.setenv("GIT_DIR", str(tmp_path / "nothing"))  # git fails, as it does when somebody else owns the checkout
+        assert cli.main(["policy", "check"]) == 0 and said in capsys.readouterr().out
+    monkeypatch.setenv("PATH", str(tmp_path / "nothing"))  # git isn't installed
+    assert cli.main(["policy", "check"]) == 0 and said in capsys.readouterr().out
+    assert cli.main(["policy", "check", "missing.yml"]) == 0 and said not in capsys.readouterr().out
+    monkeypatch.chdir(repo)
+    assert cli.main(["policy", "check"]) == 1 and said not in capsys.readouterr().out
 
 
 def test_review_staged_on_the_first_commit(tmp_path, capsys, monkeypatch):
@@ -590,6 +686,25 @@ def test_purge_days_out_of_range_is_a_usage_error(days, message, capsys):
     assert exit_.value.code == 2 and f"--days: {message}" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("port", ["", "tcp://10.0.0.1:80"])
+def test_only_serve_reads_the_port_variable(committed, monkeypatch, port):
+    monkeypatch.setenv("PORT", port)
+    assert cli.main(["policy", "check"]) == 0
+    assert cli.main(["review", "--staged", "--no-model"]) == 0
+
+
+def test_serve_takes_its_port_from_the_flag_then_the_variable(monkeypatch, capsys):
+    served = []
+    monkeypatch.setattr(cli, "_serve", lambda args: served.append(args.port) or 0)
+    for variable, flag in (("", []), ("9000", []), ("tcp://10.0.0.1:80", ["--port", "9001"])):
+        monkeypatch.setenv("PORT", variable)
+        assert cli.main(["serve", *flag]) == 0
+    assert served == [8080, 9000, 9001]
+    with pytest.raises(SystemExit) as exit_:
+        cli.main(["serve"])
+    assert exit_.value.code == 2 and "--port: invalid int value: 'tcp://10.0.0.1:80'" in capsys.readouterr().err
+
+
 def test_help_prints_where_stdout_isnt_utf8(monkeypatch):
     out = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
     monkeypatch.setattr(sys, "stdout", out)
@@ -621,6 +736,28 @@ def test_review_local_from_a_subfolder_with_diff_relative(tmp_path, capsys, monk
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(empty))
     assert cli.main(["review", "--local", "main", "--no-model"]) == 1
     assert "sub/app.py:2" in capsys.readouterr().out  # the path from the repo root, not from sub/
+
+
+@pytest.mark.parametrize("folder", [".", "server", "server/api"])
+def test_a_local_review_checks_the_module_rules_from_any_folder(committed, capsys, monkeypatch, folder):
+    repo, git = committed
+    files = {".stratum/policy.yml": "boundaries:\n  modules:\n    api: ['server/api/**']\n    db: ['server/db/**']\n"
+                                    "  forbid: ['api -> db']\n  severity: critical\n",
+             "server/api/one.py": "x = 1\n", "server/db/models.py": "y = 1\n"}
+    for path, text in files.items():
+        (repo / path).parent.mkdir(parents=True, exist_ok=True)
+        (repo / path).write_text(text)
+    git("add", ".")
+    git("commit", "-q", "-m", "Add the modules")
+    git("checkout", "-q", "-b", "feature")
+    (repo / "server/api/two.py").write_text("from ..db import models\n")
+    git("add", ".")
+    monkeypatch.chdir(repo / folder)
+    assert cli.main(["review", "--staged", "--no-model"]) == 1
+    assert capsys.readouterr().out == "server/api/two.py:1: critical boundaries/forbidden `api` must not import `db`\n"
+    git("commit", "-q", "-m", "Import db")
+    assert cli.main(["review", "--local", "main", "--no-model"]) == 1
+    assert "[boundaries/forbidden]" in capsys.readouterr().out
 
 
 def test_review_local_looks_names_up_in_the_modules_as_the_branch_leaves_them(tmp_path, capsys, monkeypatch):
@@ -715,6 +852,19 @@ def test_the_job_skips_what_the_repos_policy_says(server, monkeypatch):
     server.run("pull_request", payload)
     assert reviewed == []
     assert server.storage.export("acme/widget")["jobs"][-1]["outcome"] == "skipped"
+
+
+@pytest.mark.parametrize("sent, outcome", [(["opened", "synchronize"], "published"), (["synchronize", "synchronize"], "skipped")])
+def test_a_push_that_replaces_a_waiting_review_keeps_what_it_waited_for(server, jobs, sent, outcome):
+    """`review.events` leaves out pushes: the PR was opened all the same, and no later event would review it."""
+    from stratum_open.policy import parse_policy
+
+    jobs["policy"] = parse_policy("review:\n  events: [opened, reopened, ready_for_review]\n")
+    for action in sent:
+        call(server, pr_event(action=action))
+    [(event, payload)] = server._pending.values()
+    server.run(event, payload)
+    assert server.storage.export("acme/widget")["jobs"][-1]["outcome"] == outcome
 
 
 def test_the_review_goes_on_when_reading_reactions_fails(server, monkeypatch):

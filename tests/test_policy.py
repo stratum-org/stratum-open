@@ -132,6 +132,7 @@ def test_services_is_hosted_stratums_section_and_is_accepted_unread():
         ("triage:\n  ready_min_evidence: -1", "triage.ready_min_evidence must be at least 0."),
         ("always_human:\n  paths: .github/**", "always_human.paths must be a list of text values."),
         ("version: 2", f"{POLICY_PATH} has version 2; this release reads version 1."),
+        ("version: 0x" + "f" * 4_000, f"{POLICY_PATH} has version (too long to show); this release reads version 1."),
         ("- a\n- b", f"{POLICY_PATH} must be a mapping of keys, not a list."),
         ("review:\n  model: [", f"{POLICY_PATH} isn't valid YAML (line 2)."),
     ],
@@ -141,6 +142,14 @@ def test_an_unusable_file_falls_back_to_defaults_and_says_why(text, error):
     assert policy.source == "defaults (file unusable)"
     assert policy.errors == (error,)
     assert policy.review == Policy().review
+
+
+@pytest.mark.parametrize("value", ["2026-02-30", "0x_", "9" * 5_000, "1:" * 200 + "1.5", "!!int ''", "[" * 1_000 + "]" * 1_000])
+def test_a_value_that_reads_as_a_date_or_a_number_and_isnt_one_makes_the_file_unusable(value):
+    policy = parse_policy(f"review:\n  endpoint: off\n  skip_branches: [{value}]\n")
+    assert policy.source == "defaults (file unusable)" and policy.review.endpoint == "off"
+    assert policy.errors[0].startswith(f"{POLICY_PATH} isn't valid YAML (")
+    assert value != "2026-02-30" or "month" in policy.errors[0]  # Python's own words, which say what to look for
 
 
 def test_boundaries():
@@ -195,6 +204,12 @@ def test_glob_rules():
     assert not policy.needs_human("docs/README.md")
     assert policy.needs_human("docs/a.txt")
     assert not policy.needs_human("docs/ab.txt")
+
+
+@pytest.mark.parametrize("path", [".github/workflows/a\nb.yml", ".github/workflows/\n/ci.yml", ".stratum/a\nb", ".stratum/policy.yml\n"])
+def test_a_newline_in_a_name_doesnt_take_a_file_out_of_a_glob(path):
+    assert Policy().needs_human(path)
+    assert matches_any(path, ("**",)) and parse_policy("review:\n  ignore_paths: ['.*/**']\n").ignored(path)
 
 
 def test_a_day_count_past_the_cap_is_read_as_the_cap_and_the_rest_still_applies():

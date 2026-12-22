@@ -378,9 +378,9 @@ class Tools:
 
 def default_base() -> tuple[str, list[str]]:
     """The base when a call names none: the remote's default branch
-    (origin/HEAD), as the local branch of that name if there is one and it
-    isn't behind the remote's, or `main` when origin/HEAD isn't set; and a
-    note saying which it is."""
+    (origin/HEAD), as the local branch of that name if there is one that
+    isn't behind the remote's and gave HEAD no commits that aren't pushed, or
+    `main` when origin/HEAD isn't set; and a note saying which it is."""
     remote = (cli._git_or_none(".", "symbolic-ref", "--short", "refs/remotes/origin/HEAD") or "").strip()
     name = remote.removeprefix("origin/")
     if not remote.startswith("origin/") or not name:
@@ -395,6 +395,13 @@ def default_base() -> tuple[str, list[str]]:
     if behind:
         why = f"the local {name} is {count(behind, 'commit')} behind it"
         return remote, [f"Compared with {remote}, the remote's default branch: no base was given, and {why}."]
+    # name...HEAD leaves out the commits HEAD has from the local branch, pushed or not. The two counts differ when some
+    # aren't. What another remote's branch of that name has is pushed: a fork's own can be out of date. If the remote's
+    # branch is gone and HEAD has nothing past the local one, git's error is a truer answer than "no changes".
+    since_remote, since_local = (cli._git_or_none(".", "rev-list", "--count", f"{ref}..HEAD", "--not", f"--remotes=*/{name}")
+                                 for ref in (f"refs/remotes/{remote}", f"refs/heads/{name}"))
+    if since_remote != since_local and (since_remote or since_local.strip() == "0"):
+        return remote, [f"Compared with {remote}, the remote's default branch: no base was given, and the local {name} has commits that aren't pushed."]
     return name, [f"Compared with {name}, the remote's default branch: no base was given."]
 
 

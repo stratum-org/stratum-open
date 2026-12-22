@@ -212,6 +212,49 @@ def test_without_a_base_it_doesnt_compare_with_a_local_branch_behind_the_remote(
 
 
 @needs_sdk
+@pytest.mark.parametrize("own_commits", [0, 1])
+@pytest.mark.parametrize("checkout", [["main"], ["--detach", "main"], ["-b", "started-from-main", "main"]])
+def test_without_a_base_it_reads_what_the_local_default_branch_hasnt_pushed(repo, checkout, own_commits):
+    repo.git("update-ref", "refs/remotes/origin/main", "main")
+    repo.git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
+    repo.git("branch", "-f", "main", "feature")  # the commit with the secret is on main itself
+    repo.git("checkout", "-q", *checkout)
+    if own_commits:
+        (repo.path / "README.md").write_text("more\n")
+        repo.git("add", ".")
+        repo.git("commit", "-q", "-m", "Another commit")
+    data = call("check_local").structured_content
+    assert (data["base"], data["files"], data["conclusion"]) == ("origin/main", 1 + own_commits, "failure")
+    assert [f["rule"] for f in data["findings"]] == ["code/secret"]
+    assert data["notes"] == ["Compared with origin/main, the remote's default branch: no base was given, "
+                             "and the local main has commits that aren't pushed."]
+
+
+@needs_sdk
+@pytest.mark.parametrize("own_commits", [0, 1])
+def test_without_a_base_it_doesnt_compare_with_a_forks_old_default_branch(repo, own_commits):
+    # Local main was updated from upstream, and the fork's own (origin) wasn't: upstream's commits aren't this branch's.
+    repo.git("update-ref", "refs/remotes/origin/main", "main")
+    repo.git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
+    repo.git("branch", "-f", "main", "feature")
+    repo.git("update-ref", "refs/remotes/upstream/main", "main")
+    if own_commits:
+        (repo.path / "README.md").write_text("more\n")
+        repo.git("add", ".")
+        repo.git("commit", "-q", "-m", "My change")
+    data = call("check_local").structured_content
+    assert (data["base"], data["files"], data["findings"]) == ("main", own_commits, [])
+
+
+@needs_sdk
+def test_without_a_base_it_doesnt_compare_a_branch_the_remote_no_longer_has_with_itself(repo):
+    repo.git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/gone")
+    repo.git("checkout", "-q", "-b", "gone")
+    answer = call("check_local")
+    assert answer.is_error and "git couldn't compare origin/gone with HEAD" in answer.content[0].text
+
+
+@needs_sdk
 def test_the_checks_that_build_the_code_dont_run(repo, monkeypatch):
     """Building runs the code (build scripts, macros, cgo): a read-only tool doesn't, and says so."""
     (repo.path / ".stratum").mkdir()

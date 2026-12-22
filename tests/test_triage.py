@@ -255,6 +255,19 @@ def test_path_and_description_helpers():
     assert description_length("<!-- template -->\n- [ ] I ran the tests\n\n") == 0
 
 
+@pytest.mark.parametrize("body, left", [
+    ("Opens with `<!--`, ends with `-->`.", None),
+    ("```html\n<!-- start\n```\nand\n```html\nend -->\n```", None),
+    ("- ```html\n  <!-- toc -->\n  ```", None),
+    ("<!-- Say `what` it does,\nand paste logs between ``` -->\nAdds y.\n```\ny\n```", "Adds y.\n```\ny\n```"),
+    ("Run `make` <!-- or `just` --> first.", "Run `make`  first."),
+    ("A lone ` here.\n<!-- `template` -->\nAdds y.", "A lone ` here.\n\nAdds y."),
+    ("``a`` and ```b``` <!-- template -->", "``a`` and ```b```"),
+], ids=["spans", "fences", "fence in a list", "code in a comment", "between spans", "lone backtick", "longer spans"])
+def test_a_comment_written_in_code_is_the_authors_own_words(body, left):
+    assert description_length(body) == len(body if left is None else left)
+
+
 def test_queue_groups_and_orders():
     small = facts(number=2, title="Small fix", additions=3, deletions=1)
     big = facts(number=3, title="Big change", additions=900, deletions=400, paths=[f"src/{i}.py" for i in range(30)])

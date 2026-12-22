@@ -278,10 +278,10 @@ def test_without_a_review_the_findings_say_none_yet(gh):
 
 
 def test_a_templates_hidden_comments_dont_push_the_authors_words_out(gh):
-    gh.pulls[7]["body"] = "<!--\n" + "Read the contributing guide before you send this.\n" * 50 + "-->\nAdds the import."
+    gh.pulls[7]["body"] = "<!--\n" + "Read the contributing guide before you send this.\n" * 50 + "-->\nAdds the import. Shows `<!--` and `-->` as text."
     model = FakeModel("Fine.")
     handle(context(gh, model), *comment_event("/stratum ask why?", login="carol"))
-    assert "PR description:\nAdds the import.\n" in model.prompts[-1][1]
+    assert "PR description:\nAdds the import. Shows `<!--` and `-->` as text.\n" in model.prompts[-1][1]
 
 
 def test_the_diff_is_cut_to_the_models_context(gh):

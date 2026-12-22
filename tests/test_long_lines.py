@@ -48,6 +48,7 @@ CASES = {
     "findings in the answer": (salvage, line('"findings":', " ")),
     "boundary rule": (_FORBID.match, line("a -> b", " ", "!")),
     "comment in a PR body": (description_length, line("", "<!--")),
+    "code in a PR body": (description_length, line("", "```` `")),
     "blank lines in a PR body": (description_length, line("x", "\n", "x")),
     "closing keyword": (lambda text: closing_issues({"body": text}, "main", "owner/repo"), line("", "<!--")),
     "python string": (lambda text: parse_imports("a.py", text), line("import a\n", "\\'")),

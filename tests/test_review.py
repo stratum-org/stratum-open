@@ -209,7 +209,8 @@ def test_a_templates_hidden_comments_dont_push_the_authors_words_out_of_the_prom
     synthesize(LargeReview(), [], title="t", description=body, policy=parse_policy(None), model=walkthrough)
     for _, user in (chunked.prompts[0], walkthrough.prompts[0]):
         assert "Description:\nAdds the import.\n\nFixes #3.\n" in user
-    for description, sent in ((template, "(no description)"), ("Writes `<!-- toc -->` first.", "Writes `<!-- toc -->` first.")):
+    shown = "Text after `<!--` was dropped, up to a `-->`.\n\n```html\n<!-- toc -->\n```\n"
+    for description, sent in ((template, "(no description)"), (shown + template, shown.strip()), ("Writes `<!-- toc -->` first.", "Writes `<!-- toc -->` first.")):
         model = FakeModel()
         review(title="t", description=description, files=parse_diff(DIFF), policy=parse_policy(None), model=model)
         assert f"Description:\n{sent}\n" in model.prompts[0][1]

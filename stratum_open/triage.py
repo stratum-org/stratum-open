@@ -40,8 +40,8 @@ DESCRIPTIONS = {
 _DOC_PATH = re.compile(r"(\.(md|rst|txt|adoc)$)|(^|/)docs?/|(^|/)((?-i:LICENSE|CHANGELOG|AUTHORS)[^/]*|license|changelog|authors)$", re.IGNORECASE)
 # What to take out of a description, by `sub(r"\1", ...)`: group 1 is what stays. It's a comment that never
 # closes, or blank lines with no checkbox after them, matched so that they're read once and not from every
-# `<!--` or line in them.
-_HTML_COMMENT = re.compile(r"<!--.*?-->|(<!--.*)", re.DOTALL)
+# `<!--` or line in them; or code, where GitHub shows `<!--` as it's written.
+_HTML_COMMENT = re.compile(r"<!--.*?-->|(<!--.*|```.*?```|`[^`\n]*`)", re.DOTALL)
 _CHECKBOX = re.compile(r"^\s*+[-*]\s*\[[ xX]\].*$|^(\s+)", re.MULTILINE)
 # A line that checks something, in most languages' tests. A PR that only takes other lines out of a test file (a skip
 # marker, a sleep, an unused import) hasn't deleted a test.

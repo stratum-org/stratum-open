@@ -229,6 +229,8 @@ def test_a_test_the_pr_deletes_isnt_evidence(gh):
     ("Fixes acme/other#5, fixes #5, fixes https://github.com/Acme/Other/issues/6", "main", ["acme/other#5", 5, "acme/other#6"]),
     ("See #12; the prefix #13 stays", "main", []),
     ("<!-- fixes #99, as the template suggests -->\nA tidy-up.", "main", []),
+    ("Run `make`.\n<!-- Write `fixes #98` or fixes #99 -->\nThen `make test`.", "main", []),
+    ("A `<!--` hid the rest. Fixes #12. Only `-->` ends it.", "main", [12]),
     ("Link the issue with `Fixes #123`.\r\n\r\nFixes #12", "main", [12]),
     ("Like so:\r\n\r\n```md\r\nCloses #45\r\n\r\nCloses #46\r\n```\r\nFixes #12", "main", [12]),
     ("~~~\n```\nCloses #45\n~~~\nFixes #12\n````\n```\nCloses #46", "main", [12]),  # a fence never closed runs to the end

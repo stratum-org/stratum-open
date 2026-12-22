@@ -34,7 +34,8 @@ pyproject.toml, a bare `1.2.3` in a Poetry table or package.json, `=1.2.3`
 in Cargo.toml (a bare version there is a range) and a go.mod requirement. A
 range has no single answer, so it gets no finding. The finding's severity is
 the highest OSV labels any of the advisories with; when it labels none, the
-finding is medium.
+finding is medium. A version OSV lists as malicious gets `deps/malicious`
+instead, always critical and for a maintainer.
 
 The only thing sent to a registry is a dependency's name. OSV is sent the
 name, the ecosystem and the version.
@@ -43,8 +44,8 @@ name, the ecosystem and the version.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
-from dataclasses import dataclass
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from typing import Any
 from urllib.parse import quote
@@ -69,6 +70,9 @@ MAX_PINS = 100  # pinned versions OSV is asked about per run, in one request; th
 MAX_VULNERABLE = 20  # of those, how many have their advisories read, a request each
 MAX_ADVISORIES_NAMED = 3
 UNRATED = "medium"  # a finding's severity when OSV gives none of the advisories one
+# The rules that take a registry's answer, and OSV's. With no answer, what the last review found stays.
+REGISTRY_RULES = ("deps/missing", "deps/young")
+OSV_RULES = ("deps/vulnerable", "deps/malicious")
 
 
 @dataclass
@@ -103,14 +107,21 @@ def check(
     lookup: Any = None,
     contents: dict[str, str] | None = None,
     now: datetime | None = None,
+    previous: Sequence[dict[str, Any]] = (),
+    unanswered: list[str] | None = None,
 ) -> list[Finding]:
     """`lookup` is a `PackageLookup` (or anything with its `info` method, and
     its `advisories` method for the known-vulnerability findings); None
-    means no registry calls."""
+    means no registry calls. `unanswered` gets the names there was no answer
+    about, whose findings among `previous`, the last review's, are repeated."""
+    unanswered = unanswered if unanswered is not None else []
     now = now or datetime.now(timezone.utc)
     findings: list[Finding] = []
-    asked: set[tuple[str, str]] = set()
-    for dep in find_new(files, contents):
+    new = find_new(files, contents)
+    # Those with a finding to repeat come first: past the limit, it would stay for good.
+    asked = list(dict.fromkeys((dep.ecosystem, dep.key) for dep in sorted(new, key=lambda dep: not _earlier(previous, dep, REGISTRY_RULES))
+                               if dep.from_registry and dep.ecosystem in LOOKUP_ECOSYSTEMS))[:MAX_LOOKUPS]
+    for dep in new:
         findings.append(_new(dep, policy))
         if not dep.from_registry:
             continue
@@ -119,14 +130,13 @@ def check(
             findings.append(_lookalike(dep, similar))
         if lookup is None or dep.ecosystem not in LOOKUP_ECOSYSTEMS:
             continue
-        if (dep.ecosystem, dep.key) not in asked and len(asked) >= MAX_LOOKUPS:
-            continue
-        asked.add((dep.ecosystem, dep.key))
         try:
-            info = lookup.info(dep.ecosystem, dep.name)
+            info = lookup.info(dep.ecosystem, dep.name) if (dep.ecosystem, dep.key) in asked else None
         except Exception:  # a lookup problem means "unknown", never a failed review
             info = None
         if info is None:
+            unanswered.append(dep.name)
+            findings.extend(_earlier(previous, dep, REGISTRY_RULES))
             continue
         if not info.exists:
             findings.append(_missing(dep))
@@ -136,27 +146,51 @@ def check(
                 findings.append(_young(dep, days))
     # registry_lookup is the consent for any lookup, so OSV needs both keys.
     if lookup is not None and policy.dependencies.registry_lookup and policy.dependencies.known_vulnerabilities:
-        findings.extend(_known_vulnerable(files, contents, lookup))
+        findings.extend(_known_vulnerable(files, contents, lookup, previous, unanswered))
     return findings
 
 
-def _known_vulnerable(files: list[FileDiff], contents: dict[str, str] | None, lookup: Any) -> list[Finding]:
+def _earlier(previous: Sequence[dict[str, Any]], dep: Dependency, rules: tuple[str, ...], version: str = "") -> list[Finding]:
+    """What the last review found under `rules` about `dep`, or this version of it, on the line it's on now. That was
+    about the package, so it holds however the name is written and in another manifest too."""
+    name, key = normalise(f"`{dep.name}`", dep.ecosystem), version_key(version, dep.ecosystem)
+
+    def said(data: dict[str, Any]) -> bool:
+        title = re.match(r"(`.*?`) (\S+)", data["title"])
+        if not title or normalise(title[1], dep.ecosystem) != name or _ECOSYSTEM.get(manifest_kind(data["path"]) or "") != dep.ecosystem:
+            return False
+        return title[2] == version or not version or (key is not None and version_key(title[2], dep.ecosystem) == key)
+
+    found = [data for data in previous if data.get("rule") in rules and said(data)]
+    here = [data for data in found if data["path"] == dep.path]
+    return [replace(Finding.from_dict(data), path=dep.path, line_start=dep.line, line_end=dep.line) for data in here or found]
+
+
+def _known_vulnerable(files: list[FileDiff], contents: dict[str, str] | None, lookup: Any,
+                      previous: Sequence[dict[str, Any]], unanswered: list[str]) -> list[Finding]:
     ask = getattr(lookup, "advisories", None)  # a lookup written before this check has no such method
     pinned = find_pinned(files, contents) if ask is not None else []
     if not pinned:
         return []
-    wanted = list(dict.fromkeys((dep.ecosystem, dep.name, version) for dep, version in pinned))[:MAX_PINS]
+    first = sorted(pinned, key=lambda pin: not _earlier(previous, pin[0], OSV_RULES, pin[1]))  # as in `check`
+    wanted = list(dict.fromkeys((dep.ecosystem, dep.name, version) for dep, version in first))[:MAX_PINS]
     try:
         answers = ask(wanted)
     except Exception:  # as for the registries: a lookup problem means "unknown"
-        return []
-    if not isinstance(answers, dict):
-        return []
+        answers = None
+    if isinstance(answers, dict):
+        unknown = getattr(lookup, "unanswered", ())
+    else:
+        answers, unknown = {}, wanted
     findings = []
     for dep, version in pinned:
-        listed = answers.get((dep.ecosystem, dep.name, version))
+        pin = (dep.ecosystem, dep.name, version)
+        listed = answers.get(pin)
         if isinstance(listed, Advisories) and listed.ids:
-            findings.append(_vulnerable(dep, version, listed))
+            findings.append((_malicious if listed.malicious else _vulnerable)(dep, version, listed))
+        elif pin in unknown or pin not in wanted:
+            unanswered.append(dep.name)
+            findings.extend(_earlier(previous, dep, OSV_RULES, version))
     return findings
 
 
@@ -253,6 +287,26 @@ def _vulnerable(dep: Dependency, version: str, listed: Advisories) -> Finding:
     return _finding(
         dep, "deps/vulnerable", f"`{dep.name}` {version} has {'a known vulnerability' if one else 'known vulnerabilities'}",
         detail, suggestion, severity or UNRATED, False, 0.9,
+    )
+
+
+def _malicious(dep: Dependency, version: str, listed: Advisories) -> Finding:
+    """About this one version: a good package with one bad release has such a record too."""
+    one = len(listed.malicious) == 1
+    others = len(listed.ids) - len(listed.malicious)
+    detail = (
+        f"This PR sets `{dep.name}` to {version}, and the OSV database (osv.dev) lists that version as malicious: "
+        f"{', '.join(listed.malicious)}. Its code runs with the rights of whoever installs or uses it, so it can "
+        "steal secrets from a developer's machine or a CI runner."
+    )
+    if others:
+        detail += f" OSV also lists {'another security advisory' if others == 1 else f'{others} other security advisories'} for that version."
+    return _finding(
+        dep, "deps/malicious", f"`{dep.name}` {version} is listed as malicious", detail,
+        f"Don't install it. Use a version {'that record doesn' if one else 'those records don'}'t cover, or another package if there is none. "
+        "Where it has already been installed, change the secrets that machine could read. "
+        f"Unless you know and trust `{dep.name}`, don't use it at all: a record can list only some versions of a package that is malicious as a whole.",
+        "critical", True, 0.9,
     )
 
 
@@ -904,6 +958,7 @@ class Advisories:
     ids: tuple[str, ...]  # one per advisory, the most severe first
     severity: str | None = None  # the highest OSV labels any with: low | medium | high | critical
     fixed: str | None = None  # the first version with all of them fixed, when OSV's ranges say
+    malicious: tuple[str, ...] = ()  # those of `ids` that say the version is malware, not that it has a flaw
 
 
 class PackageLookup:
@@ -918,6 +973,7 @@ class PackageLookup:
         self.session = session or requests.Session()
         self.timeout = timeout
         self._cache: dict[tuple[str, str], PackageInfo | None] = {}
+        self.unanswered: set[tuple[str, str, str]] = set()  # the pins the last `advisories` got no full answer about
 
     def info(self, ecosystem: str, name: str) -> PackageInfo | None:
         key = (ecosystem, normalise(name, ecosystem))
@@ -953,12 +1009,14 @@ class PackageLookup:
         """What OSV lists for each (ecosystem, name, version) that has
         advisories; one that's missing from the answer is clean, or unknown.
         Those three things are all that is sent, and a version that isn't
-        well-formed isn't sent at all. One request asks which of the versions
-        have any, and each of the first `MAX_VULNERABLE` that do costs one
-        more for the records. Never raises: a subclass built for `info`
-        alone, or a session that can't post, gets an empty answer."""
+        well-formed, or is npm's placeholder, isn't sent at all. One request
+        asks which of the versions have any, and each of the first
+        `MAX_VULNERABLE` that do costs one more for the records. Never raises:
+        a subclass built for `info` alone, or a session that can't post, gets
+        an empty answer."""
         try:
-            known = [pin for pin in pins if pin[0] in OSV_ECOSYSTEMS and version_key(pin[2], pin[0]) is not None]
+            known = [pin for pin in pins if pin[0] in OSV_ECOSYSTEMS and version_key(pin[2], pin[0]) is not None
+                     and not (pin[0] == "npm" and _PLACEHOLDER.fullmatch(pin[2]))]
             return self._advisories(list(dict.fromkeys(known)))
         except Exception:
             return {}
@@ -987,6 +1045,7 @@ class PackageLookup:
                     return None
                 retries -= 1
 
+        self.unanswered = set(pins)
         if not pins:
             return {}
         queries = [
@@ -1000,14 +1059,20 @@ class PackageLookup:
         if not isinstance(results, list) or len(results) != len(pins):
             return {}
         listed = [
-            (pin, query) for pin, query, result in zip(pins, queries, results, strict=True)
+            (pin, query, result["vulns"] if isinstance(result.get("vulns"), list) else [])
+            for pin, query, result in zip(pins, queries, results, strict=True)
             if isinstance(result, dict) and (result.get("vulns") or result.get("next_page_token"))
         ]
+        self.unanswered = {pin for pin, *_ in listed}
+        # Those with a MAL id first, so a PR's ordinary pins can't push one past the cap. This answer
+        # has ids and no CWEs, so malware that only GitHub's advisory names isn't moved up.
+        listed.sort(key=lambda item: not any(isinstance(entry, dict) and str(entry.get("id")).startswith("MAL-") for entry in item[2]))
         found: dict[tuple[str, str, str], Advisories] = {}
-        for pin, query in listed[:MAX_VULNERABLE]:
+        for pin, query, _ in listed[:MAX_VULNERABLE]:
             data = None if down else ask("query", query)
             # A second page would make the count from this one wrong: unknown rather than understated.
             if data and not data.get("next_page_token") and isinstance(data.get("vulns"), list):
+                self.unanswered.discard(pin)
                 summary = _summary(*pin, data["vulns"])
                 if summary:
                     found[pin] = summary
@@ -1044,6 +1109,10 @@ def _time(value: Any) -> datetime | None:
 
 # ── advisories ───────────────────────────────────────────────────────────
 
+# The empty version npm puts in place of a package it takes down, or on a name it keeps: 0.0.1-security
+# for `fs`, 0.0.2-security for `crossenv`. A record for "every version" covers it too, but there is nothing
+# in it to run. npm doesn't reserve the form, so anyone else's version that looks like this isn't looked up either.
+_PLACEHOLDER = re.compile(r"0\.0\.\d+-security(?:\.\d+)?")
 _OSV_SEVERITY = {"LOW": "low", "MODERATE": "medium", "MEDIUM": "medium", "HIGH": "high", "CRITICAL": "critical"}
 # (from, to, fixed): versions from `from` up to `to` are affected. `to` is the
 # fixed version itself when `fixed`, the last affected one otherwise; None is
@@ -1074,13 +1143,13 @@ def _summary(ecosystem: str, name: str, version: str, records: list) -> Advisori
         return None
 
     at = version_key(version, ecosystem)
-    advisories: list[tuple[int, str]] = []
+    advisories: list[tuple[int, str, bool]] = []
     spans: list[_Span] | None = []
     for members in groups.values():
         own = sorted(r["id"] for r in members)
         known = sorted(alias for r in members for alias in _aliases(r) if alias.startswith("CVE-"))
-        shown = next((i for i in own if i.startswith("GHSA-")), None) or (known[0] if known else own[0])
-        advisories.append((max(_severity_rank(r) for r in members), shown))
+        shown = next((i for kind in ("MAL-", "GHSA-") for i in own if i.startswith(kind)), None) or (known[0] if known else own[0])
+        advisories.append((max(_severity_rank(r) for r in members), shown, any(_is_malware(r) for r in members)))
         mine = [span for r in members for span in _spans(r, ecosystem, name) or ()]
         # An advisory with no range around this version that ends in a fix: no version is known to fix them all.
         if spans is not None and at is not None and any(_covers(span, at) and span[2] for span in mine):
@@ -1090,15 +1159,24 @@ def _summary(ecosystem: str, name: str, version: str, records: list) -> Advisori
     advisories.sort(key=lambda item: (-item[0], item[1]))
     top = advisories[0][0]
     return Advisories(
-        ids=tuple(shown for _, shown in advisories),
+        ids=tuple(shown for _, shown, _ in advisories),
         severity=SEVERITIES[top] if top >= 0 else None,
         fixed=_first_fixed(at, spans) if spans and at is not None else None,
+        malicious=tuple(shown for _, shown, malware in advisories if malware),
     )
 
 
 def _aliases(record: dict) -> list[str]:
     aliases = record.get("aliases")
     return [alias for alias in aliases if isinstance(alias, str)] if isinstance(aliases, list) else []
+
+
+def _is_malware(record: dict) -> bool:
+    """A record from OpenSSF's malicious-packages database, or an advisory filed
+    under CWE-506 (embedded malicious code): some malware has only GitHub's."""
+    specific = record.get("database_specific")
+    cwes = specific.get("cwe_ids") if isinstance(specific, dict) else None
+    return record["id"].startswith("MAL-") or (isinstance(cwes, list) and "CWE-506" in cwes)
 
 
 def _severity_rank(record: dict) -> int:

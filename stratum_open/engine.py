@@ -8,10 +8,10 @@ calls it directly, passing its own settings and hooks.
 2. the checks, then the model's review of the files in scope: in `large`,
    the per-file and lens passes first (`review_large`), then the chunked
    review every profile gets;
-3. placing findings on the diff's lines, fingerprinting and de-duplicating;
+3. placing findings on the diff's lines, and fingerprinting;
 4. carrying over the last review's findings whose code is still there;
-5. dropping excluded findings, then the caller's `weigh`, ranking,
-   the score and the conclusion;
+5. dropping excluded findings and de-duplicating the rest (`settle`), then
+   the caller's `weigh`, ranking, the score and the conclusion;
 6. in `large`, the walkthrough and summary, written from the findings kept.
 
 Everything an embedder needs to change is an argument; nothing here reads
@@ -21,22 +21,25 @@ the environment or calls GitHub.
 from __future__ import annotations
 
 import traceback
-from dataclasses import dataclass, field
-from typing import Any, Callable, Sequence
+from dataclasses import dataclass, field, replace
+from typing import Any, Callable, Collection, Sequence
 
 from stratum_open import __version__
 from stratum_open.diff import FileDiff, sendable
-from stratum_open.findings import Finding, anchor_to_diff, assign_fingerprints, dedupe, rank, risk_score, severity_rank
+from stratum_open.findings import Finding, anchor_to_diff, assign_fingerprints, dedupe, fingerprint, rank, risk_score, severity_rank
 from stratum_open.model import is_model_failure
 from stratum_open.policy import Policy
-from stratum_open.review import VERIFY_PROMPTS, ReviewResult, _locate, failed_call, review, shown, verify_findings
+from stratum_open.review import VERIFY_PROMPTS, ReviewResult, _find, _norm, failed_call, review, shown, verify_findings
 from stratum_open.review_large import LargeReview, review_files, synthesize
+
+MAX_SNIPPET = 300  # characters of the code a finding is on that are saved with it
+COVERED = "Covered by another finding on the same lines."  # why a finding left out for another is no longer reported
 
 
 @dataclass
 class EngineResult:
     findings: list[Finding]
-    gone: dict[str, str]  # fingerprint -> why a finding from the last review is no longer reported
+    gone: dict[str, str]  # fingerprint -> why a finding from the last review is no longer reported, or why one found now isn't
     excluded: list[Finding]  # findings dropped by exclude_fingerprints / exclude_rules
     review: ReviewResult | None  # the model's part; None when it didn't run
     policy: Policy  # the policy as applied, profile defaults included
@@ -50,6 +53,8 @@ class EngineResult:
     unread: set[str] = field(default_factory=set)  # paths whose model call failed or was cut off: read them again next time
     model_settings: dict[str, Any] = field(default_factory=dict)  # dotted keys filled in for the model's family, e.g. gpt-oss's review.reasoning
     check_notes: list[str] = field(default_factory=list)  # coverage lines: the checks that couldn't run or finish (go vet, Clippy), and why
+    found: list[Finding] = field(default_factory=list)  # every finding, before `settle` left out any for another, or as ignored or muted
+    unanswered: list[str] = field(default_factory=list)  # dependencies no registry, or OSV, answered about; what `previous` says of them stays
 
 
 def analyze(
@@ -90,7 +95,8 @@ def analyze(
       one; an empty set means nothing new for the model to read. `first`: the
       paths the chunked review packs before the rest (files read again).
     - `previous`: the last review's findings (as saved by `state_finding`, with
-      their `snippet`); those whose code is still there are carried over.
+      their `snippet`); the model's whose code is still there are carried over,
+      and so are the checks' about a dependency that can't be looked up now.
     - `notes`, `guidance`: context for the prompt (history notes; the team's
       own docs and examples). `file_notes`: notes for one file's own call in
       the per-file passes, by path.
@@ -107,8 +113,9 @@ def analyze(
     policy, profile, profile_why, model_settings = _effective_policy(policy, model)
     registry = lookup if policy.dependencies.registry_lookup else None
     check_notes: list[str] = []
+    unanswered: list[str] = []
     checks = run_checks(files, policy, lookup=registry, contents=contents, pr_text=f"{title}\n{description or ''}",
-                        worktree=worktree, notes=check_notes)
+                        worktree=worktree, notes=check_notes, previous=previous or [], unanswered=unanswered)
 
     result: ReviewResult | None = None
     large: LargeReview | None = None
@@ -144,7 +151,6 @@ def analyze(
 
     found = anchor_to_diff(checks + list(extra_findings) + (large.findings if large else []) + (result.findings if result else []), files)
     assign_fingerprints(found, files, contents)
-    found = dedupe(found)
 
     # The paths whose model call failed or was cut off: the caller reads them
     # again next time, and their file-level findings can't be called fixed. A
@@ -157,18 +163,20 @@ def analyze(
     reviewed_now = set(result.packed.reviewed + result.packed.clipped) if result and result.packed and result.ran else set()
     reviewed_now |= set(large.reviewed) if large else set()
     reviewed_now -= unread
-    carried, gone = carry(previous or [], files, {f.fingerprint for f in found}, reviewed_now)
+    carried, gone = carry(previous or [], files, {f.fingerprint for f in found if f.rule not in exclude_rules}, reviewed_now)
     for finding in [f for f in carried if not shown(f, policy)]:  # the policy's bar may have risen since
         carried.remove(finding)
         if severity_rank(finding.severity) < severity_rank(policy.review.min_severity):
             gone[finding.fingerprint] = f"Hidden: this project shows the model's findings from {policy.review.min_severity} severity up."
         else:  # `review.quiet` was turned on since
             gone[finding.fingerprint] = "Hidden: this project's reviews leave out comments like this one, which don't name a defect."
-    found = dedupe(found + carried)
+    found += carried
+    kept, excluded = settle(found, exclude_fingerprints, exclude_rules, reported(previous or []))
+    settled = {f.fingerprint for f in kept + excluded}
+    for finding in found:
+        if finding.fingerprint not in settled:
+            gone.setdefault(finding.fingerprint, COVERED)
 
-    excluded = [f for f in found if f.fingerprint in exclude_fingerprints or f.rule in exclude_rules]
-    dropped = {id(f) for f in excluded}
-    kept = [f for f in found if id(f) not in dropped]
     bonus = 0
     if weigh is not None:
         kept, bonus = weigh(kept)
@@ -182,7 +190,35 @@ def analyze(
     total = score(kept, bonus) if score is not None else max(0, min(100, risk_score(kept) + bonus))
     verdict = conclusion(kept, total, complete) if conclusion is not None else default_conclusion(kept, complete, policy, total)
     return EngineResult(kept, gone, excluded, result, policy, profile, profile_why, total, verdict, complete, large=large,
-                        unread=unread, model_settings=model_settings, check_notes=check_notes)
+                        unread=unread, model_settings=model_settings, check_notes=check_notes, found=found, unanswered=unanswered)
+
+
+def reported(previous: list[dict[str, Any]]) -> set[str]:
+    """The fingerprints of the saved findings that have been on the PR, those another covers now included."""
+    return {data.get("fingerprint", "") for data in previous if data.get("reported", True)}
+
+
+def settle(findings: list[Finding], fingerprints: Collection[str], rules: Collection[str],
+           standing: Collection[str] = ()) -> tuple[list[Finding], list[Finding]]:
+    """The findings to report, one for each problem (`dedupe`), and those left
+    out: the ignored `fingerprints`, and the ignored or muted `rules`. A
+    rule's go first, or one would take the place of another rule's finding on
+    its lines and then be left out too. An ignored finding does take the place
+    of what the model says of the same lines, so it doesn't come back in other
+    words, but never that of a finding reported before (`standing`, by
+    fingerprint) or a check's: ignoring "it isn't on PyPI" doesn't approve the
+    dependency."""
+    # Bandit's copy of a finding of Stratum's own goes with it, or a mute of `code/shell` would only rename it `bandit/B602`.
+    own = {f.fingerprint for f in dedupe([f for f in findings if f.source == "check"])}
+    ruled_out = [f for f in findings if f.rule in rules]
+    findings = [f for f in findings if f.rule not in rules and (f.fingerprint in own or not f.rule.startswith("bandit/"))]
+    kept = dedupe(findings)
+    ignored = [f for f in kept if f.fingerprint in fingerprints]
+    if ignored:
+        back = [f for f in findings if f.source == "check" or f.fingerprint in standing]
+        kept = dedupe([f for f in kept + back if f.fingerprint not in fingerprints])
+    shown = {f.fingerprint for f in kept}
+    return kept, list({f.fingerprint: f for f in ruled_out + ignored if f.fingerprint not in shown}.values())
 
 
 def effective_policy(policy: Policy, model: Any | None) -> tuple[Policy, str, str]:
@@ -246,15 +282,8 @@ def still_there(prior: list[dict], files: list[FileDiff]) -> list[dict]:
     may be named to the model as "already found". One whose code was edited,
     or one about a whole file, is dropped when its file is reviewed again, so
     the model must be free to report it again."""
-    by_path = {f.path: f for f in files}
-    kept = []
-    for data in prior:
-        file = by_path.get(data.get("path", ""))
-        if (data.get("source") == "model" and file is not None and isinstance(data.get("line_start"), int)
-                and isinstance(data.get("snippet"), str) and data["snippet"]
-                and _locate(data["snippet"], file, near=data["line_start"]) is not None):
-            kept.append(data)
-    return kept
+    kept = {f.fingerprint for f in carry(prior, files, set(), {f.path for f in files})[0]}
+    return [data for data in prior if data.get("fingerprint") in kept]
 
 
 def carry(prior: list[dict], files: list[FileDiff], current: set[str], reviewed_now: set[str]) -> tuple[list[Finding], dict[str, str]]:
@@ -278,11 +307,11 @@ def carry(prior: list[dict], files: list[FileDiff], current: set[str], reviewed_
             continue
         snippet = data.get("snippet") if isinstance(data.get("snippet"), str) else ""
         if finding.line_start is not None and snippet.strip():
-            located = _locate(snippet, file, near=finding.line_start)
+            located = _where_now(finding, snippet, file)
             if located is None:
                 gone[fp] = "Resolved: the code this was about has changed."
                 continue
-            finding.line_start, finding.line_end, _ = located
+            finding.line_start, finding.line_end = located
         elif finding.line_start is not None and file.path not in reviewed_now:
             # A finding the model put on a blank line was saved with no code to
             # look for, which doesn't say the code changed. It stays where it
@@ -298,7 +327,28 @@ def carry(prior: list[dict], files: list[FileDiff], current: set[str], reviewed_
     return carried, gone
 
 
+def _where_now(finding: Finding, snippet: str, file: FileDiff) -> tuple[int, int] | None:
+    """The lines a saved finding's code is on now; None when it has changed."""
+    lines = snippet.split("\n")
+    if len(snippet) < MAX_SNIPPET:
+        located = _find(lines, file, near=finding.line_start)
+        return located[:2] if located else None
+    # Only the start of its code was saved, but its fingerprint is a hash of all of it. The hash passes over blank
+    # lines, so one may have come or gone: the code has as many lines that aren't blank as it had lines, or fewer.
+    start, saved = _norm(snippet), sum(1 for line in lines if line.strip())
+    code = [(number, _norm(text)) for number, text in sorted(file.new_side().items()) if text.strip()]
+    for at in sorted(range(len(code)), key=lambda i: abs(code[i][0] - finding.line_start)):
+        if not " ".join(text for _, text in code[at:at + saved]).startswith(start):
+            continue
+        for end, _ in reversed(code[at:at + finding.line_end - finding.line_start + 1]):
+            here = replace(finding, line_start=code[at][0], line_end=end)
+            if file.can_comment(here.line_start, end) and fingerprint(here, {file.path: file}) == finding.fingerprint:
+                return here.line_start, end
+    return None
+
+
 def snippet_of(finding: Finding, files: list[FileDiff]) -> str:
     """The code a finding is on, saved with it so the next review can find it."""
-    file = next((f for f in files if f.path == finding.path), None)
+    # The last entry, as everywhere else: git gives a symlink that became a file two, the link deleted and the file added.
+    file = {f.path: f for f in files}.get(finding.path)
     return file.snippet(finding.line_start, finding.line_end) if file and finding.line_start else ""

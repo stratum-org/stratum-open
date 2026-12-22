@@ -15,7 +15,7 @@ import re
 from dataclasses import asdict, dataclass, field, replace
 from typing import Any
 
-from stratum_open.engine import default_conclusion
+from stratum_open.engine import MAX_SNIPPET, default_conclusion
 from stratum_open.findings import Finding, counts, severity_rank
 from stratum_open.github.api import GitHub, GitHubError
 from stratum_open.policy import Policy
@@ -100,7 +100,9 @@ def stopped_body(body: str) -> str | None:
 @dataclass
 class State:
     head: str = ""  # the last commit reviewed; the model read it all except `unread`
-    findings: list[dict[str, Any]] = field(default_factory=list)  # model findings, with "snippet"
+    # The model's findings, and the checks' that take a registry's or OSV's answer, with "snippet". Last, with "covered", those
+    # left out for another on the same lines, and whether they were on the PR before that ("reported").
+    findings: list[dict[str, Any]] = field(default_factory=list)
     # What the model said of the PR as a whole, as in `Summary`; "" when it hasn't answered. `said_of`: a hash
     # of what it said it of (the title, the description, and the diff of the files it can be sent).
     said_of: str = ""
@@ -167,7 +169,7 @@ def state_finding(finding: Finding, snippet: str) -> dict[str, Any]:
     data = finding.to_dict()
     data.pop("replacement", None)
     data["detail"] = data["detail"][:500]
-    data["snippet"] = snippet[:300]
+    data["snippet"] = snippet[:MAX_SNIPPET]
     return data
 
 

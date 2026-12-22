@@ -973,6 +973,28 @@ def test_a_finding_doesnt_move_to_a_file_the_model_is_never_sent():
         assert pr.review() == ([], READY, "success") and pr.threads()[0][1] == "Resolved: this file is no longer changed by the PR."
 
 
+@pytest.mark.parametrize("git_calls_it", ["added", "renamed"])
+def test_a_checks_finding_moves_to_a_file_the_model_is_never_sent(git_calls_it):
+    ci = ["on: push", "permissions:", "  contents: read", "jobs:", "  t:", "    runs-on: ubuntu-latest", "    steps:", "      - uses: acme/setup@v3"]
+    for old, new, lines, title in ((".github/workflows/ci.yml", ".github/workflows/build.yml", ci, "Action not pinned to a commit"),
+                                   ("app/a.py", "vendor/a.py", [*TOTAL, *SHELL], "Command run through a shell")):
+        for how in ("open", "resolved", "ignored"):
+            pr = PR(new_file(old, *lines))
+            pr.review(*[DIVISION] * (old == "app/a.py"))
+            if how == "resolved":
+                pr.gh.threads[-1]["resolved"] = True
+            elif how == "ignored":
+                pr.comment("/stratum ignore", reply_to=title)
+            rules, threads = pr.review()[0], pr.threads()
+            assert threads[-1] == (title, "Ignored on this PR." if how == "ignored" else "")
+            pr.push(renamed(old, new, *lines) if git_calls_it == "renamed" else new_file(new, *lines), old, new)
+            if old == "app/a.py":  # what the model said there doesn't go along
+                rules.remove("model:division-by-zero")
+                threads[0] = threads[0][0], "Resolved: this file is no longer changed by the PR."
+            for _ in range(2):
+                assert pr.review()[0] == rules and pr.threads() == threads
+
+
 @pytest.mark.parametrize("before, after", [(["app/a.py", "app/b.py"], "app/b.py"), (["app/a.py", "app/b.py"], "app/c.py")])
 def test_two_files_that_become_one_leave_one_comment_open(before, after):
     pr = PR("".join(new_file(path, *TOTAL) for path in before))

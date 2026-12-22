@@ -203,16 +203,18 @@ def settle(findings: list[Finding], fingerprints: Collection[str], rules: Collec
     """The findings to report, one for each problem (`dedupe`), and those left
     out: the ignored `fingerprints`, and the ignored or muted `rules`. A
     rule's go first, or one would take the place of another rule's finding on
-    its lines and then be left out too. An ignored finding does take its
-    place, so it doesn't come back in other words, but never that of one
-    reported before (`standing`, by fingerprint) or one that needs a
-    maintainer: ignoring "it isn't on PyPI" doesn't approve the dependency."""
+    its lines and then be left out too. An ignored finding does take the place
+    of what the model says of the same lines, so it doesn't come back in other
+    words, but never that of a finding reported before (`standing`, by
+    fingerprint) or a check's: ignoring "it isn't on PyPI" doesn't approve the
+    dependency."""
     ruled_out = [f for f in findings if f.rule in rules]
     findings = [f for f in findings if f.rule not in rules]
     kept = dedupe(findings)
     ignored = [f for f in kept if f.fingerprint in fingerprints]
     if ignored:
-        kept = dedupe([f for f in kept + [f for f in findings if f.needs_human or f.fingerprint in standing] if f.fingerprint not in fingerprints])
+        back = [f for f in findings if f.source == "check" or f.fingerprint in standing]
+        kept = dedupe([f for f in kept + back if f.fingerprint not in fingerprints])
     shown = {f.fingerprint for f in kept}
     return kept, list({f.fingerprint: f for f in ruled_out + ignored if f.fingerprint not in shown}.values())
 

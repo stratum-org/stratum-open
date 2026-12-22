@@ -287,6 +287,20 @@ def test_an_ignored_finding_doesnt_come_back_in_other_words_but_takes_no_reporte
     assert pr.threads() == [("Crash without a price", "Ignored on this PR."), ("Seats counted twice", "")]
 
 
+def test_ignoring_what_the_model_says_of_a_line_leaves_the_checks_finding():
+    sql = '    conn.execute("SELECT * FROM t WHERE id=" + uid)'
+    bypass = said(sql, "Login bypass", "critical", "security")
+    other = new_file("app/b.py", *SHELL)
+    pr = PR(new_file("app/a.py", "def find(conn, uid):", sql) + other)
+    assert pr.review(bypass)[0] == ["model:login-bypass", "code/shell"]
+    pr.comment("/stratum ignore", reply_to="Login bypass")
+    pr.comment("/stratum ignore", reply_to="Command run through a shell")  # elsewhere, and a check's: no reason to hide this one
+    for n in range(4):  # the model says it again on every other push
+        pr.push(new_file("app/a.py", "def find(conn, uid):", sql, f"x = {n}") + other, "app/a.py")
+        assert pr.review(*[bypass] * (n % 2)) == (["code/sql"], "triage: needs work", "neutral")
+    assert pr.threads()[2:] == [("SQL built from strings", "")]
+
+
 class Reply:
     def __init__(self, data, status_code=200):
         self.data, self.status_code = data, status_code

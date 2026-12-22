@@ -15,6 +15,11 @@ extras), except in `[build-system] requires`. Ones from git, a URL or JSR are
 reported, but get no registry or look-alike checks.
 Go's `// indirect` requirements are left out: they come with another module.
 
+A line of a requirements file that is only a URL, with `-e` or without, is named
+by its `#egg=` or by the file it downloads (`flask-1.0.tar.gz`). With neither it
+gets its repository's name, which isn't always the package's: a package of that
+name from the registry is still new next to it, or in its place.
+
 Manifests are read line by line, so a line's section is known only when the
 diff (or the file's full content, from `contents`) shows the section's
 header. Without the header a line counts only if it looks unmistakably like
@@ -62,6 +67,7 @@ from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
+from itertools import pairwise
 from typing import Any
 from urllib.parse import quote
 
@@ -436,6 +442,7 @@ def find_new(files: list[FileDiff], contents: dict[str, str] | None = None) -> l
     manifests = [(file, kind) for file in files if (kind := manifest_kind(file.path)) and not file.binary]
     removed: dict[str, set[str]] = {}
     remote: set[tuple[str, str]] = set()  # what came from git or a URL before: (path, name), and (ecosystem, name) when the PR removes that line
+    guessed: set[tuple[str, str]] = set()  # the same for a URL that only its repository gives a name
     for file, kind in manifests:
         ecosystem = _ECOSYSTEM[kind]
         gone = {line.old: line.text for hunk in file.hunks for line in hunk.lines if line.kind == "-"}
@@ -445,8 +452,9 @@ def find_new(files: list[FileDiff], contents: dict[str, str] | None = None) -> l
         ]
         for lines in before:
             for number, name, source, *_ in _SCANNERS[kind]([(number, _unescaped(text)) for number, text in lines]):
-                if source in ("remote", "origin"):
-                    remote.update((where, normalise(name, ecosystem)) for where in ([file.path, ecosystem] if number in gone else [file.path]))
+                if source in ("remote", "origin", "guess"):
+                    known = guessed if source == "guess" else remote
+                    known.update((where, normalise(name, ecosystem)) for where in ([file.path, ecosystem] if number in gone else [file.path]))
         removed.setdefault(ecosystem, set()).update(
             normalise(name, ecosystem) for text in file.removed() for name in _loose_names(kind, _unescaped(text))
         )
@@ -456,7 +464,7 @@ def find_new(files: list[FileDiff], contents: dict[str, str] | None = None) -> l
         ecosystem = _ECOSYSTEM[kind]
         added = {number for number, _ in checked_lines(file, contents, scope)}
         entries = _SCANNERS[kind]([(number, _unescaped(text)) for number, text in view(file, contents)])
-        elsewhere = {normalise(name, ecosystem) for number, name, source, *_ in entries if number not in added and source != "origin"}
+        elsewhere = {normalise(name, ecosystem) for number, name, source, *_ in entries if number not in added and source not in ("origin", "guess")}
         seen: set[tuple[str, bool]] = set()
         for number, name, source, *_ in entries:
             key = normalise(name, ecosystem)
@@ -464,7 +472,8 @@ def find_new(files: list[FileDiff], contents: dict[str, str] | None = None) -> l
                 continue
             moved = (source == "origin" or key in removed[ecosystem] or key in elsewhere or (key, True) in seen
                      or (kind == "go" and _GO_MAJOR.sub("", key) in removed_modules))
-            if moved and (source == "registry" or (file.path, key) in remote or (ecosystem, key) in remote):
+            known = {(file.path, key), (ecosystem, key)}
+            if (moved and (source == "registry" or known & remote)) or (source != "registry" and known & guessed):
                 continue
             seen.add((key, source == "registry"))
             found.append(Dependency(name, ecosystem, file.path, number, from_registry=source == "registry", moved=moved))
@@ -476,7 +485,9 @@ def find_new(files: list[FileDiff], contents: dict[str, str] | None = None) -> l
 # or URL) or "local". The text is the key and value, the requirement, or in
 # package.json the value alone, that gives the version. A line that can stand
 # apart from the package's own and takes it from git or a URL, in some installs
-# or in all, comes after it with "origin" as the source.
+# or in all, comes after it with "origin" as the source. "guess" is a URL that
+# doesn't say the package's name: the one given is its repository's, so it never
+# stands for a package of that name from the registry.
 Entry = tuple[int, str, str, int, str]
 # One alternative per quote, with the backslash kept out of the plain-character class, so a
 # backslash is consumed one way only: the ambiguous form backtracks exponentially on long lines.
@@ -526,12 +537,58 @@ def _requirement(text: str, strict: bool = False) -> tuple[str, str] | None:
     return match.group(1), "registry"
 
 
+# `-e` and what it installs. It can come after other options, and pip takes any start of `--editable` that is no other option's.
+_EDITABLE = re.compile(r"""\s*(?:-[^#]*?\s)??(?:-e|--ed[a-z]*)[\s="']*(.*)""")
+_URL = re.compile(r"""\s*(?!(?:\w+\+)?file:)(?P<scheme>[a-z][\w+.-]*)://(?:[^\s/?#@]*@)?(?P<address>[^\s?#"';]*)(?P<rest>\S*)""", re.IGNORECASE)
+_ARCHIVE = re.compile(r"\.(?:whl|zip|tar|t[bgx]z|tlz|tar\.(?:gz|bz2|xz|lz|lzma))$", re.IGNORECASE)
+# A forge's archive of a repository: the file is named after a branch, a tag or a commit.
+_REPOSITORY_ARCHIVE = re.compile(r"/[^/]+/([^/]+)/(?:-/)?(?:archive|tarball|zipball|zip|tar\.gz|get)/")
+
+
+def _url_requirement(text: str) -> tuple[str, str] | None:
+    """(name, source) of a requirement that is only a URL. The name is its `#egg=`, or a wheel's or an sdist's file name
+    up to the version. With neither it's the repository's, or the last part of the address."""
+    url = _URL.match(text)
+    if not url:
+        return None
+    if egg := re.search(r"[#&]egg=([A-Za-z0-9][A-Za-z0-9._-]*)", url["rest"]):
+        return egg[1], "remote"
+    address = url["address"]
+    if "+" in url["scheme"]:
+        address = address.rpartition("@")[0] or address  # without the branch, tag or commit
+    file = address.rstrip("/").rpartition("/")[2]
+    stem = _ARCHIVE.sub("", file)
+    repository = _REPOSITORY_ARCHIVE.search(address)
+    if not repository and stem != file and (named := re.match(r"([A-Za-z0-9][A-Za-z0-9._-]*?)-v?\d", stem)):
+        return named[1], "remote"
+    name = repository[1] if repository else stem.removesuffix(".git")
+    return (name, "guess") if name else None
+
+
 def _scan_requirements(lines: list[tuple[int, str]]) -> list[Entry]:
-    entries = []
-    for number, text in lines:
-        requirement = _requirement(text)
-        if requirement:
-            entries.append((number, *requirement, number, text))
+    entries: list[Entry] = []
+    parts: list[tuple[int, str]] = []  # the lines of one requirement: a backslash ends all but the last
+    for (number, text), (following, _) in pairwise([*lines, (0, "")]):
+        # A comment ends with its line, whatever is in it.
+        if following == number + 1 and text.rstrip().endswith("\\") and not re.search(r"(?:^|\s)#", text):
+            parts.append((number, text.rstrip().rstrip("\\")))
+            continue
+        parts.append((number, text))
+        whole, first = "".join(part for _, part in parts), parts[0][0]
+        # The line that gives the version or the URL.
+        given = next((at for at, part in parts if re.search("==|://", part)), first)
+        parts = []
+        editable = _EDITABLE.match(whole)
+        text = editable[1] if editable else re.split(r"\s-[-C]", whole, maxsplit=1)[0]  # without `--hash` and the like
+        if requirement := _requirement(text):
+            name, source = requirement
+            if editable and (source == "registry" or "://" not in text):
+                continue  # a folder
+            entries.append((first, name, source, given, whole))
+            if source == "remote":
+                entries.append((given, name, "origin", given, ""))
+        elif requirement := _url_requirement(text):
+            entries.append((given, *requirement, given, whole))
     return entries
 
 
@@ -948,8 +1005,7 @@ def _loose_names(kind: str, text: str) -> list[str]:
     old side's sections aren't known, so this errs towards finding a name:
     a name it finds wrongly only keeps an added line from counting as new."""
     if kind == "requirements":
-        requirement = _requirement(text)
-        return [requirement[0]] if requirement else []
+        return [name for _, name, source, *_ in _scan_requirements([(1, text)]) if source != "guess"]
     if kind == "npm":
         return re.findall(r'(?<!\\)"((?:\\.|[^"\\])*)"\s*:', text) + re.findall(r'"(?i:npm):(@?[^@"]+)', text)
     if kind == "go":

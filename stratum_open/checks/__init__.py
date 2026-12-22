@@ -22,6 +22,7 @@ from stratum_open.diff import FileDiff
 from stratum_open.findings import Finding
 from stratum_open.policy import Policy
 from stratum_open.repo.hotspots import SOURCE_EXTENSIONS
+from stratum_open.util import in_code
 
 __all__ = ["PackageInfo", "PackageLookup", "Worktree", "gained", "looks_binary", "moved_in", "run_checks", "unreadable"]
 
@@ -154,7 +155,7 @@ def _moved_unread(files: list[FileDiff], contents: dict[str, str]) -> list[Findi
     unread = [file.path for file in files if moved_in(file) and file.path not in contents]
     if not unread:
         return []
-    named = ", ".join(f"`{path}`" for path in unread[:_MAX_LISTED]) + (f" and {len(unread) - _MAX_LISTED} more" if len(unread) > _MAX_LISTED else "")
+    named = ", ".join(in_code(path) for path in unread[:_MAX_LISTED]) + (f" and {len(unread) - _MAX_LISTED} more" if len(unread) > _MAX_LISTED else "")
     return [Finding(
         title="Moved files weren't checked in full",
         detail=(

@@ -127,9 +127,9 @@ that tries to steal secrets in the parent project when the pipeline runs."
 - **Slash lines are escaped.** GitLab runs quick actions (`/approve`,
   `/merge`, ...) found at the start of a line in a note, with the rights of the
   note's author. Any such line in what Stratum posts, which can quote the
-  model or the MR, is written `\/approve` (shown as `/approve`, never run),
-  outside code blocks. A suggestion holding such a line is left out, since its
-  code can't be changed.
+  model or the MR, is written `\/approve` (shown as `/approve`, never run). In
+  a code block the backslash shows. A suggestion holding such a line is left
+  out, since its code can't be changed.
 - **Track records** match a username to commits through the user's name and
   public email. GitLab's noreply addresses aren't matched yet.
 - **Not on GitLab:** the triage queue issue, `replay`, the App, 👍/👎 feedback,

@@ -20,6 +20,7 @@ import re
 from stratum_open.checks.common import checked_lines, view
 from stratum_open.diff import FileDiff
 from stratum_open.findings import Finding
+from stratum_open.util import in_code
 
 _WORKFLOW = re.compile(r"^\.github/workflows/[^/]+\.ya?ml$")  # GitHub runs only these
 _ACTION = re.compile(r"(?:^|/)action\.ya?ml$")
@@ -252,7 +253,7 @@ def _unpinned(path: str, number: int, target: str) -> list[Finding]:
     if target.startswith("docker://"):
         if "@sha256:" in target:
             return []
-        what, first_party = f"the Docker image `{target[len('docker://'):]}` by tag", False
+        what, first_party = f"the Docker image {in_code(target[len('docker://'):])} by tag", False
     else:
         if "@" not in target:
             return []
@@ -260,7 +261,7 @@ def _unpinned(path: str, number: int, target: str) -> list[Finding]:
         if _SHA.fullmatch(ref):
             return []
         first_party = action.split("/", 1)[0].lower() in ("actions", "github")
-        what = f"`{action}` at `{ref}`, a tag or branch"
+        what = f"{in_code(action)} at {in_code(ref)}, a tag or branch"
     detail = (
         f"This runs {what}, which its owner can point at different code at any time. "
         "The workflow would then run that code with its token and secrets."
@@ -329,17 +330,17 @@ def _injection(path: str, number: int, text: str) -> list[Finding]:
         untrusted += [match.group(0) for match in _UNTRUSTED.finditer(pasted) if not _BASE_REPO.search(match.group(0))]
     if not untrusted:
         return []
-    shown = untrusted[0]
+    shown = f"${{{{ {untrusted[0]} }}}}"
     return [_finding(
         path, number, "workflow/script-injection",
         title="Untrusted text pasted into a script",
         detail=(
-            f"This puts `${{{{ {shown} }}}}` straight into a script. Whoever opens the issue or PR, or names the "
+            f"This puts {in_code(shown)} straight into a script. Whoever opens the issue or PR, or names the "
             "branch, controls that text, and GitHub pastes it in before the script runs, so something like "
             "`$(...)` in it runs as a command with this workflow's token and secrets."
         ),
         suggestion=(
-            f"Pass it through an environment variable and quote it: `env: VALUE: ${{{{ {shown} }}}}` on the "
+            f"Pass it through an environment variable and quote it: {in_code(f'env: VALUE: {shown}')} on the "
             'step, then `"$VALUE"` in the script.'
         ),
         severity="high",

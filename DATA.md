@@ -15,14 +15,16 @@ test fails when a stored field isn't listed here.
 | CLI | A maintainer's machine | Nothing; results go to the terminal or a JSON file |
 
 **The Action keeps its memory on GitHub.** Stratum's summary comment on each PR
-carries a hidden copy of the last review's findings (title, detail, file,
-lines, the code they're on, and whether there was room for all of them), of
-what the model said about the PR as a whole
+carries the commit it reviewed, the PR's base branch, and a hidden copy of
+the last review's findings (title, detail, file, lines, the code they're on,
+and whether there was room for all of them), of what the model said about the
+PR as a whole
 (its summary, whether the change matches its description, and if not, why, with
 a hash of the title, description and diff it said it about),
 of what a maintainer ignored, and of the paths of any files the model hasn't
 read yet, each with how many reviews of the commit got no usable answer for
-it. That's how the next push reviews only what changed, plus those files, how
+it. That's how the next push reviews only what changed, plus those files (or
+everything, once the base branch is another one), how
 sorting an unchanged PR again keeps the model's verdict, how an edited title or
 description has the model read the PR again (when no file is due to be read
 anyway), and how a file that never gets a usable answer stops being sent again
@@ -59,6 +61,10 @@ once a day, so this holds for repos with no PRs lately. `review.log_prompts: tru
 keeps prompts and replies in the job log for its 14 days. Uninstalling the App
 deletes its rows at once, and drops any job still waiting for the repo; what a
 job running at that moment writes is deleted when it ends.
+
+When a repo is renamed or moved to another owner, and the App is installed on
+it there, the next daily purge moves its rows to the new name and deletes the
+clone under the old one.
 
 ## Stored fields
 

@@ -33,6 +33,7 @@ from typing import Callable
 
 from stratum_open.diff import FileDiff
 from stratum_open.findings import Finding
+from stratum_open.util import in_code
 
 MAX_LISTED = 5
 KILL_WAIT_SECONDS = 10  # how long a stopped tool's pipes may take to close
@@ -251,7 +252,7 @@ def first_line(text: str) -> str:
 
 
 def listed(paths: list[str]) -> str:
-    return ", ".join(f"`{p}`" for p in paths[:MAX_LISTED]) + (f" and {len(paths) - MAX_LISTED} more" if len(paths) > MAX_LISTED else "")
+    return ", ".join(in_code(p) for p in paths[:MAX_LISTED]) + (f" and {len(paths) - MAX_LISTED} more" if len(paths) > MAX_LISTED else "")
 
 
 def code_span(text: str) -> str:

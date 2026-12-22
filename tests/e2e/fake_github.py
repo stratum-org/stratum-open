@@ -70,6 +70,7 @@ class FakeGitHubServer:
         self.refuse_resolve = False  # what an Actions token gets
         self.installations: list[dict[str, Any]] = [{"id": 1}]
         self.installation_repos: list[dict[str, Any]] = []
+        self.renamed: dict[str, dict[str, Any]] = {}  # a repo's old name -> the repo as it is now
         self.requests: list[dict[str, Any]] = []
         self.errors: list[str] = []  # tracebacks of bugs in the fake itself
         self._failures: list[dict[str, Any]] = []
@@ -370,6 +371,10 @@ def _handler(fake: FakeGitHubServer) -> type[BaseHTTPRequestHandler]:
                 return 200, {"resources": {"core": {"limit": 5000, "remaining": 4999}}}, {}
             if re.fullmatch(f"{r}", path):
                 return 200, fake.repo_json, {}
+            if (old := path.removeprefix("/repos/")) in fake.renamed:
+                return 301, {"message": "Moved Permanently"}, {"Location": f"{fake.url}/repositories/{list(fake.renamed).index(old)}"}
+            if m := re.fullmatch(r"/repositories/(\d+)", path):
+                return 200, list(fake.renamed.values())[int(m.group(1))], {}
             if m := re.fullmatch(f"{r}/contents/(.+)", path):
                 file_path = urllib.parse.unquote(m.group(1))
                 ref = query.get("ref") or fake.default_branch

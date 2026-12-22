@@ -21,16 +21,18 @@ the environment or calls GitHub.
 from __future__ import annotations
 
 import traceback
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Callable, Sequence
 
 from stratum_open import __version__
 from stratum_open.diff import FileDiff, sendable
-from stratum_open.findings import Finding, anchor_to_diff, assign_fingerprints, dedupe, rank, risk_score, severity_rank
+from stratum_open.findings import Finding, anchor_to_diff, assign_fingerprints, dedupe, fingerprint, rank, risk_score, severity_rank
 from stratum_open.model import is_model_failure
 from stratum_open.policy import Policy
-from stratum_open.review import VERIFY_PROMPTS, ReviewResult, _find, failed_call, review, shown, verify_findings
+from stratum_open.review import VERIFY_PROMPTS, ReviewResult, _find, _norm, failed_call, review, shown, verify_findings
 from stratum_open.review_large import LargeReview, review_files, synthesize
+
+MAX_SNIPPET = 300  # characters of the code a finding is on that are saved with it
 
 
 @dataclass
@@ -246,15 +248,8 @@ def still_there(prior: list[dict], files: list[FileDiff]) -> list[dict]:
     may be named to the model as "already found". One whose code was edited,
     or one about a whole file, is dropped when its file is reviewed again, so
     the model must be free to report it again."""
-    by_path = {f.path: f for f in files}
-    kept = []
-    for data in prior:
-        file = by_path.get(data.get("path", ""))
-        if (data.get("source") == "model" and file is not None and isinstance(data.get("line_start"), int)
-                and isinstance(data.get("snippet"), str) and data["snippet"]
-                and _find(data["snippet"].split("\n"), file, near=data["line_start"]) is not None):
-            kept.append(data)
-    return kept
+    kept = {f.fingerprint for f in carry(prior, files, set(), {f.path for f in files})[0]}
+    return [data for data in prior if data.get("fingerprint") in kept]
 
 
 def carry(prior: list[dict], files: list[FileDiff], current: set[str], reviewed_now: set[str]) -> tuple[list[Finding], dict[str, str]]:
@@ -278,11 +273,11 @@ def carry(prior: list[dict], files: list[FileDiff], current: set[str], reviewed_
             continue
         snippet = data.get("snippet") if isinstance(data.get("snippet"), str) else ""
         if finding.line_start is not None and snippet.strip():
-            located = _find(snippet.split("\n"), file, near=finding.line_start)
+            located = _where_now(finding, snippet, file)
             if located is None:
                 gone[fp] = "Resolved: the code this was about has changed."
                 continue
-            finding.line_start, finding.line_end, _ = located
+            finding.line_start, finding.line_end = located
         elif finding.line_start is not None and file.path not in reviewed_now:
             # A finding the model put on a blank line was saved with no code to
             # look for, which doesn't say the code changed. It stays where it
@@ -296,6 +291,22 @@ def carry(prior: list[dict], files: list[FileDiff], current: set[str], reviewed_
             continue
         carried.append(finding)
     return carried, gone
+
+
+def _where_now(finding: Finding, snippet: str, file: FileDiff) -> tuple[int, int] | None:
+    """The lines a saved finding's code is on now; None when it has changed."""
+    lines = snippet.split("\n")
+    if len(snippet) < MAX_SNIPPET:
+        located = _find(lines, file, near=finding.line_start)
+        return located[:2] if located else None
+    # Only the start of its code was saved, but its fingerprint is a hash of all of it.
+    more, side = finding.line_end - finding.line_start, file.new_side()
+    for start in sorted(side, key=lambda n: abs(n - finding.line_start)):
+        here = replace(finding, line_start=start, line_end=start + more)
+        if (_norm(side[start]).startswith(_norm(lines[0])) and file.can_comment(start, start + more)
+                and fingerprint(here, {file.path: file}) == finding.fingerprint):
+            return start, start + more
+    return None
 
 
 def snippet_of(finding: Finding, files: list[FileDiff]) -> str:

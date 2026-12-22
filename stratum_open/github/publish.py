@@ -15,7 +15,7 @@ import re
 from dataclasses import asdict, dataclass, field, replace
 from typing import Any
 
-from stratum_open.engine import default_conclusion
+from stratum_open.engine import MAX_SNIPPET, default_conclusion
 from stratum_open.findings import Finding, counts, severity_rank
 from stratum_open.github.api import GitHub, GitHubError
 from stratum_open.policy import Policy
@@ -164,7 +164,7 @@ def state_finding(finding: Finding, snippet: str) -> dict[str, Any]:
     data = finding.to_dict()
     data.pop("replacement", None)
     data["detail"] = data["detail"][:500]
-    data["snippet"] = snippet[:300]
+    data["snippet"] = snippet[:MAX_SNIPPET]
     return data
 
 

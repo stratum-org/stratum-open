@@ -79,3 +79,18 @@ def test_a_finding_on_a_file_that_replaced_a_symlink_stays():
     assert pr.review()[0] == ["model:debug-is-never-on"] and pr.threads() == [("Debug is never on", "")]
     pr.push(code.replace("DBUG", "DEBUG"), "conf.py")
     assert pr.review()[0] == [] and pr.threads() == [("Debug is never on", "Resolved: the code this was about has changed.")]
+
+
+def test_a_finding_on_long_code_stays_until_any_of_it_changes():
+    # The state holds only the start of the code: a few of the lines, part of the only one, all but the last.
+    for lines in ([f"    total_{n} = rate_{n} * {'x' * 60}" for n in range(6)], ["    rows = [" + "1, " * 200 + "]"], ["y" * 299, "z = 1"]):
+        pr = PR(new_file("app/a.py", "def f():", *lines))
+        kept = (["model:returns-other-people-s-rows"], "triage: needs work", "failure")
+        assert pr.review(said("\n".join(lines), "Returns other people's rows", "critical", "security")) == kept
+        assert pr.review() == kept  # the same commit again, as when CI finishes
+        moved = new_file("app/a.py", "import os", "", "def f():", *lines)
+        pr.push(moved, "app/a.py")
+        assert pr.review() == kept and pr.threads() == [("Returns other people's rows", "")]
+        pr.push(moved.replace(lines[-1], lines[-1] + "  # fixed"), "app/a.py")
+        assert pr.review() == ([], READY, "success")
+        assert pr.threads() == [("Returns other people's rows", "Resolved: the code this was about has changed.")]

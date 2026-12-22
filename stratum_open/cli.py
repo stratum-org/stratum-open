@@ -11,6 +11,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -65,7 +66,7 @@ def main(argv: list[str] | None = None) -> int:
 
     policy = sub.add_parser("policy", help="check a policy file")
     policy.add_argument("action", choices=["check"])
-    policy.add_argument("file", nargs="?", default=POLICY_PATH)
+    policy.add_argument("file", nargs="?", help=f"default: the repo's {POLICY_PATH}")
 
     replay = sub.add_parser("replay", help="what the checks and triage would have said on a repo's closed PRs; posts nothing")
     replay.add_argument("repo", help="owner/name")
@@ -508,10 +509,14 @@ def _record(args) -> int:
 
 
 def _policy(args) -> int:
-    path = Path(args.file)
+    # From a subfolder too, as local reviews find it. --show-cdup is the way up from here: empty at the top.
+    up = _git_or_none(".", "rev-parse", "--show-cdup") if shutil.which("git") else None
+    path = Path(args.file) if args.file else Path((up or "").strip(), POLICY_PATH)
     policy = parse_policy(path.read_text(encoding="utf-8") if path.exists() else None)
     if not path.exists():
         print(f"No {path}: the defaults apply.")
+        if up is None and not args.file:
+            print("git couldn't say where the repo's top folder is, so only this folder was looked in.")
     for error in policy.errors:
         print(f"error: {error}")
     for warning in policy.warnings:

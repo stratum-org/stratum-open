@@ -408,6 +408,38 @@ def test_review_staged_says_once_when_bandit_and_ruff_didnt_run(committed, capsy
     assert "didn't run" not in capsys.readouterr().err  # neither is wanted
 
 
+def test_policy_check_finds_the_repos_policy_from_a_subfolder(committed, tmp_path, capsys, monkeypatch):
+    repo, git = committed
+    (repo / ".stratum").mkdir()
+    (repo / ".stratum" / "policy.yml").write_text("review: [1]\n")
+    (repo / "sub").mkdir()
+    monkeypatch.chdir(repo / "sub")
+    assert cli.main(["policy", "check"]) == 1
+    assert "error: review must be a mapping." in capsys.readouterr().out
+    git("worktree", "add", "-q", "--detach", str(tmp_path / "linked"))
+    (tmp_path / "linked" / "sub").mkdir()
+    monkeypatch.chdir(tmp_path / "linked" / "sub")  # a checkout of its own, with no policy
+    assert cli.main(["policy", "check"]) == 0
+    assert capsys.readouterr().out.strip() == f"No {Path('..', '.stratum', 'policy.yml')}: the defaults apply."
+
+
+def test_policy_check_says_when_git_couldnt_find_the_repos_top_folder(committed, tmp_path, capsys, monkeypatch):
+    repo, _ = committed
+    (repo / ".stratum").mkdir()
+    (repo / ".stratum" / "policy.yml").write_text("review: [1]\n")
+    (repo / "sub").mkdir()
+    said = "git couldn't say where the repo's top folder is, so only this folder was looked in."
+    monkeypatch.chdir(repo / "sub")
+    with monkeypatch.context() as patch:
+        patch.setenv("GIT_DIR", str(tmp_path / "nothing"))  # git fails, as it does when somebody else owns the checkout
+        assert cli.main(["policy", "check"]) == 0 and said in capsys.readouterr().out
+    monkeypatch.setenv("PATH", str(tmp_path / "nothing"))  # git isn't installed
+    assert cli.main(["policy", "check"]) == 0 and said in capsys.readouterr().out
+    assert cli.main(["policy", "check", "missing.yml"]) == 0 and said not in capsys.readouterr().out
+    monkeypatch.chdir(repo)
+    assert cli.main(["policy", "check"]) == 1 and said not in capsys.readouterr().out
+
+
 def test_review_staged_on_the_first_commit(tmp_path, capsys, monkeypatch):
     empty = tmp_path / "gitconfig"
     empty.write_text("")

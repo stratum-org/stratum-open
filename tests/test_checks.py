@@ -1088,6 +1088,12 @@ def test_deleting_an_agent_file_counts():
     assert "agents/instructions" in rules(run(text))
 
 
+def test_an_agent_file_under_a_name_with_a_newline_counts():
+    name = '"b/.claude/skills/a\\nb/SKILL.md"'  # as git writes such a name in a diff
+    text = f"diff --git {name.replace('b/', 'a/', 1)} {name}\nnew file mode 100644\n--- /dev/null\n+++ {name}\n@@ -0,0 +1 @@\n+hello\n"
+    assert only(run(text), "agents/instructions").path == ".claude/skills/a\nb/SKILL.md"
+
+
 def test_bidi_controls_are_named():
     finding = only(run(diff("src/auth.js", ["if (isAdmin) { /* \u202e } \u2066if (isAdmin)\u2069 \u2066 begin admins only */"])), "unicode/hidden")
     assert finding.severity == "high" and finding.needs_human
@@ -1194,6 +1200,11 @@ def test_a_moved_file_without_its_text_is_named_in_a_low_finding():
     finding = only(run(moved("tests/helper.py", "app/helper.py")), "checks/moved-unread")
     assert finding.severity == "low" and not finding.anchored and "`app/helper.py`" in finding.detail
     assert "checks/moved-unread" not in rules(run(moved("lib/helper.py", "app/helper.py")))  # it was checked before
+
+
+def test_the_name_of_a_file_moved_unread_stays_in_its_code_span():
+    finding = only(run(moved("tests/helper.py", "app/x` @acme `y.py")), "checks/moved-unread")
+    assert "`app/x @acme y.py`" in finding.detail
 
 
 @pytest.mark.parametrize("path", ["assets/logo.png", "assets/font.woff2", "dist/app.wasm"])

@@ -54,7 +54,7 @@ from stratum_open.diff import parse_diff
 from stratum_open.github.api import GitHub, GitHubError
 from stratum_open.platform import CI
 from stratum_open.policy import POLICY_PATH, Policy
-from stratum_open.review import demention
+from stratum_open.review import _pieces, close_code, demention, plain, put_in_code
 from stratum_open.runner import QUEUE_JOB, Context, check_pull, load_context_policy, skip_reason
 from stratum_open.triage import COLORS, KEYS, PRFacts, label_for, triage
 from stratum_open.util import count
@@ -488,72 +488,16 @@ def _cell(text: str, limit: int, *, references: bool = True) -> str:
     and, without `references`, no issue or PR number GitHub would link."""
     text = " ".join(text.split())
     if len(text) > limit:
-        text = text[:limit - 1].rstrip() + "…"
-        text += "`" if text.count("`") % 2 else ""  # the cut fell inside a code span
-    return _plain(demention(text), references=references).replace("|", "\\|")
+        text = close_code(text[:limit - 1].rstrip() + "…")
+    text = plain(text)
+    # demention() again: the name in "#12@name" isn't a mention until #12 is in code.
+    return (text if references else demention(put_in_code(text, _REFERENCE))).replace("|", "\\|")
 
 
-_TICKS = re.compile(r"`+")
 # What GitHub links to an issue or a PR, outside code: #12, owner/repo#12, GH-12, and their URLs.
 _REFERENCE = re.compile(
     r"https?://[^\s`]+?/(?:issues|pull|discussions)/\d+[^\s`]*|(?<![\w./-])(?:[\w.-]+/[\w.-]+)?#\d+\b|\b(?i:gh)-\d+\b"
 )
-
-
-def _plain(text: str, *, references: bool = True) -> str:
-    """`text` with each `<` outside code written `&lt;`, so GitHub renders no
-    HTML from a PR's title: a `<details>` would fold the rest of the report,
-    and a `</table>` would end the table. Without `references`, each issue or
-    PR number outside code goes in code too, where GitHub doesn't link it.
-    Code spans are found as GitHub's Markdown finds them, and are kept as
-    they are: a `<` shows as itself there."""
-    pieces = list(_pieces(text))
-    # Backticks for the new code spans, as many as no unclosed run in the text has, so none of those can close one.
-    loose = {len(run) for kind, piece in pieces if kind == "text" for run in _TICKS.findall(piece)}
-    ticks = "`" * next(n for n in range(1, len(loose) + 2) if n not in loose)
-    out: list[str] = []
-    for index, (kind, piece) in enumerate(pieces):
-        if kind == "text":
-            piece = piece.replace("<", "&lt;")
-            if not references:
-                line = f"{out[-1][-1:] if out else ''}{piece}{pieces[index + 1][1][:1] if index + 1 < len(pieces) else ''}"
-                shift = 1 if out else 0  # where `piece` starts in `line`
-
-                def code(match: re.Match, line=line, shift=shift) -> str:
-                    # Next to another backtick, the new ones would make a longer run: a space keeps them apart.
-                    before = " " if line[match.start() + shift - 1:match.start() + shift] == "`" else ""
-                    after = " " if line[match.end() + shift:match.end() + shift + 1] == "`" else ""
-                    return f"{before}{ticks}{match.group()}{ticks}{after}"
-
-                piece = _REFERENCE.sub(code, piece)
-        out.append(piece)
-    return "".join(out)
-
-
-def _pieces(text: str):
-    """`text` as GitHub's Markdown reads it, in order: ("code", a code span),
-    ("escape", a backslash and the character it escapes) and ("text", the
-    rest). A run of backticks with no closing run of its length is text."""
-    start = at = 0
-    while at < len(text):
-        if text[at] == "\\":
-            kind, end = "escape", at + 2
-        elif text[at] == "`":
-            run = _TICKS.match(text, at).group()
-            close = next((tick for tick in _TICKS.finditer(text, at + len(run)) if tick.group() == run), None)
-            if close is None:
-                at += len(run)
-                continue
-            kind, end = "code", close.end()
-        else:
-            at += 1
-            continue
-        if start < at:
-            yield "text", text[start:at]
-        yield kind, text[at:end]
-        start = at = end
-    if start < len(text):
-        yield "text", text[start:]
 
 
 # HTML

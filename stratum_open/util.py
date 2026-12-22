@@ -10,10 +10,13 @@ from email.utils import parsedate_to_datetime
 
 # Credentials that must never be written down, even quoted inside an error
 # message, a log line or a finding about a diff. Matches are replaced, not
-# rejected, so a job still gets logged.
+# rejected, so a job still gets logged. `redact` takes the token shapes of the
+# checks' own list as well. Two are here only for what that list leaves alone:
+# a piece of a GitHub token, from text that was cut, and an `sk-` key right
+# after a hyphen, which in code is most often part of a longer name.
 _SECRET = re.compile(
     r"""
-    -----BEGIN[A-Z ]*PRIVATE\ KEY-----.*?(?:-----END[A-Z ]*PRIVATE\ KEY-----|\Z)
+    -----BEGIN[A-Z0-9 ]*PRIVATE\ KEY(?:\ BLOCK)?-----.*?(?:-----END[A-Z0-9 ]*PRIVATE\ KEY(?:\ BLOCK)?-----|\Z)
     | \b(?:gh[pousr]_|github_pat_)\w{20,}
     | \bsk-[\w-]{20,}
     | \beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{8,}
@@ -31,10 +34,24 @@ def count(n: int, noun: str) -> str:
     return f"{n} {noun}{'' if n == 1 else 's'}"
 
 
+def in_code(text: str, limit: int = 200) -> str:
+    """Text a contributor chose (a path, a branch, a package's name) as a code
+    span: one line, no backticks, at most `limit` characters, so nothing in it
+    is read as Markdown or mentions anyone."""
+    text = " ".join(text.replace("`", "").split())
+    return f"`{text if len(text) <= limit else text[:limit - 1] + '…'}`"
+
+
 def redact(text: str) -> str:
     """`text` with anything shaped like a credential replaced, for anything
     that's written down: the database, a log line, an error message."""
-    return _SECRET.sub(REDACTED, text or "")
+    # Imported here, since the checks import this module.
+    from stratum_open.checks.patterns import _TOKENS
+
+    text = _SECRET.sub(REDACTED, text or "")
+    for _, token in _TOKENS:
+        text = token.sub(REDACTED, text)
+    return text
 
 
 def retry_after(header: str | None, default: float) -> float:

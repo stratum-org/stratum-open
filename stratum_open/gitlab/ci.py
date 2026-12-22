@@ -29,7 +29,7 @@ from stratum_open.checks.dependencies import PackageLookup
 from stratum_open.github.api import GitHubError
 from stratum_open.gitlab.api import GitLab
 from stratum_open.model import model_from_policy
-from stratum_open.policy import Policy
+from stratum_open.policy import REVIEW_EVENTS, Policy
 from stratum_open.runner import Context, checkout_ref, load_context_policy, review_pull, skip_reason
 from stratum_open.util import redact
 
@@ -115,11 +115,11 @@ def gitlab_policy(policy: Policy) -> Policy:
       model starts and one that completes the post if the model's step fails;
       the GitLab job has neither, so the review is posted once, when it's done."""
     off = []
-    review = policy.review
+    review = replace(policy.review, events=REVIEW_EVENTS)  # every push has its own pipeline, so none is left to a running review
     if review.learn_from_history:
         review = replace(review, learn_from_history=False)
         off.append("review.learn_from_history isn't read on GitLab yet, so it's off for this review.")
     if review.early_checks:
         review = replace(review, early_checks=False)
         off.append("review.early_checks isn't run on GitLab yet, so the review is posted once, when the model has finished.")
-    return replace(policy, review=review, warnings=policy.warnings + tuple(off)) if off else policy
+    return replace(policy, review=review, warnings=policy.warnings + tuple(off))

@@ -15,6 +15,7 @@ from functools import lru_cache
 from typing import Any, Iterable
 
 from stratum_open.diff import FileDiff
+from stratum_open.util import redact
 
 SEVERITIES = ("low", "medium", "high", "critical")
 CATEGORIES = ("bug", "security", "performance", "maintainability", "tests", "breaking-change", "supply-chain", "workflow")
@@ -45,7 +46,8 @@ class Finding:
         if self.line_start is not None and (self.line_end is None or self.line_end < self.line_start):
             self.line_end = self.line_start
         if not self.rule:
-            self.rule = f"{self.source}:{slug(self.title)}"
+            # The App stores the rule, and in a slug a token no longer has the shape storage redacts.
+            self.rule = f"{self.source}:{slug(redact(self.title))}"
 
     @property
     def anchored(self) -> bool:

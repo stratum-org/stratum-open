@@ -21,7 +21,7 @@ from stratum_open.checks.common import BINARY_EXTENSIONS, extension
 from stratum_open.checks.dependencies import OSV_RULES, REGISTRY_RULES
 from stratum_open.checks.tools import Worktree
 from stratum_open.diff import FileDiff, parse_diff, sendable
-from stratum_open.engine import COVERED, EngineResult, analyze, default_conclusion, effective_policy, follow, reported, settle, snippet_of  # noqa: F401  (effective_policy: re-exported)
+from stratum_open.engine import COVERED, EngineResult, analyze, carry, default_conclusion, effective_policy, follow, reported, settle, snippet_of  # noqa: F401  (effective_policy: re-exported)
 from stratum_open.findings import Finding, placeable, rank, risk_score
 from stratum_open.github import feedback, publish
 from stratum_open.github.api import GitHub, GitHubError
@@ -426,10 +426,22 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     if post:
         latest, fresh = publish.current_state(gh.issue_comments(number), ctx.bot)
         if latest is not None:
+            # What another run found meanwhile stands, as what the last review found does. Not what it says of a registry's or OSV's
+            # answer, since this run asked too.
+            known = {f.get("fingerprint") for f in state.findings}
+            late = [f for f in fresh.findings if moved.get(f.get("fingerprint"), f.get("fingerprint")) not in known and f.get("rule") not in LOOKUP_RULES]
+            if late:
+                moved.update(_follow(ctx, replace(fresh, findings=late), files, since))
+                carried, closed = carry(late, files, {f.fingerprint for f in engine.found}, set())
+                engine.found.extend(carried)
+                gone = {**closed, **gone}
+                state.findings = state.findings + late
+            if state.lost is False:
+                state.lost = fresh.lost
             added = [fp for fp in (moved.get(fp, fp) for fp in fresh.ignored) if fp not in state.ignored]
             added_rules = [rule for rule in fresh.ignored_rules if rule not in state.ignored_rules]
             state.ignored, state.ignored_rules = state.ignored + added, state.ignored_rules + added_rules
-            if added or added_rules:
+            if added or added_rules or late:
                 ignored.update(added)
                 ignored_rules.update(added_rules)
                 kept, left_out = settle(engine.found, ignored, ignored_rules, reported(state.findings))

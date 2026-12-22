@@ -64,6 +64,13 @@ class PR:
         outcome = review_pull(self.ctx(*findings), 7, **kwargs)
         return [f.rule for f in outcome.findings], *self.gh.labels[7], self.gh.checks[-1]["conclusion"]
 
+    def review_of(self, head, diff, *findings):
+        """`review` of a commit that is no longer the PR's head, as when the push comes while it's posting."""
+        now = self.gh.pulls[7]["head"]["sha"], self.gh.diff
+        self.gh.move_head(7, head, diff)
+        self.review(*findings)
+        self.gh.move_head(7, *now)
+
     def comment(self, body, reply_to=""):
         """A maintainer's comment on the PR, or in the thread with the title `reply_to`."""
         self.gh.permissions["erin"] = "write"
@@ -77,14 +84,17 @@ class PR:
     def state(self):
         return publish.State.decode(self.gh.issue_comments(7)[-1]["body"])
 
-    def ignore_midway(self, rule, fingerprint=None):
-        """A rule or a finding ignored during the next review, once the engine is done."""
+    def midway(self, run):
+        """Calls `run` during the next review, once the engine is done."""
         def linked_issues(number):
             del self.gh.linked_issues
-            commands._record_ignore(self.gh, number, BOT, fingerprint=fingerprint, rule=rule)
+            run()
             return self.gh.linked_issues(number)
 
         self.gh.linked_issues = linked_issues
+
+    def ignore_midway(self, rule, fingerprint=None):
+        self.midway(lambda: commands._record_ignore(self.gh, 7, BOT, fingerprint=fingerprint, rule=rule))
 
     def threads(self):
         """Each thread's title, and the reason it was closed for ("" while it's open)."""
@@ -981,6 +991,83 @@ def test_a_comment_that_couldnt_be_moved_with_its_file_is_posted_again():
     pr.push(new_file("app/b.py", *TOTAL), "app/a.py", "app/b.py")
     fail_once(pr.gh, "edit_review_comment")
     assert pr.review()[0] == ["model:division-by-zero"] and ids(pr)[0] <= ids(pr)[1]
+
+
+# ── two reviews at once ──────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("second", ["/stratum review", "an ignore", "a push"])
+def test_what_another_review_found_meanwhile_stays(second):
+    code = new_file("app/a.py", *TOTAL)
+    pr = PR(code)
+    crash, unused = said(TOTAL[1], "Crash without a price"), said(TOTAL[2], "Counts a seat twice")
+    pr.review(crash)
+    pr.midway(lambda: pr.review(DIVISION, crash, full=True))  # it started first, or answers sooner
+    if second == "/stratum review":
+        pr.review(crash, unused, full=True)
+    elif second == "an ignore":
+        pr.comment("/stratum ignore some/rule")
+    else:
+        code += new_file("b.txt", "b")
+        pr.push(code, "b.txt")
+        pr.review()
+    both = ["Division by zero", "Crash without a price"] + ["Counts a seat twice"] * (second == "/stratum review")
+    for n in range(2):
+        assert sorted(pr.threads()) == sorted((title, "") for title in both)
+        assert sorted(f["title"] for f in pr.state().findings) == sorted(both)
+        assert (pr.gh.labels[7], pr.gh.checks[-1]["conclusion"]) == (["triage: needs work"], "failure")
+        pr.push(code + new_file("c.txt", f"{n}"), "c.txt")
+        pr.review()
+    pr.push(new_file("app/a.py", *TOTAL[:2]), "app/a.py", "c.txt")
+    assert pr.review()[0] == ["model:crash-without-a-price"] and dict(pr.threads())["Division by zero"] == CHANGED
+
+
+def test_what_a_review_of_the_commit_before_found_meanwhile_moves_or_goes_with_its_code():
+    fixed = [*TOTAL[:1], "    first = prices[seats]", *TOTAL[2:]]
+    pr = PR(old := new_file("app/a.py", *TOTAL))
+    pr.push(new_file("app/b.py", *fixed), "app/a.py", "app/b.py")
+
+    def other():
+        pr.review_of("a" * 40, old, DIVISION, said(TOTAL[1], "Crash without a price"), said(TOTAL[2], "Counts a seat twice"))
+        commands._record_ignore(pr.gh, 7, BOT, fingerprint=publish.thread_fingerprint(pr.gh.threads[2], BOT), rule=None)
+
+    pr.midway(other)
+    for _ in range(2):
+        assert pr.review()[0] == ["model:division-by-zero"]
+        assert [why for _, why in pr.threads()] == ["", "Resolved: this file is no longer changed by the PR.", "Ignored on this PR."]
+        assert {f["path"] for f in pr.state().findings} == {"app/b.py"} and ids(pr)[0] == ids(pr)[1]
+
+
+def test_what_a_review_of_the_commit_before_found_meanwhile_stays_on_a_file_nobody_can_read_now():
+    pr = PR(old := new_file("app/a.py", *TOTAL))
+    pr.push(unsent("app/a.py"), "app/a.py")
+    pr.midway(lambda: pr.review_of("a" * 40, old, DIVISION))
+    assert pr.review()[0] == ["model:division-by-zero"] and pr.threads() == OPEN[:1]
+    pr.push(new_file("app/a.py", "import os", *TOTAL), "app/a.py")
+    assert pr.review()[0] == ["model:division-by-zero"] and pr.threads() == OPEN[:1]
+
+
+def test_what_another_run_heard_from_a_registry_meanwhile_isnt_called_fixed_without_an_answer():
+    for answer, why in ((None, ""), (PackageInfo(True), FIXED)):
+        registry = Registry(missing={"nosuchpkg"})
+        pr = PR(new_file("requirements.txt", "nosuchpkg"), lookup=registry)
+
+        def other():
+            registry.info = lambda *_: PackageInfo(False)
+            pr.review()
+
+        registry.info = lambda *_: answer
+        pr.midway(other)
+        pr.review()
+        assert dict(pr.threads())["nosuchpkg isn't on PyPI"] == why
+
+
+def test_comments_another_review_posted_and_had_no_room_to_save_stay_open():
+    diff, found = divisions(27, "It's 0 at first.")
+    pr = PR(diff, "review:\n  max_inline_comments: 100\n")
+    pr.midway(lambda: pr.review(*found))
+    pr.review()
+    assert len(pr.threads()) == publish.MAX_STATE_FINDINGS + 1 and not any(why for _, why in pr.threads())
 
 
 # ── a file with no diff to read ──────────────────────────────────────────

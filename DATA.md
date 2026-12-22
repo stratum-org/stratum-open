@@ -16,7 +16,8 @@ test fails when a stored field isn't listed here.
 
 **The Action keeps its memory on GitHub.** Stratum's summary comment on each PR
 carries a hidden copy of the last review's findings (title, detail, file,
-lines, the code they're on), of what the model said about the PR as a whole
+lines, the code they're on, and whether there was room for all of them), of
+what the model said about the PR as a whole
 (its summary, whether the change matches its description, and if not, why, with
 a hash of the title, description and diff it said it about),
 of what a maintainer ignored, and of the paths of any files the model hasn't

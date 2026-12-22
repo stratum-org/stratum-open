@@ -102,6 +102,7 @@ class State:
     # The model's findings, and the checks' that take a registry's or OSV's answer, with "snippet". Then, with "covered", those
     # left out for another on the same lines, and whether they were on the PR before that ("reported"). Last, the other checks'.
     findings: list[dict[str, Any]] = field(default_factory=list)
+    cut: bool = False  # `findings` isn't all of them: there was no room, or an older release, which saved fewer, wrote it
     # What the model said of the PR as a whole, as in `Summary`; "" when it hasn't answered. `said_of`: a hash
     # of what it said it of (the title, the description, and the diff of the files it can be sent).
     said_of: str = ""
@@ -136,6 +137,7 @@ class State:
             return cls(
                 head=str(data.get("head", "")),
                 findings=[f for f in data.get("findings", []) if isinstance(f, dict)],
+                cut=bool(data.get("cut", True)),
                 said_of=str(data.get("said_of") or ""),
                 model_summary=str(data.get("model_summary") or ""),
                 matches_description=str(data.get("matches_description") or ""),
@@ -497,7 +499,7 @@ def render_summary(summary: Summary, state: State) -> str:
     body = SUMMARY_MARKER + "\n" + unmarked("\n".join(lines))
     encoded = state.encode()
     while len(body) + len(encoded) > COMMENT_LIMIT and state.findings:
-        state.findings = state.findings[: len(state.findings) // 2]
+        state.findings, state.cut = state.findings[: min(len(state.findings), MAX_STATE_FINDINGS) - 1], True
         encoded = state.encode()
     return body[: COMMENT_LIMIT - len(encoded) - 1] + "\n" + encoded
 

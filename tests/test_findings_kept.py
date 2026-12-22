@@ -1,6 +1,8 @@
 """Several reviews of one PR: a finding is dropped, closed or stops asking for
 a maintainer only when what it says is no longer so."""
 
+import base64
+import collections
 import inspect
 import itertools
 import json
@@ -585,29 +587,47 @@ def test_a_finding_stays_when_its_file_is_renamed_too_but_not_when_its_gone(gitl
     assert pr.review() == ([], READY, "neutral") and all(closed for _, closed in pr.threads())
 
 
-def test_the_checks_judge_a_file_they_read_in_full_without_its_diff():
-    pr = PR(new_file("app/run.py", *SHELL, "print(name)"))
-    first = pr.review(said("print(name)", "Prints the name", "critical", path="app/run.py"))
-    assert first == (["model:prints-the-name", "code/shell"], "triage: needs work", "failure")
-    for lines, rules in ((SHELL, first[0]), ([SHELL[0], SHELL[2]], first[0][:1])):  # it moved to where they do more
-        pr.push(unsent("app/run.py", old="docs/run.txt", gitlab=True), "app/run.py")
+def test_findings_stay_when_the_checks_read_a_file_without_its_diff():
+    moved = "diff --git a/docs/run.txt b/app/run.py\nrename from docs/run.txt\nrename to app/run.py\n--- a/docs/run.txt\n+++ b/app/run.py\n@@ -0,0 +1,{} @@\n+{}\n"
+    code = [*SHELL, 'admin = "user\u202e"', "print(name)"]
+
+    def text(lines):
         pr.gh.files["app/run.py", pr.gh.pulls[7]["head"]["sha"]] = "\n".join(lines) + "\n"
-        assert pr.review()[0] == rules
-        assert "so the model didn't read it. What the model found there before stays." in pr.gh.issue_comments(7)[-1]["body"]
-    assert pr.threads() == [("Prints the name", ""), ("Command run through a shell", FIXED)]
+
+    pr = PR(moved.format(len(code), "\n+".join(code)))
+    text(code)
+    rules, *verdict = pr.review(said("print(name)", "Prints the name", "critical", path="app/run.py"))
+    assert rules == ["model:prints-the-name", "unicode/hidden", "code/shell"] and verdict == [HUMAN, "failure"]
+    # It moved to where most checks do more, so they read all of its text. The one for hidden Unicode reads only the diff.
+    for lines in (code, [SHELL[0], SHELL[2], "print(name)"]):
+        pr.push(unsent("app/run.py", old="docs/run.txt", gitlab=True), "app/run.py")
+        text(lines)
+        assert pr.review() == (rules, *verdict) and not any(closed for _, closed in pr.threads())
+        assert "so the model didn't read it. What an earlier review found there stays." in pr.gh.issue_comments(7)[-1]["body"]
+    pr.push(moved.format(2, SHELL[0] + "\n+" + SHELL[2]), "app/run.py")
+    text([SHELL[0], SHELL[2]])
+    assert pr.review() == ([], READY, "success") and all(closed for _, closed in pr.threads())
 
 
-def test_a_thread_the_state_says_nothing_of_stays_open_while_nobody_can_read_the_file():
+@pytest.mark.parametrize("path, old", [
+    ("app/a.py", ""),
+    ("app/b.py", "app/a.py"),
+    ("app/a.py", "docs/a.txt"),  # the checks read its text
+])
+def test_a_thread_the_state_says_nothing_of_stays_open_while_its_file_has_no_diff(path, old):
     pr = PR(new_file("app/a.py", *SHELL))
     pr.review()
     comment = pr.gh.issue_comments(7)[-1]  # as an older release saved it: only the model's findings
-    state = publish.State.decode(comment["body"])
-    state.findings = []
-    comment["body"] = publish.replace_state(comment["body"], state)
-    pr.push(unsent("app/a.py"), "app/a.py")
-    pr.review()
-    assert pr.threads() == [("Command run through a shell", "")]
-    pr.push(new_file("app/a.py", SHELL[0], SHELL[2]), "app/a.py")
+    state = {**vars(publish.State.decode(comment["body"])), "findings": []}
+    del state["cut"]
+    comment["body"] = publish.SUMMARY_MARKER + f"\n<!-- stratum:state {base64.b64encode(json.dumps(state).encode()).decode()} -->"
+    for _ in range(2):
+        pr.push(unsent(path, old, gitlab=True), "app/a.py", path)
+        pr.gh.files[path, pr.gh.pulls[7]["head"]["sha"]] = f"{SHELL[0]}\n{SHELL[2]}\n"
+        pr.review()
+        assert pr.threads() == [("Command run through a shell", "")]
+        assert "Some of what an earlier review found there may be missing" in pr.gh.issue_comments(7)[-1]["body"]
+    pr.push(new_file(path, SHELL[0], SHELL[2]), "app/a.py", path)
     pr.review()
     assert pr.threads() == [("Command run through a shell", FIXED)]
 
@@ -631,10 +651,55 @@ def test_a_finding_kept_for_a_file_nobody_can_read_can_be_ignored():
     assert pr.review() == ([], READY, "neutral") and pr.threads() == [("Command run through a shell", "Ignored on this PR.")]
 
 
+def shells(count):
+    return [f'    subprocess.run("tar xf " + name{n}, shell=True)' for n in range(count)]
+
+
+def divisions(files, detail):
+    """Files that divide three times each, and what the model says of them."""
+    code = {f"app/a{n:02}.py": [f"    total_{k} = rate_{k} / hours_{n}" for k in range(3)] for n in range(files)}
+    return "".join(new_file(path, "def total():", *lines) for path, lines in code.items()), [
+        {**said(line, "Division by zero in" + line, path=path), "detail": detail} for path, lines in code.items() for line in lines]
+
+
+def saved(pr):
+    state = publish.State.decode(pr.gh.issue_comments(7)[-1]["body"])
+    return collections.Counter(f["source"] for f in state.findings), state.cut
+
+
 def test_the_models_findings_have_the_first_places_in_the_state():
-    shells = [f'    subprocess.run("tar xf " + name{n}, shell=True)' for n in range(publish.MAX_STATE_FINDINGS)]
-    pr = PR(new_file("app/a.py", "def pack():", *shells, "    return name"))
+    pr = PR(new_file("app/a.py", "def pack():", *shells(publish.MAX_STATE_FINDINGS), "    return name"))
     pr.review(said("    return name", "Returns the wrong name", "medium"))
     pr.push(unsent("app/a.py"), "app/a.py")
     rules = pr.review()[0]
     assert "model:returns-the-wrong-name" in rules and "code/shell" in rules
+
+
+def test_a_comment_with_no_room_for_all_findings_drops_the_other_checks_first():
+    diff, found = divisions(15, "The count is 0 on the first run. " * 12)
+    diff += new_file("app/b.py", "def pack():", *shells(30))
+    pr = PR(diff)
+    pr.review(*found)
+    kept, cut = saved(pr)
+    assert kept["model"] == 45 and 0 < kept["check"] < 30 and cut
+    pr.push(diff + new_file("z.txt", "z"), "z.txt")
+    assert sum(rule.startswith("model:") for rule in pr.review()[0]) == 45
+
+
+@pytest.mark.parametrize("others, found, kept", [
+    (new_file("app/a.py", "def pack():", *shells(publish.MAX_STATE_FINDINGS - 1)), [], None),  # too long for the comment
+    (*divisions(27, "It's 0 at first."), {"model": publish.MAX_STATE_FINDINGS}),  # too many
+])
+def test_the_summary_says_when_a_finding_on_a_file_nobody_can_read_may_be_lost(others, found, kept):
+    deploy = new_file("z/deploy.py", *SHELL)
+    pr = PR(deploy + others)
+    pr.review(*found)
+    assert saved(pr) == (kept or saved(pr)[0], True)
+    for _ in range(2):
+        pr.push(unsent("z/deploy.py"), "z/deploy.py")
+        assert pr.review() == ([], READY, "neutral")
+        assert "read it. Some of what an earlier review found there may be missing, since not all of it could be saved." in pr.gh.issue_comments(7)[-1]["body"]
+    pr.push(deploy, "z/deploy.py")
+    assert pr.review()[0] == ["code/shell"] and not saved(pr)[1]
+    pr.push(unsent("z/deploy.py"), "z/deploy.py")
+    assert pr.review()[0] == ["code/shell"] and "What an earlier review found there stays." in pr.gh.issue_comments(7)[-1]["body"]

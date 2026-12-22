@@ -97,7 +97,7 @@ def analyze(
     - `previous`: the last review's findings (as saved by `state_finding`, with
       their `snippet`); the model's whose code is still there are carried over,
       and so are the checks' about a dependency that can't be looked up now, and
-      all those on a file nobody could read.
+      all those on a file whose diff wasn't sent.
     - `notes`, `guidance`: context for the prompt (history notes; the team's
       own docs and examples). `file_notes`: notes for one file's own call in
       the per-file passes, by path.
@@ -164,7 +164,7 @@ def analyze(
     reviewed_now = set(result.packed.reviewed + result.packed.clipped) if result and result.packed and result.ran else set()
     reviewed_now |= set(large.reviewed) if large else set()
     reviewed_now -= unread
-    carried, gone = carry(previous or [], files, {f.fingerprint for f in found if f.rule not in exclude_rules}, reviewed_now, contents)
+    carried, gone = carry(previous or [], files, {f.fingerprint for f in found if f.rule not in exclude_rules}, reviewed_now)
     for finding in [f for f in carried if f.source == "model" and not shown(f, policy)]:  # the policy's bar may have risen since
         carried.remove(finding)
         if severity_rank(finding.severity) < severity_rank(policy.review.min_severity):
@@ -287,19 +287,16 @@ def still_there(prior: list[dict], files: list[FileDiff]) -> list[dict]:
     return [data for data in prior if data.get("fingerprint") in kept]
 
 
-def carry(prior: list[dict], files: list[FileDiff], current: set[str], reviewed_now: set[str],
-          contents: dict[str, str] | None = None) -> tuple[list[Finding], dict[str, str]]:
+def carry(prior: list[dict], files: list[FileDiff], current: set[str], reviewed_now: set[str]) -> tuple[list[Finding], dict[str, str]]:
     """Prior model findings whose code is still there (re-anchored to where it
-    is now), and the fingerprints of those whose code changed. Those on a file
-    whose diff wasn't sent stay as they were, and so do the checks' if the
-    checks couldn't read it either."""
-    from stratum_open.checks import unseen
-
+    is now), and the fingerprints of those whose code changed. All those on a
+    file whose diff wasn't sent stay as they were, and so do the checks': even
+    if it moved to where they read all of its text, some read only the diff."""
     by_path = {f.old_path: f for f in files if f.withheld and f.old_path} | {f.path: f for f in files}
     carried, gone = [], {}
     for data in prior:
         file = by_path.get(data.get("path", ""))
-        if not data.get("fingerprint") or not (data.get("source") == "model" or file is not None and unseen(file, contents or {})):
+        if not data.get("fingerprint") or not (data.get("source") == "model" or file is not None and file.withheld):
             continue
         fp = data["fingerprint"]
         if fp in current:

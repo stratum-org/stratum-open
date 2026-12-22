@@ -205,7 +205,8 @@ Which tools did you use, and for what?
 """
 
 
-def test_required_sections_are_off_by_default():
+def test_required_sections_are_off_by_default(monkeypatch):
+    monkeypatch.setattr("stratum_open.triage.unfilled_sections", None)  # it isn't even called: a long description takes it a while
     assert triage(facts(body=TEMPLATE), [], POLICY) == triage(facts(body=TEMPLATE), [], parse_policy("triage:\n  require_sections: []\n"))
     assert triage(facts(body=TEMPLATE), [], POLICY).key == "ready"
 
@@ -224,6 +225,7 @@ def test_a_description_without_a_required_section_needs_work_and_is_told_which()
 
 @pytest.mark.parametrize("heading", [
     "## AI disclosure", "# AI DISCLOSURE", "###### ai disclosure ######", "## AI disclosure:", "## **AI Disclosure**", "### 🤖 AI disclosure",
+    "## ℹ️ AI disclosure", "## 1️⃣ AI disclosure",
     "## :robot: AI disclosure", "## AI disclosure (required)", "## [AI disclosure](https://example.com/ai_policy)", "**AI disclosure**",
     "**AI disclosure:**", "__AI disclosure__:", "AI disclosure:", "AI Disclosure", "<h3>AI disclosure</h3>",
 ])
@@ -260,6 +262,8 @@ def test_a_required_section_ends_where_the_next_one_starts():
     assert unfilled_sections("# Summary\n## Testing\npytest", wanted) == [("Summary", True)]
     assert unfilled_sections("**Summary**\n\n**Screenshots**\nnone\n\n**Testing:** pytest", wanted) == [("Summary", True)]
     assert unfilled_sections("**Summary:**\nTesting: pytest", wanted) == [("Summary", True)]
+    # Bold lines divide a section whose own heading isn't one.
+    assert unfilled_sections("<summary>Testing</summary>\n\n**By hand**\n- [x] Clicked it", ("Testing",)) == []
     # A box in a list isn't a heading, and other headings that hold the words aren't this one.
     assert unfilled_sections("## Checklist\n- [ ] Testing\n- [x] Docs\n## Testing the summary\npytest", wanted) == [("Summary", False), ("Testing", False)]
     # The same heading twice: one answer will do.

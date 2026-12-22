@@ -124,7 +124,7 @@ def description_length(body: str) -> int:
 def _words(heading: str) -> str:
     """A heading as it's compared: its words, without case, emoji, Markdown,
     tags, punctuation or anything in parentheses ("(required)", a link)."""
-    return " ".join(re.findall(r"[^\W_]+", re.sub(r"\([^()]*\)|<[^<>]*>|:[\w+-]+:", " ", heading).casefold()))
+    return " ".join(re.findall(r"[^\W_]+", re.sub(r"\([^()]*\)|<[^<>]*>|:[\w+-]+:|.\ufe0f", " ", heading).casefold()))
 
 
 def unfilled_sections(body: str, wanted: tuple[str, ...]) -> list[tuple[str, bool]]:
@@ -134,12 +134,12 @@ def unfilled_sections(body: str, wanted: tuple[str, ...]) -> list[tuple[str, boo
     a comment can't be told from an answer, so it counts as one."""
     names = {key: name for name in wanted if (key := _words(name))}
     answered: dict[str, bool] = {}
-    section, depth = "", 0  # the wanted section a line is in, and its heading's level: 7 for one written as text
+    section, depth = "", 0  # the wanted section a line is in, and its heading's level: 7 for a bold line, which the next one ends
     for line in map(str.strip, _HTML_COMMENT.sub(r"\1", body).splitlines()):
         if _UNANSWERED.fullmatch(line):
             continue
         marks = re.match(r"#{1,6}(?=\s|$)", line)
-        level = marks.end() if marks else 7
+        level = marks.end() if marks else 7 if "**" in line or "__" in line else 6
         text = line[level:] if marks else line
         label = None if _words(text) in names else _LABEL.match(text.strip())
         title, rest = (label[2] or label[3], label[4]) if label else (text, "")
@@ -183,8 +183,7 @@ def triage(
         needs_work.append(f"{count(len(blocking), 'serious finding')} to fix: " + close_code("; ".join(sorted({f.title for f in blocking}))[:200]) + ".")
     if policy.triage.require_linked_issue and facts.unlinked:
         needs_work.append("No linked issue, and this project asks for one.")
-    unfilled = unfilled_sections(facts.body, policy.triage.require_sections)
-    if unfilled:
+    if policy.triage.require_sections and (unfilled := unfilled_sections(facts.body, policy.triage.require_sections)):
         needs_work.append("The description doesn't have every section this project asks for: "
                           + ", ".join(f"{'fill in' if there else 'add'} {in_code(name)}" for name, there in unfilled) + ".")
     if matches_description == "no":

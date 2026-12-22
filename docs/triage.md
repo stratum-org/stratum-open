@@ -101,7 +101,7 @@ Blank lines, `<!-- comments -->` and boxes nobody ticked aren't an answer. So in
 - Keep the instructions in comments. As plain text, they'd count as an answer.
 - Give "no" a box of its own, such as "No AI was used".
 
-Like `require_linked_issue`, this goes for every PR Stratum reviews, yours and a bot's included. `review.skip_bots` and `review.skip_authors` leave some out.
+Like `require_linked_issue`, this goes for every PR Stratum reviews, yours and a bot's included. `review.skip_bots` and `review.skip_authors` leave some out, but then Stratum doesn't review them at all.
 
 Editing the description doesn't start a review. The label changes at the next push, or when a maintainer comments `/stratum review`.
 

@@ -122,8 +122,14 @@ def check(files: list[FileDiff], contents: dict[str, str] | None = None) -> list
         removed = [(_anchor(hunk), re.sub(r"[\s?]", "", m.group(1))) for hunk in file.hunks for line in hunk.lines
                    if line.kind == "-" for m in _AWAITED.finditer(line.text)]
         seen = _read(root)
-        hits = {(call.line, call.name): why for calls in seen.calls.values() for call in calls if call.line in added
-                for why in [_evidence(call, seen, removed, added)] if why}
+        whys: dict[tuple[Any, ...], str | None] = {}  # one answer for all the calls of a callee
+        hits = {}
+        for call in (call for calls in seen.calls.values() for call in calls if call.line in added):
+            key = (call.name, call.scope, call.callback)
+            if key not in whys:
+                whys[key] = _evidence(call, seen, removed, added)
+            if whys[key]:
+                hits[call.line, call.name] = whys[key]
         findings.extend(_finding(file.path, number, name, why) for (number, name), why in sorted(hits.items()))
     return findings
 
@@ -150,6 +156,7 @@ class _Function:
     is_async: bool
     binds: set[str]
     lines: range
+    span: range  # its bytes in the file: a function that starts in it is within it, as functions nest
 
     def binder(self, name: str) -> _Function | None:
         """The function a name belongs to here, or None for the module's."""
@@ -160,10 +167,7 @@ class _Function:
 
     def inside(self, other: _Function) -> bool:
         """Whether this is `other` or a function within it."""
-        scope: _Function | None = self
-        while scope is not None and scope is not other:
-            scope = scope.outer
-        return scope is not None
+        return self.span.start in other.span
 
 
 @dataclass
@@ -174,7 +178,7 @@ class _Call:
     owner: int | None  # the class body or object literal `this` belongs to, when that's known
     function: _Function | None
 
-    @property
+    @functools.cached_property  # read only once every function's names are known
     def scope(self) -> _Function | int | None:
         """Where the name is bound: `this.` names in their class or object,
         others in the function that binds their first part, or the module."""
@@ -321,7 +325,7 @@ def _read(root: Any) -> _Seen:
             if kind == "class_body":
                 owner = node.id  # an object's own `this` starts in its methods, below
         elif kind == "class_static_block":
-            function = _Function(function, False, set(), _lines(node))
+            function = _Function(function, False, set(), _lines(node), range(node.start_byte, node.end_byte))
         elif kind in _FUNCTIONS and node.is_named:
             parent = node.parent
             if kind == "method_definition":
@@ -338,7 +342,7 @@ def _read(root: Any) -> _Seen:
                     if function is not None:
                         function.binds.add(_text(name))
             params = node.child_by_field_name("parameters") or node.child_by_field_name("parameter")
-            function = _Function(function, _is_async(node), set(_bound(params)) if params is not None else set(), _lines(node))
+            function = _Function(function, _is_async(node), set(_bound(params)) if params is not None else set(), _lines(node), range(node.start_byte, node.end_byte))
         elif kind in ("variable_declarator", "for_in_statement", "catch_clause"):
             target = node.child_by_field_name("name") or node.child_by_field_name("left") or node.child_by_field_name("parameter")
             names = list(_bound(target)) if target is not None else []

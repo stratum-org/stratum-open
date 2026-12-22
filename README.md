@@ -162,7 +162,7 @@ With the CLI, `--sarif FILE` writes the same file for `stratum-open review --loc
 - **Checks that need no model** catch what's risky whoever wrote it:
   - secrets in code, `eval`, shell commands and SQL built from strings, and CORS opened to everyone;
   - workflow changes that hand out a write token: `pull_request_target`, write permissions, unpinned third-party actions, and `${{ github.event... }}` inside `run:`;
-  - new dependencies, packages published days ago, packages that don't exist (a typo, or a name an AI invented that someone could register), look-alike names such as `reqeusts` (never one of the 10,000 most-downloaded packages on PyPI or npm, or the 8,000 on crates.io, except the few that people install by mistake, such as `attr` for `attrs`: [how that was chosen](benchmark/README.md#look-alike-names)), and, when your policy turns it on, a dependency pinned to a version with published security advisories in the [OSV](https://osv.dev) database;
+  - new dependencies, packages published days ago, packages that don't exist (a typo, or a name an AI invented that someone could register), look-alike names such as `reqeusts` (never one of the 10,000 most-downloaded packages on PyPI or npm, or the 8,000 on crates.io, except the few that people install by mistake, such as `attr` for `attrs`: [how that was chosen](benchmark/README.md#look-alike-names)), and, when your policy turns it on, a dependency pinned to a version with published security advisories in the [OSV](https://osv.dev) database (critical, and for a maintainer, when OSV lists that version as malicious);
   - edits to files that steer coding agents (`AGENTS.md`, `.cursorrules`, `.github/copilot-instructions.md`, `.codex/`, skills in `.agents/skills/`…; not a plain `skills/` folder or a plugin manifest), and hidden Unicode in any added line;
   - imports that break your module rules;
   - in Python, when your policy sets `checks.unknown_names: true`, an import or a call of a name its module doesn't define: `from app.utils import normalize_path` when `utils.py` has no such function, or `os.path.makedirs`. It reads your own modules and 47 of the standard library's, and says nothing where it can't be sure;
@@ -209,7 +209,7 @@ It's all off by default. Any of these keys turns it on, and each review then rea
 
 - `triage.agent_prs.label: true` adds `triage: agent-written` (`triage.labels.agent_written`) to a likely PR, when `triage.enabled` is on. The label says who probably wrote the PR, not whether it's any good;
 - `triage.agent_prs.needs_maintainer: true` sorts a likely PR as `needs a maintainer`;
-- `triage.agent_prs.require_tests: true` sorts a likely PR that changes code and no test as `needs work`;
+- `triage.agent_prs.require_tests: true` sorts a likely PR that changes code and adds or updates no test as `needs work`;
 - `review.agent_prs_logic_pass: true` runs `review.logic_pass` on likely PRs only.
 
 `stratum-open replay owner/repo` shows the result on each of your closed PRs, with whatever your policy says, so you can see what it would mark before you turn it on. Set the keys back to `false` to turn it off.
@@ -424,7 +424,7 @@ They were measured on the planted bugs, and again on 20 cases kept back until th
 
 How much a review asks of the model depends on the model. `review.profile: auto` asks the model's server for its size:
 - **`small`**, for models up to about 20B: a compact diff, 1–3 model calls.
-- **`large`**, for bigger ones: the new and old code shown apart, a bigger context window, and Bandit's low-severity results too. It also reviews the 15 most important files one at a time, the top 5 of them again for security, performance and logic, and writes a walkthrough. That's up to about 29 model calls a PR, 4 at a time, instead of 1–3, so check the cost on a paid API. Set `review.file_reviews: 0` to keep the rest of `large` without them.
+- **`large`**, for bigger ones: the new and old code shown apart, a bigger context window, and Bandit's low-severity results too. It also reviews the 15 most important files one at a time, the top 5 of them again for security, performance and logic, and writes a walkthrough. That's up to about 29 model calls a PR, 4 at a time, instead of 1–3, so check the cost on a paid API. Set `review.file_reviews: 0` to keep the rest of `large` without them; that turns off the walkthrough too, which is written from those reviews.
 
 A profile only fills in settings your policy file doesn't set, so anything you set stays as you set it. Each review says which profile it used and why. `review.mode` (`general`, `security`, `performance` or `maintainability`) sets what the per-file passes look for first.
 
@@ -432,7 +432,7 @@ Small models make more mistakes than large ones, so Stratum checks their answers
 - a finding goes on the line whose code the model quoted, not the line number it guessed;
 - a suggested fix is offered only where the model showed which lines it replaces;
 - anything outside the diff is dropped;
-- a finding that only describes the change ("New function") is dropped, and one vague worry repeated down a file becomes one finding.
+- a finding whose title only describes the change ("New function") is dropped unless the model calls it critical, and one vague worry repeated down a file becomes one finding.
 
 The [benchmark](benchmark/) reviews real merged PRs with each model, and findings are marked right or wrong, by a person unless the run's notes say otherwise. Its results are published in `benchmark/results/` as each run finishes.
 
@@ -451,11 +451,12 @@ The release after 0.3.0 rebuilds the triage queue issue after each PR's review, 
 
 The first two work on 0.3.0 and are in the example already. The `queue` job and `triage-queue: false` are commented out there until the release that has the `queue` action, since `stratum-org/stratum-open/queue@v0.3.0` doesn't exist. Uncomment them together when you pin that release: `triage-queue: false` without the job stops the daily rebuild. Without either, the daily run rebuilds the queue as before.
 
-Three more changes in that release:
+Four more changes in that release:
 
 - **Bandit.** The Action installs it, so its Python security checks run on every PR. `checks.bandit: false` turns them off.
 - **`actions: read`.** On a private repo, the workflow needs `actions: read` in its `permissions:` block (the example has it), and an existing GitHub App install has to accept the new "Actions: read" permission. Without it, CI that's waiting for a maintainer's approval reads as passing again, and the only sign is a line in the job's log.
 - **`replay --json`'s `ci` field** is now a string (`"passed"`, `"failed"`, `"pending"`, `"held"` or `"none"`), not `true`/`false`/`null`.
+- **`replay --json`'s `linked_issues`** can now hold text as well as numbers: an issue in another repository is named in full, as `"acme/other#5"`.
 
 ## Upgrading to 0.3.0
 

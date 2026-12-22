@@ -393,6 +393,12 @@ def test_files_that_are_not_the_projects_python_are_left_alone(tmp_path):
         assert found(tmp_path / path.replace("/", "-"), files, RENAME) == [], path
 
 
+def test_a_file_too_deep_to_follow_doesnt_hide_a_use_elsewhere(tmp_path):
+    deep = {"app/tables.py": "from app.http import parse_cookie\nif a == 0:\n    pass\n" + "".join(f"elif a == {i}:\n    pass\n" for i in range(600))}
+    [finding] = found(tmp_path, CHECKOUT | deep, RENAME)
+    assert finding.title == TITLE and "`app/request.py:1`" in finding.detail and "`app/tables.py:1`" in finding.detail
+
+
 def test_the_caps(tmp_path, monkeypatch):
     repo = write(tmp_path, CHECKOUT | {"app/views.py": "from app.http import parse_cookie\n"})
     assert len(removed_name_findings([RENAME], ON, repo)) == 1

@@ -190,7 +190,8 @@ class Model:
                 # 400, or 422 from an API that checks the fields it's sent (Mistral's)
                 if exc.status not in (400, 422) or optional is None:
                     raise
-                del body[optional]
+                # The one the error names goes first: dropping `reasoning_effort` over a refused temperature lets the model think at length.
+                del body[next((key for key in (optional, "response_format", "temperature") if key in body and key in str(exc)), optional)]
         choices = data.get("choices")
         first = choices[0] if isinstance(choices, list) and choices else None
         message = first.get("message") if isinstance(first, dict) else None
@@ -328,18 +329,23 @@ def repair_text(text: str) -> str:
     return text.replace("�", "")
 
 
-def parse_json(text: str) -> Any | None:
+_FILLED = r'"%s"\s*:\s*\[?\s*(?=\{)'  # a key that holds an object, in a list or without one
+
+
+def parse_json(text: str, key: str = "") -> Any | None:
     """The first JSON object in a model's reply. Small models wrap it in
     fences (sometimes with prose around them), add a sentence after it, leave
     a trailing comma, or write near-JSON (single quotes, unquoted keys) that
     YAML still reads. Only an object is ever returned, and an object with
-    keys beats a stray `{}` in the prose before the answer."""
+    keys beats a stray `{}` in the prose before the answer. With `key`, one
+    that has something in it beats one where it's empty, and that beats one
+    without it: JSON quoted before the answer, or an object wrapped around it."""
     if not isinstance(text, str):
         return None
     text = repair_text(text).strip()
     blocks = [m.group(1) for m in _FENCE_ANYWHERE.finditer(text) if "{" in m.group(1)] + [text]
     decoder = json.JSONDecoder()
-    empty: dict | None = None
+    other: dict | None = None
     for block in blocks:
         start = block.find("{")
         tries = 0
@@ -358,10 +364,10 @@ def parse_json(text: str) -> Any | None:
                     continue
             if decoded is None:
                 break
-            if isinstance(decoded, dict) and decoded:
+            if isinstance(decoded, dict) and decoded and (not key or decoded.get(key)):
                 return decoded
-            if isinstance(decoded, dict) and empty is None:
-                empty = decoded
+            if isinstance(decoded, dict) and (not other or key in decoded and key not in other):
+                other = decoded
             start = block.find("{", start + 1)
         end = block.rfind("}")
         if start >= 0 and start < end:
@@ -369,9 +375,10 @@ def parse_json(text: str) -> Any | None:
                 value = yaml.safe_load(block[start: end + 1])
             except yaml.YAMLError:
                 value = None
-            if isinstance(value, dict) and value:
+            if isinstance(value, dict) and value and (not key or key in value or other is None):
                 return value
-    return empty
+    # When what the key holds is in an object that didn't parse, that's the answer, cut off, and `other` was only quoted before it.
+    return None if key and re.search(_FILLED % key, text) else other
 
 
 def salvage(text: str) -> dict[str, Any] | None:
@@ -381,7 +388,7 @@ def salvage(text: str) -> dict[str, Any] | None:
     nothing."""
     text = repair_text(text or "")
     out: dict[str, Any] = {}
-    for key in ("summary", "matches_description", "mismatch"):
+    for key in ("summary", "matches_description", "mismatch", "change_summary", "why_it_matters"):
         match = re.search(rf'"{key}"\s*:\s*"((?:[^"\\]|\\.)*)"', text)
         if match:
             try:
@@ -389,7 +396,7 @@ def salvage(text: str) -> dict[str, Any] | None:
             except ValueError:
                 out[key] = match.group(1)
     findings: list[dict[str, Any]] = []
-    start = re.search(r'"findings"\s*:\s*\[', text)
+    start = re.search(_FILLED % "findings", text) or re.match(r"[^{]*\[(?=\s*\{)", text)  # or a list with no object around it
     if start:
         decoder, index = json.JSONDecoder(), start.end()
         while True:

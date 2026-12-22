@@ -577,7 +577,7 @@ def test_a_local_review_takes_the_instruction_files_from_what_it_compares_with(c
 def test_a_local_review_says_what_the_model_didnt_read(committed, capsys, monkeypatch, how):
     repo, git = committed
     (repo / ".stratum").mkdir()
-    (repo / ".stratum" / "policy.yml").write_text("review:\n  max_chunks: 1\n")
+    (repo / ".stratum" / "policy.yml").write_text("review:\n  max_chunks: 1\nchecks:\n  bandit: false\n")  # or a line says when it isn't installed
     git("add", ".")
     git("commit", "-q", "-m", "Add a policy")
     (repo / "big.py").write_text("".join(f"line_{n} = call({n})\n" for n in range(6000)))

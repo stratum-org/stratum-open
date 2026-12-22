@@ -18,7 +18,7 @@ from stratum_open import agent_prs
 from stratum_open.checks.dependencies import OSV_RULES, REGISTRY_RULES
 from stratum_open.checks.tools import Worktree
 from stratum_open.diff import FileDiff, parse_diff, sendable
-from stratum_open.engine import EngineResult, analyze, default_conclusion, effective_policy, settle, snippet_of  # noqa: F401  (effective_policy: re-exported)
+from stratum_open.engine import COVERED, EngineResult, analyze, default_conclusion, effective_policy, reported, settle, snippet_of  # noqa: F401  (effective_policy: re-exported)
 from stratum_open.findings import Finding, placeable, rank, risk_score
 from stratum_open.github import feedback, publish
 from stratum_open.github.api import GitHub, GitHubError
@@ -254,7 +254,6 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         log=(lambda prompt, reply: ctx.storage.record_job(gh.repo, number, "prompt", "logged", prompt_log=f"{prompt}\n\n---\n\n{reply}")),
     )
     policy, findings, result, gone = engine.policy, engine.findings, engine.review, dict(engine.gone)
-    every = engine.findings + engine.covered + engine.excluded
     # Before the check sweep below, which would call an ignored check "fixed".
     hidden: list[Finding] = []  # left out for being like comments maintainers rejected before (review.learn_from_history)
     for finding in engine.excluded:
@@ -375,9 +374,11 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
             if added or added_rules:
                 ignored.update(added)
                 ignored_rules.update(added_rules)
-                kept, left_out = settle(every, ignored, ignored_rules, {f.fingerprint for f in findings})
+                kept, left_out = settle(engine.found, ignored, ignored_rules, reported(state.findings))
                 for finding in left_out:
                     gone.setdefault(finding.fingerprint, "Ignored on this PR.")
+                for finding in engine.found:  # with a rule out of the way, one it covered can cover another
+                    gone.setdefault(finding.fingerprint, COVERED)
                 findings = rank(kept)
                 score = max(0, min(100, risk_score(findings)))
                 conclusion = default_conclusion(findings, complete, policy, score)
@@ -423,11 +424,14 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         agent=agent.line() if agent is not None else "", model_off=ctx.model is None and endpoint_off(ctx.policy.review.endpoint),
         same_issue=same_issue,
     )
+    current = {f.fingerprint for f in findings}
     saved = [publish.state_finding(f, snippet_of(f, files)) for f in findings if f.source == "model" or f.rule in LOOKUP_RULES]
-    # What the model found under a check's finding is saved too: the check's rule may be ignored or muted later, and the
-    # model isn't asked again.
-    alone, _ = settle([f for f in every if f.source == "model"], ignored, ignored_rules)
-    saved += [{**publish.state_finding(f, snippet_of(f, files)), "covered": True} for f in alone if f not in findings]
+    # One left out for another is saved too: the other may be fixed, ignored or muted while this one's code is still
+    # there, and nobody is asked again. Not one that only says what was ignored in other words.
+    before, ignored_here = reported(state.findings), [f for f in engine.found if f.fingerprint in ignored]
+    covered = {f.fingerprint: f for f in engine.found if (f.source == "model" or f.rule in LOOKUP_RULES) and f.fingerprint not in current
+               and settle([*ignored_here, f], ignored, ignored_rules, before)[0]}
+    saved += [{**publish.state_finding(f, snippet_of(f, files)), "covered": True, "reported": fp in before} for fp, f in covered.items()]
     # The next review reads what changed since this head, plus `unread`, so
     # it reads those again rather than calling a review it never finished
     # complete. A list too long for the summary comment keeps the old head
@@ -463,7 +467,6 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         # The early post's threads are left out, so what's chosen below is what it would be without them.
         posted_early = _early_threads(threads, early, ctx.bot) if early else {}
         threads = [t for t in threads if not any(t is e for e in posted_early.values())]
-        current = {f.fingerprint for f in findings}
         saved_before = {f.get("fingerprint") for f in state.findings}
         for thread in threads:  # checks run on every push, so a check's finding that's gone is fixed
             marker = publish.thread_marker(thread, ctx.bot)

@@ -67,11 +67,11 @@ class PR:
             event, payload = "pull_request_review_comment", {"pull_request": {"number": 7}}
         commands.handle(self.ctx(), event, {"action": "created", "comment": comment, **payload})
 
-    def ignore_midway(self, rule):
-        """A rule ignored during the next review, once the engine is done."""
+    def ignore_midway(self, rule, fingerprint=None):
+        """A rule or a finding ignored during the next review, once the engine is done."""
         def linked_issues(number):
             del self.gh.linked_issues
-            commands._record_ignore(self.gh, number, BOT, fingerprint=None, rule=rule)
+            commands._record_ignore(self.gh, number, BOT, fingerprint=fingerprint, rule=rule)
             return self.gh.linked_issues(number)
 
         self.gh.linked_issues = linked_issues
@@ -148,6 +148,56 @@ def test_a_finding_that_takes_the_place_of_the_last_reviews_closes_its_thread():
     assert pr.threads() == [("None times seats", COVERED), ("Crash without a price", "")]
     pr.push(new_file("app/a.py", "x = 1"), "app/a.py")
     assert pr.review()[0] == [] and [bool(closed) for _, closed in pr.threads()] == [True, True]
+
+
+TOTAL = ["def total(prices, seats, n):", "    first = prices.get(seats)", "    whole = first * seats", "    half = whole // 2", "    return half / n"]
+
+
+@pytest.mark.parametrize("how", ["fixed", "ignored", "ignored midway"])
+def test_a_finding_another_covers_is_back_once_the_other_is_gone(how):
+    zero, rounded = said(TOTAL[4], "Division by zero"), said("\n".join(TOTAL[3:]), "Rounded too early", "medium")
+    crash = said("\n".join(TOTAL[1:]), "Crash without a price", "high")
+    pr = PR(new_file("app/a.py", *TOTAL))
+    for n, finding in enumerate((zero, rounded, crash)):  # each covers those before it
+        pr.push(new_file("app/a.py", *TOTAL, f"x = {n}"), "app/a.py")
+        pr.review(finding)
+    assert pr.threads() == [("Division by zero", COVERED), ("Rounded too early", COVERED), ("Crash without a price", "")]
+    if how == "fixed":
+        fixed = [TOTAL[0], "    first = prices[seats]", TOTAL[2], "    half = whole / 2", TOTAL[4]]
+        pr.push(new_file("app/a.py", *fixed), "app/a.py")
+        assert pr.review()[0] == ["model:division-by-zero"]
+    elif how == "ignored":
+        pr.comment("/stratum ignore", reply_to="Crash without a price")
+    else:
+        fingerprint = publish.thread_fingerprint(pr.gh.threads[2], BOT)
+        pr.ignore_midway(None, fingerprint)
+        assert pr.review()[0] == ["model:rounded-too-early"]
+    back = "Division by zero" if how == "fixed" else "Rounded too early"
+    assert pr.threads()[2][1] and pr.threads()[3:] == [(back, "")]
+    pr.push(new_file("app/a.py", "x = 1"), "app/a.py")
+    assert pr.review()[0] == [] and all(closed for _, closed in pr.threads())
+
+
+def test_what_says_an_ignored_finding_in_other_words_isnt_kept_for_later():
+    crash, again = said("\n".join(TOTAL[1:3]), "Crash without a price", "high"), said(TOTAL[2], "None times seats")
+    pr = PR(new_file("app/a.py", *TOTAL))
+    assert pr.review(crash, again)[0] == ["model:crash-without-a-price"]
+    pr.comment("/stratum ignore", reply_to="Crash without a price")
+    for n in range(2):
+        pr.push(new_file("app/a.py", *TOTAL, f"x = {n}"), "app/a.py")
+        assert pr.review()[0] == [] and len(pr.threads()) == 1
+
+
+def test_a_reported_finding_covered_after_an_ignore_midway_is_closed_and_kept():
+    lines = [*SHELL[:2], "    token = md5(name)", SHELL[2]]
+    pr = PR(new_file("app/a.py", *lines))
+    assert pr.review(said(lines[2], "Weak hash", category="security"))[0] == ["code/shell", "model:weak-hash"]
+    pr.push(new_file("app/a.py", *lines, "x = 1"), "app/a.py")
+    pr.ignore_midway("code/shell")  # which covered what the model says of both lines now
+    assert pr.review(said("\n".join(lines[1:3]), "Unsafe name", "high", "security"))[0] == ["model:unsafe-name"]
+    assert pr.threads() == [("Command run through a shell", "Ignored on this PR."), ("Weak hash", COVERED), ("Unsafe name", "")]
+    pr.push(new_file("app/a.py", lines[0], "    pack_safely(name)", *lines[2:]), "app/a.py")
+    assert pr.review()[0] == ["model:weak-hash"] and pr.threads()[2:] == [("Unsafe name", "Resolved: the code this was about has changed."), ("Weak hash", "")]
 
 
 def test_a_checks_thread_isnt_called_fixed_when_the_model_reports_the_same_line():
@@ -251,6 +301,7 @@ class Internet:
 
     def __init__(self):
         self.down, self.missing = (), {"nosuchpkg"}
+        self.advisories = [{"id": "GHSA-aaaa", "database_specific": {"severity": "CRITICAL"}}]
 
     def get(self, url, **_):
         if "pypi" in self.down:
@@ -262,8 +313,7 @@ class Internet:
     def post(self, url, json, **_):
         if "osv" in self.down or ("osv records" in self.down and url.endswith("/query")):
             raise requests.Timeout
-        bad = [{"id": "GHSA-aaaa", "database_specific": {"severity": "CRITICAL"}}]
-        answers = [{"vulns": bad} if (q["package"]["name"], q["version"]) == ("oldpkg", "1.0") else {} for q in json.get("queries", [json])]
+        answers = [{"vulns": self.advisories} if (q["package"]["name"], q["version"]) == ("oldpkg", "1.0") else {} for q in json.get("queries", [json])]
         return Reply({"results": answers} if "queries" in json else answers[0])
 
 
@@ -319,6 +369,20 @@ def test_the_checks_posted_early_keep_a_dependencys_finding_too():
     pr.context["lookup"] = PackageLookup(internet)
     assert [f.rule for f in post_early(pr.ctx(), 7).findings] == ["deps/missing"]
     assert pr.threads() == [("nosuchpkg isn't on PyPI", "")]
+
+
+def test_an_advisory_another_finding_covers_outlasts_an_outage():
+    pr, internet = PR(new_file("requirements.txt", "oldpkg==1.0", "other"), OSV_ON), Internet()
+    internet.advisories[0]["database_specific"]["severity"] = "HIGH"  # less than the model's
+    assert "deps/vulnerable" in asked(pr, internet)[0]
+    internet.down = ()
+    pr.push(new_file("requirements.txt", "oldpkg==1.0", "other", "# x"), "requirements.txt")
+    pr.context["lookup"] = PackageLookup(internet)
+    hashes = said("oldpkg==1.0\nother", "No hashes", "critical", "dependency", "requirements.txt")
+    assert "deps/vulnerable" not in pr.review(hashes)[0] and ("oldpkg 1.0 has a known vulnerability", COVERED) in pr.threads()
+    pr.push(new_file("requirements.txt", "oldpkg==1.0", "other==2.0", "# x"), "requirements.txt")
+    rules, _, conclusion = asked(pr, internet, "osv")
+    assert "deps/vulnerable" in rules and conclusion == "neutral"
 
 
 def test_a_dependency_past_the_most_that_are_looked_up_keeps_its_finding(monkeypatch):

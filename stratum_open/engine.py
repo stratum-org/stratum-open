@@ -8,10 +8,10 @@ calls it directly, passing its own settings and hooks.
 2. the checks, then the model's review of the files in scope: in `large`,
    the per-file and lens passes first (`review_large`), then the chunked
    review every profile gets;
-3. placing findings on the diff's lines, fingerprinting and de-duplicating;
+3. placing findings on the diff's lines, and fingerprinting;
 4. carrying over the last review's findings whose code is still there;
-5. dropping excluded findings, then the caller's `weigh`, ranking,
-   the score and the conclusion;
+5. dropping excluded findings and de-duplicating the rest (`settle`), then
+   the caller's `weigh`, ranking, the score and the conclusion;
 6. in `large`, the walkthrough and summary, written from the findings kept.
 
 Everything an embedder needs to change is an argument; nothing here reads
@@ -33,6 +33,7 @@ from stratum_open.review import VERIFY_PROMPTS, ReviewResult, _find, _norm, fail
 from stratum_open.review_large import LargeReview, review_files, synthesize
 
 MAX_SNIPPET = 300  # characters of the code a finding is on that are saved with it
+COVERED = "Covered by another finding on the same lines."  # why a finding left out for another is no longer reported
 
 
 @dataclass
@@ -52,7 +53,7 @@ class EngineResult:
     unread: set[str] = field(default_factory=set)  # paths whose model call failed or was cut off: read them again next time
     model_settings: dict[str, Any] = field(default_factory=dict)  # dotted keys filled in for the model's family, e.g. gpt-oss's review.reasoning
     check_notes: list[str] = field(default_factory=list)  # coverage lines: the checks that couldn't run or finish (go vet, Clippy), and why
-    covered: list[Finding] = field(default_factory=list)  # findings left out for another on the same lines, whose rule may be muted later
+    found: list[Finding] = field(default_factory=list)  # every finding, before `settle` left out any for another, or as ignored or muted
     unanswered: list[str] = field(default_factory=list)  # dependencies no registry, or OSV, answered about; what `previous` says of them stays
 
 
@@ -170,12 +171,11 @@ def analyze(
         else:  # `review.quiet` was turned on since
             gone[finding.fingerprint] = "Hidden: this project's reviews leave out comments like this one, which don't name a defect."
     found += carried
-    standing = {data.get("fingerprint") for data in previous or [] if not data.get("covered")}
-    kept, excluded = settle(found, exclude_fingerprints, exclude_rules, standing)
+    kept, excluded = settle(found, exclude_fingerprints, exclude_rules, reported(previous or []))
     settled = {f.fingerprint for f in kept + excluded}
-    covered = [f for f in found if f.fingerprint not in settled]
-    for finding in covered:
-        gone.setdefault(finding.fingerprint, "Covered by another finding on the same lines.")
+    for finding in found:
+        if finding.fingerprint not in settled:
+            gone.setdefault(finding.fingerprint, COVERED)
 
     bonus = 0
     if weigh is not None:
@@ -190,7 +190,12 @@ def analyze(
     total = score(kept, bonus) if score is not None else max(0, min(100, risk_score(kept) + bonus))
     verdict = conclusion(kept, total, complete) if conclusion is not None else default_conclusion(kept, complete, policy, total)
     return EngineResult(kept, gone, excluded, result, policy, profile, profile_why, total, verdict, complete, large=large,
-                        unread=unread, model_settings=model_settings, check_notes=check_notes, covered=covered, unanswered=unanswered)
+                        unread=unread, model_settings=model_settings, check_notes=check_notes, found=found, unanswered=unanswered)
+
+
+def reported(previous: list[dict[str, Any]]) -> set[str]:
+    """The fingerprints of the saved findings that have been on the PR, those another covers now included."""
+    return {data.get("fingerprint", "") for data in previous if data.get("reported", True)}
 
 
 def settle(findings: list[Finding], fingerprints: Collection[str], rules: Collection[str],

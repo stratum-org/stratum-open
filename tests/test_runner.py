@@ -323,8 +323,8 @@ def test_the_coverage_lines_name_files_only_as_code():
     from types import SimpleNamespace
 
     from stratum_open.checks import bandit
-    from stratum_open.diff import Packed, parse_diff, quote_path
-    from stratum_open.runner import _coverage, _large_coverage, _left_out_line
+    from stratum_open.diff import FileDiff, Packed, parse_diff, quote_path
+    from stratum_open.runner import _coverage, _large_coverage, _left_out_line, not_read
 
     path = f"app/{LOUD}.py"
     old, new = quote_path("a/tests/a.py"), quote_path(f"b/{path}")
@@ -332,7 +332,8 @@ def test_the_coverage_lines_name_files_only_as_code():
     result = SimpleNamespace(packed=Packed(chunks=["x"], reviewed=[], clipped=[path], omitted=[path], skipped=[]), ran=True, calls=[])
     lines = _coverage(result, False, None, "", files, {path: "x = 1\n"}) + _large_coverage(SimpleNamespace(files=[SimpleNamespace(path=path, status="failed")]))
     lines.append(_left_out_line("Bandit", bandit, [path], {}))
-    assert sum("acme" in line for line in lines) == 5
+    lines += not_read("GitHub sent", [FileDiff(path, binary=True)], {}, parse_policy(""))
+    assert sum("acme" in line for line in lines) == 6
     assert "@acme" not in outside_code("\n".join(lines))
 
 

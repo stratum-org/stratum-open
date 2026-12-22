@@ -254,7 +254,8 @@ _PY_SHELL_CALL = re.compile(
     r"\b(?:os\.(?:system|popen)|subprocess\.(?:getoutput|getstatusoutput)|(?:asyncio\.)?create_subprocess_shell)\s*\("
 )
 _JS_CP_EXEC = re.compile(r"\b(?:child_process|childProcess|cp)\.exec(?:Sync)?\s*\(")
-_JS_BARE_EXEC = re.compile(r"(?<![\w.$])exec(?:Sync)?\s*\(")
+# In a regex, `exec (` can be followed by `?:`, `\w` or `.*`, which start no argument (`\u0061` can).
+_JS_BARE_EXEC = re.compile(r"(?<![\w.$])exec(?:Sync)?\s*\((?!\?|\\[^u]|\.[*+])")
 _JS_SHELL_OPTION = re.compile(r"\b(?:spawn|spawnSync|execFile|execFileSync)\s*\(.*\bshell\s*:\s*true\b")
 
 

@@ -253,6 +253,18 @@ def test_a_call_in_a_trailing_comment_is_not_flagged(path, line, expected):
     assert set(rules(run(diff(path, [line])))) & {"code/eval", "code/shell"} == expected
 
 
+@pytest.mark.parametrize("line,expected", [
+    ("const full = command.replace(/^npm exec (?:-- )?/, 'npx ');", set()),
+    (r"if (/^exec(\w+)/.test(name) || /exec (.*)/.test(name)) return;", set()),
+    (r"exec(command.replace(/^npm exec (?:-- )?/, 'npx '));", {"code/shell"}),
+    (r"name = line.match(/^npm exec (?:-- )?/); exec (command);", {"code/shell"}),
+    (r"exec(\u0063ommand);", {"code/shell"}),
+    ("exec(...args);", {"code/shell"}),
+])
+def test_exec_in_a_regex_runs_nothing(line, expected):
+    assert set(rules(run(diff("tools/run.js", ["import { exec } from 'node:child_process';", line])))) & {"code/shell"} == expected
+
+
 def test_a_line_of_many_strings_and_calls_is_read_fast():
     # Just under MAX_LINE. Only the last of the calls is one to flag, and in the second line a comment hides it.
     python, javascript = '"#"' * 800 + "eval()" * 400, '"//"' * 700 + "eval()" * 300

@@ -96,4 +96,4 @@ def _compile(pattern: str) -> re.Pattern:
     direct = not folder and body.endswith("/*") and not body.endswith("/**")  # src/*/ names folders, so it covers their contents
     prefix = "" if anchored else "(?:.*/)?"
     suffix = "" if direct else "/.*" if folder else "(?:/.*)?"
-    return re.compile(f"^{prefix}{glob_regex(body)}{suffix}$")
+    return re.compile(f"^{prefix}{glob_regex(body)}{suffix}$", re.DOTALL)  # a path can hold a newline

@@ -502,7 +502,7 @@ def _glob(pattern: str) -> re.Pattern:
         body = pattern.lstrip("/")
         if body.endswith("/"):  # a folder: everything in it
             body += "**"
-        compiled = _GLOB_CACHE[pattern] = re.compile(glob_regex(body))
+        compiled = _GLOB_CACHE[pattern] = re.compile(glob_regex(body), re.DOTALL)  # a path can hold a newline
     return compiled
 
 

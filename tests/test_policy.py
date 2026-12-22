@@ -183,6 +183,12 @@ def test_glob_rules():
     assert not policy.needs_human("docs/ab.txt")
 
 
+@pytest.mark.parametrize("path", [".github/workflows/a\nb.yml", ".github/workflows/\n/ci.yml", ".stratum/a\nb", ".stratum/policy.yml\n"])
+def test_a_newline_in_a_name_doesnt_take_a_file_out_of_a_glob(path):
+    assert Policy().needs_human(path)
+    assert matches_any(path, ("**",)) and parse_policy("review:\n  ignore_paths: ['.*/**']\n").ignored(path)
+
+
 def test_a_day_count_past_the_cap_is_read_as_the_cap_and_the_rest_still_applies():
     policy = parse_policy("data:\n  findings_retention_days: 99999\nreview:\n  ignore_paths: [vendor/**]\n")
     assert (policy.source, policy.errors) == ("file", ())

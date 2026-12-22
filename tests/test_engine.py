@@ -47,6 +47,15 @@ def test_checks_only_without_a_model():
     assert result.conclusion == "neutral"  # the SQL check is high
 
 
+def test_a_large_profile_set_in_the_policy_holds_for_the_checks_without_a_model():
+    files = parse_diff("diff --git a/auth/login.py b/auth/login.py\nnew file mode 100644\n--- /dev/null\n+++ b/auth/login.py\n@@ -0,0 +1 @@\n+x = 1\n")
+    large = parse_policy("review:\n  profile: large\n  parallel_calls: 1\n")
+    for model in (FakeModel(), None):
+        result = analyze(title="Add login", description="", files=files, policy=large, model=model)
+        assert (result.profile, result.policy.checks.bandit_low) == ("large", True)
+        assert [f.rule for f in result.findings] == ["heuristic/auth-path"]
+
+
 def test_the_model_review_merges_with_the_checks_and_reports_the_profile():
     class Big(FakeModel):
         def describe(self):

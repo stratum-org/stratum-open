@@ -243,7 +243,7 @@ def _effective_policy(policy: Policy, model: Any | None) -> tuple[Policy, str, s
         info = describe() if callable(describe) else ModelInfo()
     except Exception:  # a model that can't be asked is still a model that can be called; guess, as the docstring says
         info = ModelInfo()
-    profile = choose(policy, info) if model is not None else "small"
+    profile = choose(policy, info)
     policy = apply(policy, profile, info)
     applied: dict[str, Any] = {}
     if model is not None:

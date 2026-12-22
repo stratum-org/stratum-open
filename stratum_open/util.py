@@ -40,8 +40,11 @@ def in_code(text: str, limit: int = 200) -> str:
 
 
 def close_code(text: str) -> str:
-    """`text`, just cut short, with the code span the cut left open closed."""
-    return text + "`" * (text.count("`") % 2)
+    """`text`, just cut short, with the code span or block the cut left open closed."""
+    unclosed = ""
+    for run in re.findall("`+", text):
+        unclosed = run if not unclosed else "" if run == unclosed else unclosed
+    return text + unclosed
 
 
 def redact(text: str) -> str:

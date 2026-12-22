@@ -48,6 +48,7 @@ def test_a_name_the_pr_chose_stays_in_one_code_span(name, span):
 def test_a_cut_closes_the_code_span_it_opened():
     assert close_code("changes `src/ap") == "changes `src/ap`"
     assert close_code("changes `src/app.py` and") == "changes `src/app.py` and"
+    assert close_code("like ```python @app.route('/`x`') …") == "like ```python @app.route('/`x`') …```"
 
 
 @pytest.mark.parametrize("value", [None, "", "   "])

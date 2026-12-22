@@ -594,6 +594,23 @@ def test_a_local_review_says_what_the_model_didnt_read(committed, capsys, monkey
         "Read in part (too big for one call): `big.py`", "Not read by the model (1 file past the review's size limit): `small.py`"]
 
 
+def test_a_local_review_says_what_the_per_file_calls_didnt_read():
+    from types import SimpleNamespace
+
+    from stratum_open.diff import Packed
+    from stratum_open.review import ReviewResult
+    from stratum_open.review_large import FileReview, LargeReview
+
+    paths = [f"big{n}.py" for n in range(13)]
+    calls = [{"pass": "file", "path": path} for path in paths[:12]] + [{"pass": "file", "path": "big12.py", "error": "timed out"}, {"pass": "synthesis"}]
+    large = LargeReview([FileReview(path, "reviewed", clipped=True) for path in paths[:12]] + [FileReview("big12.py", "failed")], calls=calls, failed_calls=1)
+    review = ReviewResult(packed=Packed(["the diff"], [], paths[:1], paths[1:], []), calls=[{}])
+    assert cli._model_notes(SimpleNamespace(review=review, large=large, unread={"big12.py"})) == [
+        "1 of 14 model calls failed; some files weren't reviewed.",
+        "Read in part (too big for one call): " + ", ".join(f"`{path}`" for path in paths[:10]) + " and 2 more",
+        "Not read by the model (1 file past the review's size limit): `big12.py`"]
+
+
 def test_a_local_review_leaves_the_commits_signature_out_of_the_prompt(committed, monkeypatch):
     repo, git = committed
     git("checkout", "-q", "-b", "feature")

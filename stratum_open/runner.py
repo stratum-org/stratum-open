@@ -1040,7 +1040,8 @@ def not_sent(clipped: list[str], omitted: list[str]) -> list[str]:
     """The lines for the files the size limit kept from the model, in part or whole."""
     lines = []
     if clipped:
-        lines.append("Read in part (too big for one call): " + ", ".join(in_code(p) for p in clipped[:10]))
+        lines.append("Read in part (too big for one call): " + ", ".join(in_code(p) for p in clipped[:10])
+                     + (f" and {len(clipped) - 10} more" if len(clipped) > 10 else ""))
     if omitted:
         lines.append(f"Not read by the model ({_files(len(omitted))} past the review's size limit): " + ", ".join(in_code(p) for p in omitted[:10]))
     return lines

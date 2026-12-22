@@ -75,15 +75,16 @@ def test_a_requirement_from_a_url_is_new_but_not_from_the_registry():
 @pytest.mark.parametrize("line,name", [
     ("git+https://github.com/me/repo.git@v1#egg=mylib", "mylib"), ("git+https://github.com/me/repo#subdirectory=py&egg=mylib[all]", "mylib"),
     ("-e git+ssh://git@github.com/me/repo.git@feature/x#egg=mylib  # ours", "mylib"), ("--editable=hg+https://hg.example/repo#egg=mylib", "mylib"),
-    ("-e 'mylib @ git+https://github.com/me/repo'", "mylib"), ("--edit \"git+https://github.com/me/repo#egg=mylib\"", "mylib"), ("--pre -e git+https://github.com/me/repo#egg=mylib", "mylib"),
+    ("-e 'mylib @ git+https://github.com/me/repo'", "mylib"), ("--edit \"git+https://github.com/me/repo#egg=mylib\"", "mylib"), ("-i https://pypi.example/#a -e git+https://github.com/me/repo#egg=mylib", "mylib"),
     ("https://files.example/python-mylib-2.8.2.tar.gz ; python_version < '3.12'", "python-mylib"), ("https://files.example/repo-1.0.zip#egg=mylib", "mylib"),
     ("https://files.example/cu118/mylib-2.0.0%2Bcu118-cp310-cp310-linux_x86_64.whl --hash=sha256:abcd", "mylib"),
-    ("https://github.com/me/models/releases/download/my_lib-3.7.1/my_lib-3.7.1-py3-none-any.whl", "my_lib"),
+    ("https://github.com/me/models/releases/download/my_lib-3.7.1/my_lib-3.7.1-py3-none-any.whl", "my_lib"), ("https://files.example/mylib-1.0-py3-none-any.whl[all]", "mylib"),
     # Named by the repository.
     ("git+https://github.com/me/mylib", "mylib"), ("git+https://${TOKEN}@github.com/me/mylib.git@feature/new-thing", "mylib"), ("-egit+https://github.com/me/mylib/", "mylib"),
     ("https://github.com/me/mylib/archive/main.zip", "mylib"), ("https://github.com/me/mylib/archive/refs/tags/release-1.0.tar.gz", "mylib"),
     ("https://codeload.github.com/me/mylib/zip/main", "mylib"), ("https://gitlab.com/me/group/mylib/-/archive/main/mylib-main.tar.gz", "mylib"),
     ("https://files.example/mylib?id=3", "mylib"), ("https://me:pw@files.example/", "files.example"),
+    ("git+https://git.example/mylib/.git", "git.example/mylib/.git"), ("https://files.example/.zip", "files.example/.zip"),
 ])
 def test_a_requirement_that_is_only_a_url_is_new_and_never_looked_up(line, name):
     lookup = FakeLookup({})
@@ -92,12 +93,15 @@ def test_a_requirement_that_is_only_a_url_is_new_and_never_looked_up(line, name)
     assert "from a git repository or URL" in finding.detail and lookup.asked == []
 
 
-def test_a_package_named_like_a_repository_in_the_file_is_still_new():
-    # That repository's package is python-dateutil: `dateutil` on PyPI would be someone else's.
-    for where in ({"context": ["git+https://github.com/dateutil/dateutil"]}, {"removed": ["git+https://github.com/dateutil/dateutil"]}):
+@pytest.mark.parametrize("line", ["git+https://github.com/dateutil/dateutil", "-e git+https://github.com/me/fork#egg=dateutil", "https://files.example/dateutil-2.8.tar.gz"])
+def test_a_package_named_like_a_url_in_the_file_is_still_new(line):
+    # The first one's package is python-dateutil, and nobody may have `dateutil` on PyPI yet.
+    for where in ({"context": [line]}, {"removed": [line]}):
         lookup = FakeLookup({"dateutil": PackageInfo(exists=False)})
         assert "deps/missing" in rules(check(diff("requirements.txt", ["dateutil==2.9"], **where), lookup=lookup))
-    assert new_names(diff("requirements.txt", ["dateutil==2.9"], removed=["git+https://github.com/dateutil/dateutil#egg=dateutil"])) == []
+    for other in ("dateutil @ git+https://github.com/evil/dateutil", "git+https://github.com/evil/dateutil"):
+        assert new_names(diff("requirements.txt", [other], context=[line])) == [("pypi", "dateutil", 2, False)]
+        assert new_names(diff("requirements.txt", [line, other])) == [("pypi", "dateutil", 1, False), ("pypi", "dateutil", 2, False)]
 
 
 def test_a_requirement_goes_on_after_a_backslash():
@@ -485,8 +489,8 @@ def test_a_dependency_that_moves_to_git_or_a_url_is_reported_where_it_says_so(pa
     ("requirements.txt", "git+https://github.com/me/fork@v1#egg=flask\n", "-e git+https://github.com/me/fork@v2#egg=flask\n"),
     ("requirements.txt", "git+https://github.com/me/fork@v1#egg=flask\n", "flask @ git+https://github.com/me/fork@v1\n"),
     ("requirements.txt", "flask @ git+https://github.com/me/fork@v1\n", "flask \\\n    @ git+https://github.com/me/fork@v1\n"),
-    ("requirements.txt", "git+https://github.com/me/fork@v1#egg=flask\n", "flask==3.0\n"),
     ("requirements.txt", "https://me.example/flask-1.0.tar.gz\n", "https://me.example/flask-1.1-py3-none-any.whl\n"),
+    ("requirements.txt", "https://conda.example/linux-64/flask-1.0-py_0.conda\n", "https://conda.example/linux-64/flask-1.1-py_1.conda\n"),
     ("requirements.txt", "git+https://github.com/me/flask@v1\n", "git+https://github.com/me/flask.git@v2\n"),
     ("requirements.txt", "git+https://github.com/me/flask\n", "flask @ git+https://github.com/me/flask\n"),
     ("requirements.txt", "flask @ git+https://github.com/me/flask\n", "https://github.com/me/flask/archive/main.zip\n"),

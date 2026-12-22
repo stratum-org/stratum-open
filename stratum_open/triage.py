@@ -47,8 +47,10 @@ _CHECKBOX = re.compile(r"^\s*+[-*]\s*\[[ xX]\].*$|^(\s+)", re.MULTILINE)
 # A heading written as text, and what follows it on its line: "**Testing:** pytest", "Testing: pytest".
 _LABEL = re.compile(r"(?:[-*+]\s++)?+(?:(\*\*|__)(.+?)\1|([^:]*):)(.*)")
 _BOLD_LINE = re.compile(r"(\*\*|__)(?:(?!\1).)+\1[\s:]*")
-# A line that answers nothing: a blank one, an unticked box, an empty list item, a rule.
-_UNANSWERED = re.compile(r"(?:[-*+]|\d+[.)])\s*+(?:\[\s*+\].*+)?|[-*_\s]*+")
+# An unticked box, with the indented lines its text wraps onto.
+_UNTICKED = re.compile(r"^[^\S\n]*+(?:[-*+]|\d+[.)])[^\S\n]*+\[[^\S\n]*+\].*+(?:\n[^\S\n]++(?!(?:[-*+]|\d+[.)])\s|$).*+)*+", re.MULTILINE)
+# A line that answers nothing: a blank one, an empty list item, a rule.
+_UNANSWERED = re.compile(r"[-*+]|\d+[.)]|[-*_\s]*+")
 # A line that checks something, in most languages' tests. A PR that only takes other lines out of a test file (a skip
 # marker, a sleep, an unused import) hasn't deleted a test.
 _ASSERTS = re.compile(r"assert(?!ion)|\bexpect\w*\s*[({.]|\braises\(|\.should\b|\bt\.(?:Error|Fatal)|\brequire\.\w+\(t\b", re.IGNORECASE)
@@ -147,7 +149,7 @@ def unfilled_sections(body: str, wanted: tuple[str, ...]) -> list[tuple[str, boo
     answered: dict[str, bool] = {}
     section, depth = "", 0  # the wanted section a line is in, and its heading's level: 7 for a bold line, which the next one ends
     item = None  # the indented bullet its heading starts with, if it's in a list
-    for raw in _HTML_COMMENT.sub(r"\1", body).splitlines():
+    for raw in _UNTICKED.sub("", _HTML_COMMENT.sub(r"\1", body)).splitlines():
         line = raw.strip()
         if _UNANSWERED.fullmatch(line):
             continue

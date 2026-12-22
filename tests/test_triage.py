@@ -287,14 +287,18 @@ def test_a_required_section_is_found_however_its_heading_is_written(heading):
 
 
 @pytest.mark.parametrize("answer", [
-    "None.", "N/A", "- [x] No AI was used\n- [ ] AI was used", "* [X] No AI was used", "- Claude, for the tests", "1. Claude", "> none", "```\n# all of it\npytest\n```",
+    "None.", "N/A", "- [x] No AI was used\n- [ ] AI was used", "- [x] AI was used\n  for the tests",
+    "- [ ] AI was used\nNone.", "- [ ] AI was used\n\n  None.", "- [ ] AI was used\n  - Claude, for the tests", "- [ ] AI was used\n  1. Claude",
+    "* [X] No AI was used", "- Claude, for the tests", "1. Claude", "> none", "```\n# all of it\npytest\n```",
     "![the output](https://example.com/a.png)", "**None used**", "### Tools\nClaude", "| Tool | For |\n| --- | --- |\n| Claude | tests |", "✅",
 ])
 def test_what_counts_as_an_answer_under_a_required_heading(answer):
     assert unfilled_sections(f"## AI disclosure\n<!-- Which tools? -->\n{answer}\n\n## Notes\n", ("AI disclosure",)) == []
 
 
-@pytest.mark.parametrize("nothing", ["", "<!-- none -->", "- [ ] No AI was used\n* [ ] AI was used\n- [] Both", "-\n- ", "1.\n2.", "---", "* * *", "### Tools\n#### For what"])
+@pytest.mark.parametrize("nothing", ["", "<!-- none -->", "- [ ] No AI was used\n* [ ] AI was used\n- [] Both", "- [\u00a0] No AI was used",
+                                     "- [ ] No AI was used\n- [ ] AI was used, and I have read and tested\n      every line\n  it wrote", "1. [ ] AI was used\r\n   for the tests\r\n  ",
+                                     "-\n- ", "1.\n2.", "---", "* * *", "### Tools\n#### For what"])
 def test_what_doesnt(nothing):
     assert unfilled_sections(f"## AI disclosure\n{nothing}\n\n## Notes\nSee the issue.", ("AI disclosure",)) == [("AI disclosure", True)]
 
@@ -334,7 +338,8 @@ def test_labels_can_be_the_answer_to_one_outside_a_list():
         assert unfilled_sections(f"**Screenshots:**\n\n{answer}", ("Screenshots",)) == []
 
 
-@pytest.mark.parametrize("line", ["-" + " " * 60_000 + "x", "(" * 60_000, "<" * 60_000, "**" + "a" * 60_000, "- [" + " " * 60_000 + "x", ":a" * 30_000, "a:\n" * 20_000])
+@pytest.mark.parametrize("line", ["-" + " " * 60_000 + "x", "(" * 60_000, "<" * 60_000, "**" + "a" * 60_000, "- [" + " " * 60_000 + "x", ":a" * 30_000, "a:\n" * 20_000,
+                                  "- [ ] a\n" + "  b\n" * 20_000, "- [ ] a\n" + " " * 60_000, "\n" * 60_000 + "x"])
 def test_a_long_description_is_searched_for_sections_in_linear_time(line):
     start = time.perf_counter()
     unfilled_sections(f"## AI disclosure\n{line}", ("AI disclosure",))

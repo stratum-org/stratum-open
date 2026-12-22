@@ -124,7 +124,7 @@ class AgentPRs:
     review read the PR's commits, one more API call, and say what it found."""
     label: bool = False  # add labels.agent_written (with triage.enabled)
     needs_maintainer: bool = False  # sort them as "needs a maintainer"
-    require_tests: bool = False  # sort one that changes code and no test as "needs work"
+    require_tests: bool = False  # sort one that changes code and adds or updates no test as "needs work"
 
 
 @dataclass(frozen=True)

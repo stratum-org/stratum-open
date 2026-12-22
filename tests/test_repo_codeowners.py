@@ -18,8 +18,8 @@ apps/ @octocat
 """
 
 
-def owners(path, text=GITHUB_EXAMPLE):
-    return codeowners.owners_for(codeowners.parse(text), path)
+def owners(path, text=GITHUB_EXAMPLE, **kwargs):
+    return codeowners.owners_for(codeowners.parse(text, **kwargs), path)
 
 
 def test_the_last_matching_line_wins():
@@ -35,6 +35,10 @@ def test_folders_anchors_and_globs_follow_github():
     only = "*       @default\ndocs/* @docs\n"
     assert owners("docs/getting-started.md", only) == ("@docs",)
     assert owners("docs/build-app/troubleshooting.md", only) == ("@default",)  # docs/* is only docs' own files
+    root = "*  @default\n/* @root\n"
+    assert owners("README.md", root) == ("@root",)
+    assert owners("src/app.py", root) == owners("src/deep/app.py", root) == ("@default",)  # /* is only the root's own files
+    assert owners("src/deep/app.py", "* @default\n/** @all\n") == owners("src/deep/app.py", "* @default\n**/* @all\n") == ("@all",)
     assert owners("deeply/nested/logs/a.txt") == ("@octocat",)  # **/logs
     assert owners("web/apps/a.ts", "apps/ @octocat\n") == ("@octocat",)  # apps/ anywhere
     assert owners("web/build/logs/a.txt", "/build/logs/ @doctocat\n") == ()  # anchored to the root
@@ -46,6 +50,30 @@ def test_folders_anchors_and_globs_follow_github():
 def test_a_pattern_without_owners_takes_ownership_away():
     assert owners("apps/github/index.js") == ()
     assert owners("apps/web/index.js") == ("@octocat",)
+
+
+def test_a_line_without_a_valid_owner_is_skipped_on_github():
+    """GitHub's docs: a line with invalid syntax is skipped, and an owner such as `docs@` is a syntax error.
+    GitLab's: a malformed owner is ignored, and an entry left with none is approved without anybody."""
+    for line in ("/api/ backend-team", "/api/ docs@", "/api/ @"):
+        assert owners("api/x.py", f"* @admin\n{line}\n") == ("@admin",), line
+        assert owners("api/x.py", f"* @admin\n{line}\n", gitlab=True) == (), line
+    mixed = "* @admin\n/api/ @acme/api backend-team docs@ docs@example.com\n"
+    assert owners("api/x.py", mixed) == owners("api/x.py", mixed, gitlab=True) == ("@acme/api", "docs@example.com")
+
+
+def test_a_review_reads_an_owner_that_isnt_one_as_its_forge_does(tmp_path):
+    from fakes import FakeGitHub
+
+    from stratum_open.policy import Policy
+    from stratum_open.runner import Context, review_pull
+
+    (tmp_path / "CODEOWNERS").write_text("* @admin\n/api/ backend-team\n")
+    gh = FakeGitHub(diff="diff --git a/api/x.py b/api/x.py\n--- a/api/x.py\n+++ b/api/x.py\n@@ -1 +1 @@\n-x = 1\n+x = 2\n")
+    ctx = Context(gh=gh, policy=Policy(), model=None, bot="stratum[bot]", log=lambda line: None, checkout=str(tmp_path))
+    assert "CODEOWNERS: `@admin` for `api/x.py`." in review_pull(ctx, 7).summary
+    gh.platform = "GitLab"
+    assert "CODEOWNERS" not in review_pull(ctx, 7).summary
 
 
 def test_a_bare_name_covers_the_folder_of_that_name():

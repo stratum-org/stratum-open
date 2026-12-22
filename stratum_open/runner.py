@@ -342,7 +342,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     # Each on its own: a failed CI lookup mustn't cost the linked issues. A
     # failed one is unknown, never "none": CI stays None (as if pending), and
     # the linked issues None, so the PR isn't called unlinked, or closed for it.
-    facts = PRFacts.from_pull(pull, paths)
+    facts = PRFacts.from_pull(pull, files)
     try:
         facts.ci = gh.ci_state(head, ignore={policy.review.check_name, QUEUE_JOB, *ctx.own_checks})
     except GitHubError as exc:
@@ -777,7 +777,8 @@ def _history(ctx: Context, files: list[FileDiff], pull: dict) -> tuple[list[str]
         window = ctx.policy.track_record.window_days
         for name, step in (
             ("imports", imports),
-            ("codeowners", lambda: notes.extend(codeowners.owners_note(codeowners.parse(codeowners.read(ctx.checkout) or ""), current))),
+            ("codeowners", lambda: notes.extend(codeowners.owners_note(
+                codeowners.parse(codeowners.read(ctx.checkout) or "", gitlab=getattr(ctx.gh, "platform", "") == "GitLab"), current))),
             ("ownership", lambda: notes.extend(bus_factor_notes(
                 owners(ctx.checkout, ctx.history_ref, window_days=window, exclude=ctx.policy.track_record.exclude),
                 changed, _identities(ctx, (pull.get("user") or {}).get("login", ""))))),
@@ -787,10 +788,10 @@ def _history(ctx: Context, files: list[FileDiff], pull: dict) -> tuple[list[str]
             except Exception as exc:  # history is extra context; a review never fails on it
                 ctx.log(f"{name}: {type(exc).__name__}: {exc}")
         try:
-            found = hotspots(ctx.checkout, ctx.history_ref, window_days=window)
-            hot = {path for path in hotspot_paths(found) if not ctx.policy.ignored(path)}
+            found = [h for h in hotspots(ctx.checkout, ctx.history_ref, window_days=window) if not ctx.policy.ignored(h.path)]
+            hot = hotspot_paths(found)
             hot |= {new_path[path] for path in hot if path in new_path}  # a hotspot the PR renames stays one
-            notes.extend(hotspot_note(found, changed))
+            notes.extend(hotspot_note(found, [path for path in changed if not ctx.policy.ignored(new_path.get(path, path))]))
         except Exception as exc:
             ctx.log(f"hotspots: {type(exc).__name__}: {exc}")
     return notes, hot, _repo_findings(ctx, files), file_notes

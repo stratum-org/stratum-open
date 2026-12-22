@@ -77,6 +77,12 @@ def test_relative_and_multiline_imports(tmp_path):
     assert [(f.path, f.line_start) for f in findings] == [("server/api/jobs.py", 2), ("web/api/client.ts", 3)]
 
 
+def test_a_triple_quote_in_a_string_above_doesnt_hide_a_forbidden_import(tmp_path):
+    repo = write(tmp_path, CHECKOUT)
+    lines = ['+"""API views. Escape \'\'\' in templates."""', "+from server.db import models"]
+    assert [f.line_start for f in boundary_findings([change("server/api/quotes.py", *lines, new=True)], POLICY, repo)] == [2]
+
+
 def test_an_import_continued_with_a_backslash(tmp_path):
     repo = write(tmp_path, CHECKOUT)
     names = change("server/api/jobs.py", "+import os", "+from server import core, \\", "+    db", new=True)

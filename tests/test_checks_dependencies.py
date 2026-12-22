@@ -892,6 +892,12 @@ def test_an_exact_version_in_a_dependencys_own_table_is_a_pin(path, table, old, 
     assert pins(diff(path, ["optional = true"], context=[table, f'version = "{new}"'])) == []
 
 
+@pytest.mark.parametrize("other", [['x = """', 'version = "=1.0.0"', '"""'], ["x = '''", "[y]", "'''"], ["x = [", '    ["a"]', "]"]])
+def test_a_tables_version_is_read_past_a_value_that_looks_like_one(other):
+    lines = ["[dependencies.zed]", *other, 'version = "=6.6.6"']
+    assert pins(diff("Cargo.toml", lines, new=True)) == [("crates", "zed", "6.6.6", len(lines))]
+
+
 def test_a_table_without_a_version_has_no_pin():
     lines = ["[dependencies.zed]", "optional = true", "[dependencies.other]", 'version = "=1.0.1"', "[dependencies.last]"]
     assert pins(diff("Cargo.toml", lines, new=True)) == [("crates", "other", "1.0.1", 4)]

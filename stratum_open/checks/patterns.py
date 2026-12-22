@@ -34,9 +34,10 @@ MAX_LINE = 5000
 
 def scope(path: str) -> frozenset[str]:
     """The rules that run on a file at `path`, as `check` below decides them.
-    The eval and shell rules know Python and JavaScript, the shell rule Go
-    too, and the SQL rule reads Ruby and PHP strings its own way, so those are
-    told apart."""
+    The eval and shell rules know Python and JavaScript, and the SQL rule
+    reads Ruby and PHP strings its own way, so those are told apart. Go's shell
+    rule isn't listed: it's off by default, and here it would have the other
+    rules read the whole of a file renamed to Go from another language."""
     ext, test = extension(path), is_test_path(path)
     rules: set[str] = set()
     if not _TEMPLATE_FILE.search(basename(path).lower()):
@@ -47,8 +48,6 @@ def scope(path: str) -> frozenset[str]:
         language = "python" if ext in PYTHON else "javascript" if ext in JAVASCRIPT else None
         if language:
             rules.update({f"eval/{language}", f"shell/{language}"})
-        if ext == ".go":
-            rules.add("shell/go")
         if ext in SQL_HOSTS:
             rules.add(f"sql{ext}" if ext in (".rb", ".php") else "sql")
         if ext not in DOCS:
@@ -57,8 +56,8 @@ def scope(path: str) -> frozenset[str]:
 
 
 def check(files: list[FileDiff], contents: dict[str, str] | None = None, *, go_shell: bool = False) -> list[Finding]:
-    """`go_shell`: read Go for shell commands too. Off by default: in about half
-    of those it finds in public code, the value can't come from outside."""
+    """`go_shell`: read Go for shell commands too. Off by default: about two in
+    three of those it finds in public code are true, but nothing to act on."""
     findings: list[Finding] = []
     for file in files:
         added = checked_lines(file, contents, scope)
@@ -275,7 +274,8 @@ _GO_SHELL = re.compile(
     r"""\bexec\.Command(?:Context)?\((?:[^"`]*,)?\s*"(?:/(?:usr/)?bin/)?(?:ba|da|k|z)?sh"\s*,\s*"-\w*c"\s*,\s*"""
 )
 # Fixed text with a value joined on, or put in by Sprintf as text (a number can't carry a `;`). A command that is or
-# starts with a variable, or takes in one named like a command, is mostly what the tool's user asked it to run.
+# starts with a variable, or takes in one named like a command, is mostly what the tool's user asked it to run. The
+# words count anywhere in the rest of the line, so `command -v` and a value named `description` are missed too.
 _GO_BUILT = re.compile(
     r"""(?!.*(?i:quote|escape|itoa|cmd|command|script))(?:(?:"(?:[^"\\]|\\.)*"|`[^`]*`)\s*\+\s*[^\s"`]"""
     r"""|fmt\.Sprintf\(\s*(?!.%)(?:"(?:[^"\\%]|\\.|%[^"])*|`(?:[^`%]|%[^`])*)%[sv])"""
@@ -308,7 +308,7 @@ def _shell(path: str, number: int, text: str, ext: str, lines: dict[int, str], c
     if not risky:
         return []
     return [_finding(
-        path, number, "code/shell",
+        path, number, "heuristic/go-shell" if ext == ".go" else "code/shell",
         title="Command run through a shell",
         detail=(
             "This runs a command through a shell. If any part of it comes from outside (a filename, a "
@@ -318,7 +318,8 @@ def _shell(path: str, number: int, text: str, ext: str, lines: dict[int, str], c
             "Pass the command as a list of arguments without `shell=True` in Python, use `execFile` / "
             "`spawn` without `shell` in Node, or name the program itself in `exec.Command` in Go."
         ),
-        confidence=0.7,
+        # Most of Go's are nothing to act on, so they mustn't send the PR back to its author.
+        severity="medium" if ext == ".go" else "high", confidence=0.7,
     )]
 
 

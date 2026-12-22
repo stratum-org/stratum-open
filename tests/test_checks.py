@@ -270,10 +270,10 @@ HEURISTICS = Policy(checks=Checks(heuristics=True))
     ['line += " > " + out', 'exec.Command("sh", "-c", line).Run()'],
 ])
 def test_shell_commands_put_together_in_go_are_found_with_heuristics_on(lines):
-    finding = only(run(diff("tools/run.go", lines), HEURISTICS), "code/shell")
+    finding = only(run(diff("tools/run.go", lines), HEURISTICS), "heuristic/go-shell")
     assert finding.line_start == len(lines) and "exec.Command" in finding.suggestion
-    assert "code/shell" not in rules(run(diff("tools/run.go", lines)))
-    assert "code/shell" not in rules(run(diff("tools/run_test.go", lines), HEURISTICS))
+    assert rules(run(diff("tools/run.go", lines))) == []
+    assert "heuristic/go-shell" not in rules(run(diff("tools/run_test.go", lines), HEURISTICS))
 
 
 @pytest.mark.parametrize("lines", [
@@ -292,7 +292,7 @@ def test_shell_commands_put_together_in_go_are_found_with_heuristics_on(lines):
     ['run(name) // was exec.Command("sh", "-c", "ls "+name)'],
 ])
 def test_other_shell_commands_in_go_are_not_flagged(lines):
-    assert "code/shell" not in rules(run(diff("tools/run.go", lines), HEURISTICS))
+    assert rules(run(diff("tools/run.go", lines), HEURISTICS)) == []
 
 
 @pytest.mark.parametrize("path,line,expected", [
@@ -1038,9 +1038,8 @@ def test_code_moved_out_of_the_tests_is_checked_in_full():
     assert {"code/eval", "code/shell"} <= set(rules(findings))
 
 
-def test_a_file_renamed_to_go_is_read_for_shell_commands():
-    text = 'exec.Command("sh", "-c", "tar xf "+name).Run()'
-    assert "code/shell" in rules(run(moved("tools/run.java", "tools/run.go"), HEURISTICS, contents={"tools/run.go": text}))
+def test_a_file_renamed_to_go_gains_no_rule_that_is_on_by_default():
+    assert rules(run(moved("tools/run.rs", "tools/run.go"))) == []  # with one, its old lines would be read as new
 
 
 def test_a_file_moved_to_a_manifest_counts_its_dependencies_as_new():

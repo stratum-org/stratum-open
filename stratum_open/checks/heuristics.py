@@ -7,7 +7,8 @@ They flag where to look, not a defect, so they're off unless
 send the PR to a maintainer (`needs_human`) rather than back to its author.
 Weakened tests are the exception: the author can restore them. Secrets, eval and
 shell calls, and SQL built from strings are left to the pattern checks, which
-find them on the exact line. Of those, Go's shell calls wait for the same key.
+find them on the exact line. Go's shell calls are theirs too, as
+`heuristic/go-shell`, and wait for the same key.
 """
 
 from __future__ import annotations

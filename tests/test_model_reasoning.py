@@ -20,8 +20,8 @@ class Response:
 class Recorder:
     """Records each posted body; refuses with `status` a body that holds any of `refuse`."""
 
-    def __init__(self, reply, refuse=(), status=400):
-        self.reply, self.refuse, self.status, self.bodies = reply, set(refuse), status, []
+    def __init__(self, reply, refuse=(), status=400, error="unknown field"):
+        self.reply, self.refuse, self.status, self.error, self.bodies = reply, set(refuse), status, error, []
 
     def get(self, url, **kwargs):
         if url.startswith("http://localhost:11434") and url.endswith("/api/version"):
@@ -31,7 +31,7 @@ class Recorder:
     def post(self, url, json=None, **kwargs):
         self.bodies.append(dict(json))
         if self.refuse & set(json):
-            return Response({"error": "unknown field"}, self.status)
+            return Response({"error": self.error}, self.status)
         return Response(self.reply)
 
 
@@ -114,6 +114,15 @@ def test_an_openai_reasoning_model_gets_the_limit_under_its_new_name():
     reply = Model("https://api.example.com/v1", "o3", session=session).complete("s", "u", max_tokens=700)
     assert reply.ok and reply.text == '{"findings": []}'
     # Renamed at the first refusal, and no call goes without a limit, which could run up a bill.
+    assert [(body.get("max_tokens"), body.get("max_completion_tokens")) for body in session.bodies] == [(700, None)] + [(None, 700)] * 3
+
+
+def test_a_refusal_that_keeps_naming_both_limits_renames_it_once():
+    # vLLM 0.10.1 to 0.17.1, when the prompt fits its context but the prompt and the limit together don't
+    error = "'max_tokens' or 'max_completion_tokens' is too large: 700. This model's maximum context length is 8192 tokens"
+    session = Recorder(OPENAI_REPLY, refuse={"messages"}, error=error)
+    reply = Model("https://api.example.com/v1", "m", session=session).complete("s", "u", max_tokens=700)
+    assert not reply.ok and reply.repeats and error in reply.error
     assert [(body.get("max_tokens"), body.get("max_completion_tokens")) for body in session.bodies] == [(700, None)] + [(None, 700)] * 3
 
 

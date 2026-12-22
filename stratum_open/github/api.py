@@ -352,8 +352,8 @@ class GitHub:
         runs say: failed when one failed, held when a workflow waits for a
         maintainer's approval, pending while one runs, none when there are
         none or every job was skipped, else passed. Stratum's own checks
-        (`ignore`, by name) and workflow don't count, nor does a cancelled
-        run when a later one has its name, unless that's another workflow's."""
+        (`ignore`, by name) and workflow don't count, nor does a cancelled or
+        failed run that a later one of the same workflow replaced."""
         runs = [r for r in self.paginate(f"{self._r}/commits/{sha}/check-runs") if r.get("name") not in ignore]
         status = self.get(f"{self._r}/commits/{sha}/status")
         # The statuses come 30 to a page; `state` sums them all up. With none it says pending, which isn't one running.
@@ -575,17 +575,19 @@ class GitHub:
         return self.request("PATCH", f"{self._r}/issues/{number}", json={"body": body})
 
 
+_FAILED = ("failure", "timed_out", "cancelled", "action_required")
+
+
 def _ci_verdict(runs: list[dict], states: list[str | None], workflows: Callable[[], tuple[bool, dict]]) -> CI:
     """A failure counts first, whatever else is held or running, so `workflows`
-    (which reads the workflow runs) is asked only when nothing failed: a
-    failing PR costs no request, and a read that fails can't lose it."""
-    current = _current(runs, {})
-    if any(r.get("conclusion") in ("failure", "timed_out", "cancelled", "action_required") for r in current) or any(
-        s in ("failure", "error") for s in states
-    ):
+    (which reads the workflow runs) is asked only when nothing failed, or when
+    a newer run may have replaced what did: any other failing PR costs no
+    request, and a read that fails can't lose it."""
+    if any(r.get("conclusion") in _FAILED for r in _current(runs, None)) or any(s in ("failure", "error") for s in states):
         return CI.FAILED
     held, workflow = workflows()
-    if any(r.get("conclusion") == "cancelled" for r in _current(runs, workflow)):
+    current = _current(runs, workflow)
+    if any(r.get("conclusion") in _FAILED for r in current):
         return CI.FAILED
     if held:
         return CI.HELD
@@ -596,19 +598,26 @@ def _ci_verdict(runs: list[dict], states: list[str | None], workflows: Callable[
     return CI.PASSED
 
 
-def _current(runs: list[dict], workflow: dict) -> list[dict]:
-    """`runs` without the cancelled ones that a newer run replaced. With
-    `cancel-in-progress`, a newer run of a workflow cancels the one before
-    it, and the commit keeps both. So a cancelled run counts only when no
-    other run of that name started after it (or in the same second, or is
-    queued). One of another workflow replaces nothing: `workflow` has each
-    check suite's, as far as it's known."""
-    def known(*pair: dict) -> set:
-        return {workflow.get((r.get("check_suite") or {}).get("id")) for r in pair} - {None}
+def _current(runs: list[dict], workflow: dict | None) -> list[dict]:
+    """`runs` without the cancelled and failed ones that a newer run replaced.
+    With `cancel-in-progress`, a newer run of a workflow cancels the one
+    before it, and closing and reopening a PR runs a failed one again; the
+    commit keeps both. So such a run counts only when no other run of that
+    name started after it (or in the same second, or is queued). One of
+    another workflow replaces nothing: `workflow` has each check suite's, as
+    far as it's known, or is None before it's read."""
+    def replaced(old: dict, new: dict) -> bool:
+        if new.get("name") != old.get("name") or new.get("conclusion") in _FAILED or (
+                new.get("started_at") and new["started_at"] < (old.get("started_at") or "")):
+            return False
+        suites = {(r.get("check_suite") or {}).get("id") for r in (old, new)}
+        known = {(workflow or {}).get(suite) for suite in suites}
+        if old["conclusion"] == "cancelled":
+            return len(known - {None}) < 2
+        # A failure still counts unless the same workflow, known to be, ran the job again and didn't skip it.
+        return new.get("conclusion") != "skipped" and len(suites) == 2 and (workflow is None or len(known) == 1 and None not in known)
 
-    return [r for r in runs if r.get("conclusion") != "cancelled" or not any(
-        o.get("name") == r.get("name") and o.get("conclusion") != "cancelled"
-        and (not o.get("started_at") or o["started_at"] >= (r.get("started_at") or "")) and len(known(o, r)) < 2 for o in runs)]
+    return [r for r in runs if r.get("conclusion") not in _FAILED or not any(replaced(r, o) for o in runs)]
 
 
 def _repository(node: dict) -> str:

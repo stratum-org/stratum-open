@@ -336,6 +336,35 @@ def test_another_workflows_job_of_the_same_name_doesnt_replace_a_cancelled_one(m
         assert ci(stopped, docs) == CI.PASSED
 
 
+def test_a_failed_run_stops_counting_once_its_workflow_ran_the_job_again(monkeypatch):
+    # The PR was closed and reopened: ci.yml ran again on the same commit, in a check suite of its own.
+    failed = {**check_run("tests", "failure", started="09:00", completed="09:05"), "check_suite": {"id": 1}}
+    again = {**check_run("tests", started="09:30", completed="09:35"), "check_suite": {"id": 2}}
+    ran = [{**workflow_run(name, "success", run_id=suite), "check_suite_id": suite} for suite, name in ((1, "ci"), (2, "ci"), (3, "docs"))]
+    found = {"check-runs": [], "statuses": [], "runs": ran}
+    gh, asked, _ = ci_reader(monkeypatch, found)
+
+    def ci(*runs):
+        found["check-runs"] = list(runs)
+        now, then = gh.ci_state("a" * 40, ignore=set()), gh.ci_state_at("a" * 40, "2026-03-02T10:00:00Z", ignore=set())
+        assert now == then
+        return now
+
+    assert ci(failed, again) == ci(again, failed) == ci({**failed, "conclusion": "timed_out"}, again) == CI.PASSED
+    assert ci(failed, {**again, "status": "in_progress", "conclusion": None}) == CI.PENDING
+    # It still counts when the newer run skipped the job, is another workflow's, or is of the same suite, and for a job that didn't run again.
+    assert ci(failed, {**again, "conclusion": "skipped"}) == ci(failed, {**again, "check_suite": {"id": 3}}) == CI.FAILED
+    assert ci({**failed, "name": "lint"}, again) == CI.FAILED
+    found["check-runs"] = [failed, {**again, "check_suite": {"id": 1}}]
+    assert gh.ci_state("a" * 40, ignore=set()) == CI.FAILED
+    del asked[:]
+    assert ci({**again, "conclusion": "failure"}, {**failed, "conclusion": "success"}) == ci(failed, {**again, "conclusion": "failure"}) == CI.FAILED
+    assert "runs" not in [path for path, _ in asked]  # the last run failed: no request for that
+    for runs in (ran[:1], ran[1:2], [], GitHubError(403, "Resource not accessible by integration")):  # not known to be the same workflow
+        found["runs"] = runs
+        assert ci(failed, again) == CI.FAILED
+
+
 def test_ci_whose_every_job_was_skipped_isnt_a_pass(monkeypatch):
     # Jobs whose `if:` is false, such as tests that need secrets on a fork's PR: nothing ran.
     skipped = [check_run("tests", "skipped"), check_run("e2e", "skipped")]

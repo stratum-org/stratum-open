@@ -17,8 +17,8 @@ from typing import Any, Callable
 from stratum_open import agent_prs
 from stratum_open.checks.tools import Worktree
 from stratum_open.diff import FileDiff, parse_diff, sendable
-from stratum_open.engine import EngineResult, analyze, default_conclusion, effective_policy, snippet_of  # noqa: F401  (effective_policy: re-exported)
-from stratum_open.findings import Finding, placeable, risk_score
+from stratum_open.engine import EngineResult, analyze, default_conclusion, effective_policy, settle, snippet_of  # noqa: F401  (effective_policy: re-exported)
+from stratum_open.findings import Finding, placeable, rank, risk_score
 from stratum_open.github import feedback, publish
 from stratum_open.github.api import GitHub, GitHubError
 from stratum_open.model import Model
@@ -241,16 +241,18 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     # Whether the profile shows code around each hunk, so the files' text is worth fetching.
     around = ctx.model is not None and effective_policy(ctx.policy, ctx.model)[0].review.context_lines > 0
     contents = _contents(ctx, files, head, around=around)
+    ignored = set(state.ignored) | set(learned.fingerprints if learned else ())
+    ignored_rules = set(state.ignored_rules) | set(muted) | set(learned.rules if learned else ())
     engine = analyze(
         title=pull.get("title") or "", description=pull.get("body") or "", files=files, policy=review_policy, model=ctx.model,
         contents=contents, lookup=ctx.lookup, only_paths=changed if retry else set(), first=retried, worktree=worktree_for(ctx, pull),
         previous=state.findings,
         notes=notes, hotspots=hotspots, file_notes=file_notes, extra_findings=boundary,
-        exclude_fingerprints=set(state.ignored) | set(learned.fingerprints if learned else ()),
-        exclude_rules=set(state.ignored_rules) | set(muted) | set(learned.rules if learned else ()),
+        exclude_fingerprints=ignored, exclude_rules=ignored_rules,
         log=(lambda prompt, reply: ctx.storage.record_job(gh.repo, number, "prompt", "logged", prompt_log=f"{prompt}\n\n---\n\n{reply}")),
     )
     policy, findings, result, gone = engine.policy, engine.findings, engine.review, dict(engine.gone)
+    every = engine.findings + engine.covered + engine.excluded
     # Before the check sweep below, which would call an ignored check "fixed".
     hidden: list[Finding] = []  # left out for being like comments maintainers rejected before (review.learn_from_history)
     for finding in engine.excluded:
@@ -364,12 +366,13 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
             added = [fp for fp in fresh.ignored if fp not in state.ignored]
             added_rules = [rule for rule in fresh.ignored_rules if rule not in state.ignored_rules]
             state.ignored, state.ignored_rules = state.ignored + added, state.ignored_rules + added_rules
-            for finding in findings:
-                if finding.fingerprint in added or finding.rule in added_rules:
+            if added or added_rules:
+                ignored.update(added)
+                ignored_rules.update(added_rules)
+                kept, left_out = settle(every, ignored, ignored_rules, {f.fingerprint for f in findings})
+                for finding in left_out:
                     gone.setdefault(finding.fingerprint, "Ignored on this PR.")
-            kept = [f for f in findings if f.fingerprint not in added and f.rule not in added_rules]
-            if len(kept) < len(findings):
-                findings = kept
+                findings = rank(kept)
                 score = max(0, min(100, risk_score(findings)))
                 conclusion = default_conclusion(findings, complete, policy, score)
             existing = latest  # edit the summary that's there now, never post a second one
@@ -414,6 +417,11 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         agent=agent.line() if agent is not None else "", model_off=ctx.model is None and endpoint_off(ctx.policy.review.endpoint),
         same_issue=same_issue,
     )
+    saved = [publish.state_finding(f, snippet_of(f, files)) for f in findings if f.source == "model"]
+    # What the model found under a check's finding is saved too: the check's rule may be ignored or muted later, and the
+    # model isn't asked again.
+    alone, _ = settle([f for f in every if f.source == "model"], ignored, ignored_rules)
+    saved += [{**publish.state_finding(f, snippet_of(f, files)), "covered": True} for f in alone if f not in findings]
     # The next review reads what changed since this head, plus `unread`, so
     # it reads those again rather than calling a review it never finished
     # complete. A list too long for the summary comment keeps the old head
@@ -425,7 +433,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         head=state.head if keep_head else head,
         unread=state.unread if keep_head else unread,
         tries=state.tries if keep_head else unread_tries,
-        findings=[publish.state_finding(f, snippet_of(f, files)) for f in findings if f.source == "model"],
+        findings=saved,
         # "", so the next run that can ask the model does: it's off, or all that was due is too big to send.
         said_of=said_of if kept is state or (reads and (not partial or result.calls)) else "",
         model_summary=model_summary, matches_description=matches, mismatch=mismatch,
@@ -454,6 +462,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
             marker = publish.thread_marker(thread, ctx.bot)
             if marker and not marker[1].startswith("model:") and marker[0] not in current:
                 gone.setdefault(marker[0], "Fixed: the check no longer finds this.")
+        gone = {fp: why for fp, why in gone.items() if fp not in current}  # one that was covered may be back, the other ignored meanwhile
         publish.update_threads(gh, number, threads, gone, bot=ctx.bot, log=ctx.log)
         # A check's finding on a moved file can be on a line the diff doesn't show: it's listed in the summary.
         inline = placeable(findings, files)

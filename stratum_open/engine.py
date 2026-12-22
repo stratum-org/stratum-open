@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import traceback
 from dataclasses import dataclass, field, replace
-from typing import Any, Callable, Sequence
+from typing import Any, Callable, Collection, Sequence
 
 from stratum_open import __version__
 from stratum_open.diff import FileDiff, sendable
@@ -52,6 +52,7 @@ class EngineResult:
     unread: set[str] = field(default_factory=set)  # paths whose model call failed or was cut off: read them again next time
     model_settings: dict[str, Any] = field(default_factory=dict)  # dotted keys filled in for the model's family, e.g. gpt-oss's review.reasoning
     check_notes: list[str] = field(default_factory=list)  # coverage lines: the checks that couldn't run or finish (go vet, Clippy), and why
+    covered: list[Finding] = field(default_factory=list)  # findings left out for another on the same lines, whose rule may be muted later
 
 
 def analyze(
@@ -146,7 +147,6 @@ def analyze(
 
     found = anchor_to_diff(checks + list(extra_findings) + (large.findings if large else []) + (result.findings if result else []), files)
     assign_fingerprints(found, files, contents)
-    every, found = found, dedupe(found)
 
     # The paths whose model call failed or was cut off: the caller reads them
     # again next time, and their file-level findings can't be called fixed. A
@@ -159,22 +159,21 @@ def analyze(
     reviewed_now = set(result.packed.reviewed + result.packed.clipped) if result and result.packed and result.ran else set()
     reviewed_now |= set(large.reviewed) if large else set()
     reviewed_now -= unread
-    carried, gone = carry(previous or [], files, {f.fingerprint for f in found}, reviewed_now)
+    carried, gone = carry(previous or [], files, {f.fingerprint for f in found if f.rule not in exclude_rules}, reviewed_now)
     for finding in [f for f in carried if not shown(f, policy)]:  # the policy's bar may have risen since
         carried.remove(finding)
         if severity_rank(finding.severity) < severity_rank(policy.review.min_severity):
             gone[finding.fingerprint] = f"Hidden: this project shows the model's findings from {policy.review.min_severity} severity up."
         else:  # `review.quiet` was turned on since
             gone[finding.fingerprint] = "Hidden: this project's reviews leave out comments like this one, which don't name a defect."
-    found = dedupe(found + carried)
-    reported = {f.fingerprint for f in found}
-    for finding in every + carried:
-        if finding.fingerprint not in reported:
-            gone.setdefault(finding.fingerprint, "Covered by another finding on the same lines.")
+    found += carried
+    standing = {data.get("fingerprint") for data in previous or [] if not data.get("covered")}
+    kept, excluded = settle(found, exclude_fingerprints, exclude_rules, standing)
+    settled = {f.fingerprint for f in kept + excluded}
+    covered = [f for f in found if f.fingerprint not in settled]
+    for finding in covered:
+        gone.setdefault(finding.fingerprint, "Covered by another finding on the same lines.")
 
-    excluded = [f for f in found if f.fingerprint in exclude_fingerprints or f.rule in exclude_rules]
-    dropped = {id(f) for f in excluded}
-    kept = [f for f in found if id(f) not in dropped]
     bonus = 0
     if weigh is not None:
         kept, bonus = weigh(kept)
@@ -188,7 +187,26 @@ def analyze(
     total = score(kept, bonus) if score is not None else max(0, min(100, risk_score(kept) + bonus))
     verdict = conclusion(kept, total, complete) if conclusion is not None else default_conclusion(kept, complete, policy, total)
     return EngineResult(kept, gone, excluded, result, policy, profile, profile_why, total, verdict, complete, large=large,
-                        unread=unread, model_settings=model_settings, check_notes=check_notes)
+                        unread=unread, model_settings=model_settings, check_notes=check_notes, covered=covered)
+
+
+def settle(findings: list[Finding], fingerprints: Collection[str], rules: Collection[str],
+           standing: Collection[str] = ()) -> tuple[list[Finding], list[Finding]]:
+    """The findings to report, one for each problem (`dedupe`), and those left
+    out: the ignored `fingerprints`, and the ignored or muted `rules`. A
+    rule's go first, or one would take the place of another rule's finding on
+    its lines and then be left out too. An ignored finding does take its
+    place, so it doesn't come back in other words, but never that of one
+    reported before (`standing`, by fingerprint) or one that needs a
+    maintainer: ignoring "it isn't on PyPI" doesn't approve the dependency."""
+    ruled_out = [f for f in findings if f.rule in rules]
+    findings = [f for f in findings if f.rule not in rules]
+    kept = dedupe(findings)
+    ignored = [f for f in kept if f.fingerprint in fingerprints]
+    if ignored:
+        kept = dedupe([f for f in kept + [f for f in findings if f.needs_human or f.fingerprint in standing] if f.fingerprint not in fingerprints])
+    shown = {f.fingerprint for f in kept}
+    return kept, list({f.fingerprint: f for f in ruled_out + ignored if f.fingerprint not in shown}.values())
 
 
 def effective_policy(policy: Policy, model: Any | None) -> tuple[Policy, str, str]:

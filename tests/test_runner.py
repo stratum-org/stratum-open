@@ -953,6 +953,22 @@ def test_record_command_without_history(gh):
     assert "needs the repo's history" in gh.issue_comments_[7][-1]["body"]
 
 
+def test_record_command_pings_nobody_named_in_a_commit(gh, monkeypatch):
+    from datetime import datetime, timezone
+
+    from stratum_open.track_record import AuthorRecord, MergedPR, Strike
+
+    now = datetime(2026, 3, 2, tzinfo=timezone.utc)
+    merged = MergedPR(3, "b" * 40, "carol", now, "Bump @types/node <details>")
+    record = AuthorRecord("carol", [merged], [Strike(merged, "revert", "c" * 40, "Revert ` for @octocat")])
+    monkeypatch.setattr("stratum_open.github.commands.record_for", lambda ctx, login: record)
+    event, payload = comment_event("/stratum record", login="carol")
+    handle(context(gh, None, checkout="/repo"), event, payload)
+    body = gh.issue_comments_[7][-1]["body"]
+    assert body.startswith("@carol, your record")
+    assert "#3 Bump `@types`/node &lt;details>: reverted by ccccccc (\"Revert ` for ``@octocat``\")" in body
+
+
 def test_a_review_the_model_never_answered_is_tried_again_on_the_same_commit(gh):
     from stratum_open.model import Reply
 

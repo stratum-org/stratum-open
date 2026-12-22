@@ -529,7 +529,15 @@ def test_the_verifier_is_shown_the_flagged_line_even_in_a_long_hunk():
     ("x `@alice` y", "x `@alice` y"),
     ("x ` @alice ` y", "x ` @alice ` y"),
     # A backtick with no closing one opens no code span, so GitHub links what follows.
-    ("Fix ` thing @octocat", "Fix ` thing `@octocat`"),
+    # It would close the new one, so that gets two backticks, or as many as no stray run has.
+    ("Fix ` thing @octocat", "Fix ` thing ``@octocat``"),
+    ("a ` b `` @alice and @bob", "a ` b `` ```@alice``` and ```@bob```"),
+    # Next to a backtick that isn't its own code span's, or a backslash, which would escape the first new one.
+    ("`@alice please", "` ``@alice`` please"),
+    ("`x`@alice y", "`x` `@alice` y"),
+    ("@alice` x", "``@alice`` ` x"),
+    ("\\@alice", "\\ `@alice`"),
+    ("`` @alice ` ``", "`` @alice ` ``"),
     # A command in the model's words, in either form, so it never runs as one.
     ("@stratum review", "`@stratum` review"),
     ("ok\n  /Stratum review", "ok\n  `/Stratum` review"),
@@ -718,7 +726,7 @@ def test_demention_never_leaves_a_line_that_reads_as_a_command(text):
 
 def test_a_long_s_command_is_put_in_code_where_it_starts():
     assert demention("```\n/ſtratum review\n```") == "```\n`/ſtratum` review\n```"
-    assert demention("`x\n\t/ſTRATUM review") == "`x\n\t`/ſTRATUM` review"
+    assert demention("`x\n\t/ſTRATUM review") == "`x\n\t``/ſTRATUM`` review"  # one backtick would close the stray one
 
 
 def test_call_model_never_raises_on_an_answer_that_is_not_a_reply():

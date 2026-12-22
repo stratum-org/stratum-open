@@ -20,7 +20,7 @@ from stratum_open.areas import TEST_PATH
 from stratum_open.findings import Finding
 from stratum_open.platform import CI
 from stratum_open.policy import Policy
-from stratum_open.review import demention
+from stratum_open.review import plain
 from stratum_open.track_record import AuthorRecord
 from stratum_open.util import close_code, count, in_code
 
@@ -250,12 +250,12 @@ def render_queue(rows: list[tuple[PRFacts, Triage | None]], policy: Policy) -> s
         for facts, result in group:
             why = close_code("; ".join(result.reasons or result.evidence)[:180])
             # Titles and finding titles (model text) alike: nobody named in them is pinged.
-            lines.append(demention(f"- #{facts.number} {facts.title[:80]} · +{facts.additions}/−{facts.deletions}{also.get(facts.number, '')}"
-                                   + (f" · {why}" if why else "")))
+            lines.append(plain(f"- #{facts.number} {facts.title[:80]} · +{facts.additions}/−{facts.deletions}{also.get(facts.number, '')}"
+                               + (f" · {why}" if why else "")))
         lines.append("")
     waiting = [f for f, t in rows if t is None]
     if waiting:
-        lines += [f"### Not reviewed yet ({len(waiting)})", ""] + [demention(f"- #{f.number} {f.title[:80]}{also.get(f.number, '')}") for f in waiting] + [""]
+        lines += [f"### Not reviewed yet ({len(waiting)})", ""] + [plain(f"- #{f.number} {f.title[:80]}{also.get(f.number, '')}") for f in waiting] + [""]
     return "\n".join(lines)
 
 

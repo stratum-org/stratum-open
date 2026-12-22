@@ -809,9 +809,9 @@ def _match_path(name: str, by_path: dict[str, FileDiff]) -> str | None:
 # follow an ASCII letter, digit or "_" (so "user@example.com" isn't one, but
 # "x-@name", "x/@name" and "é@name" are). An "_" that starts italics or bold,
 # as in "_@name_", isn't part of the text, so it doesn't count; one inside a
-# word, as in "a_@name", does. A backtick before it means it's already in code.
+# word, as in "a_@name", does.
 # And "/stratum " at the start of a line, where it starts a command, or after a space.
-_TO_CODE = re.compile(r"(?<![A-Za-z0-9`])(?<![A-Za-z0-9]_)@[A-Za-z0-9][A-Za-z0-9-]{0,38}(?![A-Za-z0-9])|(?<!\S)(?i:/stratum)(?= )")
+_TO_CODE = re.compile(r"(?<![A-Za-z0-9])(?<![A-Za-z0-9]_)@[A-Za-z0-9][A-Za-z0-9-]{0,38}(?![A-Za-z0-9])|(?<!\S)(?i:/stratum)(?= )")
 
 
 # A `/stratum` command, as the command parser reads it (github/commands.py runs
@@ -862,14 +862,7 @@ def demention(text: str) -> str:
     is never a command: no line of the result matches `COMMAND`, so `parse()`
     of it is None. The bot's own comments are skipped by the command parser
     too; this covers people, and a token the bot shares with one."""
-    def swap(match: re.Match) -> str:
-        # Already inside a code span: GitHub won't link it, and more backticks
-        # would break the span. A backtick with none after it opens no span.
-        if text.count("`", 0, match.start()) % 2 and "`" in text[match.end():]:
-            return match.group(0)
-        return f"`{match.group(0)}`"
-
-    text = _TO_CODE.sub(swap, text)
+    text = put_in_code(text, _TO_CODE)
     # Every line that reads as a command, fenced or not: this text goes into
     # longer comments, where a fence from another part (a title, a suggestion)
     # can open or close around it, so only a line that's never a command is
@@ -882,6 +875,70 @@ def demention(text: str) -> str:
         at = match.start() + len(match.group(0)) - len(match.group(0).lstrip())
         text = f"{text[:at]}`{text[at:at + 8]}`{text[at + 8:]}"
     return text
+
+
+def plain(text: str) -> str:
+    """A title or a line of text from a PR, to post or to put in a report:
+    nobody named in it is paged, as in `demention()`, and each `<` outside
+    code is written `&lt;`, so GitHub renders no HTML from it: a `<details>`
+    would fold the rest of the page, and a `</table>` would end a table."""
+    return demention("".join(piece.replace("<", "&lt;") if kind == "text" else piece for kind, piece in _pieces(text)))
+
+
+_TICKS = re.compile(r"`+")
+
+
+def put_in_code(text: str, pattern: re.Pattern) -> str:
+    """`text` with each match of `pattern` in code, but for those that are in
+    a code span already, as GitHub's Markdown finds them."""
+    coded: set[int] = set()  # the positions in `text` that are in code
+    loose: set[int] = set()
+    at = 0
+    for kind, piece in _pieces(text):
+        if kind == "code":
+            coded.update(range(at, at + len(piece)))
+        elif kind == "text":
+            loose.update(len(run) for run in _TICKS.findall(piece))
+        at += len(piece)
+    # Backticks for the new code spans, as many as no unclosed run in the text has, so none of those can close one.
+    ticks = "`" * next(n for n in range(1, len(loose) + 2) if n not in loose)
+
+    def code(match: re.Match) -> str:
+        if match.start() in coded:
+            return match.group()
+        # Next to another backtick, the new ones would make a longer run, and a backslash would
+        # escape the first of them: a space keeps them apart.
+        before = " " if match.start() and text[match.start() - 1] in "`\\" else ""
+        after = " " if text[match.end():match.end() + 1] == "`" else ""
+        return f"{before}{ticks}{match.group()}{ticks}{after}"
+
+    return pattern.sub(code, text)
+
+
+def _pieces(text: str):
+    """`text` as GitHub's Markdown reads it, in order: ("code", a code span),
+    ("escape", a backslash and the character it escapes) and ("text", the
+    rest). A run of backticks with no closing run of its length is text."""
+    start = at = 0
+    while at < len(text):
+        if text[at] == "\\":
+            kind, end = "escape", at + 2
+        elif text[at] == "`":
+            run = _TICKS.match(text, at).group()
+            close = next((tick for tick in _TICKS.finditer(text, at + len(run)) if tick.group() == run), None)
+            if close is None:
+                at += len(run)
+                continue
+            kind, end = "code", close.end()
+        else:
+            at += 1
+            continue
+        if start < at:
+            yield "text", text[start:at]
+        yield kind, text[at:end]
+        start = at = end
+    if start < len(text):
+        yield "text", text[start:]
 
 
 def one_line(text: str) -> str:

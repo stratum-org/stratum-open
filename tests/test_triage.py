@@ -1,5 +1,7 @@
 from datetime import datetime, timezone
 
+import pytest
+
 from stratum_open.findings import Finding
 from stratum_open.platform import CI
 from stratum_open.policy import parse_policy
@@ -237,6 +239,19 @@ def test_the_queue_pings_nobody_named_in_a_title():
     titled = facts(number=5, title="Ping @acme/security-team and @octocat")
     text = render_queue([(titled, triage(titled, [], POLICY)), (facts(number=6, title="cc @mona"), None)], POLICY)
     assert "Ping `@acme`/security-team and `@octocat`" in text and "#6 cc `@mona`" in text
+
+
+@pytest.mark.parametrize("title, shown", [
+    ("Fix ` thing @octocat", "Fix ` thing ``@octocat``"),
+    ("<b title='`'>@octocat`", "&lt;b title='`'>@octocat`"),  # with the tag gone, the backticks are a code span
+    ("<details> fold the rest", "&lt;details> fold the rest"),
+    ("<!-- hide the rest", "&lt;!-- hide the rest"),
+    ("Make `Vec<T>` Send", "Make `Vec<T>` Send"),
+])
+def test_a_title_in_the_queue_pings_nobody_and_folds_nothing(title, shown):
+    titled = facts(number=5, title=title)
+    text = render_queue([(titled, triage(titled, [], POLICY)), (facts(number=6, title=title, linked_issues=[]), None)], POLICY)
+    assert f"- #5 {shown} · +20/−4" in text and f"- #6 {shown}\n" in text
 
 
 def test_the_queue_pings_nobody_named_in_the_reasons():

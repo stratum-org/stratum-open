@@ -374,7 +374,7 @@ def test_a_dependencys_finding_stays_while_nobody_answers_about_it(line, rule, d
         diff = new_file("requirements.txt", *["# needed"] * n, line)  # it's found on the line it's on now
         pr.push(diff, "requirements.txt")
         assert asked(pr, internet, *outage) == first and pr.threads() == threads
-        assert ("Couldn't check" in pr.gh.issue_comments(7)[-1]["body"]) == bool(outage)
+        assert ("Not checked at the package registry or OSV: `" in pr.gh.issue_comments(7)[-1]["body"]) == bool(outage)
     pr.push(new_file("requirements.txt", "requests"), "requirements.txt")
     assert rule not in asked(pr, internet, "pypi", "osv")[0]  # no answer is needed to see that the line is gone
     assert (threads[first[0].index(rule)][0], FIXED) in pr.threads()
@@ -416,17 +416,17 @@ def test_an_advisory_another_finding_covers_outlasts_an_outage():
     assert "deps/vulnerable" in rules and conclusion == "neutral"
 
 
-def test_a_dependency_past_the_most_that_are_looked_up_keeps_its_finding(monkeypatch):
+def test_a_dependency_with_a_finding_is_looked_up_before_the_limit_is_reached(monkeypatch):
     monkeypatch.setattr(dependencies, "MAX_LOOKUPS", 1)
     monkeypatch.setattr(dependencies, "MAX_PINS", 1)
-    pr, internet = PR(new_file("requirements.txt", "nosuchpkg"), OSV_ON), Internet()
-    asked(pr, internet)
-    pr.push(new_file("requirements.txt", "requests", "nosuchpkg"), "requirements.txt")
-    assert "deps/missing" in asked(pr, internet)[0] and "Couldn't check `nosuchpkg`" in pr.gh.issue_comments(7)[-1]["body"]
-    pr, internet = PR(new_file("requirements.txt", "oldpkg==1.0"), OSV_ON), Internet()
-    asked(pr, internet)
-    pr.push(new_file("requirements.txt", "requests==2.0", "oldpkg==1.0"), "requirements.txt")
-    assert "deps/vulnerable" in asked(pr, internet)[0] and "Couldn't check `oldpkg`" in pr.gh.issue_comments(7)[-1]["body"]
+    for line, rule, left_out in (("nosuchpkg", "deps/missing", "`requests`"), ("oldpkg==1.0", "deps/vulnerable", "`oldpkg`, `requests`")):
+        pr, internet = PR(new_file("requirements.txt", line), OSV_ON), Internet()
+        asked(pr, internet)
+        pr.push(new_file("requirements.txt", "requests==2.0", line), "requirements.txt")
+        assert rule in asked(pr, internet)[0]
+        assert f"Not checked at the package registry or OSV: {left_out}." in pr.gh.issue_comments(7)[-1]["body"]
+        internet.missing, internet.advisories = set(), []  # it has been published, and the advisory withdrawn
+        assert rule not in asked(pr, internet)[0] and FIXED in [closed for _, closed in pr.threads()]
 
 
 def test_a_thread_the_state_says_nothing_of_isnt_called_fixed_during_an_outage():

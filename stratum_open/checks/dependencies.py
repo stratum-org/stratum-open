@@ -115,8 +115,11 @@ def check(
     unanswered = unanswered if unanswered is not None else []
     now = now or datetime.now(timezone.utc)
     findings: list[Finding] = []
-    asked: set[tuple[str, str]] = set()
-    for dep in find_new(files, contents):
+    new = find_new(files, contents)
+    # Those with a finding to repeat come first: past the limit, it would stay for good.
+    asked = list(dict.fromkeys((dep.ecosystem, dep.key) for dep in sorted(new, key=lambda dep: not _earlier(previous, dep, REGISTRY_RULES))
+                               if dep.from_registry and dep.ecosystem in LOOKUP_ECOSYSTEMS))[:MAX_LOOKUPS]
+    for dep in new:
         findings.append(_new(dep, policy))
         if not dep.from_registry:
             continue
@@ -125,16 +128,13 @@ def check(
             findings.append(_lookalike(dep, similar))
         if lookup is None or dep.ecosystem not in LOOKUP_ECOSYSTEMS:
             continue
-        left_out = (dep.ecosystem, dep.key) not in asked and len(asked) >= MAX_LOOKUPS
-        if not left_out:
-            asked.add((dep.ecosystem, dep.key))
         try:
-            info = None if left_out else lookup.info(dep.ecosystem, dep.name)
+            info = lookup.info(dep.ecosystem, dep.name) if (dep.ecosystem, dep.key) in asked else None
         except Exception:  # a lookup problem means "unknown", never a failed review
             info = None
         if info is None:
             unanswered.append(dep.name)
-            findings.extend(_earlier(previous, dep, REGISTRY_RULES, f"`{dep.name}` "))
+            findings.extend(_earlier(previous, dep, REGISTRY_RULES))
             continue
         if not info.exists:
             findings.append(_missing(dep))
@@ -148,8 +148,9 @@ def check(
     return findings
 
 
-def _earlier(previous: Sequence[dict[str, Any]], dep: Dependency, rules: tuple[str, ...], about: str) -> list[Finding]:
-    """What the last review found under `rules` with `about` in the title, on the line `dep` is on now."""
+def _earlier(previous: Sequence[dict[str, Any]], dep: Dependency, rules: tuple[str, ...], version: str = "") -> list[Finding]:
+    """What the last review found under `rules` about `dep`, or this version of it, on the line it's on now."""
+    about = f"`{dep.name}` {version} " if version else f"`{dep.name}` "
     return [replace(Finding.from_dict(data), line_start=dep.line, line_end=dep.line) for data in previous
             if data.get("rule") in rules and data.get("path") == dep.path and about in data["title"]]
 
@@ -160,7 +161,8 @@ def _known_vulnerable(files: list[FileDiff], contents: dict[str, str] | None, lo
     pinned = find_pinned(files, contents) if ask is not None else []
     if not pinned:
         return []
-    wanted = list(dict.fromkeys((dep.ecosystem, dep.name, version) for dep, version in pinned))[:MAX_PINS]
+    first = sorted(pinned, key=lambda pin: not _earlier(previous, pin[0], OSV_RULES, pin[1]))  # as in `check`
+    wanted = list(dict.fromkeys((dep.ecosystem, dep.name, version) for dep, version in first))[:MAX_PINS]
     try:
         answers = ask(wanted)
     except Exception:  # as for the registries: a lookup problem means "unknown"
@@ -177,7 +179,7 @@ def _known_vulnerable(files: list[FileDiff], contents: dict[str, str] | None, lo
             findings.append(_vulnerable(dep, version, listed))
         elif pin in unknown or pin not in wanted:
             unanswered.append(dep.name)
-            findings.extend(_earlier(previous, dep, OSV_RULES, f"`{dep.name}` {version} "))
+            findings.extend(_earlier(previous, dep, OSV_RULES, version))
     return findings
 
 

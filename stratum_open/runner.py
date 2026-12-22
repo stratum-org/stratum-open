@@ -282,8 +282,8 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         problems.append("No model is configured, so this review has only the checks.")
     if engine.unanswered:
         names = list(dict.fromkeys(engine.unanswered))
-        problems.append("Couldn't check " + ", ".join(f"`{name}`" for name in names[:10]) + (f" and {len(names) - 10} more" if len(names) > 10 else "")
-                        + " at the package registry or OSV this time; what an earlier review found there stays.")
+        problems.append("Not checked at the package registry or OSV: " + ", ".join(f"`{name}`" for name in names[:10])
+                        + (f" and {len(names) - 10} more" if len(names) > 10 else "") + ". What an earlier review found about them stays.")
     large = engine.large
     # The files sent this time whose answer came back cut off or not the JSON asked for, each
     # with the reviews of this commit that have now had such an answer for it.

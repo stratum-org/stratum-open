@@ -21,6 +21,7 @@ import json
 import subprocess
 import sys
 import time
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -69,33 +70,38 @@ def _clone(repos: Path, pause: float) -> int:
     return 0
 
 
-def _whole(repos: Path, out: Path) -> int:
-    rows: list[dict] = []
-    read = {"files": 0, "lines": 0, "by_rule": {"npm-lifecycle": [0, 0], "build-hook": [0, 0], "pipe-to-shell": [0, 0]}, "repos": {}}
+def texts(repos: Path, wanted: Callable[[str], object]) -> Iterator[tuple[str, str, str, str]]:
+    """The project, its commit, the path and the text of each text file in the clones whose path is `wanted`.
+    A project with no clone is an error, so none is left out without a word."""
     for repo in _projects():
         folder = repos / repo.replace("/", "__")
         commit = subprocess.run(["git", "-C", str(folder), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
-        read["repos"][repo] = commit
         for path in sorted(p for p in folder.rglob("*") if p.is_file() and ".git" not in p.relative_to(folder).parts):
             name = path.relative_to(folder).as_posix()
-            rules = install_time.scope(name)
-            if not rules:
+            if not wanted(name):
                 continue
             try:
-                text = path.read_text(encoding="utf-8")
+                yield repo, commit, name, path.read_text(encoding="utf-8")
             except (UnicodeDecodeError, OSError):
                 continue
-            lines = text.rstrip("\n").split("\n")
-            diff = (f"diff --git a/{name} b/{name}\nnew file mode 100644\n--- /dev/null\n+++ b/{name}\n@@ -0,0 +1,{len(lines)} @@\n"
-                    + "".join(f"+{line}\n" for line in lines))
-            read["files"] += 1
-            read["lines"] += len(lines)
-            for rule in rules:
-                read["by_rule"][rule][0] += 1
-                read["by_rule"][rule][1] += len(lines)
-            for finding in install_time.check(parse_diff(diff), {name: text}):
-                rows.append({"repo": repo, "commit": commit[:12], "path": name, "line": finding.line_start, "rule": finding.rule,
-                             "title": finding.title, "text": lines[finding.line_start - 1].strip()[:300], "verdict": "", "note": ""})
+
+
+def _whole(repos: Path, out: Path) -> int:
+    rows: list[dict] = []
+    read = {"files": 0, "lines": 0, "by_rule": {"npm-lifecycle": [0, 0], "build-hook": [0, 0], "pipe-to-shell": [0, 0]}, "repos": {}}
+    for repo, commit, name, text in texts(repos, install_time.scope):
+        read["repos"][repo] = commit
+        lines = text.rstrip("\n").split("\n")
+        diff = (f"diff --git a/{name} b/{name}\nnew file mode 100644\n--- /dev/null\n+++ b/{name}\n@@ -0,0 +1,{len(lines)} @@\n"
+                + "".join(f"+{line}\n" for line in lines))
+        read["files"] += 1
+        read["lines"] += len(lines)
+        for rule in install_time.scope(name):
+            read["by_rule"][rule][0] += 1
+            read["by_rule"][rule][1] += len(lines)
+        for finding in install_time.check(parse_diff(diff), {name: text}):
+            rows.append({"repo": repo, "commit": commit[:12], "path": name, "line": finding.line_start, "rule": finding.rule,
+                         "title": finding.title, "text": lines[finding.line_start - 1].strip()[:300], "verdict": "", "note": ""})
     out.mkdir(parents=True, exist_ok=True)
     with (out / "read-whole.csv").open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, COLUMNS)

@@ -121,6 +121,52 @@ def test_placeholders_and_lookups_are_not_secrets(line):
     assert "code/secret" not in rules(run(diff("app/config.py", [line])))
 
 
+@pytest.mark.parametrize("path,line", [
+    ("a.rb", 'new_token = "#{tap}/#{token}"'),
+    ("a.rb", 'token = "#{names.map{|n|n[0]}}:#{id}"'),
+    ("a.rb", 'cache_token = "refresh_token_#{id}"'),
+    ("a.sh", 'kSecret="AWS4$AWS_SECRET_ACCESS_KEY"'),
+    ("a.sh", 'kSecret="JDCLOUD2$JD_ACCESS_KEY_SECRET"'),
+    ("a.sh", 'auth_token="x-access-token:$token"'),
+    ("a.bash", 'auth_token="Bearer:$1"'),
+    ("a.swift", 'let token = "\\(user.name()):\\(pass)"'),
+    ("a.php", '$token = "{$user}:{$hash}";'),
+    ("a.php", '$token = "Bearer:$userToken";'),
+    ("a.kt", 'val token = "Bearer:$userToken"'),
+])
+def test_a_string_that_only_joins_variables_is_not_a_secret(path, line):
+    assert "code/secret" not in rules(run(diff(path, [line])))
+
+
+@pytest.mark.parametrize("path,line", [
+    # Only the string's own language fills it in, only between double quotes, and not after a backslash.
+    ("a.py", 'password = "abc$DEFG123"'),
+    ("a.yml", 'password: "S3cr3t$abc9"'),
+    ("a.js", 'password = "hunter2#{99}x"'),
+    ("a.sh", "PASSWORD='abc$DEFG123'"),
+    ("a.sh", 'PASSWORD="abc\\$DEFG123"'),
+    ("a.sh", 'PASSWORD="Pa$$w0rd!23"'),
+    ("a.rb", "password = 'hunter2#{99}x'"),
+    ("a.rb", 'password = "hunter2\\#{99}x"'),
+    ("a.php", '$password = "Passw$1rd99";'),
+    # And the rest of the string is still read.
+    ("a.rb", 'token = "a8f3k2l9q0w8e7r6#{id}"'),
+    ("a.sh", 'TOKEN="u$USER:a8f3k2l9q0w8e7r6"'),
+    ("a.swift", 'let token = "\\(user):a8f3k2l9q0w8e7r6"'),
+    ("a.php", '$token = "{$user}:a8f3k2l9q0w8e7r6";'),
+])
+def test_a_password_that_only_looks_joined_or_is_next_to_a_variable_is_a_secret(path, line):
+    only(run(diff(path, [line])), "code/secret")
+
+
+@pytest.mark.parametrize("path,part", [("a.rb", "#{"), ("a.rb", "#{{}"), ("a.swift", "\\("), ("a.swift", "\\(()"), ("a.php", "{$"), ("a.php", "$a"), ("a.sh", "$a")])
+def test_a_long_line_of_variables_is_read_fast(path, part):
+    lines = [f'token = "{start}{part * (40_000 // len(part))}"' for start in ("", part[0] + "x")]
+    start = time.process_time()
+    run(diff(path, lines))
+    assert time.process_time() - start < 2
+
+
 @pytest.mark.parametrize("path", [".env.example", "config/settings.sample", "deploy/values.template.yaml"])
 def test_template_files_are_not_searched_for_secrets(path):
     assert "code/secret" not in rules(run(diff(path, ['API_KEY="a8f3k2l9q0w8e7r6"'])))

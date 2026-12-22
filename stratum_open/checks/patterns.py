@@ -127,6 +127,16 @@ _ASSIGNED = re.compile(
 _PLACEHOLDER = re.compile(
     r"(?i)change[_-]?me|example|dummy|test|sample|placeholder|your|fake|redacted|xxx|\*{3}|\.{3}|[<>]|\$\{|\{\{|%\(|%s|^\$"
 )
+# What a language fills in when it reads a double-quoted string. A `$` after a backslash or another `$`
+# is only a `$`, and so is one before a digit outside a shell.
+_SHELL_VARIABLE = re.compile(r"(?<![\\$])\$(?:[A-Za-z_]\w*|\d)")
+_PHP_VARIABLE = re.compile(r"(?<![\\$])(?:\{\$[^{}]*\}|\$[A-Za-z_]\w*)")
+_FILLED_IN = {
+    **dict.fromkeys((".sh", ".bash", ".zsh", ".ksh"), _SHELL_VARIABLE),
+    **dict.fromkeys((".php", ".kt", ".kts"), _PHP_VARIABLE),
+    ".rb": re.compile(r"(?<!\\)#\{(?:[^{}]|\{[^{}]*\})*\}"),
+    ".swift": re.compile(r"\\\((?:[^()]|\([^()]*\))*\)"),
+}
 _WORDY = re.compile(r"[^\W\d_]+(?:[_.-][^\W\d_]+)*")  # a field name like "access_token", not a secret
 _ENV_LOOKUP = re.compile(r"environ|getenv|process\.env|\bENV\[|\bsecrets\.|\benv\(")
 _TEMPLATE_FILE = re.compile(r"\.(?:example|sample|template|tmpl|dist)(?:\.|$)")
@@ -138,7 +148,7 @@ def _secrets(path: str, number: int, text: str, lines: dict[int, str], test: boo
     kind = _token_kind(text) or _private_key(number, text, lines)
     if kind is None and not test and not _ENV_LOOKUP.search(text):
         for match in _ASSIGNED.finditer(text):
-            if _real_value(match.group("value")):
+            if _real_value(match.group("value")) and _fixed(match.group("value"), match.group("q"), extension(path)):
                 kind = f"a hard-coded {_secret_word(match.group('name'))}"
                 break
     if kind is None:
@@ -182,6 +192,13 @@ def _real_value(value: str) -> bool:
     if _WORDY.fullmatch(value) and len(value) < 20:
         return False
     return not (value.startswith(("/", "./", "../", "~/")) or "://" in value)
+
+
+def _fixed(value: str, quote: str, ext: str) -> bool:
+    """Whether a value's own text can be a secret, without the variables filled in. Next to one it takes 10
+    characters: the prefixes that request signing puts before a key (`AWS4`, `JDCLOUD2`) are shorter."""
+    parts = _FILLED_IN[ext].split(value) if quote == '"' and ext in _FILLED_IN else [value]
+    return len(parts) == 1 or any(len(text) >= 10 and _real_value(text) for text in (part.strip(":/_.-") for part in parts))
 
 
 def _secret_word(name: str) -> str:

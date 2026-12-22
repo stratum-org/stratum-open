@@ -661,6 +661,28 @@ def test_every_reference_in_an_expression_is_read_not_just_the_first():
     assert "github.event.workflow_run.head_branch" in findings[1].detail
 
 
+@pytest.mark.parametrize("expression", [
+    "contains(github.event.head_commit.message, '[release]')",
+    "startsWith(github.head_ref, 'release/')",
+    "!endswith( github.event.pull_request.title, '(it''s wip)' ) && 'yes' || 'no'",
+    "contains(github.event.pull_request.labels.*.name, 'ci')",
+])
+def test_a_call_that_gives_only_true_or_false_pastes_nothing_untrusted(expression):
+    assert "workflow/script-injection" not in workflow_rules([f"      - run: if [ ${{{{ {expression} }}}} = true ]; then make; fi"])
+
+
+@pytest.mark.parametrize("expression", [
+    "contains(github.head_ref, 'x') && github.head_ref || 'y'",
+    "github.head_ref || contains(github.event.head_commit.message, 'x')",
+    "format('contains({0}', github.head_ref)",
+    "format('contains(', github.head_ref, ')')",
+    "contains('a', 'b)') && format('{0}', github.head_ref)",
+    "join(github.event.pull_request.labels.*.name, 'contains()')",
+])
+def test_untrusted_text_beside_a_call_that_gives_true_or_false_is_script_injection(expression):
+    assert "workflow/script-injection" in workflow_rules([f"      - run: echo ${{{{ {expression} }}}}"])
+
+
 def test_an_expression_that_quotes_another_ones_start_is_read_whole():
     assert "workflow/script-injection" in workflow_rules(["      - run: echo ${{ github.event.issue.title || '${{' }}"])
 
@@ -669,6 +691,9 @@ def test_an_expression_that_quotes_another_ones_start_is_read_whole():
     ("${{" * 30_000, set()),
     ("${{ github.head_ref }}" + "${{" * 30_000, {"workflow/script-injection"}),
     ("${{ " + "github.event.issue." * 4_000 + " }}", set()),
+    ("${{ " + "contains(" * 5_000 + "github.head_ref }}", {"workflow/script-injection"}),
+    ("${{ contains(" + "'a', " * 10_000 + "github.head_ref }}", {"workflow/script-injection"}),
+    ("${{ contains(" + "'" * 40_001 + " }}", set()),
     ("git fetch " * 10_000, set()),
     ("git fetch " * 10_000 + "refs/pull/1/head", {"workflow/pwn-request"}),
 ])

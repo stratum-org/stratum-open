@@ -53,7 +53,7 @@ class FakeGitHubServer:
         self.resolved: set[int] = set()  # root comment ids of resolved threads
         self.check_runs: list[dict[str, Any]] = []
         self.ci_runs: dict[str, list[dict[str, Any]]] = {}  # sha -> other projects' check runs
-        self.statuses: dict[str, dict[str, Any]] = {}  # sha -> combined status
+        self.statuses: dict[str, list[dict[str, Any]]] = {}  # sha -> every status reported, newest first
         self.workflow_runs: dict[str, list[dict[str, Any]]] = {}  # sha -> workflow runs, each with its "event"
         self.labels: dict[str, dict[str, Any]] = {}
         self.issue_labels: dict[int, list[str]] = {}
@@ -463,9 +463,15 @@ def _handler(fake: FakeGitHubServer) -> type[BaseHTTPRequestHandler]:
                 status, chunk, headers = self._page(runs, query, path)
                 return status, {"total_count": len(runs), "workflow_runs": chunk}, headers
             if m := re.fullmatch(f"{r}/commits/([^/]+)/status", path):
-                return 200, fake.statuses.get(m.group(1), {"state": "pending", "statuses": []}), {}
+                latest: dict[str, dict[str, Any]] = {}
+                for status in fake.statuses.get(m.group(1), []):
+                    latest.setdefault(status["context"], status)
+                states = {status["state"] for status in latest.values()}
+                combined = "failure" if states & {"failure", "error"} else "pending" if "pending" in states or not states else "success"
+                code, page, headers = self._page(list(latest.values()), query, path)
+                return code, {"state": combined, "statuses": page, "total_count": len(latest)}, headers
             if m := re.fullmatch(f"{r}/commits/([^/]+)/statuses", path):  # every status reported, newest first
-                return self._page(fake.statuses.get(m.group(1), {}).get("statuses", []), query, path)
+                return self._page(fake.statuses.get(m.group(1), []), query, path)
             if m := re.fullmatch(f"{r}/labels/(.+)", path):
                 label = fake.labels.get(urllib.parse.unquote(m.group(1)))
                 return (200, label, {}) if label else None

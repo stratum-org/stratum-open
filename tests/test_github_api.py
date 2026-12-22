@@ -200,7 +200,7 @@ def ci_reader(monkeypatch, found, attempts=None):
         if "/attempts/" in path:
             run_id, attempt = path.split("/actions/runs/")[1].split("/attempts/")
             return (attempts or {})[int(run_id), int(attempt)]
-        return {"statuses": found["statuses"]}
+        return {"state": "pending", "statuses": found["statuses"]}  # what GitHub says when there are none, as here
 
     monkeypatch.setattr(gh, "paginate", paginate)
     monkeypatch.setattr(gh, "get", get)

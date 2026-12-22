@@ -304,7 +304,8 @@ class GitHub:
         workflow don't count."""
         runs = [r for r in self.paginate(f"{self._r}/commits/{sha}/check-runs") if r.get("name") not in ignore]
         status = self.get(f"{self._r}/commits/{sha}/status")
-        return _ci_verdict(runs, [s.get("state") for s in status.get("statuses", [])], lambda: self._held(sha))
+        # The statuses come 30 to a page; `state` sums them all up. With none it says pending, which isn't one running.
+        return _ci_verdict(runs, [status.get("state")] if status.get("statuses") else [], lambda: self._held(sha))
 
     def ci_state_at(self, sha: str, when: str, *, ignore: set[str]) -> CI:
         """`ci_state` as it stood at `when`, a time as GitHub writes one: of

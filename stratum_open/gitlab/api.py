@@ -14,9 +14,9 @@ Where GitLab differs, the difference is handled here:
   commented one that it replaces (the comment sits on the range's last line).
 - The check run is a commit status, in the job's own pipeline.
 - Every body is cleaned before it's sent: a line that starts with `/` would
-  be run as a quick action with the token's rights, so outside code blocks
-  it's escaped, and a suggestion with such a line is left out. The hints that
-  name `/stratum` commands, which GitLab CI can't read, are reworded.
+  be run as a quick action with the token's rights, so it's escaped, and a
+  suggestion with such a line is left out. The hints that name `/stratum`
+  commands, which GitLab CI can't read, are reworded.
 
 GitLab's REST API: https://docs.gitlab.com/api/merge_requests/,
 https://docs.gitlab.com/api/notes/, https://docs.gitlab.com/api/discussions/,
@@ -46,8 +46,7 @@ _NEXT = re.compile(r'<([^>]+)>;\s*rel="next"')
 # The users behind project and group access tokens: project_123_bot_<hash>, group_45_bot_<hash>.
 _TOKEN_BOT = re.compile(r"^(project|group)_\d+_bot(_\w+)?$")
 # A line GitLab could read as a quick action: a slash and a word at its start.
-_QUICK_ACTION = re.compile(r"^([ \t]*)/(?=[A-Za-z])")
-_FENCE = re.compile(r"^[ \t]*(`{3,}|~{3,})")
+_QUICK_ACTION = re.compile(r"^([ \t]*)/(?=[A-Za-z])", re.MULTILINE)
 _SUGGESTION = re.compile(r"^(`{3,})suggestion$", re.MULTILINE)
 STATES = {"success": "success", "neutral": "success", "failure": "failed"}  # a check's conclusion as a commit status
 PENDING = {"created", "waiting_for_resource", "preparing", "pending", "running", "scheduled", "waiting_for_callback"}
@@ -453,8 +452,12 @@ def gitlab_body(body: str, *, suggestion_above: int | None = None) -> str:
     suggestion block in GitLab's form (`suggestion_above`: the lines above
     the commented one it replaces) or left out when it holds a line GitLab
     could run as a quick action; the hints that name commands reworded; and
-    every other line that starts with a slash escaped, outside code blocks.
-    Running it twice changes nothing more."""
+    every other line that starts with a slash written `\\/`, which Markdown
+    shows as a slash and GitLab doesn't read as a quick action. That goes for
+    lines in code blocks too, where the backslash shows: what looks like a
+    fence here isn't always one to GitLab. Running it twice changes nothing
+    more."""
+    body = body.replace("\r", "")  # GitLab drops them before it looks for quick actions
     # With what follows each phrase: cut out of quoted text, one could join the two halves of a hidden marker.
     body = body.replace(publish.HINT, HINT).replace(FOOTER_COMMANDS + "</sub>", "</sub>").replace(publish.RETRY_COMMAND + " to", " to")
     fences = list(_SUGGESTION.finditer(body))
@@ -463,30 +466,13 @@ def gitlab_body(body: str, *, suggestion_above: int | None = None) -> str:
         fence = opening.group(1)
         close = body.find(f"\n{fence}", opening.end())
         code = body[opening.end():close] if close >= 0 else ""
-        if close < 0 or any(_QUICK_ACTION.match(line) for line in code.split("\n")):
+        if close < 0 or _QUICK_ACTION.search(code):
             end = close + len(fence) + 1 if close >= 0 else len(body)
             body = body[:opening.start()].rstrip("\n") + body[end:]
         else:
             span = max(0, suggestion_above or 0)
             body = f"{body[:opening.start()]}{fence}suggestion:-{span}+0{body[opening.end():]}"
-    return _escape_quick_actions(body)
-
-
-def _escape_quick_actions(body: str) -> str:
-    """`\\/` for a slash that starts a line outside a code block: Markdown
-    shows a slash, and GitLab doesn't read it as a quick action."""
-    lines, fence = [], ""
-    for line in body.split("\n"):
-        match = _FENCE.match(line)
-        if fence:
-            if match and match.group(1)[0] == fence[0] and len(match.group(1)) >= len(fence) and not line.strip()[len(match.group(1)):]:
-                fence = ""
-        elif match:
-            fence = match.group(1)
-        else:
-            line = _QUICK_ACTION.sub(lambda m: m.group(1) + "\\/", line)
-        lines.append(line)
-    return "\n".join(lines)
+    return _QUICK_ACTION.sub(r"\1\\/", body)
 
 
 def _git_diff(item: dict) -> str:

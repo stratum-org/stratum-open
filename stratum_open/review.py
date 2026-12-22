@@ -221,7 +221,7 @@ class ReviewResult:
     packed: Packed | None = None
     calls: list[dict[str, Any]] = field(default_factory=list)
     failed_calls: int = 0
-    salvaged_calls: int = 0  # replies that weren't valid JSON, read in part
+    salvaged_calls: int = 0  # replies that weren't the JSON asked for, read in part
     dropped: int = 0  # findings the model returned that couldn't be used
     unread: set[str] = field(default_factory=set)  # paths in a chunk whose call failed or was cut off
     # Of those, the paths in a chunk whose call is likely to fail again for the same input: the model
@@ -409,12 +409,14 @@ def read_reply(reply: Reply, call: dict[str, Any], system: str, user: str, polic
     is noted in `call`, its entry in `calls`."""
     if log and policy.review.log_prompts:
         log(system + "\n\n" + user, reply.text)
-    data = parse_json(reply.text) if reply.ok else None
-    whole = isinstance(data, dict)
+    data = parse_json(reply.text, "findings") if reply.ok else None
+    # An object with no list of findings isn't the answer asked for, so it mustn't pass for one that found nothing.
+    whole = isinstance(data, dict) and (not data or isinstance(data.get("findings"), list))
     if not whole and reply.ok:
         # Usually cut off mid-answer: keep every finding before the break
         # rather than losing the whole chunk.
-        data = salvage(reply.text)
+        found = salvage(reply.text)
+        data = found and {**(data or {}), **found}  # with what else was read: a file's risk score, say
         if data is not None:
             call["salvaged"] = True
     if not isinstance(data, dict):
@@ -428,7 +430,8 @@ def _kept(raw_findings: Any, by_path: dict[str, FileDiff], policy: Policy, resul
     kept = []
     for raw in raw_findings if isinstance(raw_findings, list) else []:
         finding = _to_finding(raw, by_path)
-        if finding is not None and (_NARRATION.match(finding.title) or not shown(finding, policy)):
+        # "Update query has no WHERE clause" starts like narration too, and a missed critical one costs the most.
+        if finding is not None and (_NARRATION.match(finding.title) and finding.severity != "critical" or not shown(finding, policy)):
             finding = None
         if finding is None:
             result.dropped += 1
@@ -704,8 +707,10 @@ def _to_finding(raw: Any, by_path: dict[str, FileDiff]) -> Finding | None:
     replacement = replacement if isinstance(replacement, str) and replacement.strip() else None
     # A suggestion replaces the lines it sits on, so it's only offered where
     # the model showed which lines it meant: a quote that left out or added a
-    # blank line would have its replacement drop or add one too.
+    # blank line would have its replacement drop or add one too. Nor is one
+    # with half an emoji, which `_text` changes: it isn't the code meant.
     if replacement is not None and (not quoted or not exact or "..." in replacement
+                                    or _text(replacement, len(replacement)) != replacement.strip()
                                     or _norm(replacement) == _norm(file.snippet(start, end))):
         replacement = None
     if replacement is not None:
@@ -895,4 +900,5 @@ def one_line(text: str) -> str:
 def _text(value: Any, limit: int) -> str:
     if isinstance(value, list):
         value = " ".join(str(v) for v in value)
-    return str(value).strip()[:limit] if value is not None else ""
+    # A lone surrogate, half of an emoji's escape, can't be sent as UTF-8.
+    return str(value).strip()[:limit].encode("utf-8", "replace").decode("utf-8") if value is not None else ""

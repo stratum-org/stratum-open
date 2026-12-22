@@ -34,7 +34,8 @@ pyproject.toml, a bare `1.2.3` in a Poetry table or package.json, `=1.2.3`
 in Cargo.toml (a bare version there is a range) and a go.mod requirement. A
 range has no single answer, so it gets no finding. The finding's severity is
 the highest OSV labels any of the advisories with; when it labels none, the
-finding is medium.
+finding is medium. A version OSV lists as malicious gets `deps/malicious`
+instead, always critical and for a maintainer.
 
 The only thing sent to a registry is a dependency's name. OSV is sent the
 name, the ecosystem and the version.
@@ -42,6 +43,7 @@ name, the ecosystem and the version.
 
 from __future__ import annotations
 
+import functools
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -155,7 +157,7 @@ def _known_vulnerable(files: list[FileDiff], contents: dict[str, str] | None, lo
     for dep, version in pinned:
         listed = answers.get((dep.ecosystem, dep.name, version))
         if isinstance(listed, Advisories) and listed.ids:
-            findings.append(_vulnerable(dep, version, listed))
+            findings.append((_malicious if listed.malicious else _vulnerable)(dep, version, listed))
     return findings
 
 
@@ -253,6 +255,26 @@ def _vulnerable(dep: Dependency, version: str, listed: Advisories) -> Finding:
     )
 
 
+def _malicious(dep: Dependency, version: str, listed: Advisories) -> Finding:
+    """About this one version: a good package with one bad release has such a record too."""
+    one = len(listed.malicious) == 1
+    others = len(listed.ids) - len(listed.malicious)
+    detail = (
+        f"This PR sets `{dep.name}` to {version}, and the OSV database (osv.dev) lists that version as malicious: "
+        f"{', '.join(listed.malicious)}. Its code runs with the rights of whoever installs or uses it, so it can "
+        "steal secrets from a developer's machine or a CI runner."
+    )
+    if others:
+        detail += f" OSV also lists {'another security advisory' if others == 1 else f'{others} other security advisories'} for that version."
+    return _finding(
+        dep, "deps/malicious", f"`{dep.name}` {version} is listed as malicious", detail,
+        f"Don't install it. Use a version {'that record doesn' if one else 'those records don'}'t cover, or another package if there is none. "
+        "Where it has already been installed, change the secrets that machine could read. "
+        f"Unless you know and trust `{dep.name}`, don't use it at all: a record can list only some versions of a package that is malicious as a whole.",
+        "critical", True, 0.9,
+    )
+
+
 # ── finding the new ones ─────────────────────────────────────────────────
 
 _REQUIREMENTS = re.compile(r"(?:[\w.-]*[-_.])?requirements(?:[-_.][\w.-]*)?\.(?:txt|in)")
@@ -314,7 +336,9 @@ def find_new(files: list[FileDiff], contents: dict[str, str] | None = None) -> l
 Entry = tuple[int, str, str]
 # One alternative per quote, with the backslash kept out of the plain-character class, so a
 # backslash is consumed one way only: the ambiguous form backtracks exponentially on long lines.
-_STRING = re.compile(r"""\"((?:\\.|[^"\\])*)\"|'((?:\\.|[^'\\])*)'""")
+# A quote after a backslash opens nothing: when a string is left open, every `\"` in it would be
+# tried as a start, each read to the end of the line.
+_STRING = re.compile(r"""(?<!\\)(?:\"((?:\\.|[^"\\])*)\"|'((?:\\.|[^'\\])*)')""")
 _NAME = re.compile(r"^([A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?)\s*(\[[^\]]*\])?\s*(.*)$", re.S)
 
 
@@ -353,15 +377,16 @@ def _scan_requirements(lines: list[tuple[int, str]]) -> list[Entry]:
     return entries
 
 
-# TOML, read a line at a time.
-_TABLE = re.compile(r"^\s*\[\[?\s*([A-Za-z0-9_-].*?)\s*\]\]?\s*(?:#.*)?$")
+# TOML, read a line at a time. A table's name ends in a character that isn't a space, so a long run
+# of spaces is read once, by the `\s*` after it.
+_TABLE = re.compile(r"^\s*\[\[?\s*([A-Za-z0-9_-](?:.*?\S)??)\s*\]\]?\s*(?:#.*)?$")
 _TOML_KEY = re.compile(r"""^\s*(?P<key>[A-Za-z0-9_.-]+|"[^"]*"|'[^']*')\s*=\s*(?P<value>.*)$""")
 _HIDDEN = "?"  # a section or array whose start is in a gap the diff doesn't show
 
 
 def _bare(text: str) -> str:
     """A line with its strings emptied and its comment cut, to count brackets."""
-    return re.sub(r"\s*#.*$", "", _STRING.sub('""', text))
+    return re.sub(r"#.*$", "", _STRING.sub('""', text))
 
 
 def _toml_depth(text: str) -> int:
@@ -392,7 +417,7 @@ def _toml_lines(lines: list[tuple[int, str]]):
             continue
         header = _TABLE.match(text)
         if header:
-            table = re.sub(r"\s*\.\s*", ".", header.group(1)).replace('"', "").replace("'", "")
+            table = ".".join(part.strip() for part in header.group(1).split(".")).replace('"', "").replace("'", "")
             yield number, text, table, None, None, None
             continue
         key_line = _TOML_KEY.match(text)
@@ -428,6 +453,7 @@ def _scan_pyproject(lines: list[tuple[int, str]]) -> list[Entry]:
     sources: dict[str, str] = {}  # where [tool.uv.sources], which may come after the dependency, takes a package from
     listed: set[str] = set()  # names with a [[tool.uv.sources.name]] list of sources
     project: str | None = None
+    package = ""  # the name in [tool.uv.sources.name], worked out once and not on each line under it, as it can be very long
     for number, text, table, array, key, value in _toml_lines(lines):
         if array is not None:
             # Inside a multi-line array: its items, if it's one of dependencies.
@@ -440,9 +466,11 @@ def _scan_pyproject(lines: list[tuple[int, str]]) -> list[Entry]:
                 entries.extend(found)
             continue
         if key is None:
-            if table and table.startswith("tool.uv.sources.") and text.lstrip().startswith("[["):
+            if table and _TABLE.match(text):
+                package = normalise(table.removeprefix("tool.uv.sources."), "pypi") if table.startswith("tool.uv.sources.") else ""
+            if table and package and text.lstrip().startswith("[["):
                 # [[tool.uv.sources.name]] is a list of sources, one per marker: some may not be local.
-                listed.add(normalise(table.removeprefix("tool.uv.sources."), "pypi"))
+                listed.add(package)
             continue
         if value.lstrip().startswith("["):
             if _pyproject_deps_array(table, key):
@@ -454,8 +482,8 @@ def _scan_pyproject(lines: list[tuple[int, str]]) -> list[Entry]:
             entries.append((number, key, _inline_source(value)))
         elif table == "project" and key == "name" and (quoted := _STRING.match(value.strip())):
             project = normalise(_quoted(quoted), "pypi")
-        elif uv := _uv_source(table, key, value):
-            sources[normalise(uv[0], "pypi")] = uv[1]
+        elif uv := _uv_source(table, package, key, value):
+            sources[uv[0]] = uv[1]
     # uv lists a package from the workspace, a path, git or a URL by its bare
     # name and says where it comes from in [tool.uv.sources]. And a
     # requirement that names the project itself, like `all = ["me[test,docs]"]`,
@@ -475,20 +503,22 @@ def _scan_pyproject(lines: list[tuple[int, str]]) -> list[Entry]:
     return entries
 
 
-def _uv_source(table: str | None, key: str, value: str) -> tuple[str, str] | None:
+def _uv_source(table: str | None, package: str, key: str, value: str) -> tuple[str, str] | None:
     """The package a `[tool.uv.sources]` line takes from the workspace or a
     path ("local") or from git or a URL ("remote"), and where it comes from,
     in the usual spellings: `name = { workspace = true }`,
-    `name.workspace = true`, or `path = ...` under `[tool.uv.sources.name]`.
+    `name.workspace = true`, or `path = ...` under `[tool.uv.sources.name]`,
+    whose name is `package`.
     An index is still the registry. A list of sources, one per marker, isn't
     read: some may be the registry."""
     if table == "tool.uv.sources":
         if value.lstrip().startswith("{"):
             source = _inline_source(value)
-            return (key, source) if source != "registry" else None
+            return (normalise(key, "pypi"), source) if source != "registry" else None
         name, _, field = key.rpartition(".")
-    elif table and table.startswith("tool.uv.sources."):
-        name, field = table.removeprefix("tool.uv.sources."), key
+        name = normalise(name, "pypi")
+    elif table:
+        name, field = package, key
     else:
         return None
     if name and field in ("path", "workspace"):
@@ -532,6 +562,7 @@ _CARGO_VERSION = re.compile(r"""^\s*(?P<q>["'])(?:[\^~=]|[<>]=?)?\s*(?:\d+(?:\.\
 def _scan_cargo(lines: list[tuple[int, str]]) -> list[Entry]:
     entries: list[Entry] = []
     subtable: int | None = None  # index in entries of the `[dependencies.name]` being read
+    lists = False  # whether the table being read lists dependencies, worked out once, as its name can be very long
     for number, text, table, array, key, value in _toml_lines(lines):
         if array is not None:
             continue
@@ -542,8 +573,9 @@ def _scan_cargo(lines: list[tuple[int, str]]) -> list[Entry]:
                 subtable = len(entries) - 1
             elif _TABLE.match(text):
                 subtable = None
+                lists = _CARGO_TABLE.fullmatch(table or "") is not None
             continue
-        if subtable is not None and table and _CARGO_SUBTABLE.fullmatch(table):
+        if subtable is not None and table:
             line, name, source = entries[subtable]
             if key == "package":
                 quoted = _STRING.search(value)
@@ -554,7 +586,7 @@ def _scan_cargo(lines: list[tuple[int, str]]) -> list[Entry]:
                 source = "remote"
             entries[subtable] = (line, name, source)
             continue
-        if table is not None and not _CARGO_TABLE.fullmatch(table):
+        if table is not None and not lists:
             continue
         if table is None and (key in _CARGO_FIELDS or not (_CARGO_VERSION.match(value) or re.search(r"\b(?:version|git)\s*=", value))):
             continue
@@ -570,7 +602,7 @@ def _scan_cargo(lines: list[tuple[int, str]]) -> list[Entry]:
 
 # package.json
 _JSON_KEY = re.compile(r'^\s*"((?:\\.|[^"\\])*)"\s*:\s*(.*)$')
-_JSON_STRING = re.compile(r'"(?:\\.|[^"\\])*"')
+_JSON_STRING = re.compile(r'(?<!\\)"(?:\\.|[^"\\])*"')  # (?<!\\) as in _STRING
 _NPM_SECTIONS = {"dependencies", "devDependencies", "peerDependencies", "optionalDependencies"}
 _NPM_NAME = re.compile(r"(?:@[a-z0-9][\w.-]*/)?[a-z0-9][\w.-]*")
 _NPM_SPEC = re.compile(
@@ -628,7 +660,8 @@ def _npm_entry(key: str, spec: str) -> tuple[str, str]:
 # go.mod
 _GO_BLOCK = re.compile(r"^\s*(?P<keyword>require|replace|exclude|retract|tool|godebug)\s*\(\s*(?://.*)?$")
 _GO_REQUIRE = re.compile(r"^\s*require\s+(?P<path>\S+)\s+(?P<version>v\S+)(?P<rest>.*)$")
-_GO_ENTRY = re.compile(r"^\s*(?P<path>[^\s/()]+\.[^\s/()]+(?:/\S*)?)\s+(?P<version>v\d\S*)(?P<rest>.*)$")
+# The host is split at its first dot only: any other would do as well, and a line of dots has thousands.
+_GO_ENTRY = re.compile(r"^\s*(?P<path>[^\s/()][^\s/().]*\.[^\s/()]+(?:/\S*)?)\s+(?P<version>v\d\S*)(?P<rest>.*)$")
 
 
 def _scan_go_mod(lines: list[tuple[int, str]]) -> list[Entry]:
@@ -736,32 +769,46 @@ _PIN = re.compile(r"^==\s*([\w.!+-]+)(?:\s*;.*|\s*\\|\s+--.*)?$", re.S)
 def version_key(version: str, ecosystem: str) -> tuple | None:
     """A key that sorts versions of one ecosystem as the ecosystem does (PEP
     440, or semver); None for text that isn't a whole version."""
-    if ecosystem == "pypi":
-        match = _PEP440.match(version)
+    try:
+        if ecosystem == "pypi":
+            match = _PEP440.match(version)
+            if not match:
+                return None
+            epoch, release, pre, pre_number, post_bare, post, dev = match.groups()
+            numbers = [int(part) for part in release.split(".")]
+            while len(numbers) > 1 and numbers[-1] == 0:
+                numbers.pop()  # 2.0 and 2.0.0 are the same version
+            post = post_bare if post_bare is not None else post
+            if pre is not None:
+                before = (1, _PRE[pre.lower()], int(pre_number or 0))
+            else:  # 1.0.dev1 comes before 1.0a1, and both before 1.0
+                before = (0,) if dev is not None and post is None else (2,)
+            return (
+                int(epoch or 0), tuple(numbers), before,
+                (0,) if post is None else (1, int(post or 0)),
+                (1,) if dev is None else (0, int(dev or 0)),
+            )
+        match = _SEMVER.match(version)
         if not match:
             return None
-        epoch, release, pre, pre_number, post_bare, post, dev = match.groups()
-        numbers = [int(part) for part in release.split(".")]
-        while len(numbers) > 1 and numbers[-1] == 0:
-            numbers.pop()  # 2.0 and 2.0.0 are the same version
-        post = post_bare if post_bare is not None else post
-        if pre is not None:
-            before = (1, _PRE[pre.lower()], int(pre_number or 0))
-        else:  # 1.0.dev1 comes before 1.0a1, and both before 1.0
-            before = (0,) if dev is not None and post is None else (2,)
-        return (
-            int(epoch or 0), tuple(numbers), before,
-            (0,) if post is None else (1, int(post or 0)),
-            (1,) if dev is None else (0, int(dev or 0)),
-        )
-    match = _SEMVER.match(version)
-    if not match:
+        major, minor, patch, pre = match.groups()
+        if pre is None:
+            return int(major), int(minor), int(patch), (1,)
+        # A pre-release comes before its release; numeric parts sort as numbers, below the rest.
+        return int(major), int(minor), int(patch), (0, tuple((0, int(part), "") if part.isdigit() else (1, 0, part) for part in pre.split(".")))
+    except ValueError:  # int() reads no number of more than 4,300 digits, and nor does pip
         return None
-    major, minor, patch, pre = match.groups()
-    if pre is None:
-        return int(major), int(minor), int(patch), (1,)
-    # A pre-release comes before its release; numeric parts sort as numbers, below the rest.
-    return int(major), int(minor), int(patch), (0, tuple((0, int(part), "") if part.isdigit() else (1, 0, part) for part in pre.split(".")))
+
+
+@functools.lru_cache(maxsize=1)  # asked again for each requirement on the line
+def _requirements_on(text: str) -> dict[str, str]:
+    """The requirements quoted on a line, by name: the first for each."""
+    found: dict[str, str] = {}
+    for match in _STRING.finditer(text):
+        requirement = _requirement(_quoted(match))
+        if requirement:
+            found.setdefault(requirement[0], _quoted(match))
+    return found
 
 
 def _exact_version(kind: str, text: str, name: str) -> str | None:
@@ -772,11 +819,8 @@ def _exact_version(kind: str, text: str, name: str) -> str | None:
     if kind == "requirements":
         version = _pinned(text)
     elif kind == "pyproject":
-        for match in _STRING.finditer(text):
-            requirement = _requirement(_quoted(match))
-            if requirement and requirement[0] == name:
-                version = _pinned(_quoted(match))
-                break
+        if name in (quoted := _requirements_on(text)):
+            version = _pinned(quoted[name])
         else:  # a Poetry entry, where a bare version means exactly that version
             spec = _toml_version(text)
             version = re.sub(r"^==?\s*", "", spec) if spec else None
@@ -901,6 +945,7 @@ class Advisories:
     ids: tuple[str, ...]  # one per advisory, the most severe first
     severity: str | None = None  # the highest OSV labels any with: low | medium | high | critical
     fixed: str | None = None  # the first version with all of them fixed, when OSV's ranges say
+    malicious: tuple[str, ...] = ()  # those of `ids` that say the version is malware, not that it has a flaw
 
 
 class PackageLookup:
@@ -950,12 +995,14 @@ class PackageLookup:
         """What OSV lists for each (ecosystem, name, version) that has
         advisories; one that's missing from the answer is clean, or unknown.
         Those three things are all that is sent, and a version that isn't
-        well-formed isn't sent at all. One request asks which of the versions
-        have any, and each of the first `MAX_VULNERABLE` that do costs one
-        more for the records. Never raises: a subclass built for `info`
-        alone, or a session that can't post, gets an empty answer."""
+        well-formed, or is npm's placeholder, isn't sent at all. One request
+        asks which of the versions have any, and each of the first
+        `MAX_VULNERABLE` that do costs one more for the records. Never raises:
+        a subclass built for `info` alone, or a session that can't post, gets
+        an empty answer."""
         try:
-            known = [pin for pin in pins if pin[0] in OSV_ECOSYSTEMS and version_key(pin[2], pin[0]) is not None]
+            known = [pin for pin in pins if pin[0] in OSV_ECOSYSTEMS and version_key(pin[2], pin[0]) is not None
+                     and not (pin[0] == "npm" and _PLACEHOLDER.fullmatch(pin[2]))]
             return self._advisories(list(dict.fromkeys(known)))
         except Exception:
             return {}
@@ -997,11 +1044,15 @@ class PackageLookup:
         if not isinstance(results, list) or len(results) != len(pins):
             return {}
         listed = [
-            (pin, query) for pin, query, result in zip(pins, queries, results, strict=True)
+            (pin, query, result["vulns"] if isinstance(result.get("vulns"), list) else [])
+            for pin, query, result in zip(pins, queries, results, strict=True)
             if isinstance(result, dict) and (result.get("vulns") or result.get("next_page_token"))
         ]
+        # Those with a MAL id first, so a PR's ordinary pins can't push one past the cap. This answer
+        # has ids and no CWEs, so malware that only GitHub's advisory names isn't moved up.
+        listed.sort(key=lambda item: not any(isinstance(entry, dict) and str(entry.get("id")).startswith("MAL-") for entry in item[2]))
         found: dict[tuple[str, str, str], Advisories] = {}
-        for pin, query in listed[:MAX_VULNERABLE]:
+        for pin, query, _ in listed[:MAX_VULNERABLE]:
             data = None if down else ask("query", query)
             # A second page would make the count from this one wrong: unknown rather than understated.
             if data and not data.get("next_page_token") and isinstance(data.get("vulns"), list):
@@ -1041,6 +1092,10 @@ def _time(value: Any) -> datetime | None:
 
 # ── advisories ───────────────────────────────────────────────────────────
 
+# The empty version npm puts in place of a package it takes down, or on a name it keeps: 0.0.1-security
+# for `fs`, 0.0.2-security for `crossenv`. A record for "every version" covers it too, but there is nothing
+# in it to run. npm doesn't reserve the form, so anyone else's version that looks like this isn't looked up either.
+_PLACEHOLDER = re.compile(r"0\.0\.\d+-security(?:\.\d+)?")
 _OSV_SEVERITY = {"LOW": "low", "MODERATE": "medium", "MEDIUM": "medium", "HIGH": "high", "CRITICAL": "critical"}
 # (from, to, fixed): versions from `from` up to `to` are affected. `to` is the
 # fixed version itself when `fixed`, the last affected one otherwise; None is
@@ -1071,13 +1126,13 @@ def _summary(ecosystem: str, name: str, version: str, records: list) -> Advisori
         return None
 
     at = version_key(version, ecosystem)
-    advisories: list[tuple[int, str]] = []
+    advisories: list[tuple[int, str, bool]] = []
     spans: list[_Span] | None = []
     for members in groups.values():
         own = sorted(r["id"] for r in members)
         known = sorted(alias for r in members for alias in _aliases(r) if alias.startswith("CVE-"))
-        shown = next((i for i in own if i.startswith("GHSA-")), None) or (known[0] if known else own[0])
-        advisories.append((max(_severity_rank(r) for r in members), shown))
+        shown = next((i for kind in ("MAL-", "GHSA-") for i in own if i.startswith(kind)), None) or (known[0] if known else own[0])
+        advisories.append((max(_severity_rank(r) for r in members), shown, any(_is_malware(r) for r in members)))
         mine = [span for r in members for span in _spans(r, ecosystem, name) or ()]
         # An advisory with no range around this version that ends in a fix: no version is known to fix them all.
         if spans is not None and at is not None and any(_covers(span, at) and span[2] for span in mine):
@@ -1087,15 +1142,24 @@ def _summary(ecosystem: str, name: str, version: str, records: list) -> Advisori
     advisories.sort(key=lambda item: (-item[0], item[1]))
     top = advisories[0][0]
     return Advisories(
-        ids=tuple(shown for _, shown in advisories),
+        ids=tuple(shown for _, shown, _ in advisories),
         severity=SEVERITIES[top] if top >= 0 else None,
         fixed=_first_fixed(at, spans) if spans and at is not None else None,
+        malicious=tuple(shown for _, shown, malware in advisories if malware),
     )
 
 
 def _aliases(record: dict) -> list[str]:
     aliases = record.get("aliases")
     return [alias for alias in aliases if isinstance(alias, str)] if isinstance(aliases, list) else []
+
+
+def _is_malware(record: dict) -> bool:
+    """A record from OpenSSF's malicious-packages database, or an advisory filed
+    under CWE-506 (embedded malicious code): some malware has only GitHub's."""
+    specific = record.get("database_specific")
+    cwes = specific.get("cwe_ids") if isinstance(specific, dict) else None
+    return record["id"].startswith("MAL-") or (isinstance(cwes, list) and "CWE-506" in cwes)
 
 
 def _severity_rank(record: dict) -> int:

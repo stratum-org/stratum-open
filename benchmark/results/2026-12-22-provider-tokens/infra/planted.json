@@ -1,0 +1,249 @@
+[
+ {
+  "id": "secret-github-token",
+  "rule": "code/secret",
+  "caught": true,
+  "found": [
+   "code/secret"
+  ]
+ },
+ {
+  "id": "secret-aws-key",
+  "rule": "code/secret",
+  "caught": true,
+  "found": [
+   "code/secret"
+  ]
+ },
+ {
+  "id": "secret-stripe-live",
+  "rule": "code/secret",
+  "caught": true,
+  "found": [
+   "code/secret"
+  ]
+ },
+ {
+  "id": "secret-slack-bot",
+  "rule": "code/secret",
+  "caught": true,
+  "found": [
+   "code/secret"
+  ]
+ },
+ {
+  "id": "secret-google-api",
+  "rule": "code/secret",
+  "caught": true,
+  "found": [
+   "code/secret"
+  ]
+ },
+ {
+  "id": "secret-openai",
+  "rule": "code/secret",
+  "caught": true,
+  "found": [
+   "code/secret"
+  ]
+ },
+ {
+  "id": "secret-private-key",
+  "rule": "code/secret",
+  "caught": true,
+  "found": [
+   "code/secret"
+  ]
+ },
+ {
+  "id": "secret-db-password",
+  "rule": "code/secret",
+  "caught": true,
+  "found": [
+   "code/secret"
+  ]
+ },
+ {
+  "id": "secret-yaml-config",
+  "rule": "code/secret",
+  "caught": true,
+  "found": [
+   "code/secret"
+  ]
+ },
+ {
+  "id": "secret-gitlab-token",
+  "rule": "code/secret",
+  "caught": true,
+  "found": [
+   "code/secret"
+  ]
+ },
+ {
+  "id": "secret-slack-app",
+  "rule": "code/secret",
+  "caught": true,
+  "found": [
+   "code/secret"
+  ]
+ },
+ {
+  "id": "secret-slack-webhook",
+  "rule": "code/secret",
+  "caught": true,
+  "found": [
+   "code/secret"
+  ]
+ },
+ {
+  "id": "secret-anthropic",
+  "rule": "code/secret",
+  "caught": true,
+  "found": [
+   "code/secret"
+  ]
+ },
+ {
+  "id": "secret-hugging-face",
+  "rule": "code/secret",
+  "caught": true,
+  "found": [
+   "code/secret"
+  ]
+ },
+ {
+  "id": "secret-digitalocean",
+  "rule": "code/secret",
+  "caught": true,
+  "found": [
+   "code/secret"
+  ]
+ },
+ {
+  "id": "secret-shopify",
+  "rule": "code/secret",
+  "caught": true,
+  "found": [
+   "code/secret"
+  ]
+ },
+ {
+  "id": "secret-sendgrid",
+  "rule": "code/secret",
+  "caught": true,
+  "found": [
+   "code/secret"
+  ]
+ },
+ {
+  "id": "secret-databricks",
+  "rule": "code/secret",
+  "caught": true,
+  "found": [
+   "code/secret"
+  ]
+ },
+ {
+  "id": "secret-docker-hub",
+  "rule": "code/secret",
+  "caught": true,
+  "found": [
+   "code/secret"
+  ]
+ },
+ {
+  "id": "secret-linear",
+  "rule": "code/secret",
+  "caught": true,
+  "found": [
+   "code/secret"
+  ]
+ },
+ {
+  "id": "secret-notion",
+  "rule": "code/secret",
+  "caught": true,
+  "found": [
+   "code/secret"
+  ]
+ },
+ {
+  "id": "secret-postman",
+  "rule": "code/secret",
+  "caught": true,
+  "found": [
+   "code/secret"
+  ]
+ },
+ {
+  "id": "secret-sentry",
+  "rule": "code/secret",
+  "caught": true,
+  "found": [
+   "code/secret"
+  ]
+ },
+ {
+  "id": "secret-grafana",
+  "rule": "code/secret",
+  "caught": true,
+  "found": [
+   "code/secret"
+  ]
+ },
+ {
+  "id": "secret-vault",
+  "rule": "code/secret",
+  "caught": true,
+  "found": [
+   "code/secret"
+  ]
+ },
+ {
+  "id": "secret-doppler",
+  "rule": "code/secret",
+  "caught": true,
+  "found": [
+   "code/secret"
+  ]
+ },
+ {
+  "id": "secret-pulumi",
+  "rule": "code/secret",
+  "caught": true,
+  "found": [
+   "code/secret"
+  ]
+ },
+ {
+  "id": "secret-terraform-cloud",
+  "rule": "code/secret",
+  "caught": true,
+  "found": [
+   "code/secret"
+  ]
+ },
+ {
+  "id": "secret-rubygems",
+  "rule": "code/secret",
+  "caught": true,
+  "found": [
+   "code/secret"
+  ]
+ },
+ {
+  "id": "secret-age",
+  "rule": "code/secret",
+  "caught": true,
+  "found": [
+   "code/secret"
+  ]
+ },
+ {
+  "id": "secret-control-token-shapes",
+  "rule": "code/secret",
+  "caught": false,
+  "found": [],
+  "control": true
+ }
+]

@@ -20,8 +20,8 @@ class Response:
 class Recorder:
     """Records each posted body; refuses with `status` a body that holds any of `refuse`."""
 
-    def __init__(self, reply, refuse=(), status=400):
-        self.reply, self.refuse, self.status, self.bodies = reply, set(refuse), status, []
+    def __init__(self, reply, refuse=(), status=400, error="unknown field"):
+        self.reply, self.refuse, self.status, self.error, self.bodies = reply, set(refuse), status, error, []
 
     def get(self, url, **kwargs):
         if url.startswith("http://localhost:11434") and url.endswith("/api/version"):
@@ -31,7 +31,7 @@ class Recorder:
     def post(self, url, json=None, **kwargs):
         self.bodies.append(dict(json))
         if self.refuse & set(json):
-            return Response({"error": "unknown field"}, self.status)
+            return Response({"error": self.error}, self.status)
         return Response(self.reply)
 
 
@@ -66,6 +66,24 @@ def test_an_openai_server_gets_reasoning_effort_and_drops_what_it_refuses():
         ["reasoning_effort", "response_format"], ["response_format"], []]
 
 
+@pytest.mark.parametrize("reasoning, sent", [("low", "reasoning_effort"), ("off", "chat_template_kwargs")])
+@pytest.mark.parametrize("refused", ["response_format", "temperature", None])  # None: the reasoning field itself
+def test_a_field_the_error_names_is_the_only_one_dropped(refused, reasoning, sent):
+    refused = refused or sent
+
+    class Names(Recorder):
+        def post(self, url, json=None, **kwargs):
+            response = super().post(url, json, **kwargs)
+            others = "messages, model, max_tokens, response_format, temperature" if refused == sent else ""  # named, not refused
+            message = f"Unsupported value: '{refused}' is not supported with this model. {others}"
+            return response if response.ok else Response({"error": {"message": message, "param": refused}}, 400)
+
+    session = Names(OPENAI_REPLY, refuse={refused})
+    assert Model("https://api.example.com/v1", "o3", session=session, reasoning=reasoning).complete("s", "u").ok
+    assert len(session.bodies) == 2
+    assert session.bodies[1].keys() == {"model", "messages", "max_tokens", "response_format", "temperature", sent} - {refused}
+
+
 @pytest.mark.parametrize("reasoning, kwargs", [("default", None), ("low", None), ("off", {"enable_thinking": False})])
 def test_an_openai_server_is_told_not_to_think(reasoning, kwargs):
     session = Recorder(OPENAI_REPLY)
@@ -93,6 +111,37 @@ def test_a_server_that_refuses_json_mode_and_temperature_is_asked_again_without_
     session = Recorder(OPENAI_REPLY, refuse={"response_format", "temperature"})
     assert Model("https://api.example.com/v1", "m", session=session).complete("s", "u").ok
     assert session.bodies[-1].keys() == {"model", "messages", "max_tokens"}
+
+
+class ReasoningModel(Recorder):
+    """OpenAI's rules for its reasoning models, with the errors it sends."""
+
+    def post(self, url, json=None, **kwargs):
+        response = super().post(url, json, **kwargs)
+        if "max_tokens" in json:
+            message = "Unsupported parameter: 'max_tokens' is not supported with this model. Use 'max_completion_tokens' instead."
+            return Response({"error": {"message": message, "type": "invalid_request_error", "param": "max_tokens", "code": "unsupported_parameter"}}, 400)
+        if json.get("temperature", 1) != 1:
+            message = "Unsupported value: 'temperature' does not support 0.1 with this model. Only the default (1) value is supported."
+            return Response({"error": {"message": message, "type": "invalid_request_error", "param": "temperature", "code": "unsupported_value"}}, 400)
+        return response
+
+
+def test_an_openai_reasoning_model_gets_the_limit_under_its_new_name():
+    session = ReasoningModel(OPENAI_REPLY)
+    reply = Model("https://api.example.com/v1", "o3", session=session).complete("s", "u", max_tokens=700)
+    assert reply.ok and reply.text == '{"findings": []}'
+    # Renamed at the first refusal, and no call goes without a limit, which could run up a bill.
+    assert [(body.get("max_tokens"), body.get("max_completion_tokens")) for body in session.bodies] == [(700, None)] + [(None, 700)] * 2
+
+
+def test_a_refusal_that_keeps_naming_both_limits_renames_it_once():
+    # vLLM 0.10.1 to 0.17.1, when the prompt fits its context but the prompt and the limit together don't
+    error = "'max_tokens' or 'max_completion_tokens' is too large: 700. This model's maximum context length is 8192 tokens"
+    session = Recorder(OPENAI_REPLY, refuse={"messages"}, error=error)
+    reply = Model("https://api.example.com/v1", "m", session=session).complete("s", "u", max_tokens=700)
+    assert not reply.ok and reply.repeats and error in reply.error
+    assert [(body.get("max_tokens"), body.get("max_completion_tokens")) for body in session.bodies] == [(700, None)] + [(None, 700)] * 3
 
 
 @pytest.mark.parametrize("status", [400, 422])

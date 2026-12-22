@@ -500,6 +500,21 @@ def test_the_review_completes_the_early_run_when_the_early_comment_was_refused(t
     assert ("didn't finish" in gh.checks[0]["title"]) == pushed
 
 
+def test_a_run_for_an_older_commit_keeps_the_conclusion_of_the_review_it_posted(tmp_path, monkeypatch):
+    """A re-run of an older run, or a push just before the early step: both steps read the PR's head, which isn't the event's
+    commit, and the check run the review completed was then completed again as one that didn't finish."""
+    gh = GitHub(diff=DIFF, files={(".stratum/policy.yml", "main"): EARLY})
+    gh.move_head(7, "b" * 40)
+    critical = {**json.loads(model_answer())["findings"][0], "severity": "critical"}
+    monkeypatch.setattr(action, "model_from_policy", lambda policy, env: FakeModel(model_answer(findings=[critical])))
+    env = event_env(tmp_path, monkeypatch, gh, pr_payload())
+    action.early(env)
+    early = {"STRATUM_EARLY_CHECK_RUN": outputs(env)["check-run"], "STRATUM_EARLY_CONCLUSION": outputs(env)["conclusion"]}
+    assert action.main({**env, **early}) == 0
+    [run] = gh.checks
+    assert (run["status"], run["conclusion"]) == ("completed", "failure") and "didn't finish" not in run["title"]
+
+
 def test_a_review_that_starts_over_on_a_push_completes_the_early_run_of_the_old_commit(tmp_path, monkeypatch):
     """`review.events` leaves out pushes, so the running review reads the new commit itself."""
     gh = GitHub(diff=DIFF, files={(".stratum/policy.yml", "main"): EARLY + "  events: [opened]\n"})

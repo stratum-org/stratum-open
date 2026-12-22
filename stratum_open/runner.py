@@ -88,7 +88,7 @@ class Outcome:
     review: ReviewResult | None = None
     summary: str = ""
     note: str = ""
-    early: publish.Early | None = None  # what `post_early` left for the full review to complete
+    early: publish.Early | None = None  # what `post_early` left for the full review to complete, or what that review completed
     head: str = ""  # the commit the review read, which can be newer than the event's
 
 
@@ -536,7 +536,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         ctx.storage.record_review(gh.repo, number, head, score, summary.model_summary, findings)  # the summary as posted
     except Exception as exc:  # the review is on GitHub already; a broken database loses only the App's copy
         ctx.log(redact(f"couldn't store the review: {type(exc).__name__}: {exc}"))
-    return Outcome(number, "published", findings, sorted_pr, result, body, head=head)
+    return Outcome(number, "published", findings, sorted_pr, result, body, early=early, head=head)
 
 
 def _early_threads(threads: list[dict], early: publish.Early, bot: str) -> dict[str, dict]:

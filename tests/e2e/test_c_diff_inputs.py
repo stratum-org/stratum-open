@@ -103,11 +103,12 @@ def test_a_pr_whose_only_file_has_no_diff_doesnt_pass(fake_github, make_context,
     assert_contract(fake_github, number=7, head=HEAD, logs=logs)
 
 
-def test_padding_a_file_past_what_github_sends_doesnt_clear_its_finding(fake_github, make_context, logs):
+@pytest.mark.parametrize("unread", [None, diffs.binary("app/run.py", new=True)], ids=["too-big", "one-nul-byte"])
+def test_keeping_a_files_diff_from_being_sent_doesnt_clear_its_finding(fake_github, make_context, logs, unread):
     found, fixed = diffs.added("app/run.py", ["def run(x):", "    return eval(x)"]), diffs.added("app/run.py", ["def run(x):", "    return int(x)"])
     fake_github.add_pull(7, diff=found)
     ctx, seen = make_context(model=None), []
-    for head, diff in (("1" * 40, found), ("2" * 40, None), ("3" * 40, fixed)):
+    for head, diff in (("1" * 40, found), ("2" * 40, unread), ("3" * 40, fixed)):
         fake_github.move_head(7, head, diff, changed=["app/run.py"])
         if diff is None:
             fake_github.diffs[7] = None

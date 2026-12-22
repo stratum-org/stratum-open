@@ -312,8 +312,9 @@ def test_a_moved_file_whose_diff_gitlab_leaves_out_is_still_checked_in_full(gl, 
     assert "The checks ran on 2 of the 3 files changed." in body
 
 
-@pytest.mark.parametrize("flag", ["collapsed", "too_large"])
-def test_a_finding_stays_while_gitlab_leaves_out_its_files_diff(gl, fake_model, flag):
+@pytest.mark.parametrize("sent", [{"collapsed": True}, {"too_large": True}, {}, {"diff": "Binary files a/app/users.py and b/app/users.py differ\n"}],
+                         ids=["collapsed", "too-large", "binary", "binary-with-gits-line"])
+def test_a_finding_stays_while_gitlab_leaves_out_its_files_diff(gl, fake_model, sent):
     gl.set_policy("triage:\n  enabled: true\n")
     gl.add_mr(7, diff=DIFF)
     fake_model.queue(Response.ok(json_reply([sql_finding()])))
@@ -321,7 +322,7 @@ def test_a_finding_stays_while_gitlab_leaves_out_its_files_diff(gl, fake_model, 
     for n, diff in enumerate((DIFF, DIFF, FIXED)):
         gl.move_head(7, head := str(n) * 40, diff)
         if n == 1:
-            gl.diffs[7][0].update({"diff": "", flag: True})
+            gl.diffs[7][0].update({"diff": "", **sent})
         assert ci.main(env_for(gl, fake_model)) == 0
         [status], [thread] = gl.posted_statuses(head), gl.threads(7)
         seen.append((list(gl.mrs[7]["labels"]), status["status"], publish.RESOLVED_MARKER in thread["notes"][0]["body"]))

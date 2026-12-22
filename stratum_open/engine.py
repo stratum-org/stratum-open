@@ -34,6 +34,8 @@ from stratum_open.review_large import LargeReview, review_files, synthesize
 
 MAX_SNIPPET = 300  # characters of the code a finding is on that are saved with it
 COVERED = "Covered by another finding on the same lines."  # why a finding left out for another is no longer reported
+# The checks' rules about a file's path alone: when one no longer finds anything, that holds whether or not the file could be read.
+PATH_RULES = ("paths/always-human", "agents/instructions", "heuristic/auth-path", "heuristic/migration", "heuristic/workflow-changed")
 
 
 @dataclass
@@ -47,7 +49,7 @@ class EngineResult:
     profile_why: str
     score: int
     conclusion: str  # success | neutral | failure, for the check run
-    complete: bool  # every model call was read in full
+    complete: bool  # every model call was read in full, and every changed file that should be (`checks.unreadable`) had a diff to read
     engine_version: str = __version__
     large: LargeReview | None = None  # the per-file passes and walkthrough, when the profile ran them
     unread: set[str] = field(default_factory=set)  # paths whose model call failed or was cut off: read them again next time
@@ -97,7 +99,7 @@ def analyze(
     - `previous`: the last review's findings (as saved by `state_finding`, with
       their `snippet`); the model's whose code is still there are carried over,
       and so are the checks' about a dependency that can't be looked up now, and
-      all those on a file whose diff wasn't sent.
+      all those on a file with no diff to read.
     - `notes`, `guidance`: context for the prompt (history notes; the team's
       own docs and examples). `file_notes`: notes for one file's own call in
       the per-file passes, by path.
@@ -109,7 +111,7 @@ def analyze(
     - `weigh(findings) -> (findings, risk_bonus)`, `score(findings, risk_bonus)`,
       `conclusion(findings, score, complete)`: replace the defaults.
     """
-    from stratum_open.checks import run_checks
+    from stratum_open.checks import run_checks, unreadable
 
     policy, profile, profile_why, model_settings = _effective_policy(policy, model)
     registry = lookup if policy.dependencies.registry_lookup else None
@@ -187,7 +189,8 @@ def analyze(
         synthesize(large, kept, title=title, description=description, policy=policy, model=model, log=log)
 
     # No new code to read is a complete review.
-    complete = (result.complete if result is not None else True) and (large.complete if large is not None else True)
+    complete = ((result.complete if result is not None else True) and (large.complete if large is not None else True)
+                and not any(unreadable(f, policy) for f in files))
     total = score(kept, bonus) if score is not None else max(0, min(100, risk_score(kept) + bonus))
     verdict = conclusion(kept, total, complete) if conclusion is not None else default_conclusion(kept, complete, policy, total)
     return EngineResult(kept, gone, excluded, result, policy, profile, profile_why, total, verdict, complete, large=large,
@@ -290,13 +293,15 @@ def still_there(prior: list[dict], files: list[FileDiff]) -> list[dict]:
 def carry(prior: list[dict], files: list[FileDiff], current: set[str], reviewed_now: set[str]) -> tuple[list[Finding], dict[str, str]]:
     """Prior model findings whose code is still there (re-anchored to where it
     is now), and the fingerprints of those whose code changed. All those on a
-    file whose diff wasn't sent stay as they were, and so do the checks': even
-    if it moved to where they read all of its text, some read only the diff."""
-    by_path = {f.old_path: f for f in files if f.withheld and f.old_path} | {f.path: f for f in files}
+    file with no diff to read stay as they were, and so do the checks', but
+    for those about its path alone: even if it moved to where they read all of
+    its text, some read only the diff."""
+    by_path = {f.old_path: f for f in files if f.no_diff and f.old_path} | {f.path: f for f in files}
     carried, gone = [], {}
     for data in prior:
         file = by_path.get(data.get("path", ""))
-        if not data.get("fingerprint") or not (data.get("source") == "model" or file is not None and file.withheld):
+        if not data.get("fingerprint") or not (
+                data.get("source") == "model" or file is not None and file.no_diff and data.get("rule") not in PATH_RULES):
             continue
         fp = data["fingerprint"]
         if fp in current:
@@ -309,7 +314,7 @@ def carry(prior: list[dict], files: list[FileDiff], current: set[str], reviewed_
         except (TypeError, ValueError):  # state written by an older release, or damaged
             continue
         snippet = data.get("snippet") if isinstance(data.get("snippet"), str) else ""
-        if file.withheld:
+        if file.no_diff:
             finding.path = file.path
         elif finding.line_start is not None and snippet.strip():
             located = _where_now(finding, snippet, file)

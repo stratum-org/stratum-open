@@ -110,7 +110,8 @@ that tries to steal secrets in the parent project when the pipeline runs."
   usable answer for it) stays stopped. Push a commit to send it again.
   See [Commands on GitLab](#commands-on-gitlab).
 - **A finding on a file whose diff GitLab leaves out** (`too_large` or
-  `collapsed`) stays until the diff is sent again or the file leaves the MR,
+  `collapsed`, or a file git calls binary, for which one NUL byte is enough)
+  stays until the diff is sent again or the file leaves the MR,
   even if it was fixed meanwhile, and so does what it does to the label and
   the commit status. Resolving its thread changes neither. If you've checked
   that it's fixed, delete Stratum's summary note, if your role lets you, and run

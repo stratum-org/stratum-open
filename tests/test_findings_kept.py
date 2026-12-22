@@ -13,8 +13,9 @@ import pytest
 import requests
 from fakes import FakeGitHub, FakeModel
 
-from stratum_open.checks import PackageInfo, PackageLookup, bandit, dependencies
-from stratum_open.diff import WITHHELD
+from stratum_open.checks import PackageInfo, PackageLookup, bandit, dependencies, run_checks
+from stratum_open.diff import WITHHELD, parse_diff
+from stratum_open.engine import PATH_RULES
 from stratum_open.github import commands, publish
 from stratum_open.gitlab.api import _git_diff
 from stratum_open.policy import parse_policy
@@ -505,44 +506,50 @@ def test_every_rule_that_takes_an_answer_is_one_that_outlasts_an_outage():
     assert rules - {"deps/new", "deps/lookalike"} == {*dependencies.REGISTRY_RULES, *dependencies.OSV_RULES}
 
 
-# ── a file GitHub or GitLab sends no diff for ────────────────────────────
+# ── a file with no diff to read ──────────────────────────────────────────
 
 
-def unsent(path, old="", gitlab=False):
-    """The file's part of the diff when its hunks are left out, as each client writes it."""
-    if gitlab:
-        return _git_diff({"old_path": old or path, "new_path": path, "renamed_file": bool(old), "diff": "", "too_large": True})
-    return f"diff --git a/{old or path} b/{path}\n--- a/{old or path}\n+++ b/{path}\n{WITHHELD}\n"
+FORMS = ["github", "gitlab", "github, binary", "gitlab, binary"]
 
 
-@pytest.mark.parametrize("gitlab", [False, True])
+def unsent(path, old="", form="github"):
+    """The file's part of the diff when its hunks are left out, or when git calls it binary, as each client gives it."""
+    old, renamed, binary = old or path, bool(old), f"Binary files a/{old or path} and b/{path} differ\n"
+    if form.startswith("gitlab"):
+        return _git_diff({"old_path": old, "new_path": path, "renamed_file": renamed, "diff": binary if "binary" in form else "", "too_large": "binary" not in form})
+    if form == "github":
+        return f"diff --git a/{old} b/{path}\n--- a/{old}\n+++ b/{path}\n{WITHHELD}\n"
+    return f"diff --git a/{old} b/{path}\n" + (f"similarity index 90%\nrename from {old}\nrename to {path}\n" if renamed else "") + f"index 1111111..2222222 100644\n{binary}"
+
+
+@pytest.mark.parametrize("form", FORMS)
 @pytest.mark.parametrize("path, lines, model, rules, label, conclusion", [
     ("requirements.txt", ["badpkg==1.1"], [], {"deps/malicious"}, HUMAN, "failure"),
     ("requirements.txt", ["leftpadx"], [], {"deps/new"}, HUMAN, "success"),
     ("app/a.py", SHELL, [], {"code/shell"}, "triage: needs work", "neutral"),
     ("app/a.py", TOTAL, [said(TOTAL[4], "Division by zero", "critical")], {"model:division-by-zero"}, "triage: needs work", "failure"),
 ])
-def test_a_finding_stays_while_nobody_is_sent_the_files_diff(gitlab, path, lines, model, rules, label, conclusion):
+def test_a_finding_stays_while_nobody_is_sent_the_files_diff(form, path, lines, model, rules, label, conclusion):
     pr = PR(new_file(path, *lines), OSV_ON, lookup=PackageLookup(Internet()))
     found, *verdict = pr.review(*model)
     assert set(found) == rules and verdict == [label, conclusion]
     threads = pr.threads()
     for _ in range(2):  # the second time, it's known from a review that couldn't read the file either
-        pr.push(unsent(path, gitlab=gitlab), path)
+        pr.push(unsent(path, form=form), path)
         assert pr.review() == (found, label, conclusion.replace("success", "neutral")) and pr.threads() == threads
         assert "read it. What an earlier review found there stays." in pr.gh.issue_comments(7)[-1]["body"]
     pr.push(new_file(path, "# moved", *lines), path)
     assert pr.review() == (found, label, conclusion) and pr.threads() == threads
-    pr.push(unsent(path, gitlab=gitlab), path)
+    pr.push(unsent(path, form=form), path)
     pr.review()
     pr.push(new_file(path, "# nothing"), path)
     assert pr.review() == ([], READY, "success") and all(closed for _, closed in pr.threads())
 
 
-@pytest.mark.parametrize("gitlab", [False, True])
-def test_a_file_whose_diff_isnt_sent_at_first_is_read_once_it_is(gitlab):
+@pytest.mark.parametrize("form", FORMS)
+def test_a_file_whose_diff_isnt_sent_at_first_is_read_once_it_is(form):
     shell, other = new_file("app/a.py", *SHELL), new_file("b.txt", "b")
-    pr = PR(unsent("app/a.py", gitlab=gitlab) + other)
+    pr = PR(unsent("app/a.py", form=form) + other)
     assert pr.review() == ([], READY, "neutral")  # as when the model doesn't answer: it isn't known what's in there
     pr.gh.start_check_run = lambda *_: {"id": 1}
     assert post_early(pr.ctx(), 7).status == "skipped"  # a re-run of the same commit
@@ -550,6 +557,61 @@ def test_a_file_whose_diff_isnt_sent_at_first_is_read_once_it_is(gitlab):
     split = said(SHELL[2], "Returns the wrong name", "medium")
     assert pr.review(split) == (["code/shell", "model:returns-the-wrong-name"], "triage: needs work", "neutral")
     assert "and the 1 file the last review couldn't read" in pr.gh.issue_comments(7)[-1]["body"]
+
+
+@pytest.mark.parametrize("form", ["github, binary", "gitlab, binary"])
+def test_a_file_git_calls_binary_is_named_when_its_name_says_its_text(form):
+    ordinary = ["assets/logo.png", "assets/logo.icns", "fonts/a.woff2", "data.zip", "bin/tool", "docs/plan.xlsx", "bun.lockb", "config.bin", "dist/app.js", "yarn.lock"]
+    pr = PR("".join(unsent(path, form=form) for path in ordinary))
+    assert pr.review() == ([], READY, "success")
+    body = pr.gh.issue_comments(7)[-1]["body"]
+    assert "no diff" not in body and "The checks ran on all 10 files changed." in body
+    assert publish.State.decode(body).unread == []
+
+    text = ["app/a.py", "tests/a_test.go", "requirements.txt", ".github/workflows/ci.yml", "Dockerfile", "settings.toml"]
+    pr = PR(files := "".join(unsent(path, form=form) for path in ordinary + text))
+    named = "GitHub sent no diff for " + ", ".join(f"`{path}`" for path in text) + ", as for a binary file (one NUL byte is enough"
+    assert pr.review()[1:] == (HUMAN, "neutral")  # a workflow is a protected path
+    body = pr.gh.issue_comments(7)[-1]["body"]
+    assert named in body and "so neither the checks nor the model read them." in body and "The checks ran on 10 of the 16 files changed." in body
+    pr.push(files, *text)
+    pr.gh.start_check_run = lambda *_: {"id": 1}
+    assert named in post_early(pr.ctx(), 7).summary
+
+
+def test_a_finding_stays_when_its_file_becomes_binary_whatever_its_name():
+    key = 'aws_key = "AKIAIOSFODNN7REALKEY"'
+    for path in ("deploy/prod.tfvars", "vendor/lib/keys.go"):  # no list has its extension; the policy keeps it from the model
+        pr = PR(new_file(path, key))
+        first = pr.review()
+        assert first == (["code/secret"], "triage: needs work", "failure")
+        pr.push(unsent(path, form="github, binary"), path)
+        assert pr.review() == first and not any(closed for _, closed in pr.threads())
+        pr.push(f"diff --git a/{path} b/{path}\ndeleted file mode 100644\nindex 1111111..0000000\nBinary files a/{path} and /dev/null differ\n", path)
+        assert pr.review() == ([], READY, "success") and all(closed for _, closed in pr.threads())
+
+
+def test_what_a_check_says_of_an_images_path_goes_with_the_policy():
+    pr = PR(unsent("assets/logo.png", form="github, binary"), "always_human:\n  paths: ['assets/**']\n")
+    assert pr.review() == (["paths/always-human"], HUMAN, "success")
+    pr.context["policy"] = parse_policy("triage:\n  enabled: true\n")
+    assert pr.review() == ([], READY, "success")
+
+
+def test_the_rules_about_a_path_alone_are_those_an_image_gets():
+    folders = ("auth", "config", "db/migrations", ".github/workflows", "requirements", "tests", ".claude")
+    files = parse_diff("".join(unsent(f"{folder}/logo.png", form="github, binary") for folder in folders))
+    policy = parse_policy("always_human:\n  paths: ['**']\nchecks:\n  heuristics: true\n")
+    assert {f.rule for f in run_checks(files, policy)} == set(PATH_RULES)
+
+
+def test_a_file_moved_to_the_code_is_named_when_its_text_turns_out_to_be_binary():
+    move = "diff --git a/tests/{0} b/app/{0}\nsimilarity index 100%\nrename from tests/{0}\nrename to app/{0}\n"
+    pr = PR(move.format("run.py") + move.format("blob.dat"))
+    for name in ("run.py", "blob.dat"):
+        pr.gh.files[f"app/{name}", "a" * 40] = "# \0\neval(x)\n"
+    assert pr.review() == ([], READY, "neutral")
+    assert "GitHub sent no diff for `app/run.py`, as for a binary file" in pr.gh.issue_comments(7)[-1]["body"]
 
 
 def test_a_lock_file_nobody_could_read_takes_nothing_from_a_pr():
@@ -573,17 +635,17 @@ def test_many_files_nobody_could_read_dont_have_the_rest_read_again():
     assert ctx.model.prompts == []
 
 
-@pytest.mark.parametrize("gitlab", [False, True])
-def test_a_finding_stays_when_its_file_is_renamed_too_but_not_when_its_gone(gitlab):
+@pytest.mark.parametrize("form", FORMS)
+def test_a_finding_stays_when_its_file_is_renamed_too_but_not_when_its_gone(form):
     edited = new_file("app/a.py", *SHELL).replace("new file mode 100644\n--- /dev/null", "--- a/app/a.py")
     injection = said(SHELL[2], "Returns the wrong name", "critical")
     pr = PR(edited)
     first = pr.review(injection)
     threads = pr.threads()
-    pr.push(unsent("app/pack.py", old="app/a.py", gitlab=gitlab), "app/a.py", "app/pack.py")
+    pr.push(unsent("app/pack.py", old="app/a.py", form=form), "app/a.py", "app/pack.py")
     assert pr.review() == first and pr.threads() == threads
     assert {f["path"] for f in publish.State.decode(pr.gh.issue_comments(7)[-1]["body"]).findings} == {"app/pack.py"}
-    pr.push(unsent("app/other.py", gitlab=gitlab), "app/pack.py", "app/other.py")
+    pr.push(unsent("app/other.py", form=form), "app/pack.py", "app/other.py")
     assert pr.review() == ([], READY, "neutral") and all(closed for _, closed in pr.threads())
 
 
@@ -600,7 +662,7 @@ def test_findings_stay_when_the_checks_read_a_file_without_its_diff():
     assert rules == ["model:prints-the-name", "unicode/hidden", "code/shell"] and verdict == [HUMAN, "failure"]
     # It moved to where most checks do more, so they read all of its text. The one for hidden Unicode reads only the diff.
     for lines in (code, [SHELL[0], SHELL[2], "print(name)"]):
-        pr.push(unsent("app/run.py", old="docs/run.txt", gitlab=True), "app/run.py")
+        pr.push(unsent("app/run.py", old="docs/run.txt", form="gitlab"), "app/run.py")
         text(lines)
         assert pr.review() == (rules, *verdict) and not any(closed for _, closed in pr.threads())
         assert "so the model didn't read it. What an earlier review found there stays." in pr.gh.issue_comments(7)[-1]["body"]
@@ -622,7 +684,7 @@ def test_a_thread_the_state_says_nothing_of_stays_open_while_its_file_has_no_dif
     del state["cut"]
     comment["body"] = publish.SUMMARY_MARKER + f"\n<!-- stratum:state {base64.b64encode(json.dumps(state).encode()).decode()} -->"
     for _ in range(2):
-        pr.push(unsent(path, old, gitlab=True), "app/a.py", path)
+        pr.push(unsent(path, old, form="gitlab"), "app/a.py", path)
         pr.gh.files[path, pr.gh.pulls[7]["head"]["sha"]] = f"{SHELL[0]}\n{SHELL[2]}\n"
         pr.review()
         assert pr.threads() == [("Command run through a shell", "")]

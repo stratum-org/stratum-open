@@ -241,7 +241,7 @@ def local_review(base: str, *, make_model=model_from_policy, no_build: str = "",
     from stratum_open.repo.boundaries import boundary_findings
     from stratum_open.repo.removed_names import removed_name_findings
     from stratum_open.repo.unknown_names import unknown_name_findings
-    from stratum_open.runner import MAX_MOVED_BYTES, read_contents, to_read
+    from stratum_open.runner import MAX_MOVED_BYTES, not_read, read_contents, to_read
 
     try:
         # The flags keep out what the user's git config can change: an external
@@ -296,7 +296,7 @@ def local_review(base: str, *, make_model=model_from_policy, no_build: str = "",
         + unknown_name_findings(files, policy, names_dir, contents=contents, applied=True)
         + removed_name_findings(files, policy, names_dir, contents=contents, applied=True),
     )
-    result.check_notes += notes + (lookup.notes() if isinstance(lookup, _LookupBudget) else [])
+    result.check_notes += not_read("Git shows", files, contents, policy) + notes + (lookup.notes() if isinstance(lookup, _LookupBudget) else [])
     return result, files, contents, model
 
 

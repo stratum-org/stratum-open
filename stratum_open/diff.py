@@ -49,6 +49,11 @@ class FileDiff:
     withheld: bool = field(default=False, repr=False)
 
     @property
+    def no_diff(self) -> bool:
+        """Changed, with nothing to read of how: its diff wasn't sent, or git calls it binary. A submodule's shows its commits."""
+        return self.withheld or self.binary and not self.hunks and self.status != "deleted"
+
+    @property
     def additions(self) -> int:
         return sum(1 for hunk in self.hunks for line in hunk.lines if line.kind == "+")
 

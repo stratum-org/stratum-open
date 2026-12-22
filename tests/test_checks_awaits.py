@@ -83,6 +83,34 @@ class Repo:
 """) == [(6, "`self.pool.acquire()` isn't awaited"), (7, "`self.pool.acquire()` isn't awaited")]
 
 
+def test_async_for_steps_through_an_async_generator():
+    # A decorator for both kinds: awaiting `func()` in the loop would be the error.
+    decorator = """
+def traced(func):
+    async def run(*args):
+        return await func(*args)
+
+    async def stream(*args):
+        async for item in func(*args):
+            yield item
+
+    return stream if inspect.isasyncgenfunction(func) else run
+"""
+    assert flagged(decorator) == []
+    assert flagged(decorator.replace("async for item in func(*args):", "for item in func(*args):")) == [(6, "`func()` isn't awaited")]
+
+
+def test_an_await_dropped_from_an_async_for_is_still_flagged():
+    def edit(old):
+        return parse_diff(f"diff --git a/app.py b/app.py\n--- a/app.py\n+++ b/app.py\n@@ -1,3 +1,3 @@ async def ask(q):\n async def ask(q):\n-{old}\n"
+                          "+    async for part in client.stream(q):\n         print(part)\n")
+
+    text = {"app.py": "async def ask(q):\n    async for part in client.stream(q):\n        print(part)\n"}
+    assert [f.line_start for f in awaits.check(edit("    async for part in await client.stream(q):"), text)] == [2]
+    # The method became an async generator: nothing is left to await.
+    assert awaits.check(edit("    for part in await client.stream(q):"), text) == []
+
+
 def test_sync_functions_and_nested_sync_defs_are_left_alone():
     assert flagged("""
 async def save(store, item):

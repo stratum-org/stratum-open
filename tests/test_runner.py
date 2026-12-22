@@ -1075,6 +1075,15 @@ def test_a_long_detail_cut_in_the_summary_closes_its_code(before):
     assert line.endswith("…`") and "@acme" not in outside_code(line.replace("\\`", ""))
 
 
+@pytest.mark.parametrize("title", ["Unclosed ` here", f"Calls `{'long_name_' * 13}` twice"], ids=["unclosed", "cut"])
+def test_a_title_that_leaves_code_open_doesnt_open_what_follows_it(title):
+    detail = "Its `@Override` is missing."
+    gh = FakeGitHub(diff=DIFF)
+    review_pull(context(gh, FakeModel(model_answer([{"file": "app/users.py", "severity": "medium", "category": "bug", "title": title, "detail": detail}]))), 7)
+    [line] = [line for line in gh.issue_comments_[7][0]["body"].split("\n") if detail in line]
+    assert "@Override" not in outside_code(line)
+
+
 def test_a_stopped_file_is_named_only_as_code():
     gh = FakeGitHub(diff=CLEAN.replace("app/util.py", f"app/{LOUD}.py"))
     for _ in range(3):

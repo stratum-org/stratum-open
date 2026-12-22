@@ -681,7 +681,8 @@ def _worse(answer: str, current: str) -> bool:
 def _to_finding(raw: Any, by_path: dict[str, FileDiff]) -> Finding | None:
     if not isinstance(raw, dict):
         return None
-    title = demention(_text(raw.get("title"), 120))
+    # A path or a detail is written after it on one line, and a backtick left open here would open the code there.
+    title = demention(close_code(_text(raw.get("title"), 120)))
     detail = demention(_text(raw.get("detail"), 1200))
     path = _match_path(_text(raw.get("file"), 300), by_path)
     if not title or not detail or path is None:

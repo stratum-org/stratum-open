@@ -538,6 +538,40 @@ def test_a_finding_stays_while_nobody_is_sent_the_files_diff(gitlab, path, lines
 
 
 @pytest.mark.parametrize("gitlab", [False, True])
+def test_a_file_whose_diff_isnt_sent_at_first_is_read_once_it_is(gitlab):
+    shell, other = new_file("app/a.py", *SHELL), new_file("b.txt", "b")
+    pr = PR(unsent("app/a.py", gitlab=gitlab) + other)
+    assert pr.review() == ([], READY, "neutral")  # as when the model doesn't answer: it isn't known what's in there
+    pr.gh.start_check_run = lambda *_: {"id": 1}
+    assert post_early(pr.ctx(), 7).status == "skipped"  # a re-run of the same commit
+    pr.push(shell + other.replace("+b\n", "+c\n"), "b.txt")  # the PR is smaller now, and that file is as it was
+    split = said(SHELL[2], "Returns the wrong name", "medium")
+    assert pr.review(split) == (["code/shell", "model:returns-the-wrong-name"], "triage: needs work", "neutral")
+    assert "and the 1 file the last review couldn't read" in pr.gh.issue_comments(7)[-1]["body"]
+
+
+def test_a_lock_file_nobody_could_read_takes_nothing_from_a_pr():
+    pr = PR(new_file("app/a.py", "x = 1"))
+    pr.review()
+    for n in range(2):
+        pr.push(new_file("app/a.py", f"x = {n}") + unsent("package-lock.json"), "app/a.py", "package-lock.json")
+        assert pr.review() == ([], READY, "neutral")
+        assert publish.State.decode(pr.gh.issue_comments(7)[-1]["body"]).unread == []  # it isn't sent to the model anyway
+
+
+def test_many_files_nobody_could_read_dont_have_the_rest_read_again():
+    many = "".join(unsent(f"app/generated/module_{n:03}.py") for n in range(300))
+    pr = PR(new_file("app/a.py", "x = 1") + many, "review:\n  profile: large\n")
+    pr.review()
+    comment = pr.gh.issue_comments(7)[-1]["body"]
+    state = publish.State.decode(comment)
+    assert state.head == "a" * 40 and 0 < len(state.unread) == len(state.tries) < 300 and len(comment) < 12_000
+    ctx = pr.ctx()
+    review_pull(ctx, 7)
+    assert ctx.model.prompts == []
+
+
+@pytest.mark.parametrize("gitlab", [False, True])
 def test_a_finding_stays_when_its_file_is_renamed_too_but_not_when_its_gone(gitlab):
     edited = new_file("app/a.py", *SHELL).replace("new file mode 100644\n--- /dev/null", "--- a/app/a.py")
     injection = said(SHELL[2], "Returns the wrong name", "critical")

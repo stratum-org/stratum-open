@@ -227,7 +227,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     retried: set[str] = set()
     incremental = changed is not None
     if incremental and reads:
-        retried = (set(state.unread) & set(paths)) - changed - {p for p, n in tries.items() if n >= MAX_UNUSABLE_TRIES}
+        retried = (set(state.unread) & {f.path for f in sent}) - changed - {p for p, n in tries.items() if n >= MAX_UNUSABLE_TRIES}
         changed = changed | retried
         # An edited description, say: what the model said is about the old one, and no file is due that would have
         # it asked again. It reads them all, and is told what it already found, so it doesn't say it twice.
@@ -453,10 +453,15 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     # (Whatever failed this time was either changed since the old head or
     # already in its `unread`; anything else was read at the old head.)
     keep_head = len(json.dumps(unread)) + len(json.dumps(unread_tries)) > MAX_UNREAD_BYTES
+    # The model reads a file whose diff wasn't sent once it is. Only as many as fit: with the old
+    # head kept for them, every review would read the whole PR again for as long as they aren't sent.
+    unsent = [f.path for f in files if f.withheld and not policy.ignored(f.path)]
+    while unsent and len(json.dumps(unread + unsent)) > MAX_UNREAD_BYTES:
+        unsent = unsent[:len(unsent) // 2]
     new_state = publish.State(
         head=state.head if keep_head else head,
-        unread=state.unread if keep_head else unread,
-        tries=state.tries if keep_head else unread_tries,
+        unread=state.unread if keep_head else unread + unsent,
+        tries=state.tries if keep_head else unread_tries + [0] * len(unsent),
         findings=saved,
         # "", so the next run that can ask the model does: it's off, or all that was due is too big to send.
         said_of=said_of if kept is state or (reads and (not partial or result.calls)) else "",
@@ -575,7 +580,8 @@ def post_early(ctx: Context, number: int) -> Outcome:
     head = pull["head"]["sha"]
     files = parse_diff(gh.pull_diff(number))
     existing, state = publish.current_state(gh.issue_comments(number), ctx.bot)
-    if state.head == head and not state.unread:  # a re-run: the summary is this commit's full review already
+    # A re-run: the summary is this commit's full review already, but for the files whose diff wasn't sent.
+    if state.head == head and not any(f.path in state.unread and sendable(f, ctx.policy.ignored) for f in files):
         return Outcome(number, "skipped", note="this commit has been reviewed")
     muted = sorted(ctx.storage.muted_rules(gh.repo)) if ctx.feedback else []
     # What the full review will leave out, so nothing goes up here only to be taken down.

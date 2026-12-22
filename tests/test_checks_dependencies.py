@@ -1019,6 +1019,7 @@ def test_a_version_osv_lists_as_malicious_is_critical_and_not_to_be_installed(ec
     assert finding.title == f"`{name}` {version} is listed as malicious"
     assert f"lists that version as malicious: {named}. " in finding.detail
     assert finding.suggestion.startswith("Don't install it. Use a version ")
+    assert "Unless you know and trust `" in finding.suggestion
 
 
 def test_a_malicious_versions_other_advisories_are_counted_apart():

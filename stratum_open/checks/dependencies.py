@@ -34,7 +34,8 @@ pyproject.toml, a bare `1.2.3` in a Poetry table or package.json, `=1.2.3`
 in Cargo.toml (a bare version there is a range) and a go.mod requirement. A
 range has no single answer, so it gets no finding. The finding's severity is
 the highest OSV labels any of the advisories with; when it labels none, the
-finding is medium.
+finding is medium. A version OSV lists as malicious gets `deps/malicious`
+instead, always critical and for a maintainer.
 
 The only thing sent to a registry is a dependency's name. OSV is sent the
 name, the ecosystem and the version.
@@ -155,7 +156,7 @@ def _known_vulnerable(files: list[FileDiff], contents: dict[str, str] | None, lo
     for dep, version in pinned:
         listed = answers.get((dep.ecosystem, dep.name, version))
         if isinstance(listed, Advisories) and listed.ids:
-            findings.append(_vulnerable(dep, version, listed))
+            findings.append((_malicious if listed.malicious else _vulnerable)(dep, version, listed))
     return findings
 
 
@@ -250,6 +251,26 @@ def _vulnerable(dep: Dependency, version: str, listed: Advisories) -> Finding:
     return _finding(
         dep, "deps/vulnerable", f"`{dep.name}` {version} has {'a known vulnerability' if one else 'known vulnerabilities'}",
         detail, suggestion, severity or UNRATED, False, 0.9,
+    )
+
+
+def _malicious(dep: Dependency, version: str, listed: Advisories) -> Finding:
+    """About this one version: a good package with one bad release has such a record too."""
+    one = len(listed.malicious) == 1
+    others = len(listed.ids) - len(listed.malicious)
+    detail = (
+        f"This PR sets `{dep.name}` to {version}, and the OSV database (osv.dev) lists that version as malicious: "
+        f"{', '.join(listed.malicious)}. Its code runs with the rights of whoever installs or uses it, so it can "
+        "steal secrets from a developer's machine or a CI runner."
+    )
+    if others:
+        detail += f" OSV also lists {'another security advisory' if others == 1 else f'{others} other security advisories'} for that version."
+    return _finding(
+        dep, "deps/malicious", f"`{dep.name}` {version} is listed as malicious", detail,
+        f"Don't install it. Use a version {'that record doesn' if one else 'those records don'}'t cover, or another package if there is none. "
+        "Where it has already been installed, change the secrets that machine could read. "
+        f"Unless you know and trust `{dep.name}`, don't use it at all: a record can list only some versions of a package that is malicious as a whole.",
+        "critical", True, 0.9,
     )
 
 
@@ -901,6 +922,7 @@ class Advisories:
     ids: tuple[str, ...]  # one per advisory, the most severe first
     severity: str | None = None  # the highest OSV labels any with: low | medium | high | critical
     fixed: str | None = None  # the first version with all of them fixed, when OSV's ranges say
+    malicious: tuple[str, ...] = ()  # those of `ids` that say the version is malware, not that it has a flaw
 
 
 class PackageLookup:
@@ -950,12 +972,14 @@ class PackageLookup:
         """What OSV lists for each (ecosystem, name, version) that has
         advisories; one that's missing from the answer is clean, or unknown.
         Those three things are all that is sent, and a version that isn't
-        well-formed isn't sent at all. One request asks which of the versions
-        have any, and each of the first `MAX_VULNERABLE` that do costs one
-        more for the records. Never raises: a subclass built for `info`
-        alone, or a session that can't post, gets an empty answer."""
+        well-formed, or is npm's placeholder, isn't sent at all. One request
+        asks which of the versions have any, and each of the first
+        `MAX_VULNERABLE` that do costs one more for the records. Never raises:
+        a subclass built for `info` alone, or a session that can't post, gets
+        an empty answer."""
         try:
-            known = [pin for pin in pins if pin[0] in OSV_ECOSYSTEMS and version_key(pin[2], pin[0]) is not None]
+            known = [pin for pin in pins if pin[0] in OSV_ECOSYSTEMS and version_key(pin[2], pin[0]) is not None
+                     and not (pin[0] == "npm" and _PLACEHOLDER.fullmatch(pin[2]))]
             return self._advisories(list(dict.fromkeys(known)))
         except Exception:
             return {}
@@ -997,11 +1021,15 @@ class PackageLookup:
         if not isinstance(results, list) or len(results) != len(pins):
             return {}
         listed = [
-            (pin, query) for pin, query, result in zip(pins, queries, results, strict=True)
+            (pin, query, result["vulns"] if isinstance(result.get("vulns"), list) else [])
+            for pin, query, result in zip(pins, queries, results, strict=True)
             if isinstance(result, dict) and (result.get("vulns") or result.get("next_page_token"))
         ]
+        # Those with a MAL id first, so a PR's ordinary pins can't push one past the cap. This answer
+        # has ids and no CWEs, so malware that only GitHub's advisory names isn't moved up.
+        listed.sort(key=lambda item: not any(isinstance(entry, dict) and str(entry.get("id")).startswith("MAL-") for entry in item[2]))
         found: dict[tuple[str, str, str], Advisories] = {}
-        for pin, query in listed[:MAX_VULNERABLE]:
+        for pin, query, _ in listed[:MAX_VULNERABLE]:
             data = None if down else ask("query", query)
             # A second page would make the count from this one wrong: unknown rather than understated.
             if data and not data.get("next_page_token") and isinstance(data.get("vulns"), list):
@@ -1041,6 +1069,10 @@ def _time(value: Any) -> datetime | None:
 
 # ── advisories ───────────────────────────────────────────────────────────
 
+# The empty version npm puts in place of a package it takes down, or on a name it keeps: 0.0.1-security
+# for `fs`, 0.0.2-security for `crossenv`. A record for "every version" covers it too, but there is nothing
+# in it to run. npm doesn't reserve the form, so anyone else's version that looks like this isn't looked up either.
+_PLACEHOLDER = re.compile(r"0\.0\.\d+-security(?:\.\d+)?")
 _OSV_SEVERITY = {"LOW": "low", "MODERATE": "medium", "MEDIUM": "medium", "HIGH": "high", "CRITICAL": "critical"}
 # (from, to, fixed): versions from `from` up to `to` are affected. `to` is the
 # fixed version itself when `fixed`, the last affected one otherwise; None is
@@ -1071,13 +1103,13 @@ def _summary(ecosystem: str, name: str, version: str, records: list) -> Advisori
         return None
 
     at = version_key(version, ecosystem)
-    advisories: list[tuple[int, str]] = []
+    advisories: list[tuple[int, str, bool]] = []
     spans: list[_Span] | None = []
     for members in groups.values():
         own = sorted(r["id"] for r in members)
         known = sorted(alias for r in members for alias in _aliases(r) if alias.startswith("CVE-"))
-        shown = next((i for i in own if i.startswith("GHSA-")), None) or (known[0] if known else own[0])
-        advisories.append((max(_severity_rank(r) for r in members), shown))
+        shown = next((i for kind in ("MAL-", "GHSA-") for i in own if i.startswith(kind)), None) or (known[0] if known else own[0])
+        advisories.append((max(_severity_rank(r) for r in members), shown, any(_is_malware(r) for r in members)))
         mine = [span for r in members for span in _spans(r, ecosystem, name) or ()]
         # An advisory with no range around this version that ends in a fix: no version is known to fix them all.
         if spans is not None and at is not None and any(_covers(span, at) and span[2] for span in mine):
@@ -1087,15 +1119,24 @@ def _summary(ecosystem: str, name: str, version: str, records: list) -> Advisori
     advisories.sort(key=lambda item: (-item[0], item[1]))
     top = advisories[0][0]
     return Advisories(
-        ids=tuple(shown for _, shown in advisories),
+        ids=tuple(shown for _, shown, _ in advisories),
         severity=SEVERITIES[top] if top >= 0 else None,
         fixed=_first_fixed(at, spans) if spans and at is not None else None,
+        malicious=tuple(shown for _, shown, malware in advisories if malware),
     )
 
 
 def _aliases(record: dict) -> list[str]:
     aliases = record.get("aliases")
     return [alias for alias in aliases if isinstance(alias, str)] if isinstance(aliases, list) else []
+
+
+def _is_malware(record: dict) -> bool:
+    """A record from OpenSSF's malicious-packages database, or an advisory filed
+    under CWE-506 (embedded malicious code): some malware has only GitHub's."""
+    specific = record.get("database_specific")
+    cwes = specific.get("cwe_ids") if isinstance(specific, dict) else None
+    return record["id"].startswith("MAL-") or (isinstance(cwes, list) and "CWE-506" in cwes)
 
 
 def _severity_rank(record: dict) -> int:

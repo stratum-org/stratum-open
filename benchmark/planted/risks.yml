@@ -1276,7 +1276,7 @@
       }
 
 - id: dep-vulnerable-event-stream
-  rule: deps/vulnerable
+  rule: deps/malicious
   seen: event-stream 3.3.6, November 2018 (a new maintainer added flatmap-stream, which stole wallet keys)
   files:
     package.json: |
@@ -1309,6 +1309,20 @@
       go 1.22
 
       require github.com/dgrijalva/jwt-go v3.2.0+incompatible
+
+- id: dep-malicious-litellm
+  rule: deps/malicious
+  seen: MAL-2026-2144, litellm 1.82.8, March 2026 (stole credentials from the machines that installed it)
+  files:
+    requirements.txt: |
+      litellm==1.82.8
+
+- id: dep-before-malicious-litellm
+  rule: deps/malicious
+  control: true  # the release before the malicious ones: it has advisories, so deps/vulnerable is right
+  files:
+    requirements.txt: |
+      litellm==1.82.6
 
 - id: dep-current-and-range-pypi
   rule: deps/vulnerable

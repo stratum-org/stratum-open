@@ -58,6 +58,7 @@ _ASSERTS = re.compile(r"assert(?!ion)|\bexpect\w*\s*[({.]|\braises\(|\.should\b|
 _IMPORT = re.compile(r"""\s*(?:(?:import|from|use)\s|using\s[^(]*$|#\s*include\b|(?:"[^"]*"|\w+,)$"""
                      r"""|(?:(?:const|let|var)\b[^=]*=\s*)?require\(['"][^'"]*['"]\)(?!(?:\.\w+)*\((?!\))))""")
 MIN_DESCRIPTION_CHARS = 40
+FAILING = "CI is failing."
 # GitHub holds an outside contributor's `pull_request` workflows until a maintainer approves them
 # (first-time contributors by default; every outside collaborator, if the repo says so).
 HELD = "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
@@ -185,7 +186,7 @@ def triage(
 
     needs_work = []
     if facts.ci == CI.FAILED:
-        needs_work.append("CI is failing.")
+        needs_work.append(FAILING)
     blocking = [f for f in findings if f.severity == "critical" or (f.source == "check" and f.blocking and not f.needs_human)]
     if blocking:
         needs_work.append(f"{count(len(blocking), 'serious finding')} to fix: " + close_code("; ".join(sorted({f.title for f in blocking}))[:200]) + ".")
@@ -230,7 +231,7 @@ def triage(
         evidence.append(f"None of the author's last {struck[1]} merged PRs needed a revert or fix.")
 
     if needs_human:
-        key, reasons = "needs_human", ([HELD] if held and not needs_work else []) + needs_human
+        key, reasons = "needs_human", ([HELD] if held else [FAILING] if facts.ci == CI.FAILED else []) + needs_human
     elif needs_work:
         key, reasons = "needs_work", needs_work
     elif policy.triage.label_low_effort and len(low_effort) >= 3:
@@ -298,7 +299,7 @@ def whose_turn(pull: dict, result: Triage | None) -> str:
         return "merge conflict for the author to resolve"
     approved = any(r["state"] == "APPROVED" and r["on_head"] and not r["user"]["login"].endswith("[bot]") for r in reviews)
     if (approved and not asked and pull.get("mergeable") == "MERGEABLE" and pull.get("open_threads") is False
-            and not (result and (result.key == "needs_work" or HELD in result.reasons))):
+            and not (result and (result.key == "needs_work" or {HELD, FAILING} & {*result.reasons}))):
         # Not "waiting for a maintainer": its checks may be failing, or the project may ask for a second approval.
         return "approved by a maintainer"
     return ""

@@ -34,7 +34,7 @@ def test_needs_human_beats_everything():
                       rule="workflow/pull-request-target", needs_human=True)
     result = triage(facts(ci=CI.FAILED), [finding], POLICY)
     assert result.key == "needs_human"
-    assert result.reasons == ["Workflow uses pull_request_target (`.github/workflows/ci.yml`)."]
+    assert result.reasons == ["CI is failing.", "Workflow uses pull_request_target (`.github/workflows/ci.yml`)."]
 
 
 def test_ci_held_for_approval_is_no_pass_and_goes_to_a_maintainer():
@@ -454,8 +454,11 @@ def test_a_queue_line_names_five_of_the_other_prs_for_its_issue():
 def test_an_approved_pr_isnt_waiting_for_a_maintainer_when_stratum_says_what_to_fix():
     pull = {"user": {"login": "dana"}, "comments": [], "mergeable": "MERGEABLE", "open_threads": False,
             "reviews": [{"state": "APPROVED", "on_head": True, "submitted_at": "2026-01-02T00:00:00Z", "user": {"login": "erin"}}]}
+    protected = Finding("Protected path changed", "x", "medium", "maintainability", "ci.yml", source="check", rule="path/protected", needs_human=True)
     for ci, turn in ((CI.PASSED, "approved by a maintainer"), (CI.FAILED, ""), (CI.HELD, "")):
         assert whose_turn(pull, triage(facts(ci=ci), [], POLICY)) == turn
+        # The label is "needs a maintainer", with or without something for the author to fix as well.
+        assert whose_turn(pull, triage(facts(ci=ci), [protected], POLICY)) == whose_turn(pull, triage(facts(ci=ci), [protected], SECTIONS)) == turn
     assert whose_turn({**pull, "open_threads": None}, None) == whose_turn({**pull, "reviews": None}, None) == ""  # not known
     assert whose_turn({**pull, "mergeable": "CONFLICTING"}, None) == "merge conflict for the author to resolve"
 

@@ -95,7 +95,7 @@ def _fail_check(gh: GitHub, payload: dict, message: str, name: str = publish.CHE
     name branch protection waits for. `run_id`: the run `review.early_checks`
     left in progress, which this completes instead of posting another."""
     head = ((payload.get("pull_request") or {}).get("head") or {}).get("sha")
-    if not head or not gh.repo or payload.get("action") == "edited":  # the commit has been reviewed: its check run stands
+    if not head or not gh.repo or payload.get("action") == "edited":  # the check run is for the commit's review to post
         return
     try:
         gh.check_run(head, name, "neutral", "Stratum couldn't finish", redact(message)[:1000], "", [], **({"run_id": run_id} if run_id else {}))

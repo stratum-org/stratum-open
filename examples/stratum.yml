@@ -61,8 +61,8 @@ jobs:
     # On the job, not the workflow, so a comment without a command never joins
     # a group: GitHub keeps one pending run per group and cancels the others,
     # which lost queued commands. A new push cancels the review of the old one;
-    # each command gets a group of its own, so none is dropped. So does an edit
-    # (`edited`), which would otherwise cancel a review and not start another.
+    # each command gets a group of its own, so none is dropped. An edit (`edited`)
+    # gets one too: in the review's group it would cancel the review and start none.
     concurrency:
       group: stratum-${{ github.event_name == 'pull_request_target' && github.event.action != 'edited' && format('review-{0}', github.event.pull_request.number) || github.event.comment.id && format('comment-{0}', github.event.comment.id) || github.run_id }}
       cancel-in-progress: ${{ github.event_name == 'pull_request_target' }}

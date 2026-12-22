@@ -2,6 +2,7 @@
 run, and the full review then completes them in place. The end state must be
 the one a review posts with the switch off."""
 
+import copy
 import itertools
 import json
 
@@ -11,6 +12,7 @@ from test_runner import CLEAN, DIFF, DOWN, DOWN_REPLY, FIXED, NO, YES, model_ans
 
 from stratum_open import action
 from stratum_open.github import publish
+from stratum_open.github.api import GitHubError
 from stratum_open.policy import parse_policy
 from stratum_open.runner import Context, post_early, review_pull, stop_early
 
@@ -474,6 +476,47 @@ def test_a_failing_review_step_completes_the_early_run_instead_of_adding_one(tmp
     assert action.main({**env, "STRATUM_EARLY_CHECK_RUN": run_id}) == 1
     [run] = gh.checks
     assert run["status"] == "completed" and run["title"] == "Stratum couldn't finish"
+
+
+@pytest.mark.parametrize("pushed", [False, True])
+def test_the_review_completes_the_early_run_when_the_early_comment_was_refused(tmp_path, monkeypatch, pushed):
+    """The comment names the check run for the review to complete. Without it the run stayed in progress, beside the review's own.
+    It's completed too when a push has the review read a newer commit than the one it's on."""
+    gh = GitHub(diff=DIFF, files={(".stratum/policy.yml", "main"): EARLY})
+    monkeypatch.setattr(action, "model_from_policy", lambda policy, env: FakeModel(model_answer()))
+    env = event_env(tmp_path, monkeypatch, gh, pr_payload())
+
+    def refused(number, body):
+        raise GitHubError(422, "Validation Failed")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(gh, "comment", refused)
+        action.early(env)
+    assert gh.issue_comments_[7] == [] and [run["status"] for run in gh.checks] == ["in_progress"]
+    if pushed:
+        gh.move_head(7, "b" * 40)
+    assert action.main({**env, "STRATUM_EARLY_CHECK_RUN": outputs(env)["check-run"]}) == 0
+    assert [(run["head"], run["status"]) for run in gh.checks] == [(HEAD, "completed")] + ([("b" * 40, "completed")] if pushed else [])
+    assert ("didn't finish" in gh.checks[0]["title"]) == pushed
+
+
+def test_a_review_that_starts_over_on_a_push_completes_the_early_run_of_the_old_commit(tmp_path, monkeypatch):
+    """`review.events` leaves out pushes, so the running review reads the new commit itself."""
+    gh = GitHub(diff=DIFF, files={(".stratum/policy.yml", "main"): EARLY + "  events: [opened]\n"})
+    gh.pull = lambda number: copy.deepcopy(gh.pulls[number])  # GitHub's answer, which a later push doesn't reach
+
+    class PushedMeanwhile(FakeModel):
+        def complete(self, system, user, **kwargs):
+            gh.move_head(7, "b" * 40, FIXED)
+            return super().complete(system, user, **kwargs)
+
+    monkeypatch.setattr(action, "model_from_policy", lambda policy, env: PushedMeanwhile(model_answer(), model_answer(findings=[])))
+    env = event_env(tmp_path, monkeypatch, gh, pr_payload())
+    action.early(env)
+    assert action.main({**env, "STRATUM_EARLY_CHECK_RUN": outputs(env)["check-run"]}) == 0
+    assert [(run["head"], run["status"]) for run in gh.checks] == [(HEAD, "completed"), ("b" * 40, "completed")]
+    [summary] = gh.issue_comments_[7]
+    assert publish.State.decode(summary["body"]).reviewed == "b" * 40 and publish.EARLY_STOPPED not in summary["body"]
 
 
 def test_a_review_that_finds_the_pr_closed_says_the_model_didnt_finish(tmp_path, monkeypatch):

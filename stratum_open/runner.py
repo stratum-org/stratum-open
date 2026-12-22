@@ -70,6 +70,7 @@ class Context:
     # that can write. Not with the Action: GitHub gives that run a read-only one.
     fork_replies: bool = True
     own_checks: tuple[str, ...] = ()  # check runs of Stratum's own job, which aren't CI
+    early: publish.Early | None = None  # the check run the Action's early step started, for when its comment couldn't be posted
     log: Callable[[str], None] = print
 
 
@@ -202,6 +203,8 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     comments = gh.issue_comments(number)
     existing, state = publish.current_state(comments, ctx.bot)
     early = publish.Early.decode(existing["body"], head) if existing else None  # `review.early_checks` posted the checks first
+    if early is None and ctx.early is not None and ctx.early.head == head:
+        early = ctx.early
     problems: list[str] = []
 
     # What the model reads this time: everything, or only what changed since

@@ -124,11 +124,14 @@ def _run(env: Mapping[str, str], event_name: str, payload: dict, gh: GitHub, loa
         if reason:
             print(reason)
         else:
+            head = (pull.get("head") or {}).get("sha", "")
+            if _early_run(env):
+                ctx.early = publish.Early(head, _early_run(env))
             outcome = review_pull(ctx, pull["number"])
             print(f"PR #{outcome.number}: {outcome.status}, {len(outcome.findings)} finding(s)" + (f", {outcome.triage.key}" if outcome.triage else ""))
-            _write_sarif(env, outcome.status, outcome.findings, outcome.head, (pull.get("head") or {}).get("sha", ""))
-            if outcome.status != "published" and _early_run(env):  # the early post waits for a review that won't come
-                stop_early(gh, pull["number"], (pull.get("head") or {}).get("sha", ""), bot=ctx.bot, name=policy.review.check_name,
+            _write_sarif(env, outcome.status, outcome.findings, outcome.head, head)
+            if (outcome.status, outcome.head) != ("published", head) and _early_run(env):  # the early post waits for a review that won't come
+                stop_early(gh, pull["number"], head, bot=ctx.bot, name=policy.review.check_name,
                            run_id=_early_run(env), conclusion=env.get("STRATUM_EARLY_CONCLUSION", ""))
     elif event_name in ("issue_comment", "pull_request_review_comment"):
         unreadable = unreadable_reply(ctx, event_name, payload)

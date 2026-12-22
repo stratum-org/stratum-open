@@ -668,6 +668,19 @@ def test_the_job_skips_what_the_repos_policy_says(server, monkeypatch):
     assert server.storage.export("acme/widget")["jobs"][-1]["outcome"] == "skipped"
 
 
+@pytest.mark.parametrize("sent, outcome", [(["opened", "synchronize"], "published"), (["synchronize", "synchronize"], "skipped")])
+def test_a_push_that_replaces_a_waiting_review_keeps_what_it_waited_for(server, jobs, sent, outcome):
+    """`review.events` leaves out pushes: the PR was opened all the same, and no later event would review it."""
+    from stratum_open.policy import parse_policy
+
+    jobs["policy"] = parse_policy("review:\n  events: [opened, reopened, ready_for_review]\n")
+    for action in sent:
+        call(server, pr_event(action=action))
+    [(event, payload)] = server._pending.values()
+    server.run(event, payload)
+    assert server.storage.export("acme/widget")["jobs"][-1]["outcome"] == outcome
+
+
 def test_the_review_goes_on_when_reading_reactions_fails(server, monkeypatch):
     import requests
 

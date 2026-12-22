@@ -230,6 +230,22 @@ def test_superseded_review_is_not_published(gh):
     assert outcome.status == "superseded" and moving.issue_comments_[7] == []
 
 
+def test_a_push_that_starts_no_review_has_the_running_one_start_over():
+    """`review.events` leaves out pushes, so nothing else would review a PR that's pushed to while its first review runs."""
+    gh = FakeGitHub(diff=DIFF)
+    gh.pull = lambda number: copy.deepcopy(gh.pulls[number])  # GitHub's answer, which a later push doesn't reach
+
+    class PushedMeanwhile(FakeModel):
+        def complete(self, system, user, **kwargs):
+            gh.move_head(7, "b" * 40, FIXED)
+            return super().complete(system, user, **kwargs)
+
+    model = PushedMeanwhile(model_answer(), model_answer(findings=[]))
+    outcome = review_pull(context(gh, model, parse_policy("review:\n  events: [opened]\n")), 7)
+    assert (outcome.status, outcome.head, len(model.prompts)) == ("published", "b" * 40, 2)
+    assert [check["head"] for check in gh.checks] == ["b" * 40] and len(gh.issue_comments_[7]) == 1
+
+
 def test_a_pr_merged_while_the_model_reads_it_gets_nothing():
     gh = FakeGitHub(diff=README_DIFF, linked=[])
 

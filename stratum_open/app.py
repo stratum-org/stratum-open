@@ -255,11 +255,14 @@ class Server:
         return deleted
 
     def enqueue(self, key: tuple, event: str, payload: dict) -> None:
-        """A newer push replaces a review still waiting for the same PR."""
+        """A newer push replaces a review still waiting for the same PR. Its
+        payload keeps every action it stands for: `review.events`, which is
+        read when the job runs, may list only an earlier one."""
         with self._lock:
             self._forgotten.discard(key[0].lower())  # a webhook for it: installed again
             queued = key in self._pending
-            self._pending[key] = (event, payload)
+            actions = self._pending[key][1]["actions"] if queued else []
+            self._pending[key] = (event, {**payload, "actions": [*actions, payload.get("action", "")]})
             if not queued:
                 self._queue.put(key)
 
@@ -303,7 +306,8 @@ class Server:
         ctx = self.context(payload["installation"]["id"], repo, payload["repository"].get("default_branch") or "main")
         if event == "pull_request":
             number = payload["pull_request"]["number"]
-            reason = skip_reason(payload["pull_request"], payload.get("action", ""), ctx.policy)
+            action = next((a for a in payload.get("actions", []) if a in ctx.policy.review.events), payload.get("action", ""))
+            reason = skip_reason(payload["pull_request"], action, ctx.policy)
             if reason:
                 self.storage.record_job(repo, number, "review", "skipped", reason)
                 self._queue_after(ctx, payload)  # the queue lists PRs that aren't reviewed too

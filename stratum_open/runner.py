@@ -458,6 +458,8 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     if latest_pull.get("state") != "open":
         return Outcome(number, "skipped", findings, review=result, note="the PR isn't open", head=head)
     if latest_pull["head"]["sha"] != head:
+        if not at and "synchronize" not in ctx.policy.review.events:  # the push starts no review of its own
+            return review_pull(ctx, number, full=full, retry=retry)
         return Outcome(number, "superseded", findings, sorted_pr, result, note="a newer commit arrived", head=head)
 
     # Each publishing step is its own attempt: GitHub refusing one (a token

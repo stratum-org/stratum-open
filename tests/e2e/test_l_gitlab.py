@@ -329,6 +329,26 @@ def test_a_finding_stays_while_gitlab_leaves_out_its_files_diff(gl, fake_model, 
     assert seen[2] == (["triage: ready"], "success", True)
 
 
+def test_deleting_the_summary_note_clears_a_finding_on_a_file_gitlab_leaves_out(gl, fake_model):
+    """As docs/gitlab.md says: with no commands there, it's the way to clear one that's been fixed."""
+    gl.set_policy("triage:\n  enabled: true\n")
+    gl.add_mr(7, diff=DIFF)
+    fake_model.queue(Response.ok(json_reply([sql_finding()])))
+    seen = []
+    for step in ("found", "fixed", "thread resolved", "note deleted"):
+        gl.move_head(7, head := str(len(seen)) * 40, DIFF if step == "found" else FIXED)
+        if step != "found":
+            gl.diffs[7][0].update({"diff": "", "too_large": True})
+        if step == "thread resolved":
+            gl.threads(7)[0]["notes"][0]["resolved"] = True
+        if step == "note deleted":
+            gl.notes[7].remove(gl.summary_notes(7)[0])
+        assert ci.main(env_for(gl, fake_model)) == 0
+        [status] = gl.posted_statuses(head)
+        seen.append((*gl.mrs[7]["labels"], status["status"]))
+    assert seen == [("triage: needs work", "failed")] * 3 + [("triage: ready", "success")]
+
+
 def test_an_old_gitlab_without_diffs_falls_back_to_changes(gl):
     gl.has_diffs_endpoint = False
     gl.add_mr(7, diff=DIFF)

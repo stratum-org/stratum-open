@@ -43,7 +43,8 @@ LABEL_COMMANDS = {"review": "review", "re-review": "review", "rereview": "review
 # `/stratum ask` count here too: each is a model call of the same kind.
 EXPLAIN_PER_PERSON = 5
 EXPLAIN_PER_PR = 20
-_EXPLAINED = re.compile(r"<!-- stratum:(?:explained|asked) (\S+) -->")
+# At the end, where Stratum writes it: another workflow's comment may quote one from the PR.
+_EXPLAINED = re.compile(r"\n<!-- stratum:(?:explained|asked) (\S+) -->\s*\Z")
 # A finding's fingerprint, as its inline comment's hidden marker holds it. No
 # rule looks like one: a rule has a "/" or a "model:" prefix.
 FINGERPRINT = re.compile(r"[0-9a-f]{12}")

@@ -39,6 +39,8 @@ QUIET_NOTES = 3  # ... and the history notes shown; the rest go under "What was 
 COMMENT_LIMIT = 65000
 MAX_ANNOTATIONS = 500  # on the check run, the most severe first: each 50 are a request, and a repo's Actions token has 1,000 an hour
 LABEL = {"critical": "Critical", "high": "High", "medium": "Medium", "low": "Low"}
+# How every inline comment of Stratum's starts: with its severity, or struck through once it's closed.
+_STARTS = ("~~", *(f"**{word} · " for word in LABEL.values()))
 # The hint under each inline comment, and the one 0.1 and 0.2 posted.
 HINT = "Reply `/stratum ignore` to hide it on this PR, or `/stratum explain` for more."
 OLD_HINT = "Reply `@stratum ignore` to hide it on this PR, or `@stratum explain` for more."
@@ -239,11 +241,14 @@ def comment_body(finding: Finding, *, feedback: bool, by_fingerprint: bool = Fal
 
 
 def thread_marker(thread: dict, bot: str) -> tuple[str, str] | None:
-    """(fingerprint, rule) of a thread Stratum started."""
+    """(fingerprint, rule) of a thread Stratum started. Another workflow's
+    comment, such as a linter's that quotes the PR's code, isn't one, even
+    under the same login and with a marker in it."""
     first = thread["comments"][0]
-    if not _is_bot(first, bot):
+    body = first.get("body") or ""
+    if not _is_bot(first, bot) or not body.startswith(_STARTS):
         return None
-    match = _FINDING.search(first["body"])
+    match = _FINDING.search(body)
     return (match.group(1), match.group(2)) if match else None
 
 

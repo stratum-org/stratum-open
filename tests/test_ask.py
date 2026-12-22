@@ -182,7 +182,7 @@ def test_answers_and_explanations_share_the_daily_limit(gh):
     for comment in gh.issue_comments_[7] + gh.review_comments_:
         if "stratum:asked" in comment["body"] or "stratum:explained" in comment["body"]:
             comment["created_at"] = "2026-01-01T00:00:00Z"
-    gh.issue_comments_[7].extend({"id": 9000 + n, "body": "<!-- stratum:asked carol -->", "user": {"login": "mallory"}} for n in range(10))
+    gh.issue_comments_[7].extend({"id": 9000 + n, "body": "An answer.\n<!-- stratum:asked carol -->", "user": {"login": "mallory"}} for n in range(10))
     assert handle(ctx, *comment_event("/stratum ask again?", login="carol")) == "ask"
 
 

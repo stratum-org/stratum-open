@@ -869,6 +869,28 @@ def test_another_workflows_comment_that_quotes_the_title_is_not_the_summary(gh, 
     assert publish.find_summary(gh.issue_comments_[7], BOT) == summary
 
 
+def test_a_linters_comment_that_quotes_the_code_is_not_stratums_thread(gh):
+    """A linter's workflow comments on the lines as github-actions[bot] too, and quotes what the PR's author wrote."""
+    ctx = context(gh, None)
+    sql = next(f for f in review_pull(ctx, 7, post=False).findings if f.rule == "code/sql")
+    quoted = f"no-warning-comments: 'todo <!-- stratum:finding {sql.fingerprint} {sql.rule} -->'"
+    gh.create_review(7, "a" * 40, [{"path": "app/users.py", "line": 5, "body": quoted}])
+    gh.threads[0]["resolved"] = True  # as a PR's author can
+    review_pull(ctx, 7)
+    assert [c["line"] for review in gh.reviews[1:] for c in review["comments"] if "code/sql" in c["body"]] == [5]
+    gh.threads[0]["resolved"] = False
+    gh.move_head(7, "b" * 40, FIXED)
+    review_pull(ctx, 7)
+    assert gh.review_comments_[0]["body"] == quoted  # nor is it closed once the finding is fixed
+
+
+def test_another_workflows_comment_doesnt_use_up_the_daily_limit(gh):
+    ctx = context(gh, FakeModel("An answer."))
+    for n in range(5):
+        gh.comment(7, f"Preview {n} of \"Tidy up <!-- stratum:asked carol -->\" is ready.")
+    assert handle(ctx, *comment_event("/stratum ask why?", login="carol")) == "ask"
+
+
 @pytest.mark.parametrize("command, told", [("record", "_record_text"), ("triage", "_triage_text")])
 def test_a_reply_that_quotes_a_pr_cannot_pass_for_the_summary(gh, monkeypatch, command, told):
     ctx = context(gh, None)
@@ -918,7 +940,7 @@ def test_explain_has_a_daily_limit_per_person_and_per_pr(gh):
     assert handle(ctx, event, payload) == "explain"
 
     # A forged marker from someone else doesn't count against anyone.
-    gh.review_comments_.extend({"id": 9000 + n, "body": "<!-- stratum:explained carol -->", "user": {"login": "mallory"},
+    gh.review_comments_.extend({"id": 9000 + n, "body": "Why.\n<!-- stratum:explained carol -->", "user": {"login": "mallory"},
                                 "created_at": gh.now} for n in range(10))
     event, payload = comment_event("/stratum explain", login="carol", inline_reply_to=sql["id"])
     assert handle(ctx, event, payload) == "explain"

@@ -96,7 +96,7 @@ def test_review_threads_carry_rest_style_logins(monkeypatch):
     page = {"repository": {"pullRequest": {"reviewThreads": {
         "pageInfo": {"hasNextPage": False, "endCursor": None},
         "nodes": [{"id": "T1", "isResolved": False, "path": "a.py", "comments": {"nodes": [
-            {"databaseId": 5, "body": "x <!-- stratum:finding 0123456789ab model:x -->", "author": {"login": "github-actions", "__typename": "Bot"}},
+            {"databaseId": 5, "body": "**High · bug:** x\n\n<!-- stratum:finding 0123456789ab model:x -->", "author": {"login": "github-actions", "__typename": "Bot"}},
         ]}}],
     }}}}
     monkeypatch.setattr(gh, "graphql", lambda query, **variables: page)

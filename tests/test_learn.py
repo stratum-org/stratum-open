@@ -93,6 +93,16 @@ def test_a_comment_not_written_by_stratum_is_never_counted(gh):
     assert feedback.learn(gh, BOT).rules == {}
 
 
+def test_a_linters_comment_that_quotes_a_marker_is_never_counted(gh):
+    """With the Action, a linter's workflow posts under the same login as Stratum."""
+    quoting = [stratum_comment(pr=pr, down=1) for pr in range(3, 9)]
+    for comment in quoting:
+        comment["body"] = "Unexpected todo: '<!-- stratum:finding 0123456789ab workflow/unpinned-action -->'"
+        react(gh, comment, ("mona", "-1"))
+    gh.history_review_comments = quoting
+    assert feedback.learn(gh, BOT).rules == {}
+
+
 def test_a_model_finding_is_hidden_by_its_fingerprint_once_voted_down_more_than_up(gh):
     a = stratum_comment(fp="aaaaaaaaaaaa", rule="model:dead-code", down=1, up=1)
     react(gh, a, ("mona", "-1"), ("lisa", "+1"))

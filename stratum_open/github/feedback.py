@@ -103,9 +103,9 @@ def _marked(comments: list[dict], bot: str) -> list[tuple[dict, str, str]]:
     """Stratum's own inline comments, each with its finding's (fingerprint, rule)."""
     found = []
     for comment in comments:
-        match = publish._FINDING.search(comment.get("body") or "") if publish._is_bot(comment, bot) else None
-        if match:
-            found.append((comment, *match.groups()))
+        marker = publish.thread_marker({"comments": [comment]}, bot)
+        if marker:
+            found.append((comment, *marker))
     return found
 
 

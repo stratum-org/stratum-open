@@ -132,6 +132,27 @@ def test_pyproject_dependencies_are_found_in_every_section():
     assert found[2][2] == lines.index('    "click",') + 1
 
 
+@pytest.mark.parametrize("lines", [
+    ["[project]", 'optional-dependencies.test = ["pytest", "thing==1.0"]'],
+    ["[project]", "optional-dependencies.test = [", '    "pytest",', '    "thing==1.0",', "]"],
+    ["[project]", 'optional-dependencies = {"docs" = ["pytest"], test = ["thing==1.0"]}'],
+    ["[project]", "optional-dependencies = {docs = [", '    "pytest",', "], test = [", '    "thing==1.0",', "]}"],
+    ['project.dependencies = ["pytest", "thing==1.0"]'],
+    ['dependency-groups.test = ["pytest", "thing==1.0"]'],
+    ["[tool]", 'uv.dev-dependencies = ["pytest", "thing==1.0"]'],
+    ["[tool.pdm]", 'dev-dependencies.test = ["pytest", "thing==1.0"]'],
+])
+def test_a_dotted_key_or_an_inline_table_lists_dependencies_as_its_table_would(lines):
+    lines = [*lines, "[tool.ruff]", 'select = ["E"]', 'per-file = {"a.py" = ["F"]}']
+    at = [next(n for n, line in enumerate(lines, 1) if name in line) for name in ("pytest", "thing")]
+    assert new_names(diff("pyproject.toml", lines, new=True)) == [("pypi", "pytest", at[0], True), ("pypi", "thing", at[1], True)]
+    assert [(name, version) for _, name, version, _ in pins(diff("pyproject.toml", lines, new=True))] == [("thing", "1.0")]
+
+
+def test_a_dotted_extra_whose_table_is_hidden_is_still_an_extra():
+    assert new_names(diff("pyproject.toml", ['    "anyio",'], context=["optional-dependencies.test = ["], start=30)) == [("pypi", "anyio", 31, True)]
+
+
 def test_a_pyproject_line_whose_section_is_hidden_must_look_like_a_requirement():
     text = (
         "diff --git a/pyproject.toml b/pyproject.toml\n--- a/pyproject.toml\n+++ b/pyproject.toml\n"

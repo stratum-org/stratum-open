@@ -409,7 +409,7 @@ def _toml_lines(lines: list[tuple[int, str]]):
             key = key_line.group("key").strip("\"'")
             value = key_line.group("value")
             yield number, text, table, None, key, value
-            if value.lstrip().startswith("["):
+            if value.lstrip().startswith(("[", "{")):  # an inline table goes on while an array in it does
                 depth = _toml_depth(value)
                 if depth > 0:
                     array = key
@@ -417,15 +417,16 @@ def _toml_lines(lines: list[tuple[int, str]]):
         yield number, text, table, None, None, None
 
 
-def _pyproject_deps_array(table: str | None, key: str | None) -> bool:
+# TOML can split a key between the table's header and the line at any dot, so they're read as one.
+_DEPS_KEY = re.compile(
+    r"(?:project\.(?:optional-)?dependencies|dependency-groups|build-system\.requires|tool\.(?:pdm|uv)\.dev-dependencies)(?:\.|$)"
+)
+
+
+def _pyproject_deps_array(table: str | None, key: str) -> bool:
     if table is None:
-        return key in ("dependencies", "requires", "dev-dependencies")
-    return (
-        (table == "project" and key == "dependencies")
-        or table in ("project.optional-dependencies", "dependency-groups", "tool.pdm.dev-dependencies")
-        or (table == "build-system" and key == "requires")
-        or (table == "tool.uv" and key == "dev-dependencies")
-    )
+        return key in ("dependencies", "requires", "dev-dependencies") or key.startswith("optional-dependencies.")
+    return _DEPS_KEY.match(f"{table}.{key}" if table else key) is not None
 
 
 _POETRY_TABLE = re.compile(r"tool\.poetry\.(?:dependencies|dev-dependencies|group\.[^.]+\.dependencies)")
@@ -456,12 +457,11 @@ def _scan_pyproject(lines: list[tuple[int, str]]) -> list[Entry]:
                 # [[tool.uv.sources.name]] is a list of sources, one per marker: some may not be local.
                 listed.add(package)
             continue
-        if value.lstrip().startswith("["):
-            if _pyproject_deps_array(table, key):
-                found = _strings_as_requirements(number, value, strict=False)
-                if key == "requires" and table in ("build-system", None):
-                    build.update(range(len(entries), len(entries) + len(found)))
-                entries.extend(found)
+        if value.lstrip().startswith(("[", "{")) and _pyproject_deps_array(table, key):
+            found = _strings_as_requirements(number, value, strict=False)
+            if key == "requires" and table in ("build-system", None):
+                build.update(range(len(entries), len(entries) + len(found)))
+            entries.extend(found)
         elif table and _POETRY_TABLE.fullmatch(table) and key.lower() != "python":
             entries.append((number, key, _inline_source(value)))
         elif table == "project" and key == "name" and (quoted := _STRING.match(value.strip())):
@@ -512,11 +512,14 @@ def _uv_source(table: str | None, package: str, key: str, value: str) -> tuple[s
     return None
 
 
+_EQUALS = re.compile(r"\s*=")
+
+
 def _strings_as_requirements(number: int, text: str, strict: bool) -> list[Entry]:
     found = []
     for match in _STRING.finditer(text):
-        if text[: match.start()].rstrip().endswith("="):
-            continue  # a value in an inline table, like {include-group = "test"}
+        if text[: match.start()].rstrip().endswith("=") or _EQUALS.match(text, match.end()):
+            continue  # a value in an inline table, like {include-group = "test"}, or a key
         requirement = _requirement(_quoted(match), strict=strict)
         if requirement:
             found.append((number, *requirement))

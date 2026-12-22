@@ -183,6 +183,8 @@ def test_hash_inside_a_string_does_not_blank_the_rest_of_the_line():
     '"""Ends with \\""", or not.\n\n    from app import hidden\n"""',
     "QUOTES = '\"\"\"'",
     'QUOTES = "\'\'\'"  # or """',
+    'NOTE = "shown as \\\n\'\'\' here"',
+    "NOTE = 'shown as \\\r\n\"\"\" here'",
 ])
 def test_a_triple_quote_inside_a_string_or_comment_opens_nothing(above):
     text = f'{above}\nimport os\n"""Usage:\n\n    from app import login\n"""\nfrom app import db\n'
@@ -196,7 +198,7 @@ def test_a_part_of_a_file_that_ends_in_a_docstring():
 
 def test_a_long_line_of_quotes_is_read_fast():
     started = time.process_time()
-    for line in ('"' + '\\"' * 20_000, "'" + "\\'" * 20_000, '\\"""' * 10_000, '"""' + "\\" * 40_001):
+    for line in ('"' + '\\"' * 20_000, "'" + "\\'" * 20_000, '\\"""' * 10_000, '"""' + "\\" * 40_001, '"\'' + "\\\n" * 20_000, "'\\\n\"" * 13_000):
         parse_imports("x.py", f"{line}\nimport os\n")
     assert time.process_time() - started < 1.0
 

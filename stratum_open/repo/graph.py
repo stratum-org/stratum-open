@@ -64,7 +64,7 @@ _PY_KEYWORD = re.compile(r"import\b")
 # no string from being read again from each quote.
 _PY_COMMENT_OR_STRING = re.compile(
     r'''"""(?:\\?[\s\S])*?(?:"""|\Z)|\'{3}(?:\\?[\s\S])*?(?:\'{3}|\Z)'''
-    r'''|(?<!\\)(?:"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|#[^\n]*'''
+    r'''|(?<!\\)(?:"(?:[^"\\\n]|\\(?:\r\n|[\s\S]))*"|'(?:[^'\\\n]|\\(?:\r\n|[\s\S]))*')|#[^\n]*'''
 )
 # The names run to the end of the line, or past it after a backslash.
 _PY_IMPORT = re.compile(r"^[ \t]*import[ \t]+((?:[^\n;#\\]|\\\r?\n)+)", re.M)

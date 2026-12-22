@@ -534,7 +534,8 @@ def _record_text(ctx: Context, login: str) -> str:
         lines.append(f"- {record.summary()}.")
         for strike in record.strikes:
             how = "reverted" if strike.kind == "revert" else f"fixed within {policy.followup_days} days"
-            lines.append(f"  - #{strike.pr.number} {plain(strike.pr.title[:70])}: {how} by {strike.commit[:7]} (\"{plain(strike.subject[:70])}\")")
+            # Both titles at once: a backtick with no closing one in the first would open the code in the second.
+            lines.append(plain(f"  - #{strike.pr.number} {strike.pr.title[:70]}: {how} by {strike.commit[:7]} (\"{strike.subject[:70]}\")"))
         clean = [pr for pr in record.merged if pr.number not in struck]
         if clean:
             lines.append("- Not reverted or fixed: " + ", ".join(f"#{pr.number}" for pr in clean[-15:]))

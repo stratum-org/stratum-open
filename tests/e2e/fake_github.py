@@ -495,6 +495,7 @@ def _handler(fake: FakeGitHubServer) -> type[BaseHTTPRequestHandler]:
                 number = int(m.group(1))
                 if number not in fake.pulls and not any(i["number"] == number for i in fake.issues):
                     return None
+                _check_length(body or {}, "IssueComment")
                 comment = {"id": fake.next_id(), "body": (body or {}).get("body", ""), "user": {"login": fake.bot, "type": "Bot"},
                            "created_at": _now(), "updated_at": _now()}
                 with fake._lock:
@@ -576,9 +577,7 @@ def _handler(fake: FakeGitHubServer) -> type[BaseHTTPRequestHandler]:
                 if file is None or line is None or not file.can_comment(start, line):
                     raise _Reply(422, {"message": "Validation Failed", "errors": [{"resource": "PullRequestReviewComment", "code": "custom",
                                                                                "field": "line", "message": "Line could not be resolved"}]})
-                if len(comment.get("body") or "") > 65536:
-                    raise _Reply(422, {"message": "Validation Failed", "errors": [{"resource": "PullRequestReviewComment", "code": "custom",
-                                                                               "field": "body", "message": "Body is too long (maximum is 65536 characters)"}]})
+                _check_length(comment, "PullRequestReviewComment")
             review_id = fake.next_id()
             with fake._lock:
                 fake.reviews.append({"id": review_id, "pull_request_number": number, "body": body.get("body", ""), "commit_id": body.get("commit_id")})
@@ -596,6 +595,7 @@ def _handler(fake: FakeGitHubServer) -> type[BaseHTTPRequestHandler]:
         def _patch(self, path: str, query: dict[str, str], body: Any):
             r = self._r()
             if m := re.fullmatch(f"{r}/issues/comments/(\\d+)", path):
+                _check_length(body or {}, "IssueComment")
                 cid = int(m.group(1))
                 for comments in fake.issue_comments.values():
                     for comment in comments:
@@ -778,6 +778,12 @@ class _Reply(Exception):
 
 class _Raw(_Reply):
     pass
+
+
+def _check_length(comment: dict[str, Any], resource: str) -> None:
+    if len(comment.get("body") or "") > 65536:
+        raise _Reply(422, {"message": "Validation Failed", "errors": [{"resource": resource, "code": "custom", "field": "body",
+                                                                       "message": "Body is too long (maximum is 65536 characters)"}]})
 
 
 def _now() -> str:

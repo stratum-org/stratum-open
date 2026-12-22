@@ -120,6 +120,25 @@ def test_padding_a_file_past_what_github_sends_doesnt_clear_its_finding(fake_git
     assert_contract(fake_github, number=7, head=head, logs=logs)
 
 
+def test_the_early_post_fits_a_comment_when_the_saved_findings_nearly_fill_it(fake_github, make_context, logs):
+    shells = diffs.added("app/run.py", ["def pack():", *(f'    subprocess.run("tar xf " + name{n}, shell=True)' for n in range(90))])
+    paths = [f"{'a_long_folder_name/' * 6}{n:02}.py" for n in range(20)]
+    more = "".join(diffs.added(path, ["eval(key)"]) for path in paths)
+    fake_github.add_pull(7, diff=shells)
+    ctx = make_context()
+    review_pull(ctx, 7)
+    saved = publish.state_text(fake_github.summary_comments(7)[0]["body"])
+    head = "2" * 40
+    fake_github.move_head(7, head, shells + more, changed=paths)
+    early = post_early(ctx, 7)
+    [comment] = fake_github.summary_comments(7)
+    assert comment["body"] == early.summary and publish.state_text(early.summary) == saved and len(saved) > 58_000
+    assert publish.stopped_body(early.summary)  # it still says that the model is running
+    review_pull(ctx, 7)
+    assert [run["conclusion"] for run in fake_github.check_runs_for(head)] == ["neutral"]
+    assert_contract(fake_github, number=7, head=head, logs=logs)
+
+
 @pytest.mark.parametrize("diff", [
     diffs.binary("img/logo.png", new=True),
     diffs.binary("img/logo.png"),

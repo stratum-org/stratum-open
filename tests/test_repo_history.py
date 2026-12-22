@@ -315,6 +315,18 @@ def test_commit_subjects_are_read(repo):
     assert recent_commits(repo.path, now=NOW)[0].subject == "Fix the parser"
 
 
+def test_control_characters_in_a_subject_or_a_path_break_nothing(repo):
+    from stratum_open.repo.history import Change, recent_commits
+
+    repo.commit({"a.py": "x\n"}, day=0)
+    repo.commit({"a.py": "y\n", "odd\x1ename.py": "x\n"}, day=1, email=BOB, message="Tidy \x1e the \x1f docs")
+    repo.git("commit", "-q", "--allow-empty", "--allow-empty-message", "-m", "", day=2)
+    repo.commit({"a.py": "z\n"}, day=3)
+    found = recent_commits(repo.path, now=NOW)
+    assert [(c.author, c.subject) for c in found] == [(MAINTAINER, "change"), (MAINTAINER, ""), ("bob@example.com", "Tidy \x1e the \x1f docs")]
+    assert [c.changes for c in found] == [(Change("M", "a.py"),), (), (Change("M", "a.py"), Change("A", "odd\x1ename.py"))]
+
+
 @pytest.mark.parametrize("window_days", [20000, 36500])
 def test_a_window_back_past_1973_still_reads_the_commits(repo, window_days):
     from stratum_open.repo.history import recent_commits

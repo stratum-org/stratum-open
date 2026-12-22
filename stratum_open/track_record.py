@@ -241,11 +241,11 @@ def _history(repo_dir: str, ref: str, since: datetime) -> dict[str, _Commit]:
     # "@<seconds> +0000" is always read as a timestamp; a bare number is only
     # when it has 9+ digits, so a window back past 1973 would match nothing.
     # It takes no time before 1970, and no commit is that old.
-    out = _git(repo_dir, "log", f"--since=@{max(0, int(since.timestamp()))} +0000", "--format=%H%x1f%P%x1f%aE%x1f%ct%x1f%B%x1e", ref)
-    commits = {}
-    for record in out.split("\x1e"):
-        record = record.strip("\n")
-        if record:
-            sha, parents, email, stamp, message = record.split("\x1f", 4)
-            commits[sha] = _Commit(sha, tuple(parents.split()), email, datetime.fromtimestamp(int(stamp), timezone.utc), message.strip())
-    return commits
+    out = _git(
+        repo_dir, "log", "-z", "--no-show-signature",  # the user's git config may ask for signatures
+        f"--since=@{max(0, int(since.timestamp()))} +0000", "--format=%H%x00%P%x00%aE%x00%ct%x00%B", ref,
+    )
+    fields = iter(out.split("\0"))  # the one character a commit message can't hold
+    # A commit's author chooses its date too: one past the year 9999 is more than a datetime holds.
+    return {sha: _Commit(sha, tuple(parents.split()), email, datetime.fromtimestamp(min(int(stamp), 253402300799), timezone.utc), message.strip())
+            for sha, parents, email, stamp, message in zip(*[fields] * 5)}

@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from stratum_open.repo.history import recent_commits
 from stratum_open.track_record import author_identity, build_records
 
 NOW = datetime(2026, 11, 1, tzinfo=timezone.utc)
@@ -184,6 +185,35 @@ def test_prs_outside_the_window_are_left_out(repo):
 def test_a_window_back_past_1973_still_reads_the_history(repo, window_days):
     repo.squash(12, "Add login", email=ALICE, day=10)
     assert [pr.number for pr in records(repo, window_days=window_days)["alice"].merged] == [12]
+
+
+def test_no_commit_message_or_date_breaks_the_read(repo):
+    repo.squash(12, "Tidy \x1e the \x1f docs", email=BOB, day=10, body="One\x1e\x1ftwo")
+    repo.git("checkout", "-q", "-b", "far")
+    repo.git("commit", "-q", "--allow-empty", "-m", "far")
+    far = {**repo.env, "GIT_AUTHOR_NAME": "alice", "GIT_AUTHOR_EMAIL": ALICE, "GIT_COMMITTER_NAME": "alice", "GIT_COMMITTER_EMAIL": ALICE,
+           "GIT_COMMITTER_DATE": "@999999999999 +0000"}
+    subprocess.run(["git", "-C", repo.path, "commit", "-q", "--amend", "--allow-empty", "--reset-author", "-m", "In the year 33658"], env=far, check=True)
+    repo.git("checkout", "-q", "main")
+    repo.git("merge", "-q", "--no-ff", "far", "-m", "Merge pull request #13 from someone/far\n\nFar", day=11)
+
+    result = records(repo)
+    assert [(pr.number, pr.title) for pr in result["bob@example.com"].merged] == [(12, "Tidy \x1e the \x1f docs")]
+    assert [pr.number for pr in result["alice"].merged] == [13]
+
+
+def test_signatures_shown_in_the_log_change_nothing(repo):
+    repo.squash(12, "Add login", email=BOB, day=10)
+    signature = "gpgsig -----BEGIN SSH SIGNATURE-----\n U1NIU0lH\n -----END SSH SIGNATURE-----"
+    commit = repo.git("cat-file", "commit", "HEAD").replace("\n\n", f"\n{signature}\n\n", 1)
+    sha = subprocess.run(["git", "-C", repo.path, "hash-object", "-t", "commit", "-w", "--stdin"], input=commit + "\n",
+                         env=repo.env, check=True, capture_output=True, text=True).stdout.strip()
+    repo.git("reset", "-q", "--hard", sha)
+    repo.git("config", "log.showSignature", "true")
+    assert "signature" in repo.git("log", "-1", "--format=%s")  # git's own answer has a line more
+
+    assert [pr.number for pr in records(repo)["bob@example.com"].merged] == [12]
+    assert [commit.author for commit in recent_commits(repo.path, now=NOW)] == ["bob@example.com"]
 
 
 def test_stacked_pr_is_credited_only_with_its_own_commits(repo):

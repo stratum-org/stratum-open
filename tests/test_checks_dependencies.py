@@ -179,6 +179,18 @@ def test_a_poetry_package_with_a_dot_in_its_name_can_have_its_own_table():
     assert new_names(diff("pyproject.toml", ['version = "0.18.7"'], removed=['version = "0.18.6"'], context=lines[:1])) == []
 
 
+@pytest.mark.parametrize("lines", [
+    ['dependencies = {file = ["requirements.txt"]}'],
+    ["dependencies = {file = [", '    "requirements.txt",', "]}"],
+    ['optional-dependencies.dev = {file = ["requirements-dev.txt"]}'],
+    ["optional-dependencies.dev = { file = [", '    "requirements-dev.txt"', "] }"],
+    ['optional-dependencies.dev.file = ["requirements-dev.txt"]'],
+])
+def test_a_file_that_setuptools_reads_dependencies_from_is_not_one(lines):
+    assert new_names(diff("pyproject.toml", lines, start=40)) == []
+    assert new_names(diff("pyproject.toml", ["[tool.setuptools.dynamic]", *lines], new=True)) == []
+
+
 def test_a_dotted_extra_whose_table_is_hidden_is_still_an_extra():
     assert new_names(diff("pyproject.toml", ['    "anyio",'], context=["optional-dependencies.test = ["], start=30)) == [("pypi", "anyio", 31, True)]
 

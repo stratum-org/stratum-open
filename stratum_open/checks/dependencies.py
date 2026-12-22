@@ -429,12 +429,13 @@ def _toml_lines(lines: list[tuple[int, str]]):
 _DEPS_KEY = re.compile(
     r"(?:project\.(?:optional-)?dependencies|dependency-groups|build-system\.requires|tool\.(?:pdm|uv)\.dev-dependencies)(?:\.|$)"
 )
+_HIDDEN_DEPS_KEY = re.compile(r"(?:dev-)?dependencies|requires|optional-dependencies\.[^.]+")
 
 
-def _pyproject_deps_array(table: str | None, key: str) -> bool:
-    if table is None:
-        return key in ("dependencies", "requires", "dev-dependencies") or key.startswith("optional-dependencies.")
-    return _DEPS_KEY.match(f"{table}.{key}" if table else key) is not None
+def _lists_dependencies(table: str | None, key: str, value: str) -> bool:
+    if table is None:  # `{` can be setuptools' `dependencies = {file = ["requirements.txt"]}`
+        return value.lstrip().startswith("[") and _HIDDEN_DEPS_KEY.fullmatch(key) is not None
+    return value.lstrip().startswith(("[", "{")) and _DEPS_KEY.match(f"{table}.{key}" if table else key) is not None
 
 
 _POETRY_TABLE = re.compile(r"tool\.poetry\.(?:dependencies|dev-dependencies|group\.[^.]+\.dependencies)")
@@ -450,6 +451,7 @@ def _scan_pyproject(lines: list[tuple[int, str]]) -> list[Entry]:
     package = ""  # the name in [tool.uv.sources.name], worked out once and not on each line under it, as it can be very long
     poetry: dict[int, list[str]] = {}  # index in entries of each Poetry package, and its lines: where it comes from may be on a later one
     own: list[str] | None = None  # those of the package being read
+    lists = False  # whether the last key's value lists dependencies
     for number, text, table, array, key, value in _toml_lines(lines):
         if array is not None:
             if own is not None and table:
@@ -457,7 +459,7 @@ def _scan_pyproject(lines: list[tuple[int, str]]) -> list[Entry]:
             # Inside a multi-line array: its items, if it's one of dependencies.
             # When even the array's key is hidden, only clear requirements count.
             hidden = array == _HIDDEN
-            if hidden or _pyproject_deps_array(table, array):
+            if hidden or lists:
                 found = _strings_as_requirements(number, text, strict=hidden)
                 if array == "requires" and table in ("build-system", None):
                     build.update(range(len(entries), len(entries) + len(found)))
@@ -474,7 +476,8 @@ def _scan_pyproject(lines: list[tuple[int, str]]) -> list[Entry]:
                 # [[tool.uv.sources.name]] is a list of sources, one per marker: some may not be local.
                 listed.add(package)
             continue
-        if value.lstrip().startswith(("[", "{")) and _pyproject_deps_array(table, key):
+        lists = _lists_dependencies(table, key, value)
+        if lists:
             found = _strings_as_requirements(number, value, strict=False)
             if key == "requires" and table in ("build-system", None):
                 build.update(range(len(entries), len(entries) + len(found)))

@@ -459,6 +459,20 @@ def test_near_json_and_mojibake_are_read():
     assert salvage("nothing useful") is None
 
 
+@pytest.mark.parametrize("text", [
+    "rate(0) raises \u201cdivision by zero\u201d.", "Write a quote as &quot; there.", "s.replace(/&/g, '&amp;')", "label = 'It\u2019s done'",
+    "s.replace('\ufb01', 'fi')", "one\u2028two", "cafe\u0301 \uff1a",
+], ids=["curly-quotes", "quot", "amp", "apostrophe", "ligature", "line-separator", "other-forms"])
+def test_text_in_a_valid_reply_stays_as_the_model_wrote_it(text):
+    reply = json.dumps({"summary": text, "findings": [{"detail": text}]}, ensure_ascii=False)
+    assert parse_json(reply, "findings") == json.loads(reply)
+    assert salvage(reply[:-2]) == json.loads(reply)
+
+
+def test_a_raw_control_character_doesnt_lose_the_findings():
+    assert parse_json('{"findings": [{"title": "Prints \x1b[31mred\x1b[0m\x07"}]}', "findings") == {"findings": [{"title": "Prints red"}]}
+
+
 def test_the_prompt_lists_left_out_files_and_previous_findings():
     big = "".join(
         f"diff --git a/f{i}.py b/f{i}.py\n--- a/f{i}.py\n+++ b/f{i}.py\n@@ -1 +1,40 @@\n x\n" + "".join(f"+line {n} " * 20 + "\n" for n in range(40))

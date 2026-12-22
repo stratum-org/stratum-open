@@ -334,7 +334,10 @@ def repair_text(text: str) -> str:
     try:
         import ftfy
 
-        text = ftfy.fix_text(text)
+        # Without the steps that straighten quotes, decode &quot; and the like: they break valid JSON, or change the
+        # code in it. The others also drop raw control characters, which JSON can't hold.
+        text = ftfy.fix_text(text, unescape_html=False, uncurl_quotes=False, fix_latin_ligatures=False,
+                             fix_character_width=False, fix_line_breaks=False, normalization=None)
     except ImportError:  # pragma: no cover  (a dependency; kept optional for embedders)
         pass
     return text.replace("�", "")

@@ -277,7 +277,7 @@ def notes(policy: Policy) -> list[str]:
         "- The author's track record as of that day, so `track_record.affects_triage` does nothing here.",
         "- The labels the PR had then, so `review.skip_labels` isn't applied.",
         "- Package registries: whether a new dependency existed, or was days old, on that day (`deps/missing`, `deps/young`).",
-        "- What OSV listed on that day (`deps/vulnerable`), so `dependencies.known_vulnerabilities` does nothing here.",
+        "- What OSV listed on that day (`deps/vulnerable`, `deps/malicious`), so `dependencies.known_vulnerabilities` does nothing here.",
         "- What needs a checkout: `checks.unknown_names`, `checks.removed_names`, `checks.go_vet`, `checks.clippy` and `boundaries.new_edges`.",
         "- What maintainers said on an earlier review: `/stratum ignore` and muted rules.",
     ]

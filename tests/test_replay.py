@@ -355,7 +355,7 @@ def test_the_report_counts_labels_against_outcomes_and_says_what_it_left_out(gh)
     for said in ("The policy is today's: the defaults, since the repo has no `.stratum/policy.yml`.", "A job run again later doesn't count.",
                  "Stratum's own check and its Action's job aren't CI",
                  "The model's review.", "`track_record.affects_triage` does nothing here.", "`review.skip_labels` isn't applied.",
-                 "`deps/missing`, `deps/young`", "What OSV listed on that day (`deps/vulnerable`)", "`checks.unknown_names`",
+                 "`deps/missing`, `deps/young`", "What OSV listed on that day (`deps/vulnerable`, `deps/malicious`)", "`checks.unknown_names`",
                  "an issue linked only in GitHub's sidebar isn't counted"):
         assert said in footer, said
     assert "GitHub requests: 14, about 4.7 per PR." in footer

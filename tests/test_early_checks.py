@@ -12,7 +12,7 @@ from test_findings_kept import SHELL, new_file
 from test_runner import CLEAN, DIFF, DOWN, DOWN_REPLY, FIXED, NO, YES, model_answer, two_files
 
 from stratum_open import action
-from stratum_open.github import publish
+from stratum_open.github import commands, publish
 from stratum_open.github.api import GitHubError
 from stratum_open.policy import parse_policy
 from stratum_open.runner import Context, post_early, review_pull, stop_early
@@ -281,6 +281,32 @@ def test_an_early_comment_someone_replied_to_is_never_deleted():
     gh.reply(7, early["id"], "Good catch, fixing.")
     review_pull(context(gh, FakeModel(answer), policy), 7)
     assert gh.deleted == [] and any(c["id"] == early["id"] for c in gh.review_comments_)
+
+
+def test_an_early_comment_someone_replied_to_is_closed_once_its_finding_isnt_reported(monkeypatch):
+    monkeypatch.setattr(commands, "_pause", lambda seconds: None)
+    line, reviewed = SHELL[1], new_file("app/a.py", *SHELL)
+    worse = model_answer(findings=[{"file": "app/a.py", "code": line, "severity": "critical", "category": "security", "title": "Command injection", "detail": "Quote it."}])
+
+    class Asked(FakeModel):
+        """A model that a maintainer's reply is faster than."""
+        def complete(self, *args, **kwargs):
+            gh.reply(7, root, reply)
+            if reply == "/stratum ignore":
+                commands._ignore(context(gh, FakeModel()), 7, "", root, print)
+                assert "**Ignored on this PR.**" in gh.threads[0]["comments"][0]["body"]
+            return super().complete(*args, **kwargs)
+
+    for reply, answer, reason in (("/stratum ignore", model_answer(findings=[]), "Ignored on this PR."),
+                                  ("Is this a problem?", worse, "Covered by another finding on the same lines."),
+                                  ("Is this a problem?", model_answer(findings=[]), "")):  # it's still reported
+        gh = GitHub(diff=reviewed)
+        post_early(context(gh, FakeModel()), 7)
+        root = gh.review_comments_[0]["id"]
+        review_pull(context(gh, Asked(answer)), 7)
+        body = gh.threads[0]["comments"][0]["body"]
+        assert gh.deleted == [] and (f"**{reason}**" in body and publish.RESOLVED_MARKER in body if reason else publish.is_open(gh.threads[0], BOT)), reply
+        assert len(gh.threads) == 1 + (answer == worse)
 
 
 def test_the_end_state_matches_on_a_later_push_too():

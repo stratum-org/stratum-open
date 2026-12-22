@@ -58,6 +58,8 @@ def pr_event(number=7, action="synchronize", **extra):
 @pytest.mark.parametrize("kwargs, expected", [
     ({"signature": ""}, "401 Unauthorized"), ({"signature": "sha256=deadbeef"}, "401 Unauthorized"), ({"secret": b"wrong"}, "401 Unauthorized"),
     ({"signature": "sha1=abc"}, "401 Unauthorized"), ({}, "202 Accepted"),
+    # Not ASCII: the byte E9 as WSGI hands it over, and a lone surrogate, which has no UTF-8 form.
+    ({"signature": "sha256=\xe9"}, "401 Unauthorized"), ({"signature": "sha256=\udce9"}, "401 Unauthorized"),
 ])
 def test_webhook_signature(tmp_path, monkeypatch, kwargs, expected):
     server = make_server(tmp_path, monkeypatch)

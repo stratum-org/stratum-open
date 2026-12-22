@@ -167,7 +167,7 @@ class Server:
 
     def verify(self, body: bytes, signature: str) -> bool:
         expected = "sha256=" + hmac.new(self.secret, body, hashlib.sha256).hexdigest()
-        return bool(self.secret) and hmac.compare_digest(expected, signature)
+        return bool(self.secret) and hmac.compare_digest(expected.encode(), signature.encode("utf-8", "replace"))
 
     def seen(self, delivery: str) -> bool:
         """Whether this delivery came in the last hour. GitHub redelivers a

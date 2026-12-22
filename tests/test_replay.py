@@ -225,13 +225,14 @@ def test_a_test_the_pr_deletes_isnt_evidence(gh):
     ("Fixes #12", "main", [12]),
     ("This closes: #4, and RESOLVES acme/widget#5.\nfixed https://github.com/acme/widget/issues/6", "main", [4, 5, 6]),
     ("Fixes #12 and also fixes #12", "main", [12]),
+    ("Fixes acme/other#5, fixes #5, fixes https://github.com/Acme/Other/issues/6", "main", ["acme/other#5", 5, "acme/other#6"]),
     ("See #12; the prefix #13 stays", "main", []),
     ("<!-- fixes #99, as the template suggests -->\nA tidy-up.", "main", []),
     ("Fixes #12", "release-2", []),  # GitHub links issues only from a PR into the default branch
     (None, "main", []),
 ])
 def test_linked_issues_are_the_closing_keywords_in_the_description(body, base, issues):
-    assert closing_issues({"body": body, "base": {"ref": base}}, "main") == issues
+    assert closing_issues({"body": body, "base": {"ref": base}}, "main", "Acme/Widget") == issues
 
 
 def test_a_pr_the_policy_wouldnt_review_is_listed_and_costs_no_request(gh):

@@ -61,7 +61,8 @@ class PRFacts:
     paths: list[str]
     ci: CI | None = None  # None = not known: the lookup failed
     # None = the lookup failed, so it isn't known whether the PR links one: never read as "no linked issue".
-    linked_issues: list[int] | None = field(default_factory=list)
+    # One in another repository is text (`owner/repo#5`): its number alone names something else here.
+    linked_issues: list[int | str] | None = field(default_factory=list)
     deleted: set[str] = field(default_factory=set)  # of `paths`, the files the PR deletes
 
     @property
@@ -165,7 +166,7 @@ def triage(
     if facts.ci == CI.PASSED:
         evidence.append("CI passes.")
     if facts.linked_issues:
-        evidence.append("Linked to " + ", ".join(f"#{n}" for n in facts.linked_issues[:3]) + ".")
+        evidence.append("Linked to " + ", ".join(f"#{n}" if isinstance(n, int) else f"`{n}`" for n in facts.linked_issues[:3]) + ".")
     if tests_changed:
         evidence.append("Changes tests.")
     if matches_description == "yes":

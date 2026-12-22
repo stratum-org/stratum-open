@@ -126,6 +126,13 @@ def test_ready_min_evidence_never_counts_what_isnt_known_against_a_pr():
     assert unread.reasons[-1] == "Nothing in its favour, and this project's `ready` needs 3 (`triage.ready_min_evidence`)."
 
 
+def test_an_issue_in_another_repository_is_named_in_full_and_never_linked():
+    """`#5` would link to this repository's #5, and a bare `acme/other#5` would leave a mention there."""
+    policy = parse_policy("triage:\n  require_linked_issue: true\n")
+    result = triage(facts(linked_issues=["acme/other#5", 9]), [], policy)
+    assert result.key == "ready" and "Linked to `acme/other#5`, #9." in result.evidence
+
+
 def test_required_issue():
     policy = parse_policy("triage:\n  require_linked_issue: true\n")
     assert triage(facts(linked_issues=[]), [], policy).reasons == ["No linked issue, and this project asks for one."]

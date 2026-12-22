@@ -134,7 +134,7 @@ _PHP_VARIABLE = re.compile(r"(?<![\\$])(?:\{\$[^{}]*\}|\$[A-Za-z_]\w*)")
 _FILLED_IN = {
     **dict.fromkeys((".sh", ".bash", ".zsh", ".ksh"), _SHELL_VARIABLE),
     **dict.fromkeys((".php", ".kt", ".kts"), _PHP_VARIABLE),
-    ".rb": re.compile(r"(?<!\\)#\{(?:[^{}]|\{[^{}]*\})*\}"),
+    **dict.fromkeys((".rb", ".rake", ".gemspec", "Rakefile", "Gemfile"), re.compile(r"(?<!\\)#\{(?:[^{}]|\{[^{}]*\})*\}")),
     ".swift": re.compile(r"\\\((?:[^()]|\([^()]*\))*\)"),
 }
 _WORDY = re.compile(r"[^\W\d_]+(?:[_.-][^\W\d_]+)*")  # a field name like "access_token", not a secret
@@ -148,7 +148,7 @@ def _secrets(path: str, number: int, text: str, lines: dict[int, str], test: boo
     kind = _token_kind(text) or _private_key(number, text, lines)
     if kind is None and not test and not _ENV_LOOKUP.search(text):
         for match in _ASSIGNED.finditer(text):
-            if _real_value(match.group("value")) and _fixed(match.group("value"), match.group("q"), extension(path)):
+            if _real_value(match.group("value")) and _fixed(match.group("value"), match.group("q"), path):
                 kind = f"a hard-coded {_secret_word(match.group('name'))}"
                 break
     if kind is None:
@@ -194,10 +194,11 @@ def _real_value(value: str) -> bool:
     return not (value.startswith(("/", "./", "../", "~/")) or "://" in value)
 
 
-def _fixed(value: str, quote: str, ext: str) -> bool:
+def _fixed(value: str, quote: str, path: str) -> bool:
     """Whether a value's own text can be a secret, without the variables filled in. Next to one it takes 10
     characters: the prefixes that request signing puts before a key (`AWS4`, `JDCLOUD2`) are shorter."""
-    parts = _FILLED_IN[ext].split(value) if quote == '"' and ext in _FILLED_IN else [value]
+    filled_in = _FILLED_IN.get(extension(path) or basename(path)) if quote == '"' else None
+    parts = filled_in.split(value) if filled_in else [value]
     return len(parts) == 1 or any(len(text) >= 10 and _real_value(text) for text in (part.strip(":/_.-") for part in parts))
 
 

@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from stratum_open.areas import TEST_PATH
+from stratum_open.checks.common import BINARY_EXTENSIONS, extension
 from stratum_open.findings import Finding
 from stratum_open.platform import CI
 from stratum_open.policy import Policy
@@ -178,7 +179,7 @@ def triage(
     agent_rules = policy.triage.agent_prs if agent is not None and agent.likely else None
     if agent_rules and agent_rules.needs_maintainer:
         needs_human.append(AGENT_HUMAN)
-    code_paths = [p for p in facts.paths if not is_doc(p) and not is_test(p)]
+    code_paths = [p for p in facts.paths if not is_doc(p) and not is_test(p) and extension(p) not in BINARY_EXTENSIONS]
     tests = [p for p in facts.paths if is_test(p)]
     tests_changed = any(p not in facts.deleted for p in tests)  # a deleted test checks nothing
 

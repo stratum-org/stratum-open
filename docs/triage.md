@@ -44,7 +44,7 @@ flowchart TD
 
 - the description is empty or under 40 characters, not counting a template's comments and checkboxes;
 - no linked issue;
-- code changed, and no test was added or updated (only taking tests out doesn't count as changing them);
+- code changed, and no test was added or updated (only taking tests out doesn't count as changing them, and an image or another binary file isn't code);
 - if you allow it, a [track record](project-history.md#track-records) where half or more of the author's recent merged PRs were later reverted or fixed.
 
 **Good signs**, listed as "In its favour": CI passes, a linked issue, tests changed, the change matches its description.

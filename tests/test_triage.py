@@ -3,12 +3,15 @@ from datetime import datetime, timezone
 
 import pytest
 
+from stratum_open.agent_prs import LIKELY, AgentResult
 from stratum_open.diff import parse_diff
 from stratum_open.findings import Finding
 from stratum_open.platform import CI
 from stratum_open.policy import parse_policy
 from stratum_open.track_record import AuthorRecord, MergedPR, Strike
-from stratum_open.triage import HELD, PRFacts, description_length, is_doc, is_test, render_queue, triage, unfilled_sections, whose_turn
+from stratum_open.triage import (
+    AGENT_TESTS, HELD, PRFacts, description_length, is_doc, is_test, render_queue, triage, unfilled_sections, whose_turn,
+)
 
 POLICY = parse_policy(None)
 
@@ -148,6 +151,21 @@ def test_taking_out_an_import_of_an_assertion_deletes_no_test(line):
 ])
 def test_an_assertion_that_looks_like_an_import_still_counts(line):
     assert triage(pay_diff(f"@@ -1,3 +1,2 @@\n a\n-{line}\n b"), [], POLICY).reasons[-1] == "Code changed, and tests were only deleted."
+
+
+@pytest.mark.parametrize("paths, label", [
+    (["assets/logo.png"], "ready"),
+    (["assets/Logo.PNG", "fonts/inter.woff2"], "ready"),
+    (["assets/logo.png", "src/dates.py"], "low_effort"),
+    (["package-lock.json"], "low_effort"),  # it changes which code runs
+    (["src/png.py"], "low_effort"),
+])
+def test_an_image_isnt_code_that_needs_a_test(paths, label):
+    result = triage(facts(body="", linked_issues=[], paths=paths), [], POLICY)
+    assert result.key == label and ("Code changed with no test changes." in result.reasons) == (label == "low_effort")
+    rules = parse_policy("triage:\n  agent_prs:\n    require_tests: true\n")
+    asked = triage(facts(paths=paths), [], rules, agent=AgentResult(LIKELY))
+    assert (AGENT_TESTS in asked.reasons) == (label == "low_effort")
 
 
 def test_ready_can_ask_for_evidence():

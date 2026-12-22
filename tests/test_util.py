@@ -74,6 +74,11 @@ def test_redact_knows_a_cut_token_and_a_pgp_key(text):
     assert redact(f"key: {text}") == "key: [redacted]"
 
 
+def test_redact_knows_a_key_after_a_hyphen():
+    """The secrets check takes `sk-` there for part of a longer name."""
+    assert redact(f"Incorrect API key: team-sk-{MIXED}") == "Incorrect API key: team-[redacted]"
+
+
 @pytest.mark.parametrize("value", [None, "", "   "])
 def test_a_header_with_nothing_in_it_is_the_default(value):
     assert retry_after(value, 2.0) == 2.0

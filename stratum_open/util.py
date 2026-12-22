@@ -11,12 +11,14 @@ from email.utils import parsedate_to_datetime
 # Credentials that must never be written down, even quoted inside an error
 # message, a log line or a finding about a diff. Matches are replaced, not
 # rejected, so a job still gets logged. `redact` takes the token shapes of the
-# checks' own list as well: GitHub's are here only to match a shorter piece of
-# one, from text that was cut.
+# checks' own list as well. Two are here only for what that list leaves alone:
+# a piece of a GitHub token, from text that was cut, and an `sk-` key right
+# after a hyphen, which in code is most often part of a longer name.
 _SECRET = re.compile(
     r"""
     -----BEGIN[A-Z0-9 ]*PRIVATE\ KEY(?:\ BLOCK)?-----.*?(?:-----END[A-Z0-9 ]*PRIVATE\ KEY(?:\ BLOCK)?-----|\Z)
     | \b(?:gh[pousr]_|github_pat_)\w{20,}
+    | \bsk-[\w-]{20,}
     | \beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{8,}
     | (?i:\bbearer\s+)\S{16,}
     | (?i:\bbasic\s+)(?=[A-Za-z]*[0-9+/=])[A-Za-z0-9+/=]{16,}  # a base64 token, not "basic responsibilities"

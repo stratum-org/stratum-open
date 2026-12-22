@@ -68,7 +68,7 @@ _PY_COMMENT_OR_STRING = re.compile(
 )
 # The names run to the end of the line, or past it after a backslash.
 _PY_IMPORT = re.compile(r"^[ \t]*import[ \t]+((?:[^\n;#\\]|\\\r?\n)+)", re.M)
-_PY_FROM = re.compile(r"^[ \t]*from[ \t]+(\.*)[ \t]*([\w.]*)[ \t]+import[ \t]*(\([^)]*\)|(?:[^\n;#\\]|\\\r?\n)*)", re.M)
+_PY_FROM = re.compile(r"^[ \t]*from[ \t]+(\.*)[ \t]*([\w.]*)[ \t]+import\b[ \t]*(\([^)]*\)|(?:[^\n;#\\]|\\\r?\n)*)", re.M)
 _PY_NAME = re.compile(r"[\w.]+")
 _PY_LISTED = re.compile(r"[^,]+")  # one comma-separated entry of an import's names
 _PY_WORD = re.compile(r"[^\s()\\]+")  # an entry's first word: the name, before any `as`

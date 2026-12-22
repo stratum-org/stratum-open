@@ -201,6 +201,11 @@ def test_a_long_line_of_quotes_is_read_fast():
     assert time.process_time() - started < 1.0
 
 
+def test_a_name_that_starts_with_import_is_a_name():
+    assert parse_imports("x.py", "from . import importer\nfrom app import(imports)\n") == [
+        Import(1, "", ("importer",), 1), Import(2, "app", ("imports",))]
+
+
 def test_parenthesized_import_with_many_comments_returns_quickly():
     text = "from app.models import (\n" + "".join(
         f"    Name{i},  # used by the admin view\n" for i in range(5)

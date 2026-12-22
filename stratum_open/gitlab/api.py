@@ -33,7 +33,7 @@ from urllib.parse import quote
 
 import requests
 
-from stratum_open.diff import FileDiff, Line, parse_diff
+from stratum_open.diff import WITHHELD, FileDiff, Line, parse_diff
 from stratum_open.github import publish
 from stratum_open.github.api import GitHubError
 from stratum_open.platform import CI
@@ -492,7 +492,9 @@ def _escape_quick_actions(body: str) -> str:
 def _git_diff(item: dict) -> str:
     """One file of GitLab's diff list as `git diff` writes it. GitLab sends
     the hunks without the header; an empty diff that isn't a plain move is a
-    binary file, or one too big for GitLab to show, and is written as binary."""
+    binary file, or one GitLab leaves out for its size, which it flags."""
+    if not item.get("diff") and (item.get("too_large") or item.get("collapsed")) and not item.get("deleted_file"):
+        item = {**item, "diff": WITHHELD}
     old, new = item.get("old_path") or item.get("new_path") or "", item.get("new_path") or item.get("old_path") or ""
     text = item.get("diff") or ""
     header = f"diff --git a/{old} b/{new}\n"

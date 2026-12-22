@@ -11,7 +11,7 @@ import pytest
 from stratum_open.diff import parse_diff
 from stratum_open.github import publish
 from stratum_open.github.api import GitHub, GitHubError
-from stratum_open.runner import review_pull
+from stratum_open.runner import post_early, review_pull
 
 import diffs
 from conftest import DIFF, SQL_LINE, head_of
@@ -71,16 +71,36 @@ def test_one_file_with_fifty_thousand_lines_is_clipped_not_dropped(fake_github, 
 def test_github_refuses_the_diff_so_the_file_patches_stand_in(fake_github, make_context, logs):
     files = [
         {"filename": "src/a.py", "status": "modified", "patch": "@@ -1,1 +1,2 @@\n x = 1\n+y = eval(input())", "additions": 1, "deletions": 0},
-        {"filename": "dist/big.min.js", "status": "modified", "additions": 1, "deletions": 1},  # no patch: GitHub leaves it out past 1 MB
-        {"filename": "img/logo.png", "status": "added", "additions": 0, "deletions": 0},
-        {"filename": "old.py", "status": "removed", "patch": "@@ -1,1 +0,0 @@\n-gone = 1", "additions": 0, "deletions": 1},
-        {"filename": "new_name.py", "previous_filename": "old_name.py", "status": "renamed", "additions": 0, "deletions": 0},
+        {"filename": "dist/big.min.js", "status": "modified", "additions": 1, "deletions": 1, "changes": 2},  # no patch: GitHub leaves it out past 1 MB
+        {"filename": "app/big.py", "status": "added", "additions": 25_000, "deletions": 0, "changes": 25_000},
+        {"filename": "app/moved.py", "previous_filename": "app/was.py", "status": "renamed", "additions": 900, "deletions": 900, "changes": 1800},
+        {"filename": "img/logo.png", "status": "added", "additions": 0, "deletions": 0, "changes": 0},
+        {"filename": "old.py", "status": "removed", "patch": "@@ -1,1 +0,0 @@\n-gone = 1", "additions": 0, "deletions": 1, "changes": 1},
+        {"filename": "old_big.py", "status": "removed", "additions": 0, "deletions": 25_000, "changes": 25_000},
+        {"filename": "new_name.py", "previous_filename": "old_name.py", "status": "renamed", "additions": 0, "deletions": 0, "changes": 0},
     ]
     fake_github.add_pull(7, diff=None, files=files)
     outcome, _ = published(fake_github, make_context, logs)
     assert {f.rule for f in outcome.findings} >= {"code/eval"}
     assert any(r["accept"].endswith("diff") for r in fake_github.requests_to("GET", r"/pulls/7$"))
     assert fake_github.requests_to("GET", r"/pulls/7/files")
+    # The files with changes and no patch are named; a binary, a deleted or a moved one isn't.
+    body = fake_github.summary_comments(7)[0]["body"]
+    assert "- GitHub sent no diff for `dist/big.min.js`, `app/big.py`, `app/moved.py`, so neither the checks nor the model read them." in body
+    assert "The checks ran on 5 of the 8 files changed." in body
+
+
+def test_a_pr_whose_only_file_has_no_diff_doesnt_pass(fake_github, make_context, fake_model, logs):
+    fake_github.add_pull(7, diff=None, files=[{"filename": "app/big.py", "status": "added", "additions": 25_000, "deletions": 0, "changes": 25_000}])
+    ctx = make_context()
+    early = post_early(ctx, 7)
+    said = "GitHub sent no diff for `app/big.py`, so neither the checks nor the model read it."
+    assert said in early.summary and "The checks ran on none of the 1 file changed." in early.summary
+    review_pull(ctx, 7)
+    assert said in fake_github.summary_comments(7)[0]["body"]
+    [run] = fake_github.check_runs_for(HEAD)
+    assert run["conclusion"] == "neutral" and said in run["output"]["summary"]
+    assert_contract(fake_github, number=7, head=HEAD, logs=logs)
 
 
 @pytest.mark.parametrize("diff", [

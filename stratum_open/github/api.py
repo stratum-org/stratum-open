@@ -15,6 +15,7 @@ from typing import Any, Callable, Iterator
 
 import requests
 
+from stratum_open.diff import WITHHELD
 from stratum_open.platform import CI
 from stratum_open.util import retry_after
 
@@ -223,8 +224,8 @@ class GitHub:
 
     def pull_diff(self, number: int) -> str:
         """The PR's diff ("" when it changes nothing). GitHub refuses one over
-        its size limit; the file list's patches stand in for it then (each
-        capped by GitHub too)."""
+        its size limit; the file list's patches stand in for it then. GitHub
+        lists a big file with its count of changes and no patch."""
         try:
             return self.request("GET", f"{self._r}/pulls/{number}", accept="application/vnd.github.diff") or ""
         except GitHubError as exc:
@@ -238,6 +239,8 @@ class GitHub:
                 # A move with no edits has no patch, and isn't binary: write it as git does.
                 parts.append(f"{header}similarity index 100%\nrename from {old}\nrename to {file['filename']}\n")
                 continue
+            if file.get("changes") and not file.get("patch") and file["status"] != "removed":  # nothing reads a deleted file's text
+                file["patch"] = WITHHELD
             if file["status"] == "added":
                 header += f"new file mode 100644\n--- /dev/null\n+++ b/{file['filename']}\n"
             elif file["status"] == "removed":

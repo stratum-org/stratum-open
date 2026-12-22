@@ -141,10 +141,12 @@ def test_the_summary_footer_drops_the_command_hint():
     ({"old_path": "a.py", "new_path": "b.py", "renamed_file": True, "diff": "@@ -1 +1 @@\n-a\n+b"}, "renamed", False),
     ({"old_path": "logo.png", "new_path": "logo.png", "diff": ""}, "modified", True),
     ({"old_path": "big.json", "new_path": "big.json", "diff": "", "too_large": True}, "modified", True),
-], ids=["modified", "added", "deleted", "moved", "renamed-and-edited", "binary", "too-large"])
+    ({"old_path": "a.py", "new_path": "b.py", "renamed_file": True, "diff": "", "collapsed": True}, "renamed", False),
+], ids=["modified", "added", "deleted", "moved", "renamed-and-edited", "binary", "too-large", "renamed-and-collapsed"])
 def test_each_kind_of_file_parses_as_git_would_write_it(item, status, binary):
     [file] = parse_diff(_git_diff(item))
     assert (file.status, file.binary) == (status, binary)
+    assert file.withheld == bool(item.get("too_large") or item.get("collapsed"))
     assert file.path == item["new_path"] if status != "deleted" else file.path == item["old_path"]
     if status == "renamed":
         assert file.old_path == "a.py"

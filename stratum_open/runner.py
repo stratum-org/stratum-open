@@ -324,8 +324,10 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         problems.append(f"Stopped sending {named} to the model on this commit: {MAX_UNUSABLE_TRIES} reviews of it got no usable "
                         "answer (cut off, not the JSON asked for, timed out, or refused by the model server). "
                         f"Push a commit{publish.RETRY_COMMAND} to try again.")
+    withheld = _withheld(gh, files, contents or {})
+    problems += withheld
     # A review that left files unread isn't complete, whichever run failed to read them.
-    complete = engine.complete and not waiting and not stopped
+    complete = engine.complete and not waiting and not stopped and not withheld
 
     # Each on its own: a failed CI lookup mustn't cost the linked issues. A
     # failed one is unknown, never "none": CI stays None (as if pending), and
@@ -564,6 +566,7 @@ def post_early(ctx: Context, number: int) -> Outcome:
         findings=findings, inline=(on_lines | set(posted)) & {f.fingerprint for f in findings}, policy=policy,
         model_name=ctx.model.name if ctx.model else None, muted=sorted(set(muted) | set(learned.rules)) if learned else muted,
         coverage=_coverage(None, False, None, "", files, contents or {}, policy=policy) + engine.check_notes, pending=publish.EARLY_PENDING,
+        problems=_withheld(gh, files, contents or {}),
     )
     # What the check run says if the model never finishes: a review with only the checks, which isn't complete.
     early = publish.Early(head, 0, default_conclusion(findings, False, policy, engine.score), posted)
@@ -843,6 +846,21 @@ def excluded(ctx: Context, login: str) -> bool:
     return author_identity(login) in {author_identity(e) for e in ctx.policy.track_record.exclude}
 
 
+def _withheld(gh: GitHub, files: list[FileDiff], contents: dict[str, str]) -> list[str]:
+    """The problem lines for the changed files GitHub or GitLab listed without
+    their diff: the ones nothing read, and the ones the checks read in full
+    from `contents`, since they moved to where the checks do more."""
+    from stratum_open.checks import moved_in
+
+    lines = []
+    for checked, unread in ((False, "neither the checks nor the model read"), (True, "the model didn't read")):
+        paths = [f.path for f in files if f.withheld and (moved_in(f) and f.path in contents) == checked]
+        if paths:
+            named = ", ".join(f"`{p}`" for p in paths[:10]) + (f" and {len(paths) - 10} more" if len(paths) > 10 else "")
+            lines.append(f"{getattr(gh, 'platform', 'GitHub')} sent no diff for {named}, so {unread} {'it' if len(paths) == 1 else 'them'}.")
+    return lines
+
+
 def _coverage(result: ReviewResult | None, incremental: bool, changed: set[str] | None, previous_head: str, files: list[FileDiff],
               contents: dict[str, str], read_again: set[str] = frozenset(), unread: set[str] = frozenset(),
               policy: Policy | None = None) -> list[str]:
@@ -885,6 +903,9 @@ def _coverage(result: ReviewResult | None, incremental: bool, changed: set[str] 
             lines.append(f"Not read by the model ({_files(len(packed.omitted))} past the review's size limit): " + ", ".join(f"`{p}`" for p in packed.omitted[:10]))
     lines.append(f"The checks ran on {'the' if len(files) == 1 else 'all'} {_files(len(files))} changed.")
     moved = [f.path for f in files if moved_in(f) and f.path in contents]
+    withheld = sum(f.withheld and f.path not in moved for f in files)
+    if withheld:
+        lines[-1] = f"The checks ran on {len(files) - withheld or 'none'} of the {_files(len(files))} changed."
     if moved:
         lines.append("Checked in full, since they moved to where the checks do more: " + ", ".join(f"`{p}`" for p in moved[:10]))
     for on, tool, name in ((policy is None or policy.checks.bandit, bandit, "Bandit"),

@@ -18,6 +18,7 @@ from stratum_open.gitlab import ci
 from stratum_open.gitlab.api import GitLab, GitLabError
 from stratum_open.platform import CI
 
+import diffs
 from conftest import DIFF, SQL_LINE
 from fake_gitlab import FakeGitLabServer
 from fake_model import Response, finding, json_reply
@@ -285,6 +286,30 @@ def test_many_files_across_diff_pages(gl, fake_model):
     pull = api.pull(7)
     assert pull["additions"] == 12 and len(gl.requests_to("GET", r"/merge_requests/7/diffs$")) == 3
     assert api.pull_diff(7).count("diff --git ") == 12
+
+
+@pytest.mark.parametrize("flag", ["collapsed", "too_large"])
+def test_a_file_whose_diff_gitlab_leaves_out_is_named(gl, fake_model, flag):
+    # "File diffs are excluded", with `collapsed` "but can be fetched on request" (GitLab's docs of /diffs).
+    gl.add_mr(7, diff=FIXED + diffs.modified("app/pay.py", ["x = 1"], ["x = 2"]))
+    gl.diffs[7][1].update({"diff": "", flag: True})
+    assert ci.main(env_for(gl, fake_model)) == 0
+    body = gl.summary_notes(7)[0]["body"]
+    assert "- GitLab sent no diff for `app/pay.py`, so neither the checks nor the model read it." in body
+    assert "The checks ran on 1 of the 2 files changed." in body
+
+
+def test_a_moved_file_whose_diff_gitlab_leaves_out_is_still_checked_in_full(gl, fake_model):
+    gl.add_mr(7, diff=FIXED + diffs.renamed("tests/run.py", "app/run.py") + diffs.renamed("app/a.py", "app/b.py"))
+    for item in gl.diffs[7][1:]:
+        item["collapsed"] = True
+    gl.files[("app/run.py", "a" * 40)] = "def run(x):\n    return eval(x)\n"
+    assert ci.main(env_for(gl, fake_model)) == 0
+    body = gl.summary_notes(7)[0]["body"]
+    assert "`app/run.py` line 2" in body and "Checked in full, since they moved to where the checks do more: `app/run.py`" in body
+    assert "- GitLab sent no diff for `app/run.py`, so the model didn't read it." in body
+    assert "- GitLab sent no diff for `app/b.py`, so neither the checks nor the model read it." in body  # it was checked where it was before
+    assert "The checks ran on 2 of the 3 files changed." in body
 
 
 def test_an_old_gitlab_without_diffs_falls_back_to_changes(gl):

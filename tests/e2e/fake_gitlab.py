@@ -174,7 +174,7 @@ def gitlab_items(diff: str) -> list[dict[str, Any]]:
         items.append({
             "old_path": file.old_path or file.path, "new_path": file.path, "a_mode": "100644", "b_mode": "100644",
             "new_file": file.status == "added", "deleted_file": file.status == "deleted", "renamed_file": file.status == "renamed",
-            "diff": "" if binary or at < 0 else chunk[at + 1:],
+            "diff": "" if binary or at < 0 else chunk[at + 1:], "collapsed": False, "too_large": False,
         })
     return items
 

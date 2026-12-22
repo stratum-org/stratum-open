@@ -145,7 +145,7 @@ def _run(env: Mapping[str, str], event_name: str, payload: dict, gh: GitHub, loa
         # run's commit (`at`): a push since then is the new commit's own
         # review to start, and its CI is still to come. At the same head the
         # model reads only files the last review couldn't (usually none), or
-        # all of them if the title or description was edited since. The
+        # all of them if the title, description or base branch changed. The
         # skip settings apply here too; review.events doesn't, since this isn't
         # a PR event. A PR from a fork isn't named in the event, so it's found
         # by the run's commit, fork and branch. A PR is re-sorted only if

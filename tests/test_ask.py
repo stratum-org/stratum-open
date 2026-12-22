@@ -117,6 +117,21 @@ def test_the_code_shown_is_numbered_as_the_diff_is_and_long_lines_are_cut(gh, co
     assert "    5  DATA = 'x1y2" in user and "x1y2" * 100 not in user
 
 
+@pytest.mark.parametrize("command", ["/stratum explain", "/stratum ask what is this?"])
+def test_the_code_of_a_file_in_ignore_paths_is_never_sent(gh, command):
+    from stratum_open.runner import review_pull
+
+    model = FakeModel("It builds SQL from a string.")
+    ctx = context(gh, model, policy=parse_policy("review:\n  ignore_paths: ['app/**']\n"))
+    review_pull(ctx, 7)
+    sql = next(c for c in gh.review_comments_ if "code/sql" in c["body"])
+    gh.files[("app/users.py", "a" * 40)] = "HOST = 'db7.internal.example'\n" * 9
+    handle(ctx, *comment_event(command, login="carol", inline_reply_to=sql["id"]))
+    [(_, user)] = model.prompts  # the review itself had nothing to send
+    assert "app/users.py" in user and "db7.internal.example" not in user and "{user_id}" not in user
+    assert gh.replies[-1][2].startswith("It builds SQL from a string.")
+
+
 def test_a_reply_to_someone_elses_inline_comment_is_about_that_comment(gh):
     ctx, model = reviewed(gh, "It doesn't say.")
     gh.review_comments_.append({"id": 4242, "body": "Why not use the ORM here? <!-- note -->", "path": "app/users.py", "line": 5,

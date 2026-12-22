@@ -22,6 +22,14 @@ A quiet run doesn't prove much. Each rule reports only shapes it's sure of, so i
 
 In test files, only the secrets with a known shape are reported. Values in files named like `config.example` are left alone.
 
+*(after 0.3.0)* In a `.env` file or a Dockerfile, the value needs no quotes: `API_KEY=...`, `ENV API_KEY=...`, `ENV API_KEY ...` and `ARG API_KEY=...` count too. There it also has to look generated, with 12 or more letters and digits in a row and no order to them. So a password you'd set for a local database (`postgres`, `password123`) isn't reported, and neither is a real one that's short or made of words.
+
+A value without quotes is left alone:
+
+- in files for examples, docs, tests or development, by their name or folder: `.env.dev`, `Dockerfile.test`, `examples/.env`
+- under a name whose value a frontend's build publishes: `NEXT_PUBLIC_...`, `VITE_...`, `REACT_APP_...`
+- in docker-compose files, whose passwords are mostly for a local setup
+
 ### Workflows
 
 These read GitHub Actions workflows and actions.

@@ -16,6 +16,7 @@ from __future__ import annotations
 import ast
 import codecs
 import functools
+import itertools
 import re
 import warnings
 
@@ -48,6 +49,8 @@ def scope(path: str) -> frozenset[str]:
         rules.add("secret/token")
         if not test:
             rules.add("secret/assigned")
+            if _ENV_FILE.match(path):
+                rules.add("secret/unquoted")
     if not test:
         language = "python" if ext in PYTHON else "javascript" if ext in JAVASCRIPT else None
         if language:
@@ -153,22 +156,48 @@ _KEY_BODY = re.compile(r"[A-Za-z0-9+/=]{40,}")
 # A name ending in api key / token / password / secret, given a quoted value. A type can stand between them, as in Rust
 # (`: &'static str`) and Go (` string`). The run in it is possessive (`*+`): a space fits it and the `\s*` after it, and
 # trying every split of a long run of spaces takes quadratic time.
+_NAME = r"(?P<name>[a-z0-9_.-]*?(?:api[_-]?key|secret[_-]?key|access[_-]?key|private[_-]?key|token|passw(?:or)?d|secret))"
 _ASSIGNED = re.compile(
-    r"""(?ix)
+    rf"""(?ix)
     (?<![\w.-])["']?
-    (?P<name>[a-z0-9_.-]*?(?:api[_-]?key|secret[_-]?key|access[_-]?key|private[_-]?key|token|passw(?:or)?d|secret))
+    {_NAME}
     ["']?\]?\s*
     (?::\s*&?(?:'\w+\s+)?[a-z_\[][\w\[\]., |]*+\s*(?==)|(?<=\s)string\s*(?==))?
     (?:=>|:=|=|:)\s*
-    [rbu]?(?P<q>["'`])(?P<value>(?:(?!(?P=q))[^"'\s]){8,})(?P=q)
+    [rbu]?(?P<q>["'`])(?P<value>(?:(?!(?P=q))[^"'\s]){{8,}})(?P=q)
     """
 )
+# The files that need no quotes: a `.env`, and a Dockerfile, whose ENV can have a space for the `=`. In one made for
+# examples, tests or development (`.env.dev`, `examples/`), a password is there to be shared. `.env.local` is read:
+# it's where people keep their own keys, and it isn't meant to be committed.
+_ENV_FILE = re.compile(
+    r"(?i)(?!(?:.*[/._-])?(?:examples?|samples?|templates?|defaults?|demos?|docs?|test(?:s|ing)?|e2e|ci"
+    r"|dev(?:elopment|container)?)(?:[/._-]|$))"
+    r"(?:.*/)?(?:[^/]*\.env(?:[._-][^/]*)?|\.envrc|(?:[^/]*\.)?(?:docker|container)file(?:[._-][^/]*)?)$"
+)
+# Left out: the names whose values a frontend's build puts in its pages, the keys that Stripe, Mapbox and PostHog give out
+# for a page to carry, and the key a new Django project starts with.
+_UNQUOTED = re.compile(
+    rf"""(?ix)
+    (?:(?P<env>^\s*env\s+)|^\#+|(?<!\S))
+    (?!\w*public_|vite_|react_app_|vue_app_|gatsby_|storybook_)
+    {_NAME}(?:\s*=\s*|(?(env)\s+|(?!)))
+    (?P<q>)(?P<value>(?!pk[._]|phc_|django-insecure-)[^\s"'`]+)(?!\S)
+    """
+)
+# The words of a password, also with digits for letters (`P@ssw0rd`): they don't make the rest of it any harder to guess.
+_PASSWORD_WORDS = re.compile(r"(?i)p[a4@][s5$]{2}(?:w[o0]rd)?|s[e3]cr[e3]t")
+_SWITCH = re.compile(r"(?<=[a-z])(?=[A-Z\d])|(?<=[A-Z])(?=\d)|(?<=\d)(?=[A-Za-z])")
 # Where backticks hold a string. Elsewhere, and in a comment, they hold a command, a name or a bit of code, and in Go
 # often a field's name (`aws_secret_access_key`), so one that's only words isn't a secret at any length.
 # A line that was generated isn't read for them: finding out for each whether it's code takes quadratic time.
 _BACKTICKS = JAVASCRIPT | {".go"}
 _PLACEHOLDER = re.compile(
     r"(?i)change[_-]?me|example|dummy|test|sample|placeholder|your|fake|redacted|xxx|\*{3}|\.{3}|[<>]|\$\{|\{\{|%\(|%s|^\$"
+    # Made to be committed: a value that SOPS, dotenvx or Jasypt has encrypted, and the name of a secret in AWS.
+    r"|^enc(?:rypted)?[\[(:]|^arn:"
+    # The first keys of the chain that Hardhat and Anvil run on a developer's machine, the same for everybody.
+    r"|ac0974bec39a17e3|59c6995e998f97a5|5de4111afa1a4b94"
 )
 # What a language fills in when it reads a double-quoted string. A `$` after a backslash or another `$`
 # is only a `$`, and so is one before a digit outside a shell.
@@ -190,9 +219,11 @@ def _secrets(path: str, number: int, text: str, lines: dict[int, str], test: boo
         return []
     ext, kind = extension(path), _token_kind(text) or _private_key(number, text, lines)
     if kind is None and not test and not _ENV_LOOKUP.search(text):
-        for match in _ASSIGNED.finditer(text):
+        for match in itertools.chain(_ASSIGNED.finditer(text), _UNQUOTED.finditer(text) if _ENV_FILE.match(path) else ()):
             if match.group("q") == "`" and (ext not in _BACKTICKS or len(text) > MAX_LINE or is_comment(text)
                                             or _WORDY.fullmatch(match.group("value")) or not _is_code(text, match.start("q"), ext)):
+                continue
+            if not match.group("q") and not _generated(match.group("value")):
                 continue
             if _real_value(match.group("value")) and _fixed(match.group("value"), match.group("q"), path):
                 kind = f"a hard-coded {_secret_word(match.group('name'))}"
@@ -238,6 +269,18 @@ def _real_value(value: str) -> bool:
     if _WORDY.fullmatch(value.strip("_")) and len(value.strip("_")) < 20:
         return False
     return not (value.startswith(("/", "./", "../", "~/")) or "://" in value)
+
+
+def _generated(value: str) -> bool:
+    """Whether a value without quotes was made by a program, not typed: it has 12 characters or more in a row that keep
+    switching between letters, capitals and digits. Names, paths, dates, a word with a number after it and digits in
+    order (`a1b2c3d4e5f6`) don't, and neither do most passwords people set for a database on their own machine."""
+    for part in re.split(r"[-_.:]", _PASSWORD_WORDS.sub("", value)):
+        digits = re.findall(r"\d+", part)
+        if (len(part) >= 12 and len(digits) > 1 and len(_SWITCH.findall(part)) * 4 >= len(part)
+                and not re.search("1234|4321", "".join(digits))):
+            return True
+    return False
 
 
 def _fixed(value: str, quote: str, path: str) -> bool:

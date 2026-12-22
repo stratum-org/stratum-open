@@ -10,7 +10,7 @@
 | `gpt-oss` | Gets `logic_pass: true` and `context_lines: 10` by itself. [On 0.3.0, set them yourself](models.md#on-030-set-two-of-them-yourself) |
 | ZAYA1.5 | Works on the runner, with its own setting |
 | Your rules | `review.instruction_files` |
-| Checks | `checks.install_time`, `checks.go_vet`, `checks.clippy`, `checks.build_bot_prs`, the rules `deps/malicious` and `heuristic/go-shell` |
+| Checks | `checks.install_time`, `checks.go_vet`, `checks.clippy`, `checks.build_bot_prs`, the rules `deps/malicious` and `heuristic/go-shell`, and `code/secret` on [values without quotes](checks.md#code) in `.env` files and Dockerfiles |
 | Bandit | The Action installs it, and `checks.bandit` turns it off |
 | Triage | `triage.ready_min_evidence`, `triage.queue`, `triage.agent_prs`, `review.agent_prs_logic_pass`, and a queue that updates after each review |
 | Action inputs | `head-checkout`, `triage-queue`, `sarif`, and the separate `queue` action |

@@ -206,6 +206,92 @@ def test_template_files_are_not_searched_for_secrets(path):
     assert "code/secret" not in rules(run(diff(path, ['API_KEY="a8f3k2l9q0w8e7r6"'])))
 
 
+@pytest.mark.parametrize("path,line", [
+    (".env", "API_KEY=a8f3k2l9q0w8e7r6"),
+    (".env", "API_KEY = a8f3k2l9q0w8e7r6  # production"),
+    (".env", "#API_KEY=a8f3k2l9q0w8e7r6"),
+    (".env", "DB_PASSWORD=xK9#mP2$vL5@nQ8!"),
+    (".env", "HEROKU_API_KEY=f47ac10b-58cc-4372-a567-" + "0e02b2c3d479"),
+    (".env", "APP_SECRET=sb_secret_" + "N8UNx0Ugj4TVK9Uod2m0Hg3xSvE"),
+    (".env.local", "API_KEY=a8f3k2l9q0w8e7r6"),
+    ("deploy/production.env", "AWS_SECRET_ACCESS_KEY=" + "wJalr7UtnF3MI/K7MD5NG+bPx2fiCYz8Kq1LwT0v"),
+    (".envrc", "export API_KEY=a8f3k2l9q0w8e7r6"),
+    ("Dockerfile", "ENV API_KEY=a8f3k2l9q0w8e7r6"),
+    ("Dockerfile", "ENV API_KEY a8f3k2l9q0w8e7r6"),
+    ("Dockerfile", "ENV PORT=80 API_KEY=a8f3k2l9q0w8e7r6 \\"),
+    ("Dockerfile", "    API_KEY=a8f3k2l9q0w8e7r6 \\"),
+    ("docker/Dockerfile.prod", "ARG API_KEY=a8f3k2l9q0w8e7r6"),
+    ("api.Dockerfile", "ARG API_KEY=a8f3k2l9q0w8e7r6"),
+    ("Containerfile", "ARG API_KEY=a8f3k2l9q0w8e7r6"),
+])
+def test_a_secret_without_quotes_is_found_where_a_file_needs_none(path, line):
+    finding = only(run(diff(path, [line])), "code/secret")
+    assert finding.severity == "critical" and "looks like a hard-coded" in finding.detail
+
+
+@pytest.mark.parametrize("path", [
+    ".env.example", ".env-sample", "example.env", ".env.dev", ".env.development.local", ".env.test", ".env.ci", "examples/api/.env",
+    "templates/api/.env", ".env.defaults", "demo/.env", "tests/.env", ".env.testing", ".env.e2e", "Dockerfile.dev", "docs/Dockerfile",
+    ".devcontainer/Dockerfile",
+    # A compose file's passwords are mostly there to be shared, and elsewhere a value without quotes is mostly code.
+    "docker-compose.yml", "deploy.sh", "settings.py", "README.md",
+])
+def test_a_value_without_quotes_is_left_alone_in_other_files(path):
+    assert "code/secret" not in rules(run(diff(path, ["API_KEY=a8f3k2l9q0w8e7r6"])))
+
+
+@pytest.mark.parametrize("line", [
+    "API_KEY=",
+    "API_KEY=$PROVIDER_API_KEY_2B_V3",
+    "API_KEY=${API_KEY:-a8f3k2l9q0w8e7r6}",
+    "API_KEY=$(openssl rand -hex 32)",
+    "API_KEY=<your key>",
+    "API_KEY=your_api_key_a8f3k2l9q0w8",
+    "PASSWORD=postgres",
+    "PASSWORD=changeme",
+    "PASSWORD=password123",
+    "PASSWORD=postgres2024",
+    "SA_PASSWORD=MyStr0ngP@ssw0rd!",
+    "PASSWORD=MyS3cr3tK3y2024",
+    "JWT_SECRET=super-secret-jwt-token-with-at-least-32-characters-long",
+    "MAX_TOKEN=4096000000000",
+    "TOKEN=2024-01-15T10:30:00Z",
+    "TOKEN=0123456789abcdef0123456789abcdef",
+    "TOKEN=a1b2c3d4e5f6g7h8",
+    "TOKEN=9f8e7d6c5b4a3210",
+    "SSL_PRIVATE_KEY=/etc/ssl/a8f3k2l9q0w8e7r6.pem",
+    "SSL_PRIVATE_KEY=certs/keys/server2048v3.key",
+    "TOKEN=https://auth.example.org/a8f3k2l9q0w8e7r6",
+    "DB_SECRET=prod-db-credentials-7f9c4d2b",
+    "DB_SECRET=prod_db_credentials_7f9c4d2b",
+    "DB_SECRET=prod.db.credentials.7f9c4d2b",
+    "DB_SECRET=MyAppDbUserV2",
+    "API_KEY=arn:aws:kms:eu-west-1:210987654321:key/3f2b46f2-4f14-44e2-8e21-1b6c17f2a9d1",
+    "API_KEY=ENC[AES256_GCM,data:Tr7oK2x9Qw4mZ8,iv:9fKq2x7Lw5n,tag:x9K2m7,type:str]",
+    "PRIVATE_KEY=0xac0974bec39a17e36ba4a6b4d238ff94" + "4bacb478cbed5efcae784d7bf4f2ff80",
+    "SECRET_KEY=django-insecure-k7qp2zxw9mlr4tvb8nyc3s",
+    "NEXT_PUBLIC_SEARCH_API_KEY=a8f3k2l9q0w8e7r6",
+    "VITE_API_KEY=a8f3k2l9q0w8e7r6",
+    "MAPBOX_TOKEN=pk." + "eyJ1Ijoia7Qp2ZxW9mLr4TvB",
+    "POSTHOG_API_KEY=phc_" + "k7Qp2ZxW9mLr4TvBk7Qp2ZxW9m",
+    "API_KEY_FILE=a8f3k2l9q0w8e7r6",
+    "ENV DESCRIPTION token a8f3k2l9q0w8e7r6",
+    "RUN --mount=type=secret,id=a8f3k2l9q0w8e7r6 make",
+])
+def test_what_an_env_file_can_share_is_not_a_secret(line):
+    assert "code/secret" not in rules(run(diff(".env", [line]) + diff("Dockerfile", [line, "ENV " + line])))
+
+
+def test_a_value_encrypted_to_be_committed_is_not_a_secret_in_quotes_either():
+    lines = ['API_KEY="encrypted:BE9Y7LKANx77X1pv1HnEoil93fPa5c9rpL"', 'api_key: "ENC[AES256_GCM,data:Tr7oK2x9Qw4mZ8,type:str]"']
+    assert "code/secret" not in rules(run(diff(".env", lines)))
+
+
+def test_a_file_renamed_out_of_development_is_read_for_values_without_quotes():
+    moved = "diff --git a/Dockerfile.dev b/Dockerfile\nsimilarity index 100%\nrename from Dockerfile.dev\nrename to Dockerfile\n"
+    assert only(run(moved, contents={"Dockerfile": "FROM scratch\nENV API_KEY=a8f3k2l9q0w8e7r6\n"}), "code/secret").line_start == 2
+
+
 def test_a_translated_field_name_is_not_a_secret():
     assert "code/secret" not in rules(run(diff("locales/es.json", ['  "password": "Contraseña",'])))
     assert "code/secret" in rules(run(diff("locales/es.json", ['  "api_token": "Zq81kLm2Pq",'])))

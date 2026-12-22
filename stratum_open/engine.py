@@ -351,14 +351,15 @@ def carry(prior: list[dict], files: list[FileDiff], current: set[str], reviewed_
 
 
 def follow(prior: list[dict], files: list[FileDiff], changed: set[str] | None, ignored: Callable[[str], bool],
-           read: Callable[[str], str | None]) -> dict[str, str]:
+           read: Callable[[str], list[str]]) -> dict[str, str]:
     """Moves the prior findings of a file that left the diff to the file it is
     now: the one git says it was renamed to, or a new one that has the code and
     much of the old file (of those `changed` since the last review, when that's
     known), the one with the most similar path if several do. Never one the
-    model isn't sent, such as an `ignored` one. `read` gives a file's text at
-    the last review, or None. Changes `prior` in place. A path is part of a
-    fingerprint, so this returns the new ones by the old ones."""
+    model isn't sent, such as an `ignored` one. `read` gives what may be a
+    file's text as of `prior`, or nothing when that can't be read. Changes
+    `prior` in place. A path is part of a fingerprint, so this returns the new
+    ones by the old ones."""
     here = {f.path for f in files if f.status != "deleted"} | {f.old_path for f in files if f.no_diff}  # `carry` moves those itself
     left = [data for data in prior if data.get("path") and data["path"] not in here]
     if not left:
@@ -372,11 +373,8 @@ def follow(prior: list[dict], files: list[FileDiff], changed: set[str] | None, i
     @cache
     def alike(old: str, text: str) -> bool:
         """Whether more than half the lines of one are in the other: it moved, was split or was merged. A line like `return None` is in many files."""
-        before = read(old)
-        if before is None:
-            return True
-        a, b = ({line for line in map(_norm, side.split("\n")) if line} for side in (before, text))
-        return 2 * len(a & b) > min(len(a), len(b))
+        b, *before = ({line for line in map(_norm, side.split("\n")) if line} for side in (text, *read(old)))
+        return not before or any(2 * len(a & b) > min(len(a), len(b)) for a in before)
 
     saved, moved = {data.get("fingerprint") for data in prior}, {}
     for data in left:

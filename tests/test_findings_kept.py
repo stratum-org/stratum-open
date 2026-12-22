@@ -911,6 +911,32 @@ def test_a_finding_on_a_common_line_doesnt_go_to_another_file_that_has_it(moved_
     assert pr.review() == ([], READY, "success") and pr.threads()[0][1] == "Resolved: this file is no longer changed by the PR."
 
 
+@pytest.mark.parametrize("how", ["an ignore", "a review that left too much unread"])
+def test_a_finding_that_moved_is_compared_with_the_file_it_moved_to(monkeypatch, how):
+    load = ["def load(path):", "    if not exists(path):", "        return None", "    return read(path)"]
+    queue = ["def pop(self):", "    if not self.items:", "        return None", "    return self.items.pop()"]
+    for there, then, stays in (({}, new_file("app/queue.py", *queue), []),  # it's dropped, and another file has that line
+                               ({"app/store.py": queue}, new_file("lib/store.py", *load), ["lib/store.py"])):  # it moves again
+        files = {"app/load.py": load, **there}
+        pr = PR("".join(new_file(path, *lines) for path, lines in files.items()))
+        pr.gh.files.update({(path, "a" * 40): "\n".join(lines) for path, lines in files.items()})
+        pr.review(said(load[2], "A missing file reads as empty", "critical", path="app/load.py"))
+        pr.push(new_file("app/store.py", *load), "app/load.py", "app/store.py")
+        pr.gh.files["app/store.py", pr.gh.pulls[7]["head"]["sha"]] = "\n".join(load)
+        if how == "an ignore":
+            pr.comment("/stratum ignore some/rule")
+        else:
+            monkeypatch.setattr(runner, "MAX_UNREAD_BYTES", 10)
+            context = pr.ctx()
+            context.model = FakeModel("not JSON", "not JSON")
+            review_pull(context, 7)
+        state = pr.state()
+        assert state.head != state.reviewed and state.findings[0]["path"] == "app/store.py"
+        pr.push(then, "app/store.py", "app/queue.py", "lib/store.py")
+        pr.gh.compare.clear()  # a force-push
+        assert len(pr.review()[0]) == len(stays) and [f["path"] for f in pr.state().findings] == stays
+
+
 def test_a_finding_moves_with_its_code_when_the_file_is_split_or_joined_to_another():
     rest = [f"RATE_{n} = {n}" for n in range(20)]
     for old, new in ((TOTAL + rest, TOTAL), (TOTAL, TOTAL + rest)):

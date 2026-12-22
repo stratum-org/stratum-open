@@ -734,7 +734,8 @@ def _history(ctx: Context, files: list[FileDiff], pull: dict) -> tuple[list[str]
         window = ctx.policy.track_record.window_days
         for name, step in (
             ("imports", imports),
-            ("codeowners", lambda: notes.extend(codeowners.owners_note(codeowners.parse(codeowners.read(ctx.checkout) or ""), current))),
+            ("codeowners", lambda: notes.extend(codeowners.owners_note(
+                codeowners.parse(codeowners.read(ctx.checkout) or "", gitlab=getattr(ctx.gh, "platform", "") == "GitLab"), current))),
             ("ownership", lambda: notes.extend(bus_factor_notes(
                 owners(ctx.checkout, ctx.history_ref, window_days=window, exclude=ctx.policy.track_record.exclude),
                 changed, _identities(ctx, (pull.get("user") or {}).get("login", ""))))),

@@ -46,17 +46,23 @@ def read(checkout: str) -> str | None:
     return None
 
 
-def parse(text: str) -> list[Rule]:
+def parse(text: str, *, gitlab: bool = False) -> list[Rule]:
+    """The rules, in order. An owner that can't be one (`backend-team`, `docs@`)
+    is left out. GitHub skips a line with invalid syntax, so when none is left
+    an earlier line still owns the path; on GitLab, nobody does."""
     rules = []
     for raw in text.splitlines():
         line = re.split(r"(?<!\\)#", raw, maxsplit=1)[0].strip()  # "#" starts a comment unless escaped
         if not line:
             continue
-        pattern, *owners = line.split()
+        pattern, *listed = line.split()
+        owners = tuple(o for o in listed if "@" in o.rstrip("@"))
+        if listed and not owners and not gitlab:
+            continue
         try:
-            rules.append(Rule(pattern, tuple(o for o in owners if "@" in o), _compile(pattern.replace("\\#", "#"))))
+            rules.append(Rule(pattern, owners, _compile(pattern.replace("\\#", "#"))))
         except re.error:
-            continue  # GitHub skips a line it can't read, too
+            continue
     return rules
 
 

@@ -3,6 +3,7 @@ a maintainer only when what it says is no longer so."""
 
 import base64
 import collections
+import dataclasses
 import inspect
 import itertools
 import json
@@ -1207,6 +1208,141 @@ def test_a_long_list_of_files_past_the_size_limit_stays_within_its_room():
     pr.push(new_file("app/a.py", "x = 1"), "app/a.py")  # the others are gone
     pr.review()
     assert "past the review's size limit" not in pr.gh.issue_comments(7)[-1]["body"]
+
+
+def long_file(path, lines=900):
+    return new_file(path, *(f"def step_{i}(rows, total): return total + {i}" for i in range(lines)))
+
+
+def in_part(pr):
+    """The files the summary says were read in part."""
+    return re.findall("`(.*?)`", "".join(x for x in pr.gh.issue_comments(7)[-1]["body"].split("\n") if x.startswith("- Read in part (")))
+
+
+SMALL = "review:\n  profile: small\n  context_tokens: 8000\n"
+
+
+def test_the_summary_names_a_file_read_in_part_until_it_is_read_whole_or_leaves():
+    pr = PR(long_file("app/a.py") + new_file("z.txt", "z"), SMALL)
+    for _ in range(3):  # then CI finishes, twice
+        pr.review()
+        assert in_part(pr) == ["app/a.py"]
+    model_off = pr.ctx()
+    model_off.model = None
+    review_pull(model_off, 7, full=True)
+    assert in_part(pr) == ["app/a.py"]
+    pr.push(long_file("app/a.py") + long_file("app/b.py") + new_file("z.txt", "zz"), "app/b.py", "z.txt")
+    pr.review()
+    assert sorted(in_part(pr)) == ["app/a.py", "app/b.py"]
+    pr.push(long_file("app/a.py", 901) + long_file("app/b.py") + new_file("z.txt", "zz"), "app/a.py")
+    for retry in (False, True):  # until then none of what it is now was read
+        pr.review(retry=retry)
+        assert sorted(in_part(pr)) == ["app/a.py"] * retry + ["app/b.py"] and pr.state().unread == ["app/a.py"] * (not retry)
+    pr.push(long_file("app/a.py", 9) + long_file("app/b.py") + new_file("z.txt", "zz"), "app/a.py")
+    pr.review()
+    assert in_part(pr) == ["app/b.py"] and "The model read 1 file in 1 call." in pr.gh.issue_comments(7)[-1]["body"]
+    pr.push(long_file("app/a.py", 9) + new_file("z.txt", "zz"), "app/b.py")
+    pr.review()
+    assert in_part(pr) == [] == pr.state().clipped
+
+
+def test_a_file_read_in_part_before_isnt_called_that_once_it_is_ignored_or_past_the_limit():
+    pr = PR(long_file("app/a.py") + new_file("z.txt", "z"), SMALL + "  max_chunks: 1\n")
+    pr.review()
+    assert in_part(pr) == ["app/a.py"]
+    pr.push(long_file("app/a.py", 899) + long_file("app/b.py") + new_file("z.txt", "z"), "app/a.py", "app/b.py")
+    pr.review()  # the longer one takes the only call
+    assert in_part(pr) == ["app/b.py"] and pr.state().omitted == ["app/a.py"]
+    pr.context["policy"] = parse_policy(SMALL + "  max_chunks: 1\n  ignore_paths: [app/b.py]\n")
+    pr.review()  # so there's room for the other
+    assert in_part(pr) == ["app/a.py"] and pr.state().omitted == ["z.txt"]
+    pr.context["policy"] = parse_policy(SMALL + "  ignore_paths: [app/b.py]\n  large_patch: skip\n")
+    pr.gh.pulls[7]["title"] = "Add the steps"  # so all of it is read again
+    pr.review()
+    assert in_part(pr) == [] and pr.state().omitted == ["app/a.py"]
+
+
+def test_a_file_only_its_own_call_read_the_start_of_is_named_while_it_waits_for_a_push():
+    pr = PR(long_file("app/a.py"), "review:\n  profile: large\n  lens_files: 0\n  walkthrough: false\n")
+    for run in range(4):  # each time the chunked call's answer is cut off, until the file isn't sent any more
+        context = pr.ctx()
+        context.model = FakeModel("{}", '{"bad": ')
+        review_pull(context, 7)
+        assert len(context.model.prompts) == (2 if run < 2 else 0) and pr.state().unread == ["app/a.py"]
+        assert in_part(pr) == ["app/a.py"] and ("Stopped sending `app/a.py`" in pr.gh.issue_comments(7)[-1]["body"]) == (run > 0)
+
+
+@pytest.mark.parametrize("pushed", [True, False])
+def test_a_file_whose_next_call_fails_isnt_named_as_read_in_part(pushed):
+    pr = PR(long_file("app/a.py"), SMALL)
+    pr.review()
+    if pushed:
+        pr.push(long_file("app/a.py", 901), "app/a.py")
+    else:  # the model is asked again, about the new description
+        pr.gh.pulls[7]["body"] = "Adds the steps."
+    for _ in range(3):
+        context = pr.ctx()
+        context.model = FakeModel('{"bad": ')
+        review_pull(context, 7)
+        assert in_part(pr) == [] and pr.state().unread == ["app/a.py"]
+
+
+def test_the_files_read_in_part_have_the_first_places_in_the_state(monkeypatch):
+    pr = PR(long_file("app/a.py") + "".join(new_file(f"app/{'long' * 20}/m{n:03}.py", "x = 1") for n in range(300)), SMALL + "  max_chunks: 1\n")
+    pr.review()
+    for _ in range(2):
+        pr.review()
+        state = pr.state()
+        assert in_part(pr) == state.clipped == ["app/a.py"] and state.omitted and len(state.omitted) + state.omitted_more == 300
+        assert len(json.dumps(state.clipped + state.omitted)) <= runner.MAX_UNREAD_BYTES
+
+    # With no room for all of them, the rest are counted as not read rather than forgotten.
+    monkeypatch.setattr(runner, "MAX_UNREAD_BYTES", 30)
+    pr = PR("".join(long_file(f"app/{name}.py") for name in "abc") + new_file("z.txt", "z"), SMALL + "  max_chunks: 3\n")
+    pr.review()
+    assert in_part(pr) == ["app/a.py", "app/b.py", "app/c.py"]
+    for _ in range(2):
+        pr.review()
+        assert in_part(pr) == ["app/a.py", "app/b.py"] and "- Not read by the model (about 2 files past" in pr.gh.issue_comments(7)[-1]["body"]
+
+
+def test_a_file_named_as_read_in_part_isnt_counted_as_not_read_too():
+    many = [f"app/{'long' * 20}/m{n:03}.py" for n in range(100)]
+    pr = PR(long_file("app/a.py") + "".join(new_file(path, "x = 1") for path in many), SMALL + "  max_chunks: 1\n")
+    pr.review()
+    assert pr.state().omitted_more > 0
+    pr.push(long_file("app/a.py") + new_file("z.txt", "z"), "z.txt", *many)  # they leave
+    pr.review()
+    assert in_part(pr) == ["app/a.py"] and "Not read by the model" not in pr.gh.issue_comments(7)[-1]["body"]
+
+
+def test_a_file_read_in_part_is_named_after_a_review_that_left_too_many_unread_to_list():
+    many = [f"app/{'long' * 20}/m{n:03}.py" for n in range(60)]
+    pr = PR(long_file("app/a.py"), SMALL)
+    pr.review()
+    pr.push(long_file("app/a.py") + "".join(new_file(path, "x = 1") for path in many), *many)
+    context = pr.ctx()
+    context.model = FakeModel('{"bad": ')
+    review_pull(context, 7)
+    assert pr.state().head == "a" * 40 and pr.state().unread == []  # so the next one reads everything since then
+    for _ in range(2):
+        pr.review()
+        assert in_part(pr) == ["app/a.py"] and "Not read by the model" not in pr.gh.issue_comments(7)[-1]["body"]
+
+
+def test_a_state_from_before_the_files_read_in_part_were_kept_is_read_as_it_was():
+    pr = PR(long_file("app/a.py") + new_file("z.txt", "z"), SMALL)
+    pr.review(said("z", "Says nothing", path="z.txt"))
+    now = pr.state()
+    comment = pr.gh.issue_comments(7)[-1]
+    data = json.loads(base64.b64decode(publish._STATE.search(comment["body"]).group(1)))
+    assert data.pop("clipped") == ["app/a.py"]
+    pr.gh.issue_comments_[7][-1]["body"] = publish._STATE.sub(
+        f"<!-- stratum:state {base64.b64encode(json.dumps(data).encode()).decode()} -->", comment["body"])
+    assert pr.state() == dataclasses.replace(now, clipped=[]) and pr.state().findings
+    assert pr.review()[0] == ["model:says-nothing"] and in_part(pr) == []  # nobody noted it, and it isn't sent again
+    pr.review(full=True)
+    assert in_part(pr) == ["app/a.py"]
 
 
 def divisions(files, detail):

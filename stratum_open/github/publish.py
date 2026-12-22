@@ -131,8 +131,9 @@ class State:
     # an answer that was cut off or wasn't the JSON asked for. A list, not a map, to keep the
     # comment small; it's dropped on decode when it doesn't match `unread`.
     tries: list[int] = field(default_factory=list)
+    clipped: list[str] = field(default_factory=list)  # paths the model has read only in part, as too big for one call
     omitted: list[str] = field(default_factory=list)  # paths the model hasn't read, as past the review's size limit
-    omitted_more: int = 0  # about how many more of them there are, that had no room
+    omitted_more: int = 0  # about how many more of both there are, that had no room
 
     def tries_by_path(self) -> dict[str, int]:
         return dict(zip(self.unread, self.tries)) if len(self.tries) == len(self.unread) else {}
@@ -168,6 +169,7 @@ class State:
                 triage=data.get("triage") if isinstance(data.get("triage"), dict) else {},
                 unread=[str(x) for x in data.get("unread", []) if isinstance(x, str)],
                 tries=[n for n in data.get("tries", []) if isinstance(n, int) and not isinstance(n, bool) and n >= 0],
+                clipped=[str(x) for x in data.get("clipped", []) if isinstance(x, str)],
                 omitted=[str(x) for x in data.get("omitted", []) if isinstance(x, str)],
                 omitted_more=int(data.get("omitted_more") or 0),
             )

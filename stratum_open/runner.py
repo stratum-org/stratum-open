@@ -374,7 +374,10 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     # A file past the size limit isn't sent again until it changes, so the summary goes on naming it.
     rest = {p for p, f in by_path.items() if p not in read and p not in left and sendable(f, policy.ignored)}
     omitted = [p for p in dict.fromkeys(state.omitted + (packed.omitted if packed else [])) if p in rest]
-    omitted_more = min(state.omitted_more, len(rest) - len(omitted)) if incremental or not reads else 0
+    # Nor is one read only in part. `same`: those not sent this time, and unchanged since the last review.
+    same = (rest | set(unread)) - set(omitted) - engine.unread - (set(paths) if since is None else since)
+    clipped = read_in_part(result, large) + [p for p in state.clipped if p in same]
+    omitted_more = min(state.omitted_more, len(rest.difference(omitted, clipped))) if incremental or not reads else 0
     # A file not sent this time keeps its count; one whose call failed some other way, too.
     unread_tries = [counted.get(p, tries.get(p, 0)) for p in unread]
     stopped = [p for p, n in zip(unread, unread_tries) if n >= MAX_UNUSABLE_TRIES] if ctx.model is not None else []
@@ -463,7 +466,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
 
     coverage = _large_coverage(large) + _coverage(result, incremental, changed - retried if changed is not None else None, state.head, files,
                                                  contents or {}, retried & read, engine.unread, policy=policy, omitted=omitted, omitted_more=omitted_more,
-                                                 clipped=read_in_part(result, large), large=large) + engine.check_notes
+                                                 clipped=clipped, large=large) + engine.check_notes
     if instructions:
         coverage.append(instructions)
     if logic:
@@ -522,16 +525,17 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
               if f.no_diff and not policy.ignored(f.path) and extension(f.path) not in BINARY_EXTENSIONS]
     while unsent and len(json.dumps(unread + unsent)) > MAX_UNREAD_BYTES:
         unsent = unsent[:len(unsent) // 2]
-    named = omitted
-    while named and len(json.dumps(unread + unsent + named)) > MAX_UNREAD_BYTES:
+    # The files read in part go first. Those of either kind with no room are counted in `omitted_more`.
+    due, named = state.unread if keep_head else unread + unsent, clipped + omitted
+    while named and len(json.dumps(due + named)) > MAX_UNREAD_BYTES:
         named = named[:len(named) // 2]
     new_state = publish.State(
         head=state.head if keep_head else head,
         reviewed=head if retry else state.reviewed,
         base=state.base if keep_head else base,
-        unread=state.unread if keep_head else unread + unsent,
+        unread=due,
         tries=state.tries if keep_head else unread_tries + [0] * len(unsent),
-        omitted=named, omitted_more=omitted_more + len(omitted) - len(named),
+        clipped=named[:len(clipped)], omitted=named[len(clipped):], omitted_more=omitted_more + len(clipped) + len(omitted) - len(named),
         findings=saved, cut=len(findings) + len(covered) > publish.MAX_STATE_FINDINGS or bool((state.cut or state.lost is not False) and no_diff),
         lost=any(f["source"] == "model" and not f.get("covered") for f in saved[publish.MAX_STATE_FINDINGS:]) or (partial or keep_head) and state.lost,
         # "", so the next run that can ask the model does: it's off, or all that was due is too big to send.

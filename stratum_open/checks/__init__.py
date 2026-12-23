@@ -88,7 +88,8 @@ def run_checks(
     lets the checks see past the diff's context. `pr_text` is the PR's title
     and description, for the heuristics. `worktree` is a checkout of the PR's
     head, for the checks that build the code (go vet, Clippy); `notes` gets a
-    coverage line for each of those that couldn't run, or finish.
+    coverage line for each of those that couldn't run, or finish, and for the
+    files Bandit or go vet didn't read.
     `unanswered` gets the names of the dependencies no registry, or OSV,
     answered about: what `previous`, the last review's findings, says of
     those is repeated.
@@ -109,7 +110,7 @@ def run_checks(
         ("dependency", lambda: dependencies.check(files, policy, lookup=registry, contents=contents, previous=previous, unanswered=unanswered)),
     ]
     if policy.checks.bandit:
-        checks.append(("Bandit", lambda: bandit.check(files, contents, keep_low=policy.checks.bandit_low)))
+        checks.append(("Bandit", lambda: bandit.check(files, contents, keep_low=policy.checks.bandit_low, notes=notes)))
     if policy.checks.ruff:
         checks.append(("Ruff", lambda: ruff.check(files, contents)))
     if policy.checks.shellcheck:

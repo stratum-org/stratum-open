@@ -80,11 +80,15 @@ def vet_report(root: Path, *diagnostics):
     return "# example.com/m\n" + json.dumps({"example.com/m": by_analyzer}, indent="\t")
 
 
-def fake_run(monkeypatch, *results, seen=None):
-    """tools.run, answering with each (exit code, stdout, stderr) in turn."""
+def fake_run(monkeypatch, *results, seen=None, go_list=""):
+    """tools.run, answering with each (exit code, stdout, stderr) in turn, and
+    with `go_list` when go vet's check asks which files aren't built."""
     answers = list(results)
 
     def run(command, *, cwd, timeout, name, env=None):
+        if command[1] == "list":
+            assert env == tools.build_env()
+            return subprocess.CompletedProcess(command, 0, stdout=go_list, stderr="")
         if seen is not None:
             seen.append({"command": command, "cwd": cwd, "timeout": timeout, "env": env})
         code, stdout, stderr = answers.pop(0)
@@ -183,6 +187,20 @@ def test_a_package_that_doesnt_build_is_a_coverage_line_not_a_finding(monkeypatc
     notes = []
     assert go_vet.check(parse_diff(new_file("a.go", GO_FILE)), Worktree(str(root)), notes) == []
     assert notes == ["go vet couldn't build every package of the module (`vet: a.go:7:2: undefined: Printz`), so its findings there are missing."]
+
+
+def test_files_go_doesnt_build_here_are_named_not_passed_over(monkeypatch, tmp_path):
+    installed(monkeypatch, "go")
+    paths = ["svc/main_windows.go", "svc/api/h.go", "svc/api/h_windows.go"]
+    write(tmp_path, {"svc/go.mod": "module example.com/svc\n", **dict.fromkeys(paths, GO_FILE)})
+    # `old.go` is left out as well, but the PR doesn't change it.
+    listing = [{"Dir": str(tmp_path / "svc"), "IgnoredGoFiles": ["main_windows.go"]},
+               {"Dir": str(tmp_path / "svc" / "api"), "IgnoredGoFiles": ["h_windows.go", "old.go"]}, {}]
+    fake_run(monkeypatch, (0, vet_report(tmp_path, ("printf", "svc/api/h.go", 7, "wrong type")), ""), go_list="\n".join(map(json.dumps, listing)))
+    notes = []
+    findings = go_vet.check(parse_diff("".join(new_file(path, GO_FILE) for path in paths)), Worktree(str(tmp_path)), notes)
+    assert [(f.rule, f.path) for f in findings] == [("go-vet/printf", "svc/api/h.go")]
+    assert notes == ["Not read by go vet beyond the build constraints that leave them out on this machine: `svc/main_windows.go`, `svc/api/h_windows.go`"]
 
 
 def test_go_vet_needs_a_worktree_it_may_build(monkeypatch, tmp_path):
@@ -664,6 +682,20 @@ def test_real_go_vet_reports_a_printf_mistake_on_an_added_line(tmp_path):
     assert ("go-vet/printf", 7) in [(f.rule, f.line_start) for f in findings], notes
     # The same mistake on a line the PR didn't add: nothing.
     assert go_vet.check(parse_diff(edit("a.go", GO_FILE, 6)), Worktree(str(root)), []) == []
+
+
+@needs_go
+def test_real_go_vet_names_the_files_build_constraints_leave_out(tmp_path):
+    files = {"a.go": GO_FILE, "a_plan9.go": GO_FILE.replace("F(", "G("), "gen.go": "//go:build ignore\n\n" + GO_FILE.replace("F(", "H(")}
+    root = write(go_module(tmp_path), files)
+    notes = []
+    findings = go_vet.check(parse_diff("".join(new_file(path, text) for path, text in files.items())), Worktree(str(root)), notes)
+    assert "a.go" in {f.path for f in findings} and not {"a_plan9.go", "gen.go"} & {f.path for f in findings}
+    assert notes == ["Not read by go vet beyond the build constraints that leave them out on this machine: `a_plan9.go`, `gen.go`"]
+    # Nothing is said of a file that is built.
+    notes = []
+    go_vet.check(parse_diff(new_file("a.go", GO_FILE)), Worktree(str(root)), notes)
+    assert notes == []
 
 
 @needs_go

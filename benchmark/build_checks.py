@@ -253,6 +253,8 @@ def recording(calls: list[dict], timeout: float) -> Iterator[None]:
         finally:
             call["seconds"] = round(time.monotonic() - started, 1)
         call.update(code=result.returncode, stdout=result.stdout, stderr=result.stderr)
+        if command[1] == "list":
+            calls.pop()  # it only tells which files go vet didn't read: left in, it's a run that built nothing
         return result
 
     saved = tools.run, go_vet.TIMEOUT_SECONDS, clippy.TIMEOUT_SECONDS

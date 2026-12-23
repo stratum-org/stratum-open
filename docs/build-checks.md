@@ -57,6 +57,8 @@ The GitHub App never builds anything.
 
 A build that fails or runs out of time (5 minutes for Go, 10 for Rust) isn't a finding. The summary says it didn't run. On the projects measured, a first build added 22 to 62 seconds for Go and 2 to 119 for Rust.
 
+Both check only the files that get built on that machine. The summary names a changed Go file that's left out, such as `x_windows.go` on Linux. It **can't tell you about a Rust file** that's left out, such as a module behind a feature that's off.
+
 If your `rust-toolchain.toml` names a version, list `clippy` under its `components`, or Clippy won't be found.
 
 On 60 merged Go PRs and 59 merged Rust ones, they raised no false alarm. How many real bugs they catch hasn't been measured.

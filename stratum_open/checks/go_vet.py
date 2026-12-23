@@ -10,7 +10,9 @@ files are skipped.
 Both need the module to build, with its dependencies, which `go` downloads
 into its module cache if they aren't there. A package that doesn't build gets
 a coverage line, never a finding: a compile error is for the project's CI to
-report. `go vet` doesn't run the code or `go generate`, but it does run cgo,
+report. So does a file that build constraints leave out on this machine
+(`//go:build windows`, `x_windows.go`), since go vet checks only what's built.
+`go vet` doesn't run the code or `go generate`, but it does run cgo,
 and so the C compiler, on a package that imports "C", and it downloads the
 modules `go.mod` names; that's why a PR it mustn't build is refused.
 
@@ -36,6 +38,7 @@ import os
 import posixpath
 import re
 import time
+from functools import partial
 from typing import Any
 
 from stratum_open.checks import tools
@@ -104,23 +107,42 @@ def wanted(file: FileDiff) -> bool:
 def check(files: list[FileDiff], worktree: tools.Worktree | None, notes: list[str]) -> list[Finding]:
     return tools.check(
         files, worktree, notes, name="go vet", installed=available(), install="`go` isn't on PATH.",
-        wanted=wanted, marker="go.mod", max_roots=MAX_MODULES, timeout=TIMEOUT_SECONDS, run_root=run_module,
+        wanted=wanted, marker="go.mod", max_roots=MAX_MODULES, timeout=TIMEOUT_SECONDS, run_root=partial(run_module, notes=notes),
     )
 
 
-def run_module(worktree: str, root: str, paths: list[str], seconds: float) -> tuple[list[tools.Issue], str]:
+def run_module(worktree: str, root: str, paths: list[str], seconds: float, notes: list[str]) -> tuple[list[tools.Issue], str]:
     """go vet, then staticcheck if it's installed and time is left, on the
-    packages holding `paths`, from the module at `root`."""
+    packages holding `paths`, from the module at `root`. `notes` gets a line
+    naming those of `paths` that aren't built on this machine."""
     folder = os.path.join(worktree, *root.split("/")) if root else worktree
     folders = {posixpath.relpath(posixpath.dirname(path) or ".", root or ".") for path in paths}
     packages = sorted("." if rel == "." else "./" + rel for rel in folders)
     started = time.monotonic()
     issues, problem = vet(worktree, folder, packages, seconds)
+    excluded = left_out(worktree, folder, packages, seconds - (time.monotonic() - started))
+    if unread := [path for path in paths if path in excluded]:
+        notes.append(f"Not read by go vet beyond the build constraints that leave {'it' if len(unread) == 1 else 'them'} out on this machine: "
+                     f"{tools.listed(unread)}")
     left = seconds - (time.monotonic() - started)
     if find_program("staticcheck") is not None and not problem and left > 1:
         found, problem = staticcheck(worktree, folder, packages, left)
         issues += found
     return issues, problem
+
+
+def left_out(worktree: str, folder: str, packages: list[str], seconds: float) -> set[str]:
+    """The Go files of `packages` that build constraints keep out of the
+    build on this machine: a `//go:build` line, a name like `x_windows.go`,
+    or `import "C"` where cgo is off. Empty when go can't say."""
+    program = find_program("go")
+    if program is None:
+        return set()
+    # -e: a package that doesn't load doesn't keep go from listing the others.
+    result = tools.run([program, "list", "-e", "-find", "-json=Dir,IgnoredGoFiles", *packages],
+                       cwd=folder, timeout=seconds, name="go vet", env=tools.build_env())
+    return {posixpath.normpath(f"{tools.relative(worktree, package['Dir'])}/{name}")
+            for package in _json_objects(result.stdout) for name in package.get("IgnoredGoFiles") or ()}
 
 
 def vet(worktree: str, folder: str, packages: list[str], seconds: float) -> tuple[list[tools.Issue], str]:

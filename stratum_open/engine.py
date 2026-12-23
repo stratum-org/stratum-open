@@ -56,7 +56,7 @@ class EngineResult:
     large: LargeReview | None = None  # the per-file passes and walkthrough, when the profile ran them
     unread: set[str] = field(default_factory=set)  # paths whose model call failed or was cut off: read them again next time
     model_settings: dict[str, Any] = field(default_factory=dict)  # dotted keys filled in for the model's family, e.g. gpt-oss's review.reasoning
-    check_notes: list[str] = field(default_factory=list)  # coverage lines: the checks that couldn't run or finish (go vet, Clippy), and why
+    check_notes: list[str] = field(default_factory=list)  # coverage lines: the checks that couldn't run or finish (go vet, Clippy), or read a file, and why
     found: list[Finding] = field(default_factory=list)  # every finding, before `settle` left out any for another, or as ignored or muted
     unanswered: list[str] = field(default_factory=list)  # dependencies no registry, or OSV, answered about; what `previous` says of them stays
 

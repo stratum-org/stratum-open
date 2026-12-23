@@ -15,6 +15,10 @@ already on the default branch doesn't matter, since only added lines count.
 
 It runs as its own process with a time limit, so a file that sends Bandit
 into a long parse can't hold up the review.
+
+Bandit skips a file it fails on: one with a very long expression, or syntax
+newer than the Python it runs on. Python can run both, so the review's
+coverage names the file, or its author could keep Bandit out unseen.
 """
 
 from __future__ import annotations
@@ -29,6 +33,7 @@ import tempfile
 from typing import Any
 
 from stratum_open.checks.common import checked_lines, is_test_path, moved_in
+from stratum_open.checks.tools import listed
 from stratum_open.diff import FileDiff
 from stratum_open.findings import Finding
 from stratum_open.util import in_code
@@ -54,7 +59,11 @@ _CONFIDENCE = {"HIGH": 0.7, "MEDIUM": 0.6, "LOW": 0.4}
 _NOSEC = re.compile(r"#\s*nosec")
 
 
-class BanditTimeout(RuntimeError):
+class BanditError(RuntimeError):
+    pass
+
+
+class BanditTimeout(BanditError):
     pass
 
 
@@ -86,7 +95,8 @@ def plan(files: list[FileDiff], contents: dict[str, str] | None) -> tuple[list[s
     return read, [file.path for file in candidates if file.path not in read]
 
 
-def check(files: list[FileDiff], contents: dict[str, str] | None = None, *, keep_low: bool = False) -> list[Finding]:
+def check(files: list[FileDiff], contents: dict[str, str] | None = None, *, keep_low: bool = False, notes: list[str] | None = None) -> list[Finding]:
+    """`notes` gets a coverage line naming the files Bandit failed on."""
     if not contents or not available():
         return []
     targets, _ = plan(files, contents)
@@ -95,8 +105,11 @@ def check(files: list[FileDiff], contents: dict[str, str] | None = None, *, keep
     # A file moved here from the tests counts every line as added.
     added = {file.path: dict(checked_lines(file, contents, scope)) for file in files if file.path in targets}
     levels = {**_SEVERITY, **(_LOW if keep_low else {})}
-    findings = []
+    findings, unread = [], []
     for issue in run_bandit({path: contents[path] for path in targets}):
+        if "unread" in issue:
+            unread.append(issue["path"])
+            continue
         severity = levels.get((issue["severity"], issue["confidence"]))
         mine = added.get(issue["path"], {})
         lines = [issue["line"]] + [n for n in issue["lines"] if n != issue["line"]]
@@ -121,13 +134,17 @@ def check(files: list[FileDiff], contents: dict[str, str] | None = None, *, keep
             rule=f"bandit/{test_id}",
             confidence=_CONFIDENCE.get(issue["confidence"], 0.6),
         ))
+    if unread and notes is not None:
+        notes.append(f"Not read by Bandit, which failed on {'it' if len(unread) == 1 else 'them'}: {listed(unread)}")
     return findings
 
 
 def run_bandit(sources: dict[str, str], *, timeout: float = TIMEOUT_SECONDS) -> list[dict[str, Any]]:
     """Bandit's issues for each file's text, as plain dicts keyed by our
-    path. Files go in a temporary folder, since Bandit reads from disk, and
-    Bandit runs once over all of them in its own process."""
+    path, and `{"path": ..., "unread": True}` for each file it failed on.
+    Files go in a temporary folder, since Bandit reads from disk, and Bandit
+    runs once over all of them in its own process. Raises BanditError when it
+    doesn't finish or can't be read."""
     with tempfile.TemporaryDirectory(prefix="stratum-bandit-") as folder:
         paths: dict[str, str] = {}
         for index, (path, text) in enumerate(sources.items()):
@@ -149,10 +166,11 @@ def run_bandit(sources: dict[str, str], *, timeout: float = TIMEOUT_SECONDS) -> 
         except subprocess.TimeoutExpired:
             raise BanditTimeout(f"Bandit took longer than {timeout:.0f} s, so its findings are missing from this review.") from None
         try:
-            report = json.loads(result.stdout or "{}")
+            report = json.loads(result.stdout)
         except ValueError:
-            return []
-    issues = []
+            raise BanditError(f"Bandit stopped with exit code {result.returncode} and no report.") from None
+    issues = [{"path": paths[name], "unread": True} for error in report.get("errors", [])
+              if (name := os.path.basename(error.get("filename", ""))) in paths]
     for issue in report.get("results", []):
         path = paths.get(os.path.basename(issue.get("filename", "")))
         if path is None:

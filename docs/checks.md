@@ -75,7 +75,7 @@ A version bump isn't a new dependency. `always_human.new_dependencies: false` st
 
 `bandit/<id>` findings come from [Bandit](https://bandit.readthedocs.io), a security linter for Python. After 0.3.0 the Action installs it. On 0.3.0 and everywhere else, install the extra: `pip install "stratum-open[bandit]"`. `checks.bandit: false` *(after 0.3.0)* turns it off.
 
-It reads up to 20 files a PR. A `# nosec` comment on a line the PR adds doesn't silence it, because the PR's author wrote that comment.
+It reads up to 20 files a PR. The summary names a file it fails on, such as one with syntax newer than the Python it runs on. A `# nosec` comment on a line the PR adds doesn't silence it, because the PR's author wrote that comment.
 
 ## Off by default
 

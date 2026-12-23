@@ -227,8 +227,8 @@ class ReviewResult:
     unplaced: list[str] = field(default_factory=list)  # of those, the ones on a file name that fits several files, to name in the summary
     unread: set[str] = field(default_factory=set)  # paths in a chunk whose call failed or was cut off, or that an unplaced finding fits
     # Of those, the paths in a chunk whose call is likely to fail again for the same input: the model
-    # answered, but cut off or not in the JSON asked for, or the call timed out or was refused
-    # (`Reply.repeats`). Not a model that couldn't be reached.
+    # answered, but cut off, not in the JSON asked for or with an unplaced finding, or the call
+    # timed out or was refused (`Reply.repeats`). Not a model that couldn't be reached.
     unusable: set[str] = field(default_factory=set)
 
     @property

@@ -280,7 +280,7 @@ def test_a_dotted_key_or_an_inline_table_lists_dependencies_as_its_table_would(l
     ("[tool.hatch.envs.test]", "dependencies"), ("[tool.hatch.envs.test]", "extra-dependencies"), ("[tool.hatch]", "envs.test.dependencies"),
     ("[tool.hatch.build.hooks.custom]", "dependencies"), ("[tool.hatch.build.targets.wheel]", "dependencies"),
     ("[tool.hatch.build.targets.wheel.hooks.mypyc]", "dependencies"), ("[tool.uv.extra-build-dependencies]", "flask"),
-    ("[tool.uv]", "dev-dependencies"), ("[tool.rye]", "dev-dependencies"), ("[tool.pdm]", "plugins"),
+    ("[tool.uv]", "dev-dependencies"), ("[tool.rye]", "dev-dependencies"), ("[tool.pdm]", "plugins"), ("[tool.hatch.env]", "requires"),
 ])
 def test_the_tables_where_each_tool_lists_packages_are_read(header, key):
     for lines in ([f'{key} = ["pytest", "thing==1.0"]'], [f"{key} = [", '    "pytest",', '    "thing==1.0",', "]"]):
@@ -295,6 +295,8 @@ def test_the_tables_where_each_tool_lists_packages_are_read(header, key):
     ["[tool.poetry]", 'requires-plugins = {thing = ">=1.0"}'],
     ["[tool.poetry.requires-plugins]", 'thing = ">=1.0"'],
     ["", 'extra-dependencies = ["thing"]'],
+    ["[tool.uv.extra-build-dependencies]", 'flask = [{requirement = "thing", match-runtime = true}]'],
+    ["[tool.uv]", 'extra-build-dependencies = {flask = [{"requirement" = "thing"}]}'],
 ])
 def test_a_tools_packages_are_found_in_an_inline_table_a_table_of_names_or_a_hidden_one(lines):
     text = diff("pyproject.toml", lines[1:], context=lines[:1], start=1 if lines[0] else 30)
@@ -996,7 +998,7 @@ GO_REQUIRES = ["module example.com/demo", "require (", "\tgithub.com/a/b v1.0.0"
 @pytest.mark.parametrize("context,line", [
     ([], "replace github.com/a/b => github.com/evil/b v1.0.0"),
     ([], "replace github.com/a/b v1.0.0 => github.com/evil/b v1.0.1 // a fix"),
-    ([], 'replace "github.com/a/b" =>`github.com/evil/b` v1.0.0'),
+    ([], 'replace "github.com/a/b"=> "github.com/evil/b""v1.0.0"'),
     (["replace ("], "\tgithub.com/a/b => github.com/evil/b v0.0.0-20261031204108-354976c37b37"),
     (["replace (", "\tgithub.com/x/y => ../y"], "\tgithub.com/c/d v1.0.0 => github.com/evil/d main"),
 ])
@@ -1008,15 +1010,16 @@ def test_a_go_module_replaced_by_another_has_a_new_source(context, line):
         (finding,) = check(text)
         assert (finding.rule, finding.title, finding.severity) == ("deps/new", f"New source for `{name}`", "low")
         assert "from another module" in finding.detail and "git" not in finding.detail.replace(name, "") and finding.needs_human
-    # A replacement that was there already only changes its version, or its place.
-    assert check(diff("go.mod", [line], removed=[f"replace {name} => github.com/evil/b v0.9.0"], context=context)) == []
+    # A replacement that was there already only changes its version, its major one too, or its place.
+    for old in (name, f"{name}/v3"):
+        assert check(diff("go.mod", [line], removed=[f"replace {old} => github.com/evil/b v0.9.0"], context=context)) == []
 
 
 @pytest.mark.parametrize("line", [
     "replace github.com/a/b => ../b", "replace github.com/a/b => ../b // was v1", "replace github.com/a/b v1.0.0 => /src/b",
     "replace github.com/a/b => github.com/a/b v1.1.0", "replace github.com/a/b v1.0.0 => github.com/a/b/v2 v2.0.0",
     "// replace github.com/a/b => github.com/evil/b v1.0.0", "// github.com/a/b => github.com/evil/b v1.0.0",
-    "exclude github.com/a/b v1.0.0",
+    "exclude github.com/a/b v1.0.0", 'replace github.com/a/b => "../my forks/b"', "replace github.com/a/b => github.com/A/B v1.1.0",
 ])
 def test_a_go_module_from_a_folder_or_at_another_version_has_no_new_source(line):
     assert check(diff("go.mod", [line], context=GO_REQUIRES)) == []

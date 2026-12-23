@@ -478,7 +478,8 @@ def find_new(files: list[FileDiff], contents: dict[str, str] | None = None) -> l
         for lines in before:
             for number, name, source, *_ in _SCANNERS[kind]([(number, _unescaped(text, kind)) for number, text in lines]):
                 if source in ("remote", "origin"):
-                    remote.update((where, normalise(name, ecosystem)) for where in ([file.path, ecosystem] if number in gone else [file.path]))
+                    module = _GO_MAJOR.sub("", name) if kind == "go" else normalise(name, ecosystem)
+                    remote.update((where, module) for where in ([file.path, ecosystem] if number in gone else [file.path]))
                 elif source == "url" and number in gone:
                     urls.add((ecosystem, normalise(name, ecosystem)))
         removed.setdefault(ecosystem, set()).update(
@@ -496,9 +497,10 @@ def find_new(files: list[FileDiff], contents: dict[str, str] | None = None) -> l
             key = normalise(name, ecosystem)
             if number not in added or source == "local" or (source != "url" and (key, source == "registry") in seen):
                 continue
+            module = _GO_MAJOR.sub("", key) if kind == "go" else key
             moved = (source == "origin" or key in removed[ecosystem] or key in elsewhere or (key, True) in seen
-                     or (kind == "go" and _GO_MAJOR.sub("", key) in removed_modules))
-            if moved and (source == "registry" or (file.path, key) in remote or (ecosystem, key) in remote):
+                     or (kind == "go" and module in removed_modules))
+            if moved and (source == "registry" or (file.path, module) in remote or (ecosystem, module) in remote):
                 continue
             if source != "registry" and (ecosystem, key) in urls:
                 continue
@@ -747,7 +749,7 @@ def _toml_lines(lines: list[tuple[int, str]], inline: re.Pattern):
 _DEPS_KEY = re.compile(
     r"(?:project\.(?:optional-)?dependencies|dependency-groups|build-system\.requires"
     r"|tool\.(?:(?:pdm|rye|uv)\.dev-dependencies|pdm\.plugins|uv\.extra-build-dependencies"
-    r"|hatch\.(?:envs\.[^.]++\.(?:extra-)?|build\.(?:targets\.[^.]++\.)?(?:hooks\.[^.]++\.)?)dependencies))(?:\.|$)"
+    r"|hatch\.(?:env\.requires|(?:envs\.[^.]++\.(?:extra-)?|build\.(?:targets\.[^.]++\.)?(?:hooks\.[^.]++\.)?)dependencies)))(?:\.|$)"
 )
 _HIDDEN_DEPS_KEY = re.compile(r"(?:dev-|extra-)?dependencies|requires|optional-dependencies\.[^.]+")
 # The package's name can have dots: `"ruamel.yaml"`.
@@ -848,8 +850,10 @@ _EQUALS = re.compile(r"\s*=")
 def _strings_as_requirements(number: int, text: str, strict: bool) -> list[Entry]:
     found = []
     for match in _STRING.finditer(text):
-        if text[: match.start()].rstrip().endswith("=") or _EQUALS.match(text, match.end()):
-            continue  # a value in an inline table, like {include-group = "test"}, or a key
+        before = text[: match.start()].rstrip()
+        # A value in an inline table, like {include-group = "test"}, or a key. In uv's {requirement = "torch"} it's a package.
+        if (before.endswith("=") and not before[:-1].rstrip("\"' \t").endswith("requirement")) or _EQUALS.match(text, match.end()):
+            continue
         requirement = _requirement(_quoted(match), strict=strict)
         if requirement:
             found.append((number, *requirement, number, _quoted(match)))
@@ -1006,8 +1010,8 @@ _GO_BLOCK = re.compile(r"^\s*(?P<keyword>require|replace|exclude|retract|tool|go
 _GO_REQUIRE = re.compile(r"^\s*require\s+(?P<path>\S+)\s+(?P<version>v\S+)(?P<rest>.*)$")
 # The host is split at its first dot only: any other would do as well, and a line of dots has thousands.
 _GO_ENTRY = re.compile(r"^\s*(?P<path>[^\s/()][^\s/().]*\.[^\s/()]+(?:/\S*)?)\s+(?P<version>v\d\S*)(?P<rest>.*)$")
-# Only a module has a version after it: a folder can't.
-_GO_REPLACE = re.compile(r"""^\s*(?:replace\s+)?["`]?(?P<path>[^\s"`]+)["`]?(?:\s+\S+)?\s+=>\s*["`]?(?P<by>[^\s"`]+)["`]?\s+\S""")
+# Only a module has a version after it: a folder can't, though its name can have a space.
+_GO_REPLACE = re.compile(r"^\s*(?:replace\s+)?(?P<path>\S+)(?:\s+\S+)?\s+=>\s+(?P<by>[^\s./]\S*)\s+\S")
 
 
 def _scan_go_mod(lines: list[tuple[int, str]]) -> list[Entry]:
@@ -1025,8 +1029,9 @@ def _scan_go_mod(lines: list[tuple[int, str]]) -> list[Entry]:
         if opened:
             block = opened.group("keyword")
             continue
-        replaced = _GO_REPLACE.match(text.partition("//")[0])
-        if replaced and _GO_MAJOR.sub("", replaced["path"]) != _GO_MAJOR.sub("", replaced["by"]):
+        replaced = _GO_REPLACE.match(text.partition("//")[0].replace('"', " "))  # Go needs no space next to a quote
+        # GitHub ignores case: Sirupsen/logrus is sirupsen/logrus.
+        if replaced and _GO_MAJOR.sub("", replaced["path"]).lower() != _GO_MAJOR.sub("", replaced["by"]).lower():
             entries.append((number, replaced["path"], "origin", number, ""))
         match = _GO_REQUIRE.match(text) if block in (None, _HIDDEN) else None
         if match is None and block in ("require", _HIDDEN):

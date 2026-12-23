@@ -613,7 +613,8 @@ def test_the_check_follows_findings_ignored_while_a_review_runs(gh):
     assert gh.checks[-1]["conclusion"] == "success"  # only the medium one is left
 
 
-def test_two_ignores_at_once_both_stick(gh, monkeypatch):
+@pytest.mark.parametrize("replaced, edits", [(1, 3), (2, 4)], ids=["the ignore", "its redraw"])
+def test_two_ignores_at_once_both_stick(gh, monkeypatch, replaced, edits):
     """Editing a comment is last-writer-wins, so an ignore that another
     command's edit replaced is written again."""
     from stratum_open.github import commands
@@ -622,13 +623,13 @@ def test_two_ignores_at_once_both_stick(gh, monkeypatch):
     ctx = context(gh, FakeModel(model_answer()))
     review_pull(ctx, 7)
     gh.permissions["mona"] = "admin"
-    edit, raced = gh.edit_comment, []
+    edit, made = gh.edit_comment, []
+    before = gh.issue_comments_[7][0]["body"]
 
     def racing_edit(comment_id, body):
-        before = gh.issue_comments_[7][0]["body"]
         edit(comment_id, body)
-        if not raced:  # the other command read the state before this edit, and writes it after
-            raced.append(True)
+        made.append(body)
+        if len(made) == replaced:  # the other command read the state before the ignore, and writes it after this edit
             state = publish.State.decode(before)
             state.ignored_rules.append("code/sql")
             edit(comment_id, publish.replace_state(before, state))
@@ -636,7 +637,15 @@ def test_two_ignores_at_once_both_stick(gh, monkeypatch):
     monkeypatch.setattr(gh, "edit_comment", racing_edit)
     event, payload = comment_event("/stratum ignore model:dead-code", login="mona")
     assert handle(ctx, event, payload) == "ignore"
-    assert set(publish.State.decode(gh.issue_comments_[7][0]["body"]).ignored_rules) == {"model:dead-code", "code/sql"}
+    summary = gh.issue_comments_[7][0]["body"]
+    assert set(publish.State.decode(summary).ignored_rules) == {"model:dead-code", "code/sql"}
+    assert "Dead code" not in summary.split("<details>")[0] and len(made) == edits
+
+
+def test_an_ignore_before_the_first_review_says_theres_nothing_to_ignore(gh):
+    gh.permissions["mona"] = "admin"
+    assert handle(context(gh, FakeModel()), *comment_event("/stratum ignore code/sql", login="mona")) == "ignore"
+    assert [c["body"] for c in gh.issue_comments_[7]] == ["Stratum hasn't reviewed this PR yet, so there's nothing to ignore."]
 
 
 def test_ignore_a_rule_and_help_and_bots(gh):

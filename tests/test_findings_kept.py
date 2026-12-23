@@ -1382,6 +1382,17 @@ def test_the_checks_posted_early_keep_what_they_found_in_a_file_nobody_can_read(
     assert pr.threads() == [("Command run through a shell", "")]
 
 
+@pytest.mark.parametrize("reply_to", ["Division by zero", ""])
+def test_an_ignore_on_a_file_that_moved_before_its_review_counts_once(reply_to):
+    """The redraw gives it the fingerprint the finding has where its file is now, so it isn't gone for want of the old one."""
+    pr = PR(new_file("app/a.py", *TOTAL))
+    pr.review(DIVISION)
+    [fp] = ids(pr)[0]
+    pr.push(new_file("app/b.py", *TOTAL), "app/a.py", "app/b.py")
+    pr.comment("/stratum ignore" if reply_to else f"/stratum ignore {fp}", reply_to)
+    assert pr.threads() == [("Division by zero", "Ignored on this PR.")] and len(pr.state().ignored) == 1
+
+
 def test_a_finding_kept_for_a_file_nobody_can_read_can_be_ignored():
     pr = PR(new_file("app/a.py", *SHELL))
     pr.review()

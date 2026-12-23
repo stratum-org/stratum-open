@@ -105,6 +105,7 @@ def listed(merged=True, by="maria", said=(), **fields):
     ("superseded", listed(merged=False, said=[("maria", "已在 #12 中修复")])),
     ("", listed(merged=False, said=[("maria", "Closing this, I'd be more in favor of rejecting such requests.")])),
     ("", listed(merged=False, said=[("maria", "The root cause must be fixed differently.")])),
+    ("", listed(merged=False, said=[("maria", "Closing, this needs to be fixed differently.")])),
     ("", listed(merged=False, said=[("maria", "Closing for the same reason as #12.")])),
     ("", listed(merged=False, said=[(person("coderabbitai", "Bot"), "Superseded by #12.")])),
     ("superseded", listed(merged=False, number=9)),

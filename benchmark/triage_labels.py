@@ -135,7 +135,7 @@ SUPERSEDED = re.compile(
     r"|\bclos(?:e|ed|ing)\b(?: (?:this|the|it|PR|one|out|as|now|in|for|by|via|with|and|since|of|favou?r|due|to|because)){0,6} (?:https?://\S+/pull/|\S*#)\d+"
     rf"|{PR_OR_COMMIT}[^.\n]{{0,20}} the same (?:fix|change)\b|\bthe same (?:fix|change)\b[^.\n]{{0,40}} {PR_OR_COMMIT}"
     rf"|\b(?:fix|address|solv|resolv|implement)(?:ing|ed) (?:this|it|that) (?:in|by|via|with) {PR_OR_COMMIT}"
-    r"|(?<!must be )(?<!should be )(?<!can )\b(?:address|fix|solv|resolv|implement)(?:ed|ing)?\b[^.\n]{0,60}\b(?:differently|ourselves|(?:in|with) an?(?: \w+)? different (?:way|fix|implementation|approach))\b"
+    r"|(?<!must be )(?<!should be )(?<!to be )(?<!can )\b(?:address|fix|solv|resolv|implement)(?:ed|ing)?\b[^.\n]{0,60}\b(?:differently|ourselves|(?:in|with) an?(?: \w+)? different (?:way|fix|implementation|approach))\b"
     r"|\b(?:merged|going with|went with) (?:\S*#\d+ instead|the other (?:one|PR))\b|\bfixed in another PR\b|#\d+ (?:also |already |will )?(?:address|fix|solv|implement|cover)\w* (?:this|it)\b|\b[0-9a-f]{8,40}\b already\b"
     r"|\bour own (?:fix|implementation|version)\b|\bobsolete\b|\b(?:main|master)\b[`'\"]?(?: is)? (?:already|now)\b"
     r"|\b(?:fixed|covered|implemented|solved) (?:in|on) [`'\"]?(?:main|master)\b"

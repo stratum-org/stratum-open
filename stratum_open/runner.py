@@ -655,11 +655,16 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     # The comments can take longer than an ignore waits before it reads back what it wrote (`_record_ignore`), so
     # what's ignored is read once more. Its finding is still listed here: the next redraw, as a rule its own, takes it out.
     try:
-        _, fresh = publish.current_state(gh.issue_comments(number), ctx.bot)
+        latest, fresh = publish.current_state(gh.issue_comments(number), ctx.bot)
     except GitHubError as exc:
         ctx.log(f"couldn't read the summary again: {exc}")
     if result is None and not again and _meanwhile(fresh, state, moved)[1]:  # a review wrote it while this went through the comments
         return review_pull(given, number, full=full, retry=retry, at=at, edited=edited, again=state)
+    runs = [early.check_run if early else 0]
+    # Once another run has replaced the early post, the ones after it post check runs newer than the early one, and a neutral
+    # one of those would hide a failure here. So the result is posted as the newest too.
+    if runs[0] and latest and early.encode() not in latest["body"]:
+        runs.append(0)
     new_state.ignored = list(dict.fromkeys(new_state.ignored + [moved.get(fp, fp) for fp in fresh.ignored]))
     new_state.ignored_rules = list(dict.fromkeys(new_state.ignored_rules + fresh.ignored_rules))
     body = publish.render_summary(summary, new_state)
@@ -669,12 +674,12 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         written = True
     except GitHubError as exc:
         ctx.log(f"couldn't post the summary comment: {exc}")
-    try:
-        publish.publish_check(gh, head, findings, publish.check_text(body), conclusion=conclusion, name=policy.review.check_name,
-                              quiet_inline=summary.inline if policy.review.quiet else None,
-                              **({"run_id": early.check_run} if early and early.check_run else {}))
-    except GitHubError as exc:
-        ctx.log(f"couldn't publish the check run: {exc}")
+    for run_id in runs:
+        try:
+            publish.publish_check(gh, head, findings, publish.check_text(body), conclusion=conclusion, name=policy.review.check_name,
+                                  quiet_inline=summary.inline if policy.review.quiet else None, run_id=run_id)
+        except GitHubError as exc:
+            ctx.log(f"couldn't publish the check run: {exc}")
 
     if policy.triage.enabled and not facts.draft:
         labels = label_names(latest_pull)  # a command or a CI re-sort may have changed them during the review

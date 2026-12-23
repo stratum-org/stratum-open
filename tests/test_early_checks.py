@@ -20,6 +20,7 @@ from stratum_open.runner import Context, post_early, review_pull, stop_early
 BOT = "stratum[bot]"
 HEAD = "a" * 40
 EARLY = "review:\n  early_checks: true\n"
+CRITICAL = {"file": "app/a.py", "title": "It wipes everything", "severity": "critical", "category": "bug", "detail": "All of it."}
 _ids = itertools.count(50_000)
 
 
@@ -572,6 +573,56 @@ def test_a_command_completes_the_early_run_that_was_started_while_it_ran():
     review_pull(context(gh, FakeModel(model_answer(findings=[critical]))), 7, full=True)
     stop_early(gh, 7, HEAD, bot=BOT, name="Stratum", run_id=early[0].check_run, conclusion=early[0].conclusion)
     assert [(run["status"], run["conclusion"], run["title"]) for run in gh.checks] == [("completed", "failure", "1 critical, 1 high")]
+
+
+@pytest.mark.parametrize("step", ["pull", "linked_issues", "review_threads"])
+@pytest.mark.parametrize("last, now, redrawn, result", [([], [CRITICAL], "neutral", "failure"), ([CRITICAL], [], "failure", "neutral")])
+def test_the_result_of_a_review_is_a_newer_check_run_than_the_redraws(step, last, now, redrawn, result):
+    """The first redraw completes the early run, and the next one posts its own. The review completed only the early one, so
+    GitHub could go by the redraw's: a neutral one lets a failing PR through. `step`: they come before the review reads the
+    summary, before it reads it again, or while it posts its comments."""
+    gh = GitHub(diff=new_file("app/a.py", *SHELL))
+    review_pull(context(gh, FakeModel(model_answer(findings=last))), 7)
+    gh.move_head(7, "b" * 40, new_file("app/a.py", *SHELL, "", "print(name)"))
+    gh.compare[HEAD, "b" * 40] = ["app/a.py"]
+    gh.issue_comments = lambda number: copy.deepcopy(gh.issue_comments_[number])  # GitHub's answer, which a later edit doesn't reach
+    ctx = context(gh, FakeModel(model_answer(findings=now)))
+    ctx.early = publish.Early("b" * 40, post_early(ctx, 7).early.check_run)  # as the Action passes it on
+    ask = getattr(gh, step)
+
+    def redrawn_twice(number):
+        setattr(gh, step, ask)
+        for _ in range(2):
+            review_pull(context(gh, FakeModel()), 7, retry=False)
+        assert [run["conclusion"] for run in gh.checks[1:]] == [redrawn, redrawn]
+        return ask(number)
+
+    setattr(gh, step, redrawn_twice)
+    review_pull(ctx, 7)
+    assert [run["conclusion"] for run in gh.checks[1:]] == [result, redrawn, result]
+
+
+def test_a_redraw_that_started_before_the_early_post_leaves_no_check_run_waiting():
+    """It writes a summary that doesn't name the early run, and posts a run of its own. The review completes both."""
+    gh, early = GitHub(diff=CLEAN), []
+    review_pull(context(gh, FakeModel(YES)), 7)
+    gh.move_head(7, "b" * 40, new_file("app/a.py", *SHELL))
+    gh.compare[HEAD, "b" * 40] = ["app/a.py"]
+    threads = gh.review_threads
+
+    def then_posted_early(number):
+        gh.review_threads = threads
+        early.append(post_early(context(gh, FakeModel()), 7).early)
+        return threads(number)
+
+    gh.review_threads = then_posted_early
+    review_pull(context(gh, FakeModel()), 7, retry=False)
+    assert [run["status"] for run in gh.checks[1:]] == ["in_progress", "completed"]
+    ctx = context(gh, FakeModel(model_answer(findings=[CRITICAL])))
+    ctx.early = publish.Early("b" * 40, early[0].check_run)
+    review_pull(ctx, 7)
+    assert [(run["status"], run["conclusion"]) for run in gh.checks[1:]] == [
+        ("completed", "failure"), ("completed", "neutral"), ("completed", "failure")]
 
 
 def test_a_review_that_writes_its_summary_again_posts_a_newer_check_run_than_the_redraws():

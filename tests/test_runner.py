@@ -1586,6 +1586,26 @@ def test_a_file_read_later_on_the_same_commit_counts_as_part_of_the_same_review(
     assert len(model.prompts) == 1 and said(gh)[2] == (f"Says {first}.", verdict, f"why {verdict}")
 
 
+@pytest.mark.parametrize("second, unread", [({"full": True}, ["app/util.py"]), ({"retry": False}, [])], ids=["/stratum review", "an ignore"])
+def test_what_the_model_said_in_another_run_meanwhile_is_kept(second, unread):
+    """The opening review posts while a command's run is at work, and that one gets no answer from the model, or doesn't ask it."""
+    gh = FakeGitHub(diff=CLEAN)
+
+    def linked_issues(number):
+        del gh.linked_issues
+        review_pull(context(gh, FakeModel(NO)), 7)
+        return gh.linked_issues(number)
+
+    gh.linked_issues = linked_issues
+    review_pull(context(gh, FakeModel(DOWN_REPLY)), 7, **second)
+    assert said(gh) == SAID_NO
+    # An ignore doesn't undo what the review read either: CI's result only sorts a PR whose commit was reviewed.
+    state = publish.State.decode(gh.issue_comments_[7][0]["body"])
+    assert (state.reviewed, state.unread) == ("a" * 40, unread)
+    review_pull(context(gh, FakeModel(YES)), 7, full=True)
+    assert said(gh) == SAID_YES
+
+
 def test_what_the_model_said_is_kept_when_the_unread_files_are_too_many_to_list(monkeypatch):
     # The state then keeps the old head, but what the model said is about the PR as it is now.
     gh = FakeGitHub(diff=two_files())

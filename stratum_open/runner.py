@@ -248,7 +248,8 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     paths = [f.path for f in files]
     comments = gh.issue_comments(number)
     existing, state = publish.current_state(comments, ctx.bot)
-    early = publish.Early.decode(existing["body"], head) if existing else None  # `review.early_checks` posted the checks first
+    seen = existing["body"] if existing else ""
+    early = publish.Early.decode(seen, head)  # `review.early_checks` posted the checks first
     if early is None and ctx.early is not None and ctx.early.head == head:
         early = ctx.early
     problems: list[str] = []
@@ -438,12 +439,14 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     # this review was reading the PR: read the summary again before writing
     # it, keep what was ignored meanwhile, and leave those findings out (the
     # score and the check's conclusion then follow the findings that are left).
-    score, conclusion = engine.score, engine.conclusion
+    score, conclusion, fresh = engine.score, engine.conclusion, state
     if complete != engine.complete:
         conclusion = default_conclusion(findings, complete, policy, score)
     if post:
         latest, fresh = publish.current_state(gh.issue_comments(number), ctx.bot)
         if latest is not None:
+            if not reads and latest["body"] != seen:  # what's left unread may have been read; with no model call, starting over is cheap
+                return review_pull(ctx, number, full=full, retry=retry, at=at, edited=edited)
             # What another run found meanwhile, or rates otherwise, stands as what the last review found does (`settle` keeps the most
             # severe copy). Not what it says of a registry's or OSV's answer, since this run asked too.
             known = {f.get("fingerprint"): f.get("severity") for f in state.findings}
@@ -471,13 +474,13 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
                 score = max(0, min(100, risk_score(findings)))
                 conclusion = default_conclusion(findings, complete, policy, score)
             existing = latest  # edit the summary that's there now, never post a second one
-    # What the model says of the PR as a whole. While what it judges is the same, what it said stands.
-    # A run that reads only some of the files replaces it with something worse, never better (as
-    # between the calls of one review); one that reads them all replaces it.
+    # What the model says of the PR as a whole. While what it judges is the same, what it said stands, in
+    # another run meanwhile (`fresh`) too. A run that reads only some of the files replaces it with something
+    # worse, never better (as between the calls of one review); one that reads them all replaces it.
     # After an edit it stands too, until the model reads the new text (`stale`),
     # or any edit would clear a "no". Not a "yes", which was to the old text.
-    kept = state if edited or state.said_of == said_of else publish.State()
-    stale = edited and state.said_of != said_of or (facts.title, facts.body) != (pull.get("title") or "", pull.get("body") or "")
+    kept = next((s for s in (fresh, state) if edited or s.said_of == said_of), publish.State())
+    stale = edited and kept.said_of != said_of or (facts.title, facts.body) != (pull.get("title") or "", pull.get("body") or "")
     partial = not reads or incremental and any(f.path not in changed for f in sent)
     if partial and state.lost:
         problems.append("An earlier review found more than this comment has room to keep, so some of what the model found is missing here."
@@ -574,7 +577,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         findings=saved, cut=len(findings) + len(covered) > publish.MAX_STATE_FINDINGS or bool((state.cut or state.lost is not False) and no_diff),
         lost=any(f["source"] == "model" and not f.get("covered") for f in saved[publish.MAX_STATE_FINDINGS:]) or (partial or keep_head) and state.lost,
         # "", so the next run that can ask the model does: it's off, or all that was due is too big to send.
-        said_of=said_of if not stale and (kept is state or (reads and (not partial or result.calls))) else "",
+        said_of=said_of if not stale and (kept.said_of or (reads and (not partial or result.calls))) else "",
         model_summary=model_summary, matches_description=matches, mismatch=mismatch,
         ignored=state.ignored, ignored_rules=state.ignored_rules, profile=engine.profile,
         triage={**(state.triage if held else sorted_pr.as_dict()), "additions": facts.additions, "deletions": facts.deletions},

@@ -17,7 +17,7 @@
 
 <sub>Two of the checks' comments on [a demo PR](https://github.com/stratum-org/stratum-demo/pull/2/files).</sub>
 
-Maintainers now get pull requests faster than they can read them, many of them generated. Stratum Open reads each PR first and sorts the queue, so you spend your review time on the ones worth it. It runs on an open model on hardware you control, GitHub's own runner included, and your rules live in a file in your own repo.
+Maintainers now get pull requests faster than they can read them, many of them generated. Stratum Open reads each PR first and sorts the queue, so you can choose where to start. It runs on an open model on hardware you control, GitHub's own runner included, and your rules live in a file in your own repo.
 
 **[Read the docs](https://stratum-open.readthedocs.io/en/latest/)**
 

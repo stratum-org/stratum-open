@@ -1,6 +1,6 @@
 # Triage
 
-Triage gives each PR one label, so you can see at a glance which ones are worth your time first. It's off until you turn it on:
+Triage gives each PR one label, so you can choose where to start. It's off until you turn it on:
 
 ```yaml
 triage:
@@ -48,6 +48,18 @@ flowchart TD
 - if you allow it, a [track record](project-history.md#track-records) where half or more of the author's recent merged PRs were later reverted or fixed.
 
 **Good signs**, listed as "In its favour": CI passes, a linked issue, tests changed, the change matches its description.
+
+## How often the labels are right
+
+Measured on 1,097 closed PRs of 16 busy projects that Stratum was never tuned on, with the default policy and no model:
+
+- **`ready`:** 89% were merged (95% interval 85% to 93%), against 81% of all PRs there. **But PRs whose CI passed did just as well.** If your project has CI, a green check tells you as much.
+- **`low effort`:** too rare to say. 14 PRs had it, and 7 of those were merged, so look at the PR before you close it.
+- **`needs work` and `needs a maintainer`:** counted, but not judged.
+
+**A declined PR can look ready.** Two coding agents read 16 `ready` PRs that were declined, without being told so, and both would have started on 13 of them. No person read them, and no maintainer checked any of this.
+
+[The results](../benchmark/results/2026-12-23-triage-labels/summary.md) have every number and what they don't show. To see how the labels do on your own PRs, [run a replay](try-it.md).
 
 ## Try it
 

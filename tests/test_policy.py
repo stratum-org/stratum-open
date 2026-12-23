@@ -294,7 +294,7 @@ def test_the_policy_files_own_values_win_for_gpt_oss():
     assert for_model(pinned, "gpt-oss:20b") == (pinned, {})
 
 
-@pytest.mark.parametrize("name", ["qwen2.5-coder:7b", "", "openai/gpt-oss-20b", "gpt-oss-safeguard:20b", "my-gpt-oss:20b", "qwen3:14b", "Zyphra/ZAYA1-8B", "openbmb/MiniCPM5-2B"])
+@pytest.mark.parametrize("name", ["qwen2.5-coder:7b", "", "openai/gpt-oss-20b", "gpt-oss-safeguard:20b", "my-gpt-oss:20b", "qwen3:14b", "Zyphra/ZAYA1-8B", "openbmb/MiniCPM5-2B", "openbmb/MiniCPM5-15B-A2.5B-Base"])
 def test_other_models_keep_the_policy_as_it_is(name):
     from stratum_open.profiles import for_model, model_settings_line
 

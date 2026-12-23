@@ -109,6 +109,7 @@ def test_a_requirement_goes_on_after_a_backslash():
     text = diff("requirements.txt", lines)
     assert new_names(text) == [("pypi", "flask", 1, False), ("pypi", "httpx", 4, True), ("pypi", "requests", 6, True), ("pypi", "mylib", 9, False)]
     assert pins(text) == [("pypi", "requests", "2.19.1", 7)]
+    assert new_names(diff("requirements.txt", ["made-up\\", "# for the docs"])) == [("pypi", "made-up", 1, True)]
     # Not after a comment, nor where the diff leaves the next line out.
     assert new_names(diff("requirements.txt", ["flask  # C:\\", "httpx", "# C:\\", "rich"])) == [("pypi", "flask", 1, True), ("pypi", "httpx", 2, True), ("pypi", "rich", 4, True)]
     gap = diff("requirements.txt", ["flask \\"]) + "@@ -9,0 +10,1 @@\n+@ git+https://github.com/me/flask\n"

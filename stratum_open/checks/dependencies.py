@@ -576,7 +576,7 @@ def _scan_requirements(lines: list[tuple[int, str]]) -> list[Entry]:
         goes_on = text.rstrip().endswith("\\")
         if goes_on:
             text = text.rstrip().strip("\\")  # pip takes them off the start as well
-        parts.append((number, text))
+        parts.append((number, f" {text}" if text.startswith("#") else text))  # pip too keeps a comment apart from the name before it
         # A comment ends with its line, whatever is in it.
         if goes_on and following - number in (0, 1) and not re.search(r"(?:^|\s)#", text):
             continue

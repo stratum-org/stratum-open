@@ -389,10 +389,12 @@ def test_the_summary_says_what_is_missing_and_keeps_to_labels_and_shares(tmp_pat
     (tmp_path / "raw" / "acme__p0__0.json").unlink()
     changed = tmp_path / "raw" / "acme__p0__1.json"
     changed.write_text(json.dumps({**json.loads(changed.read_text()), "row": None, "changed": True}))
+    unread = tmp_path / "raw" / "acme__p0__2.json"
+    unread.write_text(json.dumps({"unread": True}))
     triage_labels._score(tmp_path)
     text = (tmp_path / "summary.md").read_text(encoding="utf-8")
-    assert "**1 of the pinned PRs aren't collected yet" in text and "1 (changed or gone since it was pinned)" in text
-    assert "| `ready` | 418 (74%) | 0 (0%) | 74% (74% to 74%) |" in text
+    assert "**1 of the pinned PRs aren't collected yet" in text and "1 (changed or gone since it was pinned)" in text and "1 (GitHub gave no answer)" in text
+    assert "| `ready` | 417 (74%) | 0 (0%) | 74% (74% to 74%) |" in text
     assert "| `low effort`: declined | 100% (100% to 100%) |" in text
 
 
@@ -413,7 +415,7 @@ def sampled(tmp_path, monkeypatch):
             return {"title": f"Change {number}", "body": "Words.", "merged_at": "2026-06-03T10:00:00Z", "state": "closed"}
 
         def pull_diff(self, number):
-            return "+" * (triage_labels.READ_DIFF + 7)
+            return "+" * triage_labels.READ_DIFF + "the end"
 
     monkeypatch.setattr(triage_labels, "GitHub", One)
     assert triage_labels._sample(out, to) == 0
@@ -439,7 +441,8 @@ def test_the_two_readers_get_no_label_no_outcome_and_not_each_others_marks(sampl
         pages = [path.read_text(encoding="utf-8") for path in sorted((folder / "pages").iterdir())]
         assert len(pages) == len(drawn)
         for page, row in zip(pages, drawn):
-            assert page.startswith(f"# {row['no']}. ") and row["repo"] in page and "/pull/" not in page and "goes on for 7 more" in page
+            assert page.startswith(f"# {row['no']}. ") and row["repo"] in page and "/pull/" not in page
+            assert "the end" not in page and page.endswith("+\n\n(The diff goes on for 7 more characters.)\n")
             assert not any(word in page for word in ("merged", "closed", "declined", *triage_labels.KEYS))
     with pytest.raises(SystemExit):  # drawing again would lose the marks
         triage_labels._sample(out, to)

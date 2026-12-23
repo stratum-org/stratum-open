@@ -279,12 +279,13 @@ python benchmark/popular_lists.py      # the tables above
 tuned on, as `stratum-open replay` does, and compares each label with what
 became of the PR. The list, what counts as right and which result would count
 against a label were settled before any of them was replayed: see
-[the protocol](results/2026-12-23-triage-labels/protocol.md). Nothing has been
-collected yet.
+[the protocol](results/2026-12-23-triage-labels/protocol.md). Coding agents wrote
+it, and two others will read a sample of the PRs. No maintainer approved it or
+reads that sample. Nothing has been collected yet.
 
 ```sh
 python benchmark/triage_labels.py run --out benchmark/results/2026-12-23-triage-labels     # start it again to go on
-python benchmark/triage_labels.py sample benchmark/results/2026-12-23-triage-labels        # the PRs to read by hand
+python benchmark/triage_labels.py sample benchmark/results/2026-12-23-triage-labels --to <a new folder outside the repository>     # the PRs two agents read
 python benchmark/triage_labels.py score benchmark/results/2026-12-23-triage-labels
 ```
 

@@ -61,7 +61,6 @@ from stratum_open.triage import KEYS, is_doc, is_test  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 SEED = "2026-12-23"
-PINNED = "2026-12-23"  # what became of each PR, as of this day
 OPENED = ("2026-04-01", "2026-09-30")  # so each has had 12 weeks or more to be decided
 LANGUAGES = ("Python", "JavaScript", "TypeScript", "Go", "Rust", "Java", "C++", "C#", "PHP", "Ruby")
 SIZES = {"large": ">=20000", "medium": "4000..8000"}  # stars
@@ -577,7 +576,7 @@ def _sample(out: Path, to: Path) -> int:
     reader with the pages, the instructions and an empty marks.csv."""
     if (out / "read.csv").exists():
         sys.exit(f"{out / 'read.csv'} is there already: drawing again would lose the marks.")
-    if HERE.parent in to.resolve().parents:
+    if to.resolve().is_relative_to(HERE.parent):
         sys.exit("Choose a folder outside the repository, which has the outcomes and the labels.")
     prs, missing, _ = load(out)
     if missing:

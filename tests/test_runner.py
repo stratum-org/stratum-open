@@ -1606,6 +1606,59 @@ def test_what_the_model_said_in_another_run_meanwhile_is_kept(second, unread):
     assert said(gh) == SAID_YES
 
 
+def redraw_during(gh, other):
+    """An ignore's redraw, with `other` run while it's at work. Returns how many times it started over."""
+    linked, reads = gh.linked_issues, []
+
+    def linked_issues(number):
+        reads.append(number)
+        if len(reads) == 1:
+            gh.linked_issues = linked
+            other()
+            gh.linked_issues = linked_issues
+        return linked(number)
+
+    gh.linked_issues = linked_issues
+    review_pull(context(gh, None), 7, retry=False)
+    gh.linked_issues = linked
+    return len(reads) - 1
+
+
+def test_what_was_ignored_stays_when_a_redraw_starts_over(gh):
+    """A review reads the summary, an ignore is saved in it, and the review writes it while the ignore's redraw is at work."""
+    review_pull(context(gh, FakeModel(model_answer(matches_description="yes"))), 7)
+    summary = gh.issue_comments_[7][0]
+    before = summary["body"]
+    state = publish.State.decode(before)
+    fp = next(f["fingerprint"] for f in state.findings if f["rule"] == "model:unknown-id")
+    state.ignored, state.ignored_rules = [fp], ["model:dead-code"]
+    gh.edit_comment(summary["id"], publish.replace_state(before, state))
+
+    def review():
+        summary["body"] = before
+        review_pull(context(gh, FakeModel(model_answer(matches_description="no", mismatch="It drops the lock."))), 7, full=True)
+
+    assert redraw_during(gh, review) == 1
+    state = publish.State.decode(summary["body"])
+    assert (state.ignored, state.ignored_rules, state.matches_description) == ([fp], ["model:dead-code"], "no")
+    assert {f["rule"] for f in state.findings if not f.get("covered")} == {"code/sql"}
+
+
+def test_a_redraw_starts_over_for_what_a_review_found_and_not_for_another_ignore(gh):
+    """Starting over for each other's, 20 ignores in a few minutes made over 2,000 requests, and a repo has 1,000 an hour."""
+    def ignore():
+        summary = gh.issue_comments_[7][0]
+        state = publish.State.decode(summary["body"])
+        state.ignored_rules.append("model:dead-code")
+        gh.edit_comment(summary["id"], publish.replace_state(summary["body"], state))
+        review_pull(context(gh, None), 7, retry=False)
+
+    review_pull(context(gh, FakeModel(model_answer(findings=json.loads(model_answer())["findings"][:1]))), 7)
+    assert redraw_during(gh, lambda: review_pull(context(gh, FakeModel(model_answer())), 7, full=True)) == 1
+    assert redraw_during(gh, ignore) == 0
+    assert publish.State.decode(gh.issue_comments_[7][0]["body"]).ignored_rules == ["model:dead-code"]
+
+
 def test_what_the_model_said_is_kept_when_the_unread_files_are_too_many_to_list(monkeypatch):
     # The state then keeps the old head, but what the model said is about the PR as it is now.
     gh = FakeGitHub(diff=two_files())

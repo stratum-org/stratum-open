@@ -273,10 +273,18 @@ class GitLab:
         fail doesn't count), pending while one is, none when there are none
         or every one was skipped or waits for someone to start it, else
         passed. Stratum's own (`ignore`) don't count. Never held: GitLab
-        doesn't hold a contributor's pipeline for approval as GitHub does."""
+        doesn't hold a contributor's pipeline for approval as GitHub does.
+
+        GitLab lists the jobs of every pipeline on the commit, so one that
+        ran in two ("Run pipeline" starts another) counts as it stands in the
+        newer, unless it was skipped or not started there."""
         params = {"ref": self._refs[sha]} if self._refs.get(sha) else {}
-        states = [(s.get("status"), bool(s.get("allow_failure")))
-                  for s in self.paginate(f"{self._p}/repository/commits/{sha}/statuses", **params) if s.get("name") not in ignore]
+        last: dict[str | None, dict] = {}
+        # An older GitLab (16.0) gives no pipeline_id: its order, oldest job first, is kept.
+        for s in sorted(self.paginate(f"{self._p}/repository/commits/{sha}/statuses", **params), key=lambda s: s.get("pipeline_id") or 0):
+            if s.get("name") not in ignore and (s.get("name") not in last or s.get("status") not in ("skipped", "manual")):
+                last[s.get("name")] = s
+        states = [(s.get("status"), bool(s.get("allow_failure"))) for s in last.values()]
         if any(state in ("failed", "canceled") and not allowed for state, allowed in states):
             return CI.FAILED
         if all(state in ("skipped", "manual") for state, _ in states):

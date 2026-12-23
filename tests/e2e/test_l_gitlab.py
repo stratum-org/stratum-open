@@ -526,6 +526,28 @@ def test_ci_state_ignores_stratums_own_job_and_allowed_failures(gl):
     assert all(r["query"]["ref"] == [ref] for r in gl.requests_to("GET", r"/statuses$"))
 
 
+def test_a_job_that_a_newer_pipeline_ran_again_counts_as_it_stands_there(gl):
+    # "Run pipeline" on the MR starts a second pipeline on the same commit and ref, and GitLab lists the jobs of both.
+    gl.add_mr(7, diff=DIFF)
+    api = client(gl)
+    api.pull(7)
+
+    def ci(*jobs, **more):
+        gl.statuses[HEAD] = [{"id": n, "pipeline_id": pipeline, "name": name, "status": status, "ref": "refs/merge-requests/7/head", **more}
+                             for n, (pipeline, name, status) in enumerate(jobs, 1)]
+        return api.ci_state(HEAD, ignore={"stratum"})
+
+    failed, passed = (1, "tests", "failed"), (2, "tests", "success")
+    assert ci(failed, passed) == ci((1, "tests", "canceled"), passed) == CI.PASSED
+    assert ci(failed, passed, pipeline_id=None) == CI.PASSED  # an older GitLab doesn't say which pipeline: the later job
+    assert ci(failed, (2, "tests", "running")) == CI.PENDING
+    assert ci(passed, failed) == CI.PASSED  # retried in the older pipeline: the newer one is the MR's, as on its page
+    # Nothing replaced these: the newer pipeline failed too, didn't run the job, or has no job (or external status) of that name.
+    assert ci((1, "tests", "success"), (2, "tests", "failed")) == CI.FAILED
+    assert ci(failed, (2, "tests", "skipped"), (2, "lint", "success")) == ci(failed, (2, "tests", "manual"), (2, "lint", "success")) == CI.FAILED
+    assert ci((1, "jenkins", "failed"), passed) == CI.FAILED
+
+
 @pytest.mark.parametrize("jobs, expected", [
     ({"tests": "skipped"}, CI.NONE),
     ({"tests": "manual"}, CI.NONE),  # waits for someone to start it

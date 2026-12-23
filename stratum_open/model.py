@@ -28,8 +28,8 @@ REFUSED_STATUSES = {400, 413, 422}
 _FENCE_ANYWHERE = re.compile(r"```[a-zA-Z]*[ \t]*\n(?:(.*?)\n[ \t]*```|.*)", re.DOTALL)  # no group: a fence that never closes
 _TRAILING_COMMA = re.compile(r",\s*([}\]])")
 # An escape of JSON's (the group), or else a backslash the model left as it is in the regex or Windows path it quotes. `\b` and
-# `\f` are taken for the latter: no review means a backspace or a form feed.
-_BACKSLASH = re.compile(r'(\\(?:["\\/nrt]|u[0-9a-fA-F]{4}))|\\')
+# `\f` are taken for the latter: no review means a backspace or a form feed. In `\'` the model escaped a quote JSON has no need to.
+_BACKSLASH = re.compile(r"""(\\(?:["\\/nrt]|u[0-9a-fA-F]{4}))|\\('?)""")
 
 
 @dataclass
@@ -351,7 +351,7 @@ _FILLED = r'"%s"\s*:\s*+\[?\s*(?=\{)'  # a key that holds an object, in a list o
 
 
 def _double_backslashes(text: str) -> str:
-    return _BACKSLASH.sub(lambda match: match[1] or r"\\", text)
+    return _BACKSLASH.sub(lambda match: match[1] or match[2] or r"\\", text)
 
 
 def _readings(body: str) -> Iterator[str]:

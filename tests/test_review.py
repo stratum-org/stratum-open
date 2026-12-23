@@ -552,6 +552,14 @@ def test_a_backslash_the_model_didnt_escape_doesnt_lose_the_findings(code):
         assert [f.line_start for f in result.findings] == [2, 3] and result.complete is complete
 
 
+def test_an_apostrophe_the_model_escaped_is_an_apostrophe():
+    files = parse_diff("diff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1,3 @@\n x = 1\n+z = 2\n+f = open('a')\n")
+    reply = r"""{"findings": [{"file": "a.py", "code": "f = open(\'a\')", "line": 2, "title": "Doesn\'t close", "detail": "It leaks.", "replacement": "f = open(\'b\')"}"""
+    for text in (reply + "]}", reply):
+        [found] = review(title="t", description="", files=files, policy=parse_policy(None), model=FakeModel(text)).findings
+        assert (found.title, found.line_start, found.replacement) == ("Doesn't close", 3, "f = open('b')")
+
+
 def test_a_backslash_json_reads_stays_what_it_is():
     assert parse_json(r'{"a": "\d \\ \" \/ \n \t \u00e9 \u{e9} C:\\dir \s", }') == {"a": '\\d \\ " / \n \t \u00e9 \\u{e9} C:\\dir \\s'}
     assert parse_json(r'{"a": "\bword\b"}') == {"a": "\bword\b"}  # nothing says it isn't a backspace

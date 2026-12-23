@@ -1,0 +1,6 @@
+# gpt-oss's defaults (the logic pass, ten more lines, strict verify) for a model whose thinking has to be off.
+review:
+  reasoning: "off"
+  verify: strict
+  logic_pass: true
+  context_lines: 10

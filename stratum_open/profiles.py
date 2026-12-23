@@ -13,8 +13,8 @@ context window, else whether it runs locally.
 Whatever the profile, a model family can need settings of its own
 (`MODEL_SETTINGS`): gpt-oss gets `review.reasoning: low`,
 `review.verify: strict`, `review.logic_pass: true` and
-`review.context_lines: 10`, and ZAYA1.5 `review.reasoning: off`, again unless
-the policy file set them.
+`review.context_lines: 10`, and ZAYA1.5 and MiniCPM5-15B `review.reasoning: off`,
+again unless the policy file set them.
 """
 
 from __future__ import annotations
@@ -80,6 +80,11 @@ MODEL_SETTINGS: tuple[tuple[re.Pattern[str], dict[str, tuple[Any, str]]], ...] =
     # Thinking, none of its 21 calls had an answer; without, all 86 did (2026-12-21-zaya-actions-cpu).
     (re.compile(r"(?:^|/)zaya1\.5-", re.IGNORECASE), {
         "review.reasoning": ("off", "otherwise the thinking uses up the output budget and the replies come back empty"),
+    }),
+    # hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M on Ollama, openbmb/MiniCPM5-15B-A2.5B on vLLM. Its smaller siblings weren't tried.
+    # Thinking, all ten of its calls ran out of room; without, all 218 had an answer (2026-12-23-minicpm5-actions-cpu).
+    (re.compile(r"(?:^|/)minicpm5-15b-a2\.5b(?:-gguf)?(?::|$)", re.IGNORECASE), {
+        "review.reasoning": ("off", "otherwise the thinking uses up the output budget and no reply has a review in it"),
     }),
 )
 

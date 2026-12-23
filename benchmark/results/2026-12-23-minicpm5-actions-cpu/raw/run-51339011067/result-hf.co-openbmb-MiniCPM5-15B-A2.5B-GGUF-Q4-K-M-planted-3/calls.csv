@@ -1,0 +1,13 @@
+case,model,variant,version,pass,ok,seconds,prompt_tokens,read_tokens,output_tokens,read_seconds,write_seconds
+pallets/click#3818,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,review,yes,112.2,3122,3122,43,92.47,4.374
+pallets/click#3818,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,logic,yes,137.1,3246,3232,381,96.052,40.963
+pallets/click#3818,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,review,yes,294.5,4056,3023,1468,103.742,190.698
+pallets/click#3818,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,logic,yes,176.8,4180,3023,600,101.587,75.071
+psf/black#5634,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,review,yes,112.5,3573,3559,66,105.157,7.303
+psf/black#5634,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,logic,yes,214.7,3697,3683,867,109.722,104.846
+Textualize/rich#3905,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,review,yes,63.5,2154,2140,64,57.884,5.549
+Textualize/rich#3905,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,logic,yes,102.5,2278,2264,440,61.687,40.772
+scrapy/scrapy#8461,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,review,yes,70.3,1643,1023,526,27.475,42.809
+scrapy/scrapy#8461,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,logic,yes,94.0,1767,1023,768,27.981,65.948
+pallets/werkzeug#3293,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,review,yes,41.2,1399,779,270,20.824,20.277
+pallets/werkzeug#3293,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,logic,yes,42.5,1523,779,278,21.087,21.409

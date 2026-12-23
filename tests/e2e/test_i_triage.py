@@ -175,6 +175,18 @@ def test_queue_with_a_thousand_open_prs_is_capped(fake_github, make_context):
     assert fake_github.requests_to("GET", r"/issues/\d+/comments") == []
 
 
+def test_drafts_do_not_count_toward_the_queue_cap(fake_github, make_context):
+    for n in range(1, 121):
+        fake_github.add_pull(n, diff=DIFF, title=f"PR {n}", body=None, linked_issues=[], draft=n > 90)
+    # A draft with >100 comments must not trigger extra comment-pagination queries either.
+    for c in range(110):
+        comment(fake_github, 120, f"Draft comment {c}", "erin")
+    body = update_queue(make_context(model=None), post=False)
+    assert "Not reviewed yet (90)" in body
+    assert "#90 PR 90" in body and "#1 PR 1" in body and "#120 " not in body and "#91 " not in body
+    assert len(fake_github.requests_to("POST", r"^/graphql$")) == 3  # 50 + 50 + 20, zero draft comment pages
+
+
 def summary(key: str, *, additions: int = 3) -> str:
     """A summary as Stratum posts it, with the triage the queue reads back."""
     state = publish.State(head="a" * 40, triage={"key": key, "reasons": [f"sorted as {key}"], "evidence": [], "score": 1.0,

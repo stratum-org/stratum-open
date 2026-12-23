@@ -2652,3 +2652,20 @@ def test_a_link_to_another_file_is_followed_inside_the_repository(held, used):
     guidance, line = instructions(files, "docs/link.md")
     assert guidance.strip() == (f"From docs/link.md:\n{used}" if used else "")
     assert ("not used" in line) is (used is None)
+
+
+def test_triage_queue_skips_drafts_before_the_cap(gh):
+    gh.pulls = {}
+    for number in range(120, 0, -1):
+        gh.pulls[number] = {"number": number, "state": "open", "draft": number > 90, "title": f"PR {number}",
+                            "body": "", "user": {"login": "carol"}, "head": {"sha": "a" * 40}, "labels": []}
+        gh.issue_comments_[number] = []
+    body = update_queue(context(gh, FakeModel()), post=False)
+    assert "Not reviewed yet (90)" in body and "#90 PR 90" in body and "#1 PR 1" in body and "#120 " not in body
+
+    # Even if a custom client returns a draft, update_queue still skips it.
+    class Unfiltered(FakeGitHub):
+        def open_pulls_with_comments(self, limit):
+            return [{"number": 1, "title": "Draft", "draft": True, "user": {"login": "carol"}, "comments": []}]
+
+    assert "Not reviewed yet" not in update_queue(context(Unfiltered(diff=""), FakeModel()), post=False)

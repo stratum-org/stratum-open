@@ -155,23 +155,24 @@ class GitHub:
         return list(self.paginate(f"{self._r}/pulls", state="open"))
 
     def open_pulls_with_comments(self, limit: int) -> list[dict]:
-        """The newest `limit` open PRs, drafts included, newest first as
-        `/pulls` lists them, each with its "comments" in `issue_comments`'
-        shape. A PR has only what the triage queue reads: "number", "title",
-        "draft", "user", "linked_issues", the issues of this repository it
-        closes, "done", whether each issue it closes was closed as completed
-        after the PR was opened, "mergeable" as GraphQL gives it,
-        "open_threads", whether one of its last 20 review threads is neither
-        resolved nor outdated, and "reviews", the last approval or request for
-        changes of each reviewer with write access. "on_head" is whether that
-        was of the PR's newest commit: GitHub moves a review to it when a push
-        leaves the PR's diff as it was, such as a merge of the base branch.
-        "open_threads" and "reviews" are None when they can't be read.
+        """The newest `limit` open, non-draft PRs, newest first as `/pulls`
+        lists them, each with its "comments" in `issue_comments`' shape. A PR
+        has only what the triage queue reads: "number", "title", "draft",
+        "user", "linked_issues", the issues of this repository it closes,
+        "done", whether each issue it closes was closed as completed after
+        the PR was opened, "mergeable" as GraphQL gives it, "open_threads",
+        whether one of its last 20 review threads is neither resolved nor
+        outdated, and "reviews", the last approval or request for changes of
+        each reviewer with write access. "on_head" is whether that was of the
+        PR's newest commit: GitHub moves a review to it when a push leaves the
+        PR's diff as it was, such as a merge of the base branch. "open_threads"
+        and "reviews" are None when they can't be read.
 
-        One GraphQL query per 50 PRs, 2 points of GitHub's GraphQL rate limit
-        each. One more, 1 point, for each further 100 comments on a PR with
-        more than 100, and one when GitHub hadn't worked out yet which PRs
-        conflict. No REST calls.
+        One GraphQL query per 50 PRs (drafts skipped without reading extra
+        comment pages), 2 points of GitHub's GraphQL rate limit each. One
+        more, 1 point, for each further 100 comments on a PR with more than
+        100, and one when GitHub hadn't worked out yet which PRs conflict. No
+        REST calls.
 
         GitHub gives up on a query after 10 seconds, and 50 PRs with long
         comment threads can take longer. So a page it gives up on is asked
@@ -179,7 +180,7 @@ class GitHub:
         the same cursor: the order and the limit stay the same."""
         owner, name = self.repo.split("/", 1)
         pulls: list[dict] = []
-        cursor, sizes = None, list(PULL_PAGES)
+        cursor, sizes, drafts = None, list(PULL_PAGES), False
         while len(pulls) < limit:
             try:
                 data = self.graphql(
@@ -192,7 +193,8 @@ class GitHub:
                     "comments(first:100){" + _COMMENTS + "}}}}}",
                     # An issue or a review the token can't read mustn't cost the queue.
                     optional=("closingIssuesReferences", "reviewThreads", "latestOpinionatedReviews"),
-                    owner=owner, name=name, first=min(sizes[0], limit - len(pulls)), cursor=cursor,
+                    # Once any draft is seen, keep full page size so runs of drafts don't degrade into 1-PR queries.
+                    owner=owner, name=name, first=min(sizes[0], limit if drafts else limit - len(pulls)), cursor=cursor,
                 )
             except GitHubError as exc:
                 # A timeout is a GraphQL error (200) or the gateway's 502/504; a refusal or a rate limit isn't one.
@@ -203,28 +205,35 @@ class GitHub:
                 sizes.pop(0)
                 continue
             page = (data.get("repository") or {}).get("pullRequests") or {}
-            for node in page.get("nodes") or []:
-                if isinstance(node, dict) and isinstance(node.get("number"), int):
-                    author = node.get("author")
-                    closes = (node.get("closingIssuesReferences") or {}).get("nodes") or []
-                    threads, reviews = ((node.get(name) or {}).get("nodes") for name in ("reviewThreads", "latestOpinionatedReviews"))
-                    pulls.append({"number": node["number"], "title": node.get("title") or "", "draft": bool(node.get("isDraft")),
-                                  "user": {"login": _login(author)} if author else None,
-                                  "linked_issues": _numbers(node.get("closingIssuesReferences"), self.repo),
-                                  "done": bool(closes) and all(i and i.get("stateReason") == "COMPLETED" and (i["closedAt"] or "") > node["createdAt"]
-                                                              for i in closes),
-                                  "mergeable": node.get("mergeable"),
-                                  "open_threads": None if threads is None or None in threads else any(
-                                      not t["isResolved"] and not t["isOutdated"] for t in threads),
-                                  "reviews": None if reviews is None or None in reviews else [
-                                      {"state": r["state"], "submitted_at": r["submittedAt"] or "", "user": {"login": _login(r["author"])},
-                                       "on_head": (r["commit"] or {}).get("oid") == node["headRefOid"]} for r in reviews],
-                                  "comments": self._all_comments(node["number"], node.get("comments") or {})})
+            nodes = page.get("nodes") or []
+            for node in nodes:
+                if not isinstance(node, dict) or not isinstance(node.get("number"), int):
+                    continue
+                if node.get("isDraft"):
+                    drafts = True
+                    continue
+                author = node.get("author")
+                closes = (node.get("closingIssuesReferences") or {}).get("nodes") or []
+                threads, reviews = ((node.get(name) or {}).get("nodes") for name in ("reviewThreads", "latestOpinionatedReviews"))
+                pulls.append({"number": node["number"], "title": node.get("title") or "", "draft": False,
+                              "user": {"login": _login(author)} if author else None,
+                              "linked_issues": _numbers(node.get("closingIssuesReferences"), self.repo),
+                              "done": bool(closes) and all(i and i.get("stateReason") == "COMPLETED" and (i["closedAt"] or "") > node["createdAt"]
+                                                          for i in closes),
+                              "mergeable": node.get("mergeable"),
+                              "open_threads": None if threads is None or None in threads else any(
+                                  not t["isResolved"] and not t["isOutdated"] for t in threads),
+                              "reviews": None if reviews is None or None in reviews else [
+                                  {"state": r["state"], "submitted_at": r["submittedAt"] or "", "user": {"login": _login(r["author"])},
+                                   "on_head": (r["commit"] or {}).get("oid") == node["headRefOid"]} for r in reviews],
+                              "comments": self._all_comments(node["number"], node.get("comments") or {})})
+                if len(pulls) >= limit:
+                    break
             info = page.get("pageInfo") or {}
-            if not info.get("hasNextPage") or not info.get("endCursor"):
+            if not nodes or not info.get("hasNextPage") or not info.get("endCursor"):
                 break
             cursor = info["endCursor"]
-        self._ask_mergeable_again([p for p in pulls if p["mergeable"] == "UNKNOWN" and not p["draft"]])
+        self._ask_mergeable_again([p for p in pulls if p["mergeable"] == "UNKNOWN"])
         return pulls[:limit]
 
     def _ask_mergeable_again(self, pulls: list[dict]) -> None:

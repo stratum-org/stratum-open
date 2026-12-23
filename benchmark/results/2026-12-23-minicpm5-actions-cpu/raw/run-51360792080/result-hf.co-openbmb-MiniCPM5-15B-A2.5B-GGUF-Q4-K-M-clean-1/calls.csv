@@ -1,0 +1,16 @@
+case,model,variant,version,pass,ok,seconds,prompt_tokens,read_tokens,output_tokens,read_seconds,write_seconds
+pallets/flask#5899,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10-verify-strict,clean,review,yes,99.6,2117,2117,70,82.04,7.412
+pallets/flask#5899,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10-verify-strict,clean,logic,yes,153.0,2241,2227,578,86.687,66.283
+pallets/flask#5899,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10-verify-strict,clean,verify,yes,18.0,428,423,44,14.478,3.491
+pallets/flask#5899,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10-verify-strict,clean,verify,yes,11.8,401,213,59,7.493,4.247
+pallets/jinja#2026,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10-verify-strict,clean,review,yes,110.2,2980,2360,81,99.956,10.215
+pallets/jinja#2026,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10-verify-strict,clean,logic,yes,130.5,3104,2360,231,101.113,29.342
+pydantic/pydantic#14244,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10-verify-strict,clean,review,yes,243.6,4939,4925,70,232.612,10.897
+pydantic/pydantic#14244,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10-verify-strict,clean,logic,yes,326.4,5063,5049,546,236.367,89.895
+scrapy/scrapy#8431,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10-verify-strict,clean,review,yes,203.2,2427,2413,891,95.398,107.686
+scrapy/scrapy#8431,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10-verify-strict,clean,logic,yes,137.6,2551,2537,312,100.737,36.762
+scrapy/scrapy#8431,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10-verify-strict,clean,verify,yes,25.3,662,484,106,16.956,8.329
+Textualize/rich#4006,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10-verify-strict,clean,review,yes,230.4,3502,3497,592,148.841,81.501
+Textualize/rich#4006,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10-verify-strict,clean,logic,yes,203.1,3626,2882,528,128.941,74.065
+Textualize/rich#4006,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10-verify-strict,clean,verify,yes,33.9,984,806,57,28.82,5.024
+Textualize/rich#4006,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10-verify-strict,clean,verify,yes,47.5,1317,1130,59,42.03,5.464

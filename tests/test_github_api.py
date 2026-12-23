@@ -551,3 +551,47 @@ def test_a_flood_of_findings_takes_few_requests_and_is_counted_in_full():
     publish.publish_check(Checks(), "a" * 40, findings, "", conclusion="failure")
     assert len(sent["annotations"]) == 500 and sent["annotations"][0]["title"] == "Worst"
     assert sent["title"] == "1 critical, 4999 medium"
+
+
+def test_open_pulls_with_comments_skips_drafts_before_the_cap(monkeypatch):
+    gh = GitHub("t", "acme/widget")
+    pages = [
+        {"pageInfo": {"hasNextPage": True, "endCursor": "c1"}, "nodes": [
+            {"number": 5, "isDraft": True, "comments": {"pageInfo": {"hasNextPage": True, "endCursor": "x"}, "nodes": []}},
+            {"number": 4, "isDraft": False, "comments": {"pageInfo": {"hasNextPage": False}, "nodes": []}},
+        ]},
+        {"pageInfo": {"hasNextPage": False, "endCursor": None}, "nodes": [
+            {"number": 3, "isDraft": True, "comments": {"pageInfo": {"hasNextPage": True, "endCursor": "y"}, "nodes": []}},
+            {"number": 2, "isDraft": False, "comments": {"pageInfo": {"hasNextPage": False}, "nodes": []}},
+            {"number": 1, "isDraft": False, "comments": {"pageInfo": {"hasNextPage": False}, "nodes": []}},
+        ]},
+    ]
+    asked_first, comment_queries = [], []
+
+    def graphql(query, **variables):
+        if "pullRequests(" in query:
+            asked_first.append(variables["first"])
+            idx = 0 if variables["cursor"] is None else 1
+            return {"repository": {"pullRequests": pages[idx]}}
+        comment_queries.append(variables["number"])
+        return {"repository": {"pullRequest": {"comments": {"pageInfo": {"hasNextPage": False}, "nodes": []}}}}
+
+    monkeypatch.setattr(gh, "graphql", graphql)
+    pulls = gh.open_pulls_with_comments(2)
+    assert [p["number"] for p in pulls] == [4, 2]
+    assert asked_first == [2, 2]  # stays at full page size after seeing a draft instead of shrinking to 1
+    assert comment_queries == []  # neither draft #5 nor #3 triggered extra comment pagination
+
+
+def test_open_pulls_with_comments_stops_on_an_empty_page(monkeypatch):
+    gh = GitHub("t", "acme/widget")
+    calls = 0
+
+    def graphql(query, **variables):
+        nonlocal calls
+        calls += 1
+        return {"repository": {"pullRequests": {"pageInfo": {"hasNextPage": True, "endCursor": "c1"}, "nodes": []}}}
+
+    monkeypatch.setattr(gh, "graphql", graphql)
+    assert gh.open_pulls_with_comments(100) == []
+    assert calls == 1

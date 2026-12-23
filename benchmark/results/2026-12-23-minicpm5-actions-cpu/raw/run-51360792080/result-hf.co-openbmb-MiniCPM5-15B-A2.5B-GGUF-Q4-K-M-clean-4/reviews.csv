@@ -1,0 +1,5 @@
+case,set,kind,path,line,model,variant,version,seconds,shown,calls,failed_calls,findings,near,error
+pallets/werkzeug#3337,dev,negated-condition,src/werkzeug/http.py,1356,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10-verify-strict,clean,1140.5,yes,9,0,2,0,
+psf/requests#7496,dev,flipped-comparison,src/requests/models.py,241,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10-verify-strict,clean,331.4,yes,2,0,0,0,
+Textualize/textual#6464,dev,wrong-boolean,src/textual/screen.py,1532,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10-verify-strict,clean,819.0,yes,7,0,0,0,
+pypa/pip#14349,dev,off-by-one,src/pip/_internal/cli/autocompletion.py,144,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10-verify-strict,clean,485.6,yes,6,0,1,0,

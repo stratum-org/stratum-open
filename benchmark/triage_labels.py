@@ -3,8 +3,8 @@ was never tuned on, and compare each label with what became of the PR.
 
     python benchmark/triage_labels.py pick --out benchmark/results/<name>     # the projects and the pinned PRs
     python benchmark/triage_labels.py run --out benchmark/results/<name>      # start it again to go on
-    python benchmark/triage_labels.py sample benchmark/results/<name>         # the PRs to read by hand
-    python benchmark/triage_labels.py score benchmark/results/<name>          # after marking read.csv
+    python benchmark/triage_labels.py sample benchmark/results/<name> --to <a folder outside the repository>     # the PRs to read
+    python benchmark/triage_labels.py score benchmark/results/<name>          # after read-1.csv and read-2.csv are in it
 
 What counts as right, and which result means a label isn't to be trusted, was
 settled before any PR was replayed: results/2026-12-23-triage-labels/protocol.md.
@@ -16,8 +16,8 @@ it looked at, why it was left out, and how many PRs each rule left out.
 `run` gives each pinned PR to stratum_open/replay.py and keeps what it says in
 raw/, one file per PR. It says how far it is and never what a label was, so
 nobody can stop or change the run because of what it finds. It keeps to one
-version of stratum_open, and waits when fewer than --reserve requests are left
-this hour.
+version of stratum_open, waits when fewer than --reserve requests are left this
+hour or GitHub can't be reached, and ends with code 2 while a PR isn't read.
 
 `score` writes summary.md. It uses GITHUB_TOKEN or `gh auth token`, only ever
 to read, and keeps what `pick` read in benchmark/.cache.
@@ -32,6 +32,7 @@ import json
 import math
 import random
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -74,21 +75,26 @@ DRAW = {"merged, first": 15, "merged, other": 30, "declined": 30}
 GRACE = 3600  # seconds after opening in which a push or an edit still counts as opening it
 STOP_BELOW = 1500  # requests or points left this hour
 
-# The PRs a person reads without seeing the label: how many of each, and of one project at most.
+OFFLINE = 300  # seconds to wait when GitHub can't be reached
+
+# The PRs that two agents read without seeing the label: how many of each, and of one project at most.
 READ = {"ready": 40, "low_effort": 40, "needs_work": 20, "needs_human": 20}
 READ_PER_PROJECT = 4
-READ_COLUMNS = ("start_review", "checked", "why_closed", "note")
+READERS = (1, 2)
+QUESTIONS = {"start_review": "Would start reviewing it", "checked": "Its author checked it"}
+ANSWERS = ("yes", "no", "can't tell")
+READ_DIFF = 40_000  # characters of a diff on a page to read
 DRAWS = 10_000
 MIN_LABELLED, MIN_PROJECTS = 30, 10  # with fewer PRs or projects than this, nothing is said of a label
 MAX_FIRST = 0.10  # of the merged PRs by first-time contributors, the share that may be called low effort
 WHO = {"first-time contributors": lambda pr: pr["first"], "others from outside": lambda pr: not pr["first"] and not pr["inside"],
        "people with write access": lambda pr: pr["inside"]}
-ROWS = (("All: merged", "base ready"), ("`ready`: merged", "right ready"), ("... against all PRs", "lift ready"),
+ROWS = (("All: merged", "base ready"), ("`ready`: merged", "right ready"), ("... against all PRs of the same projects", "lift ready"),
         ("As many PRs, the smallest: merged", "size ready"), ("`ready` against those", "over size ready"),
         ("CI passes: merged", "ci ready"), ("`ready` against those", "over ci ready"),
-        ("All: declined", "base low_effort"), ("`low effort`: declined", "right low_effort"), ("... against all PRs", "lift low_effort"),
+        ("All: declined", "base low_effort"), ("`low effort`: declined", "right low_effort"), ("... against all PRs of the same projects", "lift low_effort"),
         ("As many PRs, the largest: declined", "size low_effort"), ("`low effort` against those", "over size low_effort"),
-        ("`needs work`: declined", "right needs_work"), ("... against all PRs", "lift needs_work"),
+        ("`needs work`: declined", "right needs_work"), ("... against all PRs of the same projects", "lift needs_work"),
         ("`needs a maintainer`: merged", "merged needs_human"))
 
 # Projects whose PRs or templates were read to write or tune triage, the queue or replay. Those of the benchmark's
@@ -109,7 +115,7 @@ vercel/next.js vercel/workflow vitessio/vitess vuejs/core zulip/zulip
 # ── the rules that leave a PR out, first match first ─────────────────────
 
 BOT = re.compile(r"\[bot\]$|(?:^|[-_])(?:bot|robot)(?:$|[-_])|[a-z]-?bot$|^(?:renovate|dependabot|weblate|crowdin|transifex)", re.I)
-BACKPORT = re.compile(r"\b(?:back-?port|cherry[- ]?pick|forward[- ]?port|uplift)|^\W*(?:release|branch|v?\d+\.(?:\d+|x))[^\]\s]*\]", re.I)
+BACKPORT = re.compile(r"\b(?:back-?port|cherry[- ]?pick|forward[- ]?port|uplift)", re.I)
 REVERT = re.compile(r"^\W*(?:\w+(?:\([^)]*\))?!?:\s*)?(?:revert|re-?revert|re-?apply|re-?land)\b", re.I)
 RELEASE = re.compile(
     r"^\W*(?:\w+(?:\([^)]*\))?!?:\s*)?(?:(?:prepare|cut|start|publish|tag|draft|create|finali[sz]e|new)\b.*\breleas(?:e|ing)\b"
@@ -121,13 +127,17 @@ LANDED = re.compile(r"\b(?:merged|landed|committed|applied|integrated|cherry[- ]
 PR_OR_COMMIT = r"(?:https?://\S+/(?:pull|commit)/|\S*#)\w*\d"
 SUPERSEDED = re.compile(
     r"\bsuper[sc]eded (?:by|in|with)\b|\b(?:as|been|is|now|largely|this is) super[sc]eded\b|^super[sc]eded\b|\bsuper[sc]edes this\b|\breplaced (?:by|with) \S*(?:#|/pull/)\d"
-    r"|\bclos\w+\b[^.\n]{0,40}\b(?:in favou?r of|as (?:an? )?(?:dup|already|done|obsolete|replaced)|duplicate)|\b(?:dup|dupe|duplicate) of\b"
+    r"|\bclos\w+\b[^.\n]{0,40}\b(?:(?<!more )in favou?r of|as (?:an? )?(?:dup|already|done|obsolete|replaced)|duplicate)|\b(?:dup|dupe|duplicate) of\b"
     r"|\balready (?:been )?(?:fixed|done|merged|implemented|addressed|resolved|landed|handled|solved) (?:in|by|via|on|with|upstream)\b"
-    r"|\b(?:fixed|done|handled|covered|implemented|addressed|resolved|solved|landed|merged) (?:in|by|via|with|through) (?:https?://\S+/pull/|\S*#)\d+"
-    r"|\bclos(?:e|ed|ing)\b(?: (?:this|the|it|PR|one|out|as|now|in|for|by|via|with|and|since|of|favou?r|due|to)){0,6} (?:https?://\S+/pull/|\S*#)\d+"
+    r"|\b(?:fix|fixed|done|handled|covered|implemented|addressed|resolved|solved|landed|merged) (?:in|by|via|with|through) (?:https?://\S+/pull/|\S*#)\d+"
+    r"|\bclos(?:e|ed|ing)\b(?: (?:this|the|it|PR|one|out|as|now|in|for|by|via|with|and|since|of|favou?r|due|to|because)){0,6} (?:https?://\S+/pull/|\S*#)\d+"
     rf"|{PR_OR_COMMIT}[^.\n]{{0,20}} the same (?:fix|change)\b|\bthe same (?:fix|change)\b[^.\n]{{0,40}} {PR_OR_COMMIT}"
     rf"|\b(?:fix|address|solv|resolv|implement)(?:ing|ed) (?:this|it|that) (?:in|by|via|with) {PR_OR_COMMIT}"
-    r"|\b(?:address|fix|solv|resolv|implement)ed (?:this|it) (?:differently|ourselves)\b|\bour own (?:fix|implementation|version)\b"
+    r"|(?<!must be )(?<!should be )(?<!can )\b(?:address|fix|solv|resolv|implement)(?:ed|ing)?\b[^.\n]{0,60}\b(?:differently|ourselves|(?:in|with) an?(?: \w+)? different (?:way|fix|implementation|approach))\b"
+    r"|\b(?:merged|going with|went with) (?:\S*#\d+ instead|the other (?:one|PR))\b|\bfixed in another PR\b|#\d+ (?:also |already )?(?:address|fix|solv|implement|cover)\w* (?:this|it)\b|\b[0-9a-f]{8,40}\b already\b"
+    r"|\bour own (?:fix|implementation|version)\b|\bobsolete\b|\b(?:main|master)\b[`'\"]?(?: is)? (?:already|now)\b"
+    r"|\b(?:fixed|covered|implemented|solved) (?:in|on) [`'\"]?(?:main|master)\b"
+    r"|已(?:在|由)[^\n。]{0,25}#\d|新版已实现|替代实现|已过时"
     rf"|\b(?:merged|cherry[- ]?picked) (?:in|into)(?: here)?\W+{PR_OR_COMMIT}|\bvia this PR\W+{PR_OR_COMMIT}"
     rf"|\bduplicate\b(?: \w+){{0,2}} {PR_OR_COMMIT}|\bcontinued (?:it|this) in {PR_OR_COMMIT}", re.I | re.M)
 STALE = re.compile(r"\bclos\w+\b[^.\n]{0,60}\b(?:stale|inactiv\w+|abandoned|no (?:activity|response|reply|updates?))\b|\bstale\b[^.\n]{0,40}\bclos", re.I)
@@ -157,11 +167,14 @@ def main() -> int:
     run = sub.add_parser("run")
     run.add_argument("--out", required=True)
     run.add_argument("--reserve", type=int, default=1500, help="wait for the next hour when fewer requests than this are left (default 1500)")
-    for name in ("sample", "score"):
-        sub.add_parser(name).add_argument("out")
+    run.add_argument("--give-up", action="store_true", help="count the PRs GitHub still gives no answer about as unread, instead of trying again")
+    sample = sub.add_parser("sample")
+    sample.add_argument("out")
+    sample.add_argument("--to", required=True, help="a new folder outside the repository, for the two readers")
+    sub.add_parser("score").add_argument("out")
     args = parser.parse_args()
     out = Path(args.out)
-    return {"pick": _pick, "run": lambda out: _run(out, args.reserve), "sample": _sample, "score": _score}[args.command](out)
+    return {"pick": _pick, "run": lambda out: _run(out, args.reserve, args.give_up), "sample": lambda out: _sample(out, Path(args.to)), "score": _score}[args.command](out)
 
 
 # ── the projects and their PRs ───────────────────────────────────────────
@@ -231,7 +244,7 @@ def look(gh: GitHub, repo: dict, project: dict) -> list[dict]:
         return []
     pulls = listing(gh, name, LOOK_BACK)
     why = sift(pulls, main)[1]
-    talk = more(gh, name, "talk", [p["number"] for p in pulls if not p["merged"] and why[p["number"]] in ("", *RULES[-3:])], TALK)
+    talk = more(gh, name, "talk", [p["number"] for p in pulls if not p["merged"] and why[p["number"]] in ("", *RULES[-4:])], TALK)
     pulls = [pull | talk.get(pull["number"], {}) for pull in pulls]
     inside, why = sift(pulls, main)
     rules = Counter(reason for reason in why.values() if reason)
@@ -273,7 +286,7 @@ def sift(pulls: list[dict], main: str) -> tuple[set[str], dict[int, str]]:
 
 
 RULES = ("a bot's", "no author", "a draft", "another base branch", "a backport", "a revert", "a release", "merged by its author", "merged by a bot for a maintainer",
-         "closed by its author", "closed by nobody known", "landed by hand", "superseded", "closed by a bot or as stale")
+         "closed by its author", "closed by nobody known", "edited after it was closed", "landed by hand", "superseded", "closed by a bot or as stale")
 
 
 def left_out(pull: dict, main: str, inside: set[str], taken_over: set[int]) -> str:
@@ -297,11 +310,16 @@ def left_out(pull: dict, main: str, inside: set[str], taken_over: set[int]) -> s
     if pull["merged"]:
         if who and who["login"] == author["login"]:
             return "merged by its author"
-        return "merged by a bot for a maintainer" if (not who or is_bot(who)) and author["login"] in inside else ""
-    if not who:
+        if (not who or is_bot(who)) and author["login"] in inside:
+            return "merged by a bot for a maintainer"
+    elif not who:
         return "closed by nobody known"
-    if who["login"] == author["login"]:
+    elif who["login"] == author["login"]:
         return "closed by its author"
+    if (pull["lastEditedAt"] or "") > pull["closedAt"]:  # replay reads today's description
+        return "edited after it was closed"
+    if pull["merged"]:
+        return ""
     comments = [c for c in pull.get("comments", {"nodes": []})["nodes"] if c["author"] and not is_bot(c["author"])]
     said = "\n".join(comment["body"] for comment in comments)
     others = "\n".join(comment["body"] for comment in comments if comment["author"]["login"] != author["login"])
@@ -434,11 +452,29 @@ def raw_path(out: Path, pr: dict) -> Path:
     return out / "raw" / f"{pr['repo'].replace('/', '__')}__{pr['pr']}.json"
 
 
-def _run(out: Path, reserve: int) -> int:
+class Session(replay.ReadOnlySession):
+    """Knows which reads GitHub gave no answer to. The checks go on without a
+    file they couldn't read, and the label would be of a PR read in part."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.unanswered: set[tuple] = set()
+
+    def request(self, method, url, *args, **kwargs):
+        response = super().request(method, url, *args, **kwargs)
+        read = url, str(kwargs.get("params"))
+        if response.status_code in (403, 429) or response.status_code >= 500:
+            self.unanswered.add(read)
+        else:
+            self.unanswered.discard(read)
+        return response
+
+
+def _run(out: Path, reserve: int, give_up: bool = False) -> int:
     prs = json.loads((out / "prs.json").read_text(encoding="utf-8"))
     (out / "raw").mkdir(exist_ok=True)
     same_version(out / "raw" / "run.json")
-    session = replay.ReadOnlySession()
+    session = Session()
     failed = 0
     for repo, mine in groupby(prs, key=lambda pr: pr["repo"]):
         todo = [pr for pr in mine if not raw_path(out, pr).exists()]
@@ -450,13 +486,23 @@ def _run(out: Path, reserve: int) -> int:
         ctx = Context(gh=gh, policy=Policy(), model=None, bot="-", log=lines.append)
         for pr in todo:
             lines.clear()
+            session.unanswered.clear()
             before = session.calls
             try:
                 saved = patiently(session, reserve, lambda: one(ctx, pr))
-            except (GitHubError, requests.RequestException) as exc:
+                if session.unanswered:
+                    raise GitHubError(0, "a part of the PR couldn't be read")
+            except requests.RequestException as exc:
                 failed += 1
-                print(f"{repo}#{pr['pr']}: {type(exc).__name__}, to be tried again", flush=True)
+                print(f"{repo}#{pr['pr']}: {type(exc).__name__}, to be tried again. Waiting {OFFLINE // 60} minutes", flush=True)
+                time.sleep(OFFLINE)
                 continue
+            except GitHubError as exc:
+                if not give_up:
+                    failed += 1
+                    print(f"{repo}#{pr['pr']}: {type(exc).__name__}, to be tried again", flush=True)
+                    continue
+                saved = {"unread": True}
             path = raw_path(out, pr)
             path.with_suffix(".part").write_text(json.dumps({**pr, **saved, "requests": session.calls - before, "log": lines}, indent=1) + "\n", encoding="utf-8")
             path.with_suffix(".part").replace(path)
@@ -526,10 +572,13 @@ def same_version(path: Path) -> None:
 # ── the PRs to read by hand ──────────────────────────────────────────────
 
 
-def _sample(out: Path) -> int:
-    """read.csv, without labels or outcomes, and the pages to read in the cache."""
+def _sample(out: Path, to: Path) -> int:
+    """read.csv, which says what PR each page is, and a folder for each
+    reader with the pages, the instructions and an empty marks.csv."""
     if (out / "read.csv").exists():
         sys.exit(f"{out / 'read.csv'} is there already: drawing again would lose the marks.")
+    if HERE.parent in to.resolve().parents:
+        sys.exit("Choose a folder outside the repository, which has the outcomes and the labels.")
     prs, missing, _ = load(out)
     if missing:
         sys.exit(f"{missing} pinned PRs aren't collected yet. Finish `run` first.")
@@ -545,16 +594,28 @@ def _sample(out: Path) -> int:
     random.Random(f"{SEED} order").shuffle(drawn)
     pages = []
     for number, pr in enumerate(drawn, start=1):
-        pull = GitHub(_token(), pr["repo"]).pull(pr["pr"])
-        pages.append(f"# {number}. {pull['title']}\n\n{pr['repo']}, +{pr['added']}/-{pr['size'] - pr['added']} lines, CI: {pr['ci']}\n"
-                     f"The change: https://patch-diff.githubusercontent.com/raw/{pr['repo']}/pull/{pr['pr']}.diff\n\n{pull['body'] or '(no description)'}\n")
-    (CACHE / "triage-read.md").write_text("\n\n---\n\n".join(pages), encoding="utf-8")
-    with (out / "read.csv").open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.writer(handle)
-        writer.writerow(["no", "repo", "pr", *READ_COLUMNS])
-        writer.writerows([number, pr["repo"], pr["pr"], *[""] * len(READ_COLUMNS)] for number, pr in enumerate(drawn, start=1))
-    print(f"{len(drawn)} PRs to read, in {CACHE / 'triage-read.md'}. Mark them in {out / 'read.csv'}.")
+        gh = GitHub(_token(), pr["repo"])
+        pull, diff = gh.pull(pr["pr"]), gh.pull_diff(pr["pr"])
+        cut = f"\n\n(The diff goes on for {len(diff) - READ_DIFF:,} more characters.)" if len(diff) > READ_DIFF else ""
+        pages.append(f"# {number}. {pull['title']}\n\n{pr['repo']}, +{pr['added']}/-{pr['size'] - pr['added']} lines, CI: {pr['ci']}\n\n"
+                     f"## Its description\n\n{pull['body'] or '(none)'}\n\n## Its diff\n\n{diff[:READ_DIFF]}{cut}\n")
+    for reader in READERS:
+        folder = to / f"reader-{reader}"
+        (folder / "pages").mkdir(parents=True)
+        shutil.copy(out / "reading.md", folder / "README.md")
+        for number, page in enumerate(pages, start=1):
+            (folder / "pages" / f"{number:03}.md").write_text(page, encoding="utf-8")
+        _write(folder / "marks.csv", ["no", *QUESTIONS, "note"], [(number,) for number in range(1, len(drawn) + 1)])
+    _write(out / "read.csv", ["no", "repo", "pr", "why_closed"], ((number, pr["repo"], pr["pr"]) for number, pr in enumerate(drawn, start=1)))
+    print(f"{len(drawn)} PRs to read, in {to}. Each reader's marks.csv goes to {out / 'read-1.csv'} or read-2.csv.")
     return 0
+
+
+def _write(path: Path, columns: list[str], rows) -> None:
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(columns)
+        writer.writerows([*row, *[""] * (len(columns) - len(row))] for row in rows)
 
 
 # ── the summary ──────────────────────────────────────────────────────────
@@ -575,7 +636,7 @@ def load(out: Path) -> tuple[list[dict], int, Counter]:
         saved = json.loads(path.read_text(encoding="utf-8"))
         row = saved.get("row")
         if not row or not row["key"]:
-            unlabelled["changed or gone since it was pinned" if not row else row["note"]] += 1
+            unlabelled["GitHub gave no answer" if saved.get("unread") else "changed or gone since it was pinned" if not row else row["note"]] += 1
             continue
         prs.append({**pr, "key": row["key"], "ci": row["ci"], "added": row["additions"], "size": row["additions"] + row["deletions"],
                     "merged": pr["stratum"] != "declined"})
@@ -599,6 +660,12 @@ def share(prs: list[dict], among, hit) -> dict[str, tuple[float, float]]:
             sums[pr["repo"]][0] += hit(pr) * pr["weight"]
             sums[pr["repo"]][1] += pr["weight"]
     return {repo: (hits, all_) for repo, (hits, all_) in sums.items()}
+
+
+def alike(sums: dict, mine: dict) -> dict:
+    """`sums`, with each project weighing what it does in `mine`. Otherwise a
+    label that is only more common where more is merged would look right."""
+    return {repo: (sums[repo][0] / sums[repo][1] * weight, weight) for repo, (_, weight) in mine.items()}
 
 
 def estimate(repos: list[str], one: dict, other: dict | None = None) -> tuple[float, float, float] | None:
@@ -656,13 +723,14 @@ def numbers(prs: list[dict]) -> dict:
         found[f"merged {key}"] = estimate(repos, share(prs, lambda pr: pr["key"] == key, merged))
     for key, right in (("ready", merged), ("low_effort", declined), ("needs_work", declined)):
         mine = share(prs, lambda pr: pr["key"] == key, right)
-        found |= {f"right {key}": estimate(repos, mine), f"lift {key}": estimate(repos, mine, base[key])}
+        found |= {f"right {key}": estimate(repos, mine), f"lift {key}": estimate(repos, mine, alike(base[key], mine))}
         if key != "needs_work":
             chosen = by_size(prs, key)
-            size = share(prs, lambda pr: (pr["repo"], pr["pr"]) in chosen, right)
+            size = alike(share(prs, lambda pr: (pr["repo"], pr["pr"]) in chosen, right), mine)
             found |= {f"size {key}": estimate(repos, size), f"over size {key}": estimate(repos, mine, size)}
     passing = share(prs, lambda pr: pr["ci"] == "passed", merged)
-    found |= {"ci ready": estimate(repos, passing), "over ci ready": estimate(repos, share(prs, lambda pr: pr["key"] == "ready", merged), passing)}
+    both = {repo: sums for repo, sums in share(prs, lambda pr: pr["key"] == "ready", merged).items() if repo in passing}
+    found |= {"ci ready": estimate(repos, passing), "over ci ready": estimate(repos, both, alike(passing, both))}
     for who, among in WHO.items():
         found[f"low effort if merged, {who}"] = estimate(repos, share(prs, lambda pr: pr["merged"] and among(pr), lambda pr: pr["key"] == "low_effort"))
         found[f"right ready, {who}"] = estimate(repos, share(prs, lambda pr: pr["key"] == "ready" and among(pr), merged))
@@ -748,28 +816,41 @@ def render(prs: list[dict], missing: int, unlabelled: Counter, marks: list[str])
 
 
 def read_marks(out: Path, prs: list[dict]) -> list[str]:
-    """What the readers said, by label, once read.csv is marked."""
+    """What the two readers said, by label, once both are done."""
     if not (out / "read.csv").exists():
         return []
-    with (out / "read.csv").open(encoding="utf-8", newline="") as handle:
-        rows = list(csv.DictReader(handle))
+
+    def rows(name: str) -> list[dict]:
+        with (out / name).open(encoding="utf-8", newline="") as handle:
+            return list(csv.DictReader(handle))
+
+    drawn = rows("read.csv")
     labels = {(pr["repo"], str(pr["pr"])): pr["key"] for pr in prs}
-    unmarked = sum(1 for row in rows if not (row["start_review"] and row["checked"]))
-    lines = ["", "## Read by hand", "", f"{len(rows)} PRs, read without their label or outcome."]
-    if unmarked:
-        return lines + ["", f"**{unmarked} of them aren't marked yet.**"]
-    lines += ["", "| Label | PRs | Would start reviewing it | Its author checked it |", "| --- | --- | --- | --- |"]
-    for key in KEYS:
-        mine = [row for row in rows if labels.get((row["repo"], row["pr"])) == key]
-        cells = []
-        for column in ("start_review", "checked"):
-            yes, no = (sum(row[column] == answer for row in mine) for answer in ("yes", "no"))
-            low, high = wilson(yes, yes + no) if yes + no else (0, 1)
-            cells.append(f"{yes} of {yes + no} ({low:.0%} to {high:.0%}), {len(mine) - yes - no} can't tell")
-        lines.append(f"| `{key}` | {len(mine)} | {' | '.join(cells)} |")
-    why = Counter(row["why_closed"] for row in rows if row["why_closed"])
+    keys = {row["no"]: labels.get((row["repo"], row["pr"])) for row in drawn}
+    lines = ["", "## Read by two coding agents", "",
+             f"{len(drawn)} PRs. **No person read them.** Neither agent was shown a label, an outcome or the other's marks. A maintainer's reading would be worth more. "
+             "The PRs were drawn by label from a list with more declined ones than there are, so these are shares of the PRs read, not of all PRs with the label."]
+    marks = [{row["no"]: row for row in rows(name)} for name in (f"read-{reader}.csv" for reader in READERS) if (out / name).exists()]
+    missing = sum(mark.get(no, {}).get(question) not in ANSWERS for mark in marks for no in keys for question in QUESTIONS)
+    if len(marks) < len(READERS) or missing:
+        return lines + ["", f"**Not finished: {len(marks)} of {len(READERS)} readers' marks are in, with {missing} answers missing.**"]
+    for question, heading in QUESTIONS.items():
+        lines += ["", f"| {heading} | PRs | " + " | ".join(f"Agent {reader}" for reader in READERS) + " | Same answer |", "| --- | --- |" + " --- |" * (len(READERS) + 1)]
+        for key in KEYS:
+            mine = [no for no in keys if keys[no] == key]
+            cells = []
+            for mark in marks:
+                yes, no_ = (sum(mark[no][question] == answer for no in mine) for answer in ("yes", "no"))
+                low, high = wilson(yes, yes + no_) if yes + no_ else (0, 1)
+                cells.append(f"{yes} of {yes + no_} ({low:.0%} to {high:.0%}), {len(mine) - yes - no_} can't tell")
+            lines.append(f"| `{key}` | {len(mine)} | {' | '.join(cells)} | {sum(marks[0][no][question] == marks[1][no][question] for no in mine)} |")
+        same = sum(marks[0][no][question] == marks[1][no][question] for no in keys) / len(keys)
+        chance = sum(math.prod(sum(mark[no][question] == answer for no in keys) / len(keys) for mark in marks) for answer in ANSWERS)
+        lines += ["", f"The two gave the same answer on {same:.0%} of the PRs; by chance it would be {chance:.0%}."]
+    why = Counter(row["why_closed"] for row in drawn if row["why_closed"])
     if why:
-        lines += ["", "Why the `ready` ones that were declined were closed: " + ", ".join(f"{n} {reason}" for reason, n in why.most_common()) + "."]
+        lines += ["", "Why the `ready` ones that were declined were closed, by a third agent that saw the outcome: "
+                  + ", ".join(f"{n} {reason}" for reason, n in why.most_common()) + "."]
     return lines
 
 

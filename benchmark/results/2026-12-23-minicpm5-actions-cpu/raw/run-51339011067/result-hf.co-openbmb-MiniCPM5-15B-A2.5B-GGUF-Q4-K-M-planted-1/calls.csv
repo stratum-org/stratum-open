@@ -1,0 +1,11 @@
+case,model,variant,version,pass,ok,seconds,prompt_tokens,read_tokens,output_tokens,read_seconds,write_seconds
+pallets/flask#5899,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,review,yes,101.8,2118,2118,66,82.314,7.576
+pallets/flask#5899,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,logic,yes,181.0,2242,2228,726,88.353,92.546
+pallets/jinja#2026,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,review,yes,112.3,2980,2360,78,101.867,10.39
+pallets/jinja#2026,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,logic,yes,215.2,3104,2360,782,104.414,110.68
+pydantic/pydantic#14244,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,review,yes,249.4,4938,4924,73,237.008,12.274
+pydantic/pydantic#14244,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,logic,yes,319.9,5062,5048,428,245.238,74.568
+scrapy/scrapy#8431,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,review,yes,251.1,2427,2413,1159,98.233,152.788
+scrapy/scrapy#8431,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,logic,yes,209.1,2551,2537,796,103.354,105.701
+Textualize/rich#4006,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,review,yes,283.7,3502,3488,860,153.959,129.685
+Textualize/rich#4006,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,logic,yes,249.0,3626,3612,613,157.997,90.906

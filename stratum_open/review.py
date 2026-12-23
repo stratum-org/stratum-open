@@ -15,7 +15,7 @@ import json
 import re
 import traceback
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from typing import Any, Callable, Collection
 
 from stratum_open import diff as diffs
 from stratum_open.diff import FileDiff, Packed
@@ -327,7 +327,7 @@ def review(
         if logic_system:
             # An extra, like the verify pass: a failed call here leaves the chunk read.
             read.append(_ask(model, logic_system, user, policy, log, result.calls, "logic")[0] or {})
-        batches += [_kept(each.get("findings"), by_path, policy, result) for each in read]
+        batches += [_kept(each.get("findings"), by_path, policy, result, packed.chunk_paths[index]) for each in read]
     result.findings = _agreed(batches) if logic_system else [f for batch in batches for f in batch]
     result.findings = _fewer(result.findings)
     if policy.review.quiet:  # before the verify pass, so one claim costs one call
@@ -442,12 +442,14 @@ def read_reply(reply: Reply, call: dict[str, Any], system: str, user: str, polic
     return data, whole
 
 
-def _kept(raw_findings: Any, by_path: dict[str, FileDiff], policy: Policy, result: Any) -> list[Finding]:
-    """One answer's findings that can be used; the rest are counted in `result.dropped`."""
+def _kept(raw_findings: Any, by_path: dict[str, FileDiff], policy: Policy, result: Any, asked: Collection[str] = ()) -> list[Finding]:
+    """One answer's findings that can be used; the rest are counted in
+    `result.dropped`. `asked`: the paths in the chunk it's the answer to."""
     kept = []
     for raw in raw_findings if isinstance(raw_findings, list) else []:
         paths = _match_path(_text(raw.get("file"), 300), by_path) if isinstance(raw, dict) else []
-        if len(paths) > 1:  # the code it quotes can tell which
+        if len(paths) > 1:  # the chunk it was shown can tell which, or else the code it quotes
+            paths = [path for path in paths if path in asked] or paths
             paths = [path for path in paths if _locate(_text(raw.get("code"), 2000), by_path[path], near=None)] or paths
         finding = _to_finding(raw, by_path[paths[0]]) if paths else None
         # "Update query has no WHERE clause" starts like narration too, and a missed critical one costs the most.
@@ -840,7 +842,8 @@ def _match_path(name: str, by_path: dict[str, FileDiff]) -> list[str]:
         name = name[2:]
     if name in by_path:
         return [name]
-    return [path for path in by_path if path.endswith("/" + name) or name.endswith("/" + path)]
+    whole = max((path for path in by_path if name.endswith("/" + path)), key=len, default="")  # `./api/util.py` doesn't mean util.py
+    return [path for path in by_path if path.endswith("/" + name) or path == whole]
 
 
 # An @name, as GitHub would link it. GitHub links any @name that doesn't

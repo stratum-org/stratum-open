@@ -199,8 +199,23 @@ def test_a_folder_called_a_or_b_isnt_taken_for_the_prefix_git_writes(file, paths
     assert [f.path for f in named(file, dict.fromkeys(paths, "y = x / 0")).findings] == [meant]
 
 
+def test_a_name_that_holds_a_whole_path_means_that_file():
+    result = named("./api/util.py", dict.fromkeys(("util.py", "api/util.py", "web/util.py"), "y = x / 0"))
+    assert [f.path for f in result.findings] == ["api/util.py"] and result.complete
+
+
 def test_the_quoted_code_tells_which_file_a_shortened_path_is():
     result = named("util.py", {"api/util.py": "w = 1", "web/util.py": "y = x / 0"})
+    assert [f.path for f in result.findings] == ["web/util.py"] and result.complete
+
+
+def test_the_chunk_the_model_was_shown_tells_which_file_a_shortened_path_is():
+    added = "+y = x / 0\n" * 400
+    diff = "".join(f"diff --git a/{p} b/{p}\n--- a/{p}\n+++ b/{p}\n@@ -1 +1,401 @@\n x = 1\n{added}" for p in ("api/util.py", "web/util.py"))
+    found = {"file": "util.py", "code": "y = x / 0", "line": 2, "severity": "high", "category": "bug", "title": "Division by zero", "detail": "Always fails."}
+    result = review(title="t", description="", files=parse_diff(diff), policy=parse_policy("review:\n  context_tokens: 8000\n  max_chunks: 2\n"),
+                    model=FakeModel(answer(findings=[]), answer(findings=[found])))
+    assert result.packed.chunk_paths == [["api/util.py"], ["web/util.py"]]
     assert [f.path for f in result.findings] == ["web/util.py"] and result.complete
 
 

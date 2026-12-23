@@ -1,0 +1,384 @@
+"""benchmark/triage_labels.py: the rules that leave a PR out, the pinned list,
+the collector and the scorer. No network: GitHub is a fake, and every label
+scored here is made up."""
+
+import csv
+import json
+import sys
+from collections import Counter
+from pathlib import Path
+
+import pytest
+import requests
+from fakes import FakeGitHub
+
+from stratum_open.github.api import GitHubError
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "benchmark"))
+
+import triage_labels  # noqa: E402
+
+PINNED = triage_labels.HERE / "results" / "2026-12-23-triage-labels"
+
+
+@pytest.fixture(autouse=True)
+def no_network(monkeypatch):
+    def refuse(self, method, url, **kwargs):
+        raise AssertionError(f"a request left for {url}")
+
+    monkeypatch.setattr(requests.Session, "request", refuse)
+
+
+# ── the rules ────────────────────────────────────────────────────────────
+
+
+def person(login, kind="User"):
+    return {"login": login, "__typename": kind}
+
+
+def listed(merged=True, by="maria", said=(), **fields):
+    """A PR as GitHub lists it, opened by carol and decided on by maria."""
+    who = by if by is None or isinstance(by, dict) else person(by)
+    closer = fields.pop("closer", None)
+    return {
+        "number": 7, "title": "Parse dates with spaces", "body": "", "createdAt": "2026-06-01T10:00:00Z", "closedAt": "2026-06-03T10:00:00Z",
+        "merged": merged, "lastEditedAt": None, "isDraft": False, "baseRefName": "main", "headRefName": "fix-dates", "author": person("carol"),
+        "authorAssociation": "NONE", "mergedBy": who if merged else None, "labels": {"nodes": []},
+        "closed": {"nodes": [{"actor": who, "closer": closer}]},
+        "comments": {"nodes": [{"author": person(login) if isinstance(login, str) else login, "body": body} for login, body in said]}, **fields,
+    }
+
+
+@pytest.mark.parametrize(("rule", "pull"), [
+    ("", listed()),
+    ("", listed(merged=False)),
+    ("", listed(merged=False, said=[("maria", "Thanks, but we don't want this.")])),
+    ("a bot's", listed(author=person("renovate", "Bot"))),
+    ("a bot's", listed(author=person("k8s-ci-robot"))),
+    ("", listed(author=person("abbott"))),
+    ("no author", listed(author=None)),
+    ("a draft", listed(merged=False, isDraft=True)),
+    ("another base branch", listed(baseRefName="release-1.2")),
+    ("a backport", listed(title="[1.2] Parse dates with spaces")),
+    ("a backport", listed(headRefName="backport/1.2/411")),
+    ("a revert", listed(title='Revert "Parse dates"')),
+    ("a revert", listed(title="fix(dates): re-land the parser")),
+    ("a release", listed(title="chore: release 1.4.0")),
+    ("a release", listed(title="Prepare the 2.0 release")),
+    ("", listed(title="Release the lock before waiting")),
+    ("", listed(title="Bump the timeout to 30s")),
+    ("merged by its author", listed(by="carol")),
+    ("merged by a bot for a maintainer", listed(by=person("github-merge-queue", "Bot"), author=person("maria"))),
+    ("", listed(by=person("github-merge-queue", "Bot"))),
+    ("closed by its author", listed(merged=False, by="carol")),
+    ("closed by nobody known", listed(merged=False, by=None)),
+    ("landed by hand", listed(merged=False, closer={"__typename": "Commit"})),
+    ("landed by hand", listed(merged=False, said=[("maria", "Thanks! Merged in 1a2b3c4d.")])),
+    ("landed by hand", listed(merged=False, labels={"nodes": [{"name": "Merged"}]})),
+    ("", listed(merged=False, said=[("carol", "Rebased and merged as 1a2b3c4d on my branch.")])),
+    ("", listed(merged=False, said=[("maria", "Also merged latest `upstream/main` (`1a2b3c4d`).")])),
+    ("superseded", listed(merged=False, closer={"__typename": "PullRequest"})),
+    ("superseded", listed(merged=False, said=[("carol", "Superseded by #12.")])),
+    ("superseded", listed(merged=False, said=[("maria", "Closing in favour of #12, thanks.")])),
+    ("superseded", listed(merged=False, said=[("maria", "This was already fixed in main by someone else.")])),
+    ("superseded", listed(merged=False, said=[("maria", "Thanks! #12 made the same change (and tests it).")])),
+    ("superseded", listed(merged=False, said=[("maria", "Thanks, we've addressed this differently.")])),
+    ("superseded", listed(merged=False, said=[("carol", "Thanks for fixing this in #12.")])),
+    ("superseded", listed(merged=False, said=[("maria", "This fix was merged in here - https://github.com/a/b/pull/12.")])),
+    ("superseded", listed(merged=False, said=[("maria", "duplicate with #12")])),
+    ("superseded", listed(merged=False, said=[("maria", "I've continued it in #12, with your commits.")])),
+    ("", listed(merged=False, said=[("maria", "Closing for the same reason as #12.")])),
+    ("", listed(merged=False, said=[(person("coderabbitai", "Bot"), "Superseded by #12.")])),
+    ("superseded", listed(merged=False, number=9)),
+    ("closed by a bot or as stale", listed(merged=False, by=person("stale", "Bot"))),
+    ("closed by a bot or as stale", listed(merged=False, said=[("maria", "Closing this as stale.")])),
+])
+def test_a_rule_leaves_out_the_prs_whose_outcome_says_nothing(rule, pull):
+    assert triage_labels.left_out(pull, "main", inside={"maria"}, taken_over={9}) == rule
+    assert not rule or rule in triage_labels.RULES
+
+
+def test_who_has_write_access_is_seen_from_what_they_merge_and_close():
+    pulls = [listed(number=1), listed(number=2, merged=False, by="omar"), listed(number=3, author=person("dana"), by="dana"),
+             listed(number=4, author=person("lee"), authorAssociation="MEMBER", title="Continues #2", body="It takes over from #1.")]
+    inside, why = triage_labels.sift(pulls, "main")
+    assert inside == {"maria", "omar", "lee"}
+    assert why == {1: "", 2: "superseded", 3: "merged by its author", 4: ""}
+
+
+@pytest.mark.parametrize(("same", "since"), [
+    (True, {}),
+    (True, {"lastEditedAt": "2026-06-01T10:20:00Z"}),
+    (False, {"lastEditedAt": "2026-06-02T10:00:00Z"}),
+    (False, {"commits": {"nodes": [{"commit": {"committedDate": "2026-06-02T10:00:00Z"}}]}}),
+    (False, {"forced": {"nodes": [{"createdAt": "2026-06-02T10:00:00Z"}]}}),
+])
+def test_a_pr_is_as_it_was_opened_until_a_push_or_an_edit(same, since):
+    pull = {**listed(), "commits": {"nodes": [{"commit": {"committedDate": "2026-05-31T10:00:00Z"}}]}, "forced": {"nodes": []}, **since}
+    assert triage_labels.unchanged(pull) is same
+
+
+# ── the pinned list ──────────────────────────────────────────────────────
+
+
+def test_the_pinned_list_is_what_the_protocol_says():
+    prs = json.loads((PINNED / "prs.json").read_text(encoding="utf-8"))
+    with (PINNED / "projects.csv").open(encoding="utf-8", newline="") as handle:
+        chosen = {row["repo"]: row for row in csv.DictReader(handle) if not row["left_out"]}
+    assert len({(pr["repo"], pr["pr"]) for pr in prs}) == len(prs)
+    assert {pr["repo"] for pr in prs} == set(chosen)
+    assert not {repo.lower() for repo in chosen} & triage_labels.used()
+    for repo, row in chosen.items():
+        for stratum in triage_labels.DRAW:
+            mine = [pr for pr in prs if (pr["repo"], pr["stratum"]) == (repo, stratum)]
+            assert len(mine) == int(row[f"drawn: {stratum}"]) == min(triage_labels.DRAW[stratum], int(row[f"in: {stratum}"]))
+            assert sum(pr["weight"] for pr in mine) == pytest.approx(int(row[f"in: {stratum}"]), abs=0.01)
+            assert all(pr["first"] for pr in mine) if stratum == "merged, first" else not any(pr["first"] and pr["stratum"] == "merged, other" for pr in mine)
+
+
+# ── the collector ────────────────────────────────────────────────────────
+
+
+DIFF = "diff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1,2 @@\n x = 1\n+y = 2\n"
+
+
+class Pulls(FakeGitHub):
+    def __init__(self):
+        super().__init__(diff=DIFF)
+        self.pulls.clear()
+        self.read: list[int] = []
+        self.broken: dict[int, GitHubError] = {}
+        for number in (1, 2, 3):
+            self.pulls[number] = {
+                "number": number, "state": "closed", "draft": False, "title": "Add y", "body": "", "user": {"login": "carol"}, "labels": [],
+                "head": {"sha": f"{number:040x}", "ref": "y"}, "base": {"ref": "main", "repo": {"default_branch": "main"}}, "closed_at": "2026-06-03T10:00:00Z",
+                "merged_at": "2026-06-03T10:00:00Z" if number < 3 else None, "html_url": "",
+            }
+
+    def pull(self, number):
+        self.read.append(number)
+        if number in self.broken:
+            raise self.broken.pop(number)
+        return self.pulls[number]
+
+
+@pytest.fixture
+def collect(tmp_path, monkeypatch):
+    """Runs the collector on three pinned PRs of a fake project."""
+    gh = Pulls()
+    prs = [{"repo": "acme/widget", "pr": n, "head": f"{n:040x}", "stratum": "declined" if n == 3 else "merged, other", "weight": 1.0,
+            "first": False, "inside": False, "unchanged": True} for n in (1, 2, 3)]
+    (tmp_path / "prs.json").write_text(json.dumps(prs))
+    monkeypatch.setattr(triage_labels, "GitHub", lambda token, repo, **options: gh)
+    monkeypatch.setattr(triage_labels, "_token", lambda: "t")
+    monkeypatch.setattr(triage_labels, "same_version", lambda path: None)
+
+    def run(reserve=1500):
+        return triage_labels._run(tmp_path, reserve)
+
+    run.gh, run.out = gh, tmp_path
+    run.saved = lambda: {path.name: json.loads(path.read_text()) for path in sorted((tmp_path / "raw").glob("*.json"))}
+    return run
+
+
+def test_each_pinned_pr_is_replayed_once_and_no_label_is_said(collect, capsys):
+    assert collect() == 0
+    saved = collect.saved()
+    assert list(saved) == [f"acme__widget__{n}.json" for n in (1, 2, 3)]
+    assert {row["row"]["key"] for row in saved.values()} <= set(triage_labels.KEYS)
+    assert [row["row"]["outcome"] for row in saved.values()] == ["merged", "merged", "closed unmerged"]
+    assert "carol" not in json.dumps(saved)
+    said = capsys.readouterr()
+    assert "3 of 3 PRs saved" in said.out
+    for word in ("ready", "low", "effort", "needs", "evidence"):
+        assert word not in said.out + said.err
+    assert collect() == 0 and collect.gh.read == [1, 2, 3]  # a second run has nothing left to read
+
+
+def test_a_stopped_run_goes_on_where_it_was(collect):
+    collect.gh.broken[2] = GitHubError(502, "no")
+    assert collect() == 2
+    assert list(collect.saved()) == ["acme__widget__1.json", "acme__widget__3.json"]
+    assert collect() == 0
+    assert collect.gh.read == [1, 2, 3, 2]
+
+
+def test_a_pr_that_isnt_what_was_pinned_gets_no_label(collect):
+    collect.gh.pulls[1]["head"]["sha"] = "f" * 40
+    collect.gh.pulls[3]["merged_at"] = "2026-12-24T10:00:00Z"
+    collect.gh.broken[2] = GitHubError(404, "gone")
+    assert collect() == 0
+    assert [("row" in row, row.get("changed")) for row in collect.saved().values()] == [(False, True)] * 3
+
+
+class Clock:
+    """Stands in for `time` in the module under test alone."""
+
+    def __init__(self, session):
+        self.now, self.slept, self.session = 1000.0, [], session
+
+    def time(self):
+        return self.now
+
+    def sleep(self, seconds):
+        self.slept.append(seconds)
+        self.now += seconds
+        self.session.remaining = 5000
+
+    def __getattr__(self, name):
+        import time
+        return getattr(time, name)
+
+
+def test_it_waits_for_the_next_hour_below_the_reserve_and_after_a_rate_limit(monkeypatch):
+    session = triage_labels.replay.ReadOnlySession()
+    clock = Clock(session)
+    monkeypatch.setattr(triage_labels, "time", clock)
+    session.remaining, session.reset = 1499, 1600
+    assert triage_labels.patiently(session, 1500, lambda: "read") == "read"
+    assert clock.slept == [605]
+
+    answers = [GitHubError(403, "limit", rate_limited=True), "read"]
+    session.remaining, session.reset = 0, 2000
+
+    def read():
+        answer = answers.pop(0)
+        if isinstance(answer, GitHubError):
+            raise answer
+        return answer
+
+    assert triage_labels.patiently(session, 0, read) == "read"
+    assert clock.slept[1:] == [pytest.approx(400)]
+    with pytest.raises(GitHubError):
+        triage_labels.patiently(session, 0, lambda: (_ for _ in ()).throw(GitHubError(404, "gone")))
+
+
+# ── the scorer ───────────────────────────────────────────────────────────
+
+
+def made_up(out, label, *, size=lambda i: i * 7 % 60):
+    """12 projects, each with 35 merged PRs drawn from 70, 12 of them by
+    first-time contributors, and 25 declined ones drawn from 25. `label(merged,
+    i)` is the label of the i-th, and its size says nothing of its outcome."""
+    (out / "raw").mkdir()
+    prs = []
+    for project in range(12):
+        for i in range(60):
+            merged = i < 35
+            pr = {"repo": f"acme/p{project}", "pr": i, "head": "", "stratum": "declined" if not merged else "merged, first" if i < 12 else "merged, other",
+                  "weight": 2.0 if merged else 1.0, "first": i < 12, "inside": False, "unchanged": i % 2 == 0}
+            prs.append(pr)
+            row = {"key": label(merged, i), "ci": "passed", "additions": size(i), "deletions": 0, "note": ""}
+            triage_labels.raw_path(out, pr).write_text(json.dumps({**pr, "row": row}))
+    (out / "prs.json").write_text(json.dumps(prs))
+
+
+def scored(out, monkeypatch):
+    monkeypatch.setattr(triage_labels, "DRAWS", 200)
+    prs, missing, _ = triage_labels.load(out)
+    found = triage_labels.numbers(prs)
+    return prs, missing, found, triage_labels.verdicts(prs, found, triage_labels.numbers([pr for pr in prs if pr["unchanged"]]))
+
+
+def test_the_draw_is_undone(tmp_path, monkeypatch):
+    made_up(tmp_path, lambda merged, i: "ready" if merged or i >= 50 else "needs_work", size=lambda i: i)
+    prs, missing, found, verdicts = scored(tmp_path, monkeypatch)
+    assert missing == 0 and len(prs) == 720
+    # 70 merged and 25 declined in the project, not the 35 and 25 that were drawn.
+    assert found["base ready"][0] == pytest.approx(70 / 95)
+    assert found["right ready"][0] == pytest.approx(70 / 80)
+    assert found["lift ready"][0] == pytest.approx(70 / 80 - 70 / 95)
+    assert found["share ready"][0] == pytest.approx(80 / 95)
+    assert found["right needs_work"][0] == pytest.approx(1)
+    # The 45 smallest of each project: all 35 merged and 10 declined.
+    assert found["over size ready"][0] == pytest.approx(0)
+    assert verdicts["ready"][0] == "not to be trusted" and "size alone" in verdicts["ready"][1][0]
+    assert verdicts["low_effort"] == ("too few to say", ["0 PRs of 0 projects have it"])
+
+
+def test_a_big_project_counts_no_more_than_a_small_one(tmp_path):
+    made_up(tmp_path, lambda merged, i: "ready")
+    pinned = json.loads((tmp_path / "prs.json").read_text())
+    for pr in pinned:
+        pr["weight"] *= 10 if pr["repo"] == "acme/p0" else 1
+    (tmp_path / "prs.json").write_text(json.dumps(pinned))
+    weights = Counter()
+    for pr in triage_labels.load(tmp_path)[0]:
+        weights[pr["repo"]] += pr["weight"]
+    assert len(weights) == 12 and all(weight == pytest.approx(1) for weight in weights.values())
+
+
+def test_a_label_that_tells_the_two_apart_holds_up(tmp_path, monkeypatch):
+    made_up(tmp_path, lambda merged, i: "ready" if merged and i >= 20 else "low_effort" if not merged and i < 50 else "needs_human")
+    verdicts = scored(tmp_path, monkeypatch)[3]
+    assert verdicts == {"ready": ("holds up", []), "low_effort": ("holds up", [])}
+
+
+def test_low_effort_on_first_prs_that_were_merged_isnt_trusted(tmp_path, monkeypatch):
+    made_up(tmp_path, lambda merged, i: "low_effort" if i in (0, 2) or 35 <= i < 50 else "ready")
+    _, _, found, verdicts = scored(tmp_path, monkeypatch)
+    assert found["low effort if merged, first-time contributors"][0] == pytest.approx(2 / 12)
+    assert found["low effort if merged, others from outside"][0] == 0
+    assert verdicts["low_effort"] == ("not to be trusted", ["it may be on 10% or more of the merged PRs by first-time contributors"])
+
+
+def test_a_label_no_better_than_chance_isnt_trusted(tmp_path, monkeypatch):
+    made_up(tmp_path, lambda merged, i: ("ready", "low_effort")[i % 5 == 0])
+    verdicts = scored(tmp_path, monkeypatch)[3]
+    for verdict, against in verdicts.values():
+        assert verdict == "not to be trusted" and "it isn't shown to be right more often than giving every PR the label would be" in against
+
+
+def test_the_summary_says_what_is_missing_and_keeps_to_labels_and_shares(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(triage_labels, "DRAWS", 200)
+    made_up(tmp_path, lambda merged, i: "ready" if merged else "low_effort")
+    (tmp_path / "raw" / "acme__p0__0.json").unlink()
+    changed = tmp_path / "raw" / "acme__p0__1.json"
+    changed.write_text(json.dumps({**json.loads(changed.read_text()), "row": None, "changed": True}))
+    triage_labels._score(tmp_path)
+    text = (tmp_path / "summary.md").read_text(encoding="utf-8")
+    assert "**1 of the pinned PRs aren't collected yet" in text and "1 (changed or gone since it was pinned)" in text
+    assert "| `ready` | 418 (74%) | 0 (0%) | 74% (74% to 74%) |" in text
+    assert "| `low effort`: declined | 100% (100% to 100%) |" in text
+
+
+def test_the_sample_to_read_holds_no_label_and_no_outcome(tmp_path, monkeypatch):
+    made_up(tmp_path, lambda merged, i: triage_labels.KEYS[i % 4])
+    monkeypatch.setattr(triage_labels, "CACHE", tmp_path)
+    monkeypatch.setattr(triage_labels, "_token", lambda: "t")
+
+    class One:
+        def __init__(self, token, repo):
+            pass
+
+        def pull(self, number):
+            return {"title": f"Change {number}", "body": "Words.", "merged_at": "2026-06-03T10:00:00Z", "state": "closed"}
+
+    monkeypatch.setattr(triage_labels, "GitHub", One)
+    assert triage_labels._sample(tmp_path) == 0
+    with (tmp_path / "read.csv").open(encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    assert list(rows[0]) == ["no", "repo", "pr", *triage_labels.READ_COLUMNS]
+    labels = {(pr["repo"], str(pr["pr"])): pr["key"] for pr in triage_labels.load(tmp_path)[0]}
+    order = [labels[row["repo"], row["pr"]] for row in rows]
+    assert Counter(order) == triage_labels.READ and len(set(order[:20])) == 4  # shuffled, or the order would tell the label
+    assert max(Counter(zip(order, (row["repo"] for row in rows))).values()) <= triage_labels.READ_PER_PROJECT
+    assert len(rows) == sum(triage_labels.READ.values()) and not any(row[column] for row in rows for column in triage_labels.READ_COLUMNS)
+    pages = (tmp_path / "triage-read.md").read_text(encoding="utf-8")
+    assert not any(word in pages for word in ("merged", "closed", "declined", *triage_labels.KEYS))
+    with pytest.raises(SystemExit):  # drawing again would lose the marks
+        triage_labels._sample(tmp_path)
+
+    prs = triage_labels.load(tmp_path)[0]
+    assert "**120 of them aren't marked yet.**" in triage_labels.read_marks(tmp_path, prs)
+    ready = {(pr["repo"], str(pr["pr"])) for pr in prs if pr["key"] == "ready"}
+    for row in rows:
+        is_ready = (row["repo"], row["pr"]) in ready
+        row |= {"start_review": "yes" if is_ready else "no", "checked": "can't tell", "why_closed": "not wanted" if is_ready and row["no"] < "2" else ""}
+    with (tmp_path / "read.csv").open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+    marks = triage_labels.read_marks(tmp_path, prs)
+    assert "| `ready` | 40 | 40 of 40 (91% to 100%), 0 can't tell | 0 of 0 (0% to 100%), 40 can't tell |" in marks
+    assert marks[-1].endswith(f"{sum(row['why_closed'] != '' for row in rows)} not wanted.")

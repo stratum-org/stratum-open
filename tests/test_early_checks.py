@@ -625,6 +625,23 @@ def test_a_redraw_that_started_before_the_early_post_leaves_no_check_run_waiting
         ("completed", "failure"), ("completed", "neutral"), ("completed", "failure")]
 
 
+def test_a_redraw_posts_no_second_check_run_when_the_review_stops_beside_it():
+    """The stopped review takes the early run out of the summary too, but posts nothing newer than it."""
+    gh = GitHub(diff=CLEAN)
+    gh.issue_comments = lambda number: copy.deepcopy(gh.issue_comments_[number])
+    early = post_early(context(gh, FakeModel()), 7).early
+    threads = gh.review_threads
+
+    def then_stopped(number):
+        stop_early(gh, 7, HEAD, bot=BOT, name="Stratum", run_id=early.check_run, conclusion=early.conclusion)
+        return threads(number)
+
+    gh.review_threads = then_stopped
+    review_pull(context(gh, FakeModel()), 7, retry=False)
+    [run] = gh.checks
+    assert run["status"] == "completed" and "didn't finish" not in run["title"]
+
+
 def test_a_review_that_writes_its_summary_again_posts_a_newer_check_run_than_the_redraws():
     """The early run is older than the one of the redraw that replaced the summary, so completing it again wouldn't show."""
     gh = GitHub(diff=CLEAN)

@@ -662,8 +662,8 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         return review_pull(given, number, full=full, retry=retry, at=at, edited=edited, again=state)
     runs = [early.check_run if early else 0]
     # Once another run has replaced the early post, the ones after it post check runs newer than the early one, and a neutral
-    # one of those would hide a failure here. So the result is posted as the newest too.
-    if runs[0] and latest and early.encode() not in latest["body"]:
+    # one of those would hide a failure here. So a review's result is posted as the newest too.
+    if retry and runs[0] and latest and early.encode() not in latest["body"]:
         runs.append(0)
     new_state.ignored = list(dict.fromkeys(new_state.ignored + [moved.get(fp, fp) for fp in fresh.ignored]))
     new_state.ignored_rules = list(dict.fromkeys(new_state.ignored_rules + fresh.ignored_rules))

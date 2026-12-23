@@ -357,7 +357,7 @@ class GitHub:
         runs = [r for r in self.paginate(f"{self._r}/commits/{sha}/check-runs") if r.get("name") not in ignore]
         status = self.get(f"{self._r}/commits/{sha}/status")
         # The statuses come 30 to a page; `state` sums them all up. With none it says pending, which isn't one running.
-        return _ci_verdict(runs, [status.get("state")] if status.get("statuses") else [], lambda: self._workflows(sha))
+        return _ci_verdict(runs, [status.get("state")] if status.get("statuses") else [], lambda event: self._workflows(sha, event))
 
     def ci_state_at(self, sha: str, when: str, *, ignore: set[str]) -> CI:
         """`ci_state` as it stood at `when`, a time as GitHub writes one: of
@@ -379,10 +379,10 @@ class GitHub:
         for status in self.paginate(f"{self._r}/commits/{sha}/statuses"):  # newest first
             if (status.get("created_at") or "") <= when:
                 states.setdefault(status.get("context") or "", status.get("state") or "")
-        return _ci_verdict(runs, list(states.values()), lambda: self._workflows(sha, when=when))
+        return _ci_verdict(runs, list(states.values()), lambda event: self._workflows(sha, event, when=when))
 
-    def _workflows(self, sha: str, *, when: str | None = None) -> tuple[bool, dict]:
-        """Whether a `pull_request` workflow on the commit waits for a
+    def _workflows(self, sha: str, event: str, *, when: str | None = None) -> tuple[bool, dict]:
+        """Whether an `event` workflow on the commit waits for a
         maintainer to approve it, as GitHub has a first-time contributor's
         fork PR wait, and the workflow of each check suite. A run that waits
         makes no check runs, so only the workflow runs show it. Of each
@@ -394,7 +394,7 @@ class GitHub:
         the answer is the checks' alone, as before, and a line says why. A
         rate limit is raised, as on any other read."""
         try:
-            found = list(self.paginate(f"{self._r}/actions/runs", head_sha=sha, event="pull_request"))
+            found = list(self.paginate(f"{self._r}/actions/runs", head_sha=sha, event=event))
         except GitHubError as exc:
             if exc.status not in (403, 404) or exc.rate_limited:
                 raise
@@ -405,7 +405,7 @@ class GitHub:
         workflow = {}
         for run in found:
             created = run.get("created_at") or ""
-            key = workflow[run.get("check_suite_id")] = run.get("workflow_id") or run.get("path") or run.get("name")
+            key = workflow[run.get("check_suite_id")] = event, run.get("workflow_id") or run.get("path") or run.get("name")
             if (when is None or created <= when) and (
                     key not in last or (created, run.get("id") or 0) >= (last[key].get("created_at") or "", last[key].get("id") or 0)):
                 last[key] = run
@@ -578,15 +578,18 @@ class GitHub:
 _FAILED = ("failure", "timed_out", "cancelled", "action_required")
 
 
-def _ci_verdict(runs: list[dict], states: list[str | None], workflows: Callable[[], tuple[bool, dict]]) -> CI:
+def _ci_verdict(runs: list[dict], states: list[str | None], workflows: Callable[[str], tuple[bool, dict]]) -> CI:
     """A failure counts first, whatever else is held or running, so `workflows`
     (which reads the workflow runs) is asked only when nothing failed, or when
     a newer run may have replaced what did: any other failing PR costs no
     request, and a read that fails can't lose it."""
     if any(r.get("conclusion") in _FAILED for r in _current(runs, None)) or any(s in ("failure", "error") for s in states):
         return CI.FAILED
-    held, workflow = workflows()
+    held, workflow = workflows("pull_request")
     current = _current(runs, workflow)
+    if any(r.get("conclusion") in _FAILED and (r.get("check_suite") or {}).get("id") not in workflow for r in current):
+        # Not a `pull_request` run's. GitHub files this event's runs, such as a check of the title, under the PR's head too.
+        current = _current(current, workflow | workflows("pull_request_target")[1])
     if any(r.get("conclusion") in _FAILED for r in current):
         return CI.FAILED
     if held:

@@ -245,7 +245,7 @@ def ci_reader(monkeypatch, found, attempts=None):
         value = found[path.rsplit("/", 1)[1]]
         if isinstance(value, Exception):
             raise value
-        return iter(value)
+        return iter([v for v in value if v.get("event") == params.get("event")])
 
     def get(path, **params):
         asked.append((path, params))
@@ -363,6 +363,30 @@ def test_a_failed_run_stops_counting_once_its_workflow_ran_the_job_again(monkeyp
     for runs in (ran[:1], ran[1:2], [], GitHubError(403, "Resource not accessible by integration")):  # not known to be the same workflow
         found["runs"] = runs
         assert ci(failed, again) == CI.FAILED
+
+
+def test_a_failed_pull_request_target_run_stops_counting_too(monkeypatch):
+    # A check of the PR's title failed; the title was edited, and the workflow's next run passed on the same commit.
+    failed = {**check_run("title", "failure", started="09:00", completed="09:01"), "check_suite": {"id": 1}}
+    again = {**check_run("title", started="09:30", completed="09:31"), "check_suite": {"id": 2}}
+    found = {"check-runs": [failed, again], "statuses": [], "runs": []}
+    gh, asked, _ = ci_reader(monkeypatch, found)
+
+    def ci(*runs):
+        found["runs"] = [{**workflow_run(name, "success", run_id=suite, event=event), "check_suite_id": suite}
+                         for suite, (name, event) in enumerate(runs, 1)]
+        now, then = gh.ci_state("a" * 40, ignore=set()), gh.ci_state_at("a" * 40, "2026-03-02T10:00:00Z", ignore=set())
+        assert now == then
+        return now
+
+    target = ("lint", "pull_request_target")
+    assert ci(target, target) == CI.PASSED
+    # Another workflow's run replaces nothing, nor does the same one's on another event.
+    for other in (("docs", "pull_request_target"), ("lint", "pull_request"), ("lint", "push")):
+        assert ci(target, other) == ci(other, target) == CI.FAILED
+    del asked[:]
+    assert ci(("lint", "pull_request"), ("lint", "pull_request")) == CI.PASSED
+    assert [params["event"] for path, params in asked if path == "runs"] == ["pull_request"] * 2  # nothing left to explain: no second list
 
 
 def test_ci_whose_every_job_was_skipped_isnt_a_pass(monkeypatch):

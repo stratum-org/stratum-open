@@ -999,6 +999,7 @@ GO_REQUIRES = ["module example.com/demo", "require (", "\tgithub.com/a/b v1.0.0"
     ([], "replace github.com/a/b => github.com/evil/b v1.0.0"),
     ([], "replace github.com/a/b v1.0.0 => github.com/evil/b v1.0.1 // a fix"),
     ([], 'replace "github.com/a/b"=> "github.com/evil/b""v1.0.0"'),
+    ([], "replace github.com/a/b => gopkg.in/evil/b.v1 v1.0.0"),
     (["replace ("], "\tgithub.com/a/b => github.com/evil/b v0.0.0-20261031204108-354976c37b37"),
     (["replace (", "\tgithub.com/x/y => ../y"], "\tgithub.com/c/d v1.0.0 => github.com/evil/d main"),
 ])
@@ -1009,7 +1010,7 @@ def test_a_go_module_replaced_by_another_has_a_new_source(context, line):
     for text in (diff("go.mod", [line], context=context), diff("go.mod", [line], removed=[local], context=context), diff("go.mod", [line], start=40)):
         (finding,) = check(text)
         assert (finding.rule, finding.title, finding.severity) == ("deps/new", f"New source for `{name}`", "low")
-        assert "from another module" in finding.detail and "git" not in finding.detail.replace(name, "") and finding.needs_human
+        assert "from another owner's module" in finding.detail and "git" not in finding.detail.replace(name, "") and finding.needs_human
     # A replacement that was there already only changes its version, its major one too, or its place.
     for old in (name, f"{name}/v3"):
         assert check(diff("go.mod", [line], removed=[f"replace {old} => github.com/evil/b v0.9.0"], context=context)) == []
@@ -1020,8 +1021,9 @@ def test_a_go_module_replaced_by_another_has_a_new_source(context, line):
     "replace github.com/a/b => github.com/a/b v1.1.0", "replace github.com/a/b v1.0.0 => github.com/a/b/v2 v2.0.0",
     "// replace github.com/a/b => github.com/evil/b v1.0.0", "// github.com/a/b => github.com/evil/b v1.0.0",
     "exclude github.com/a/b v1.0.0", 'replace github.com/a/b => "../my forks/b"', "replace github.com/a/b => github.com/A/B v1.1.0",
+    "replace github.com/a/b => github.com/a/all/b v1.1.0", "replace gopkg.in/b.v2 => gopkg.in/b.v3 v3.0.0",
 ])
-def test_a_go_module_from_a_folder_or_at_another_version_has_no_new_source(line):
+def test_a_go_module_from_a_folder_its_own_account_or_another_version_has_no_new_source(line):
     assert check(diff("go.mod", [line], context=GO_REQUIRES)) == []
     assert check(diff("go.mod", [line], start=40)) == []
 

@@ -5,7 +5,7 @@ no removed line of any manifest of the same ecosystem nor on another line of
 the same file. So bumping a version, or moving a package between sections or
 files, doesn't count. One that came from a registry or a path and now comes
 from git or a URL does, on the line that says so, and so does a Go module that
-a `replace` now takes from another module.
+a `replace` now takes from another owner's.
 
 Packages from a local path or a workspace aren't third-party and aren't
 reported; that includes a `file:` URL, a package `[tool.uv.sources]` takes
@@ -256,7 +256,7 @@ def _finding(dep: Dependency, rule: str, title: str, detail: str, suggestion: st
 
 
 def _new(dep: Dependency, policy: Policy) -> Finding:
-    where = REGISTRY_NAMES[dep.ecosystem] if dep.from_registry else "another module" if dep.ecosystem == "go" else "a git repository or URL, or another registry"
+    where = REGISTRY_NAMES[dep.ecosystem] if dep.from_registry else "another owner's module" if dep.ecosystem == "go" else "a git repository or URL, or another registry"
     title = f"New dependency: `{dep.name}`"
     detail = (
         f"This PR adds `{dep.name}` (from {where}) as a dependency. Every new package is someone else's "
@@ -1030,8 +1030,8 @@ def _scan_go_mod(lines: list[tuple[int, str]]) -> list[Entry]:
             block = opened.group("keyword")
             continue
         replaced = _GO_REPLACE.match(text.partition("//")[0].replace('"', " "))  # Go needs no space next to a quote
-        # GitHub ignores case: Sirupsen/logrus is sirupsen/logrus.
-        if replaced and _GO_MAJOR.sub("", replaced["path"]).lower() != _GO_MAJOR.sub("", replaced["by"]).lower():
+        # A module of the same account isn't someone else's: `github.com/org/x => github.com/org/all/x`. GitHub ignores case.
+        if replaced and len({tuple(_GO_MAJOR.sub("", path).lower().split("/")[:2]) for path in replaced.groups()}) > 1:
             entries.append((number, replaced["path"], "origin", number, ""))
         match = _GO_REQUIRE.match(text) if block in (None, _HIDDEN) else None
         if match is None and block in ("require", _HIDDEN):

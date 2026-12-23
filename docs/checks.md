@@ -50,7 +50,7 @@ These read `requirements*.txt`, `pyproject.toml`, `package.json`, `Cargo.toml` a
 
 | Rule | Severity | Looks for |
 | --- | --- | --- |
-| `deps/new` | Low, needs a maintainer | Any new dependency, or one that now comes from git or a URL, or from another module through a `replace` in `go.mod` |
+| `deps/new` | Low, needs a maintainer | Any new dependency, or one that now comes from git or a URL, or from another owner's module through a `replace` in `go.mod` |
 | `deps/missing` | High, needs a maintainer | A package that doesn't exist: a typo, or a name an AI made up that someone could register |
 | `deps/lookalike` | High, needs a maintainer | A name one typo away from a popular package |
 | `deps/young` | High, needs a maintainer | A package first published less than 30 days ago |

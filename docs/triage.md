@@ -171,13 +171,13 @@ Otherwise the line says nothing about it. An approval by a bot, or by someone wi
 
 ### PRs that change the same lines
 
-*(after 0.3.0)* Two people often fix the same thing without linking an issue. With `triage.overlapping_prs: true`, a PR's line in the queue also says `changes some of the same lines as #12`. It's off by default.
+*(after 0.3.0)* Two people sometimes fix the same thing without linking an issue. With `triage.overlapping_prs: true`, a PR's line in the queue also says `changes some of the same lines as #12`. It's off by default.
 
-It means that both PRs change or remove lines that are in the code today, and that at least a quarter of those lines in the smaller PR are the same. It doesn't say the PRs do the same thing, so look at both: often they're two fixes for one problem, and sometimes they'll only conflict.
+It means that both PRs change or remove the same existing lines, and that these are at least a quarter of the existing lines the smaller PR changes. It doesn't say the PRs do the same thing, so look at both: often they're two fixes for one problem, and sometimes they'll only conflict.
 
-- **Both PRs need a review first**, made with the key on. The queue compares them as they were at their last review.
+- **Both PRs need a review first**, made with the key on. The queue compares them as they were at their last review, so a PR that's open when you turn the key on counts from its next one.
 - **Lines a PR only adds don't count.** Two fixes that each add a line in the same place aren't found.
-- **Left out:** two PRs by one author, which are usually a series, PRs to different base branches, files in `review.ignore_paths`, and a PR that changes more than 1,000 existing lines.
+- **Left out:** two PRs by one author, which are usually a series, PRs to different base branches, files in `review.ignore_paths`, and a PR whose diff changes more than 1,000 existing lines.
 - It costs no request and no model call. The summary comment [keeps a hash of each line](data.md).
 
 GitLab has no queue, so the key does nothing there.

@@ -597,9 +597,10 @@ _FAILED = ("failure", "timed_out", "cancelled", "action_required")
 def _held(run: dict, checks: list[dict], when: str | None) -> bool:
     """Whether a workflow run waited for approval at `when` (now, if None), or
     had waited in vain. GitHub ends a run nobody approved as failed when its
-    PR closes, or else after 30 days. It never had a job, which a failure
-    leaves among the commit's `checks`. A broken workflow file has none
-    either, but fails at once. The check suite can't tell: GitHub puts checks
+    PR closes, or else after 30 days, and now and then before. It never had a
+    job, which a failure leaves among the commit's `checks`. A run GitHub
+    can't start, as when the workflow file is broken, has none either, but
+    fails within two minutes. The check suite can't tell: GitHub puts checks
     made through its API, such as Stratum's own, in any suite of the commit."""
     if run.get("conclusion") == "action_required":
         return True
@@ -609,7 +610,7 @@ def _held(run: dict, checks: list[dict], when: str | None) -> bool:
     # GitHub moves `updated_at` months later, and a broken file, whose run is named by its path, then seems to have waited too.
     if lasted > timedelta(days=31) and run.get("name") == run.get("path"):
         return False
-    return bool(when) and run["updated_at"] >= when or lasted >= timedelta(days=30)
+    return bool(when) and run["updated_at"] >= when or lasted > timedelta(minutes=5)
 
 
 def _ci_verdict(runs: list[dict], states: list[str | None], workflows: Callable[[str | None], tuple[bool, dict]]) -> CI:

@@ -504,7 +504,7 @@ def job(name, run_id, **times):
 def test_ci_nobody_approved_was_held_when_the_pr_closed(monkeypatch):
     # laurent22/joplin#17148: GitHub ended the held runs, as failed, 1 to 3 seconds after the PR closed.
     closed = "2026-03-02T10:00:00Z"
-    tests = ended_run("tests", "2026-03-02T09:00:00Z", "2026-03-02T10:00:01Z", 44)
+    tests = ended_run("tests", "2026-03-02T09:58:00Z", "2026-03-02T10:00:01Z", 44)
     # Checks made through the API go in any suite of the commit, here the held run's (kestra-io/kestra's run 43208772144).
     posted = {**check_run("Stratum"), "html_url": "https://github.com/acme/widget/runs/8"}
     found = {"check-runs": [job("cla", 43), posted], "statuses": [], "runs": [tests]}
@@ -532,6 +532,10 @@ def test_ci_nobody_approved_in_30_days_still_hasnt_run(monkeypatch):
     for closed in ("2026-01-10T00:00:00Z", "2026-03-10T00:00:00Z"):  # closed before the 30 days were over, and after
         found["check-runs"] = [{**job("cla", 43), "started_at": "2026-01-02T18:59:00Z", "completed_at": "2026-01-02T18:59:10Z"}]
         assert gh.ci_state_at("a" * 40, closed, ignore=set()) == CI.HELD
+    # spring-projects/spring-boot#52370: it can end them within the hour, days before the PR closes.
+    found["runs"] = [ended_run("tests", "2026-01-02T07:46:26Z", "2026-01-02T08:08:49Z", 44)]
+    assert gh.ci_state("a" * 40, ignore=set()) == gh.ci_state_at("a" * 40, "2026-01-05T15:36:54Z", ignore=set()) == CI.HELD
+    found["runs"] = [tests]
     # GitHub moves `updated_at` of a run months later, so how long one lasted says nothing once it had a job.
     found["check-runs"] = [job("test", 44), job("cla", 43)]
     assert gh.ci_state("a" * 40, ignore=set()) == CI.PASSED

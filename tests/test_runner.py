@@ -1465,6 +1465,21 @@ def test_an_edit_keeps_a_no_and_drops_a_yes_until_the_model_reads_the_new_text(a
         assert said(gh) == SAID_YES and len(model.prompts) == 1 and EDITED not in gh.issue_comments_[7][0]["body"]
 
 
+@pytest.mark.parametrize("before, answer", [(YES, NO), (NO, YES)])
+def test_an_edit_keeps_what_a_review_said_of_the_new_text_meanwhile(before, answer):
+    gh = FakeGitHub(diff=CLEAN)
+    review_pull(context(gh, FakeModel(before)), 7)
+
+    def linked_issues(number):
+        del gh.linked_issues
+        review_pull(context(gh, FakeModel(answer)), 7, full=True)
+        return gh.linked_issues(number)
+
+    gh.linked_issues = linked_issues
+    edit(gh, body="Something else entirely, in more than forty characters.")
+    assert said(gh) == (SAID_NO if answer is NO else SAID_YES) and EDITED not in gh.issue_comments_[7][0]["body"]
+
+
 def test_an_edit_that_leaves_the_text_as_it_was_keeps_a_yes():
     gh = FakeGitHub(diff=CLEAN)
     review_pull(context(gh, FakeModel(YES)), 7)

@@ -385,24 +385,26 @@ def _malicious(dep: Dependency, version: str, listed: Advisories, info: PackageI
     )
 
 
-_CODING = re.compile(r"#.*?coding[:=]\s*(?!(?i:utf[-_]?8|ascii))([-\w.]+)", re.ASCII)
+# A coding line, or the two bytes that start a UTF-16 file: neither is UTF-8.
+_CODING = re.compile(r"#.*?coding[:=]\s*([-\w.]+)|\ufffd\ufffd", re.ASCII)
 
 
 def _other_encoding(file: FileDiff, contents: dict[str, str] | None) -> list[Finding]:
-    """pip reads a requirements file in the encoding that one of its first two lines names. What UTF-8 shows as text in a
-    comment can end the line in another encoding, even in Latin-1, and what follows it is then a package."""
+    """pip reads a requirements file in the encoding that its first line names, or else its second. What UTF-8 shows as text in
+    a comment can end the line in another encoding, even in Latin-1, and what follows it is then a package."""
     if manifest_kind(file.path) != "requirements":
         return []
+    named = [(number, coding[1] or "UTF-16") for number, text in view(file, contents)[:2] if number <= 2 and (coding := _CODING.match(text))]
     return [Finding(
         title="pip doesn't read this file as UTF-8",
         detail=(
-            f"Line {number} makes pip read this file as {in_code(coding[1])}, but a review shows it as UTF-8, and Stratum's checks "
-            "read it as that too. What looks like part of a comment can be a package that pip installs, with no finding about it."
+            f"Line {number} makes pip read this file as {in_code(encoding)}, but a review shows it as UTF-8, and Stratum's checks "
+            "read it as that too. What doesn't look like a package can be one that pip installs, with no finding about it."
         ),
         severity="high", category="security", path=file.path, line_start=number, line_end=number,
-        suggestion="Save the file as UTF-8 and remove this line.", source="check", rule="unicode/hidden",
+        suggestion="Save the file as UTF-8, with no line that names another encoding.", source="check", rule="unicode/hidden",
         confidence=0.95, needs_human=True,
-    ) for number, text in view(file, contents)[:2] if number <= 2 and (coding := _CODING.match(text))]
+    ) for number, encoding in named[:1] if not re.match(r"utf[-_]?8|(?:us-)?ascii", encoding, re.IGNORECASE)]
 
 
 # ── finding the new ones ─────────────────────────────────────────────────

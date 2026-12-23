@@ -658,7 +658,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         latest, fresh = publish.current_state(gh.issue_comments(number), ctx.bot)
     except GitHubError as exc:
         ctx.log(f"couldn't read the summary again: {exc}")
-    if result is None and not again and _meanwhile(fresh, state, moved)[1]:  # a review wrote it while this went through the comments
+    if result is None and not restore and _meanwhile(fresh, state, moved)[1]:  # a review wrote it while this went through the comments
         return review_pull(given, number, full=full, retry=retry, at=at, edited=edited, again=state)
     runs = [early.check_run if early else 0]
     # Once another run has replaced the early post, the ones after it post check runs newer than the early one, and a neutral
@@ -704,15 +704,18 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         ctx.storage.record_review(gh.repo, number, head, score, summary.model_summary, findings)  # the summary as posted
     except Exception as exc:  # the review is on GitHub already; a broken database loses only the App's copy
         ctx.log(redact(f"couldn't store the review: {type(exc).__name__}: {exc}"))
-    # A redraw that read the summary right before this review wrote it has put its older one there by now. Then the
-    # review's is drawn again, until it stays, as after an edit: what the model said stands, and a newer commit is left
-    # to its own review. The redraw's check run is newer than the early one. (With a wrong `bot`, no summary is ever found.)
+    # An ignore or a redraw that read the summary right before this review wrote it puts its older one there, by now or a
+    # request later, so this looks twice. Then the review's is drawn again, until it stays, as after an edit: what the
+    # model said stands, and a newer commit is left to its own review. The redraw's check run is newer than the early
+    # one. (With a wrong `bot`, no summary is ever found.)
     if written and (result or 0 < restore < 3):
         try:
             mine = publish.State.decode(body)
-            latest, fresh = publish.current_state(gh.issue_comments(number), ctx.bot)
-            if latest is not None and _meanwhile(mine, fresh, {})[1]:
-                review_pull(replace(given, early=None), number, edited=True, again=mine, restore=restore + 1)
+            for _ in range(2):
+                latest, fresh = publish.current_state(gh.issue_comments(number), ctx.bot)
+                if latest is not None and _meanwhile(mine, fresh, {})[1]:
+                    review_pull(replace(given, early=None), number, edited=True, again=mine, restore=restore + 1)
+                    break
         except (GitHubError, requests.RequestException) as exc:  # the review itself is posted
             ctx.log(redact(f"couldn't check that the summary stayed: {type(exc).__name__}: {exc}"))
     return Outcome(number, "published", findings, sorted_pr, result, body, early=early, head=head)

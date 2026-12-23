@@ -61,7 +61,7 @@ WHY = {
     "dependency": "Changes dependency versions or supply-chain surface area.",
 }
 
-GENERATED_NAMES = ("package-lock.json", "pnpm-lock.yaml", "yarn.lock", ".min.js", ".min.css")
+GENERATED_NAMES = ("package-lock.json", "pnpm-lock.yaml", "yarn.lock", ".min.js", ".min.css", ".min.js.map", ".min.css.map")
 GENERATED_DIRS = ("dist/", "node_modules/")
 BUILD_DIRS = ("build/", "coverage/")  # often a project's own code (src/build/), so the text has to look generated too
 CODE_EXTENSIONS = (".py", ".ts", ".tsx", ".js", ".jsx", ".sql", ".yml", ".yaml")
@@ -88,12 +88,12 @@ def why_it_matters(path: str, found: list[str]) -> str:
     return "Carries application behavior or review-relevant code changes."
 
 
-def generated(path: str, added: str = "") -> str:
-    """Why a file is noise to review line by line ("" when it isn't). `added`: the text the PR adds to it."""
+def generated(path: str, text: str = "") -> str:
+    """Why a file is noise to review line by line ("" when it isn't). `text`: its new text, or what the PR adds to it."""
     lowered = path.lower()
     if lowered.endswith(GENERATED_NAMES):
         return "a lockfile or minified build output"
-    folders = GENERATED_DIRS + (BUILD_DIRS if looks_generated(added) else ())
+    folders = GENERATED_DIRS + (BUILD_DIRS if looks_generated(text) else ())
     if any("/" + folder in "/" + lowered for folder in folders):
         return "a generated build artifact"
     return ""

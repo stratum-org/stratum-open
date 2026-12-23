@@ -156,8 +156,8 @@ _KEY_BODY = re.compile(r"[A-Za-z0-9+/=]{40,}")
 
 # A name ending in api key / token / password / secret, given a quoted value. A type can stand between them, as in Rust
 # (`: &'static str`) and Go (` string`). The run in it is possessive (`*+`): a space fits it and the `\s*` after it, and
-# trying every split of a long run of spaces takes quadratic time. An f-string with a `{` is filled in when it runs, so
-# it isn't read.
+# trying every split of a long run of spaces takes quadratic time. An f-string with a `{` in it, or a `$` in Scala, is
+# filled in when it runs, so it isn't read.
 _NAME = r"(?P<name>[a-z0-9_.-]*?(?:api[_-]?key|secret[_-]?key|access[_-]?key|private[_-]?key|token|passw(?:or)?d|secret))"
 _ASSIGNED = re.compile(
     rf"""(?ix)
@@ -166,7 +166,7 @@ _ASSIGNED = re.compile(
     ["']?\]?\s*
     (?::\s*&?(?:'\w+\s+)?[a-z_\[][\w\[\]., |]*+\s*(?==)|(?<=\s)string\s*(?==))?
     (?:=>|:=|=|:)[\s(]*
-    (?!r?fr?["'][^"'\s]*\{{)[rbuf]{{0,2}}(?P<q>["'`])(?P<value>(?:(?!(?P=q))[^"'\s]){{8,}})(?P=q)
+    (?!r?fr?["'][^"'\s]*[{{$])[rbuf]{{0,2}}(?P<q>["'`])(?P<value>(?:(?!(?P=q))[^"'\s]){{8,}})(?P=q)
     """
 )
 # The files that need no quotes: a `.env`, and a Dockerfile, whose ENV can have a space for the `=`. In one made for

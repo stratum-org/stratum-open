@@ -172,6 +172,7 @@ def test_placeholders_and_lookups_are_not_secrets(line):
     ("a.sh", 'auth_token="x-access-token:$token"'),
     ("a.bash", 'auth_token="Bearer:$1"'),
     ("a.swift", 'let token = "\\(user.name()):\\(pass)"'),
+    ("a.scala", 'val token = f"session-$id%08d"'),
     ("a.php", '$token = "{$user}:{$hash}";'),
     ("a.php", '$token = "Bearer:$userToken";'),
     ("a.kt", 'val token = "Bearer:$userToken"'),

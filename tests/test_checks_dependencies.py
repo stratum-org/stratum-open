@@ -143,6 +143,7 @@ def test_an_option_is_read_without_its_quotes_and_backslashes(line):
 def test_a_requirement_ends_where_any_option_starts():
     for option in ("-\\-hash=sha256:abcd", "-\\C a=b", "-i https://pypi.example/simple", "--pre", "- a comment to pip"):
         assert new_names(diff("requirements.txt", [f"made-up {option}"])) == [("pypi", "made-up", 1, True)]
+        assert pins(diff("requirements.txt", [f"made-up==1.0 {option}"])) == [("pypi", "made-up", "1.0", 1)]
 
 
 def test_a_requirements_file_has_no_characters_given_by_number():

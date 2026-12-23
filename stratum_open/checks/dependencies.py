@@ -620,11 +620,11 @@ def _scan_requirements(lines: list[tuple[int, str]]) -> list[Entry]:
                 name, source = requirement
                 if editable and (source == "registry" or "://" not in text):
                     continue  # a folder
-                entries.append((first, name, source, given, whole))
+                entries.append((first, name, source, given, text))
                 if source == "remote":
                     entries.append((given, name, "origin", given, ""))
             elif name := _url_name(text):
-                entries.append((given, name, "url", given, whole))
+                entries.append((given, name, "url", given, text))
     return entries
 
 
@@ -1101,7 +1101,7 @@ _PEP440 = re.compile(
 )
 _SEMVER = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$")
 _PRE = {"a": 0, "alpha": 0, "b": 1, "beta": 1, "c": 2, "rc": 2, "pre": 2, "preview": 2}
-_PIN = re.compile(r"^(\()?\s*==\s*([\w.!+-]+)(?(1)\s*\))(?:\s*;.*|\s*\\|\s+--.*)?$", re.S)  # Poetry writes `name (==1.0)`
+_PIN = re.compile(r"^(\()?\s*==\s*([\w.!+-]+)(?(1)\s*\))(?:\s*;.*|\s*\\)?$", re.S)  # Poetry writes `name (==1.0)`
 
 
 def version_key(version: str, ecosystem: str) -> tuple | None:

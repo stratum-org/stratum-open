@@ -558,6 +558,22 @@ def test_the_result_of_a_command_stays_when_the_opening_job_stops_after_it(tmp_p
     assert end_state(gh) == reviewed
 
 
+def test_a_command_completes_the_early_run_that_was_started_while_it_ran():
+    """`/stratum review` typed just before the early post left two check runs, and the opening job, stopped, made one neutral."""
+    gh, early = GitHub(diff=DIFF), []
+
+    def linked_issues(number):
+        del gh.linked_issues
+        early.append(post_early(context(gh, FakeModel()), 7).early)
+        return gh.linked_issues(number)
+
+    gh.linked_issues = linked_issues
+    critical = {**json.loads(model_answer())["findings"][1], "severity": "critical"}
+    review_pull(context(gh, FakeModel(model_answer(findings=[critical]))), 7, full=True)
+    stop_early(gh, 7, HEAD, bot=BOT, name="Stratum", run_id=early[0].check_run, conclusion=early[0].conclusion)
+    assert [(run["status"], run["conclusion"], run["title"]) for run in gh.checks] == [("completed", "failure", "1 critical, 1 high")]
+
+
 @pytest.mark.parametrize("pushed", [False, True])
 def test_the_review_completes_the_early_run_when_the_early_comment_was_refused(tmp_path, monkeypatch, pushed):
     """The comment names the check run for the review to complete. Without it the run stayed in progress, beside the review's own.

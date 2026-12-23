@@ -449,6 +449,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     if post:
         latest, fresh = publish.current_state(gh.issue_comments(number), ctx.bot)
         if latest is not None:
+            early = early or publish.Early.decode(latest["body"], head)  # posted while this command ran
             # What another run found meanwhile, or rates otherwise, stands as what the last review found does (`settle` keeps the most
             # severe copy). Not what it says of a registry's or OSV's answer, since this run asked too.
             known = {f.get("fingerprint"): f.get("severity") for f in state.findings}

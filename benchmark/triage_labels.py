@@ -61,10 +61,11 @@ from stratum_open.triage import KEYS, is_doc, is_test  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 SEED = "2026-12-23"
-OPENED = ("2026-04-01", "2026-09-30")  # so each has had 12 weeks or more to be decided
+OPENED = ("2026-09-08", "2026-11-30")  # not older, see HELD_KEPT; each has had 3 weeks or more to be decided
+HELD_KEPT = 120  # days for which GitHub still shows a workflow run that nobody approved
 LANGUAGES = ("Python", "JavaScript", "TypeScript", "Go", "Rust", "Java", "C++", "C#", "PHP", "Ruby")
 SIZES = {"large": ">=20000", "medium": "4000..8000"}  # stars
-TRIES = 25  # projects looked at for each language and size, at most
+SWEEP = 10  # PRs one person closes unmerged in a day, from which on it clears the queue and judges none of them
 MIN_MERGED, MIN_DECLINED, MIN_OUTSIDE = 30, 15, 10  # PRs a project must have once the rules have left some out
 COLLECTION = re.compile(r"awesome|algorithms|interview|tutorial|course|curriculum|cheat-?sheet|examples?\b|template|public-apis", re.I)  # a list or lessons, not software
 MIN_CODE = 0.5  # the share of those that change code: lists of links and prose take PRs too
@@ -89,6 +90,7 @@ MAX_FIRST = 0.10  # of the merged PRs by first-time contributors, the share that
 WHO = {"first-time contributors": lambda pr: pr["first"], "others from outside": lambda pr: not pr["first"] and not pr["inside"],
        "people with write access": lambda pr: pr["inside"]}
 ROWS = (("All: merged", "base ready"), ("`ready`: merged", "right ready"), ("... against all PRs of the same projects", "lift ready"),
+        ("... against those that don't need a maintainer", "over judged ready"),
         ("As many PRs, the smallest: merged", "size ready"), ("`ready` against those", "over size ready"),
         ("CI passes: merged", "ci ready"), ("`ready` against those", "over ci ready"),
         ("All: declined", "base low_effort"), ("`low effort`: declined", "right low_effort"), ("... against all PRs of the same projects", "lift low_effort"),
@@ -122,18 +124,19 @@ RELEASE = re.compile(
     r"|(?:update|add)\s+(?:the\s+)?changelog\b)", re.I)
 # What the last comments say, bots' left out. "Pushed abc1234" is an author's update, not a merge.
 LANDED = re.compile(r"\b(?:merged|landed|committed|applied|integrated|cherry[- ]?picked)\b(?: \w+){0,3}?(?: (?:in|as|with|via|by|to|into|on|at))? "
-                    r"[`'(\[]*(?:(?=[0-9a-f]*\d)[0-9a-f]{7,40}\b|https?://\S+/commit/|(?<=(?:in|to|on) )(?:main|master|trunk|develop|upstream)\b)", re.I)
+                    r"[`'(\[]*(?:(?=[0-9a-f]*\d)[0-9a-f]{7,40}\b|https?://\S+/commit/|(?<=(?:in|to|on) )(?:main|master|trunk|develop|upstream)\b)"
+                    r"|\b(?:your|the|these|this)\b[^.\n#]{0,100}\b(?:has|have)(?: already)? been (?:merged|integrated|incorporated)\b|\bclosing as merged\b", re.I)
 PR_OR_COMMIT = r"(?:https?://\S+/(?:pull|commit)/|\S*#)\w*\d"
 SUPERSEDED = re.compile(
     r"\bsuper[sc]eded (?:by|in|with)\b|\b(?:as|been|is|now|largely|this is) super[sc]eded\b|^super[sc]eded\b|\bsuper[sc]edes this\b|\breplaced (?:by|with) \S*(?:#|/pull/)\d"
     r"|\bclos\w+\b[^.\n]{0,40}\b(?:(?<!more )in favou?r of|as (?:an? )?(?:dup|already|done|obsolete|replaced)|duplicate)|\b(?:dup|dupe|duplicate) of\b"
-    r"|\balready (?:been )?(?:fixed|done|merged|implemented|addressed|resolved|landed|handled|solved) (?:in|by|via|on|with|upstream)\b"
-    r"|\b(?:fix|fixed|done|handled|covered|implemented|addressed|resolved|solved|landed|merged) (?:in|by|via|with|through) (?:https?://\S+/pull/|\S*#)\d+"
+    r"|\balready (?:been )?(?:fixed|done|merged|implemented|addressed|resolved|landed|handled|solved|added|included|integrated) (?:in|by|via|on|with|upstream)\b"
+    rf"|\b(?:fix|fixed|done|handled|covered|implemented|addressed|resolved|solved|landed|merged|included) (?:in|by|via|with|through) {PR_OR_COMMIT}"
     r"|\bclos(?:e|ed|ing)\b(?: (?:this|the|it|PR|one|out|as|now|in|for|by|via|with|and|since|of|favou?r|due|to|because)){0,6} (?:https?://\S+/pull/|\S*#)\d+"
     rf"|{PR_OR_COMMIT}[^.\n]{{0,20}} the same (?:fix|change)\b|\bthe same (?:fix|change)\b[^.\n]{{0,40}} {PR_OR_COMMIT}"
     rf"|\b(?:fix|address|solv|resolv|implement)(?:ing|ed) (?:this|it|that) (?:in|by|via|with) {PR_OR_COMMIT}"
     r"|(?<!must be )(?<!should be )(?<!can )\b(?:address|fix|solv|resolv|implement)(?:ed|ing)?\b[^.\n]{0,60}\b(?:differently|ourselves|(?:in|with) an?(?: \w+)? different (?:way|fix|implementation|approach))\b"
-    r"|\b(?:merged|going with|went with) (?:\S*#\d+ instead|the other (?:one|PR))\b|\bfixed in another PR\b|#\d+ (?:also |already )?(?:address|fix|solv|implement|cover)\w* (?:this|it)\b|\b[0-9a-f]{8,40}\b already\b"
+    r"|\b(?:merged|going with|went with) (?:\S*#\d+ instead|the other (?:one|PR))\b|\bfixed in another PR\b|#\d+ (?:also |already |will )?(?:address|fix|solv|implement|cover)\w* (?:this|it)\b|\b[0-9a-f]{8,40}\b already\b"
     r"|\bour own (?:fix|implementation|version)\b|\bobsolete\b|\b(?:main|master)\b[`'\"]?(?: is)? (?:already|now)\b"
     r"|\b(?:fixed|covered|implemented|solved) (?:in|on) [`'\"]?(?:main|master)\b"
     r"|已(?:在|由)[^\n。]{0,25}#\d|新版已实现|替代实现|已过时"
@@ -195,8 +198,8 @@ def _pick(out: Path) -> int:
         for size, stars in SIZES.items():
             found = candidates(gh, language, stars)
             random.Random(f"{SEED} {language} {size}").shuffle(found)
-            totals = counts(gh, f"{language} {size}", [repo["full_name"] for repo in found[:TRIES]])
-            waiting[size] = [(repo, totals[repo["full_name"]]) for repo in found[:TRIES]]
+            totals = counts(gh, f"{language} {size}", [repo["full_name"] for repo in found])
+            waiting[size] = [(repo, totals[repo["full_name"]]) for repo in found]
         sizes = list(SIZES)
         for size in sizes:
             mine: list[dict] = []
@@ -243,7 +246,7 @@ def look(gh: GitHub, repo: dict, project: dict) -> list[dict]:
         return []
     pulls = listing(gh, name, LOOK_BACK)
     why = sift(pulls, main)[1]
-    talk = more(gh, name, "talk", [p["number"] for p in pulls if not p["merged"] and why[p["number"]] in ("", *RULES[-4:])], TALK)
+    talk = more(gh, name, "talk", [p["number"] for p in pulls if not p["merged"] and why[p["number"]] in ("", *RULES[-5:])], TALK)
     pulls = [pull | talk.get(pull["number"], {}) for pull in pulls]
     inside, why = sift(pulls, main)
     rules = Counter(reason for reason in why.values() if reason)
@@ -281,11 +284,14 @@ def sift(pulls: list[dict], main: str) -> tuple[set[str], dict[int, str]]:
     inside = {pull["author"]["login"] for pull in pulls if pull["author"] and pull["authorAssociation"] in INSIDE}
     inside |= {who["login"] for pull in pulls for who in [decided_by(pull)] if who and pull["author"] and who["login"] != pull["author"]["login"]}
     taken_over = {int(number) for pull in pulls for number in TAKES_OVER.findall(f"{pull['title']}\n{pull['body']}")}
-    return inside, {pull["number"]: left_out(pull, main, inside, taken_over) for pull in pulls}
+    closings = [None if pull["merged"] or not (who := decided_by(pull)) or who == pull["author"] else (who["login"], pull["closedAt"][:10]) for pull in pulls]
+    a_day = Counter(closings)
+    return inside, {pull["number"]: left_out(pull, main, inside, taken_over) or ("closed in a sweep" if closing and a_day[closing] >= SWEEP else "")
+                    for pull, closing in zip(pulls, closings)}
 
 
 RULES = ("a bot's", "no author", "a draft", "another base branch", "a backport", "a revert", "a release", "merged by its author", "merged by a bot for a maintainer",
-         "closed by its author", "closed by nobody known", "edited after it was closed", "landed by hand", "superseded", "closed by a bot or as stale")
+         "closed by its author", "closed by nobody known", "edited after it was closed", "landed by hand", "superseded", "closed by a bot or as stale", "closed in a sweep")
 
 
 def left_out(pull: dict, main: str, inside: set[str], taken_over: set[int]) -> str:
@@ -396,7 +402,7 @@ def counts(gh: GitHub, name: str, repos: list[str]) -> dict[str, list[int]]:
             data = ask(gh, f"{{ rateLimit {{ cost remaining }} {asked} }}")
             found |= {repo: [data[f"r{i}c{j}"]["issueCount"] for j in range(len(COUNTS))] for i, repo in enumerate(some)}
         return found
-    return cached(f"counts {name}", read)
+    return cached(f"counts {name} {OPENED} {len(repos)}", read)
 
 
 def listing(gh: GitHub, repo: str, most: int) -> list[dict]:
@@ -405,7 +411,7 @@ def listing(gh: GitHub, repo: str, most: int) -> list[dict]:
     pulls: list[dict] = []
     after = None
     while len(pulls) < most:
-        page = cached(f"pulls {repo} {len(pulls)}", lambda: ask(gh, LISTED, q=query, first=50, after=after)["search"])
+        page = cached(f"pulls {repo} {OPENED} {len(pulls)}", lambda: ask(gh, LISTED, q=query, first=50, after=after)["search"])
         pulls += page["nodes"]
         if not page["pageInfo"]["hasNextPage"]:
             break
@@ -470,6 +476,8 @@ class Session(replay.ReadOnlySession):
 
 
 def _run(out: Path, reserve: int, give_up: bool = False) -> int:
+    if (datetime.now() - datetime.fromisoformat(OPENED[0])).days > HELD_KEPT:
+        sys.exit(f"The oldest PRs were opened more than {HELD_KEPT} days ago, and GitHub drops the workflow runs nobody approved. A declined PR would look as if it had no CI.")
     prs = json.loads((out / "prs.json").read_text(encoding="utf-8"))
     (out / "raw").mkdir(exist_ok=True)
     same_version(out / "raw" / "run.json")
@@ -727,8 +735,10 @@ def numbers(prs: list[dict]) -> dict:
             chosen = by_size(prs, key)
             size = alike(share(prs, lambda pr: (pr["repo"], pr["pr"]) in chosen, right), mine)
             found |= {f"size {key}": estimate(repos, size), f"over size {key}": estimate(repos, mine, size)}
+    ready, judged = share(prs, lambda pr: pr["key"] == "ready", merged), share(prs, lambda pr: pr["key"] != "needs_human", merged)
+    found["over judged ready"] = estimate(repos, ready, alike(judged, ready))
     passing = share(prs, lambda pr: pr["ci"] == "passed", merged)
-    both = {repo: sums for repo, sums in share(prs, lambda pr: pr["key"] == "ready", merged).items() if repo in passing}
+    both = {repo: sums for repo, sums in ready.items() if repo in passing}
     found |= {"ci ready": estimate(repos, passing), "over ci ready": estimate(repos, both, alike(passing, both))}
     for who, among in WHO.items():
         found[f"low effort if merged, {who}"] = estimate(repos, share(prs, lambda pr: pr["merged"] and among(pr), lambda pr: pr["key"] == "low_effort"))

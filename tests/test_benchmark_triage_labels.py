@@ -6,6 +6,7 @@ import csv
 import json
 import sys
 from collections import Counter
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -81,7 +82,13 @@ def listed(merged=True, by="maria", said=(), **fields):
     ("landed by hand", listed(merged=False, labels={"nodes": [{"name": "Merged"}]})),
     ("", listed(merged=False, said=[("carol", "Rebased and merged as 1a2b3c4d on my branch.")])),
     ("", listed(merged=False, said=[("maria", "Also merged latest `upstream/main` (`1a2b3c4d`).")])),
+    ("landed by hand", listed(merged=False, said=[("maria", "Your work has been merged and will be in the next release")])),
+    ("landed by hand", listed(merged=False, said=[("maria", "The `parse` fixes have already been integrated into our 2.3 branch.")])),
+    ("", listed(merged=False, said=[("maria", "The change in #12 has been merged, and it's still not something we want.")])),
     ("superseded", listed(merged=False, closer={"__typename": "PullRequest"})),
+    ("superseded", listed(merged=False, said=[("maria", "Included by https://github.com/a/b/pull/12 thank you")])),
+    ("superseded", listed(merged=False, said=[("maria", "Fixed via https://github.com/a/b/commit/b4e73d46.")])),
+    ("superseded", listed(merged=False, said=[("maria", "There are 60 more, so #12 will fix it in one pass.")])),
     ("superseded", listed(merged=False, said=[("carol", "Superseded by #12.")])),
     ("superseded", listed(merged=False, said=[("maria", "Closing in favour of #12, thanks.")])),
     ("superseded", listed(merged=False, said=[("maria", "This was already fixed in main by someone else.")])),
@@ -115,6 +122,18 @@ def test_who_has_write_access_is_seen_from_what_they_merge_and_close():
     inside, why = triage_labels.sift(pulls, "main")
     assert inside == {"maria", "omar", "lee"}
     assert why == {1: "", 2: "superseded", 3: "merged by its author", 4: ""}
+
+
+def test_a_sweep_judges_none_of_the_prs_it_closes():
+    def closings(most, **fields):
+        return [listed(number=n, merged=False, **fields) for n in range(20, 20 + most)]
+
+    other_day = listed(number=1, merged=False, closedAt="2026-06-04T10:00:00Z")
+    landed = listed(number=2, merged=False, closer={"__typename": "Commit"})
+    why = triage_labels.sift([other_day, listed(number=3), landed, *closings(triage_labels.SWEEP - 1)], "main")[1]
+    assert why == {1: "", 2: "landed by hand", 3: "", **{n: "closed in a sweep" for n in range(20, 19 + triage_labels.SWEEP)}}
+    assert set(triage_labels.sift(closings(triage_labels.SWEEP - 1), "main")[1].values()) == {""}
+    assert set(triage_labels.sift(closings(triage_labels.SWEEP, by="carol"), "main")[1].values()) == {"closed by its author"}
 
 
 @pytest.mark.parametrize(("same", "since"), [
@@ -186,6 +205,7 @@ def collect(tmp_path, monkeypatch):
     monkeypatch.setattr(triage_labels, "GitHub", lambda token, repo, session, log: setattr(gh, "session", session) or gh)
     monkeypatch.setattr(triage_labels, "_token", lambda: "t")
     monkeypatch.setattr(triage_labels, "same_version", lambda path: None)
+    monkeypatch.setattr(triage_labels, "OPENED", (datetime.now().isoformat(), ""))
 
     def run(reserve=1500, **options):
         return triage_labels._run(tmp_path, reserve, **options)
@@ -240,6 +260,29 @@ def test_a_pr_that_was_read_in_part_gets_no_label(collect, monkeypatch):
     collect.gh.answers = {2: [502, 502], 3: [403, 403]}
     assert collect(give_up=True) == 0
     assert [row.get("unread") for row in collect.saved().values()] == [None, True, True]
+
+
+def test_it_doesnt_start_once_github_has_dropped_the_runs_nobody_approved(collect, monkeypatch):
+    monkeypatch.setattr(triage_labels, "OPENED", ((datetime.now() - timedelta(days=triage_labels.HELD_KEPT + 1)).isoformat(), ""))
+    with pytest.raises(SystemExit, match="nobody approved"):
+        collect()
+    assert not collect.gh.read
+
+
+def test_the_prs_of_another_period_are_asked_for_anew(tmp_path, monkeypatch):
+    asked = []
+
+    def ask(gh, query, **variables):
+        asked.append(query + variables.get("q", ""))
+        return {"search": {"nodes": [], "pageInfo": {"hasNextPage": False}}, **{f"r0c{n}": {"issueCount": 0} for n in range(3)}}
+
+    monkeypatch.setattr(triage_labels, "CACHE", tmp_path)
+    monkeypatch.setattr(triage_labels, "ask", ask)
+    for period in (("2026-01-01", "2026-02-01"), ("2026-03-01", "2026-04-01")):
+        monkeypatch.setattr(triage_labels, "OPENED", period)
+        triage_labels.listing(None, "a/b", 100)
+        triage_labels.counts(None, "Go large", ["a/b"])
+    assert ["2026-01-01..2026-02-01" in query for query in asked] == [True, True, False, False]
 
 
 def test_a_pr_that_isnt_what_was_pinned_gets_no_label(collect):
@@ -348,6 +391,13 @@ def test_a_label_that_is_only_more_common_where_more_is_merged_tells_nothing(tmp
     assert found["right ready"][0] > found["base ready"][0] + 0.1
     for name in ("lift ready", "lift low_effort"):
         assert found[name] == pytest.approx((0, 0, 0))
+
+
+def test_what_a_maintainers_approval_tells_isnt_ready_telling_it(tmp_path, monkeypatch):
+    made_up(tmp_path, lambda merged, i: "ready" if merged or i < 45 else "needs_human")
+    found = scored(tmp_path, monkeypatch)[2]
+    assert found["lift ready"][1] > 0.1
+    assert found["over judged ready"] == pytest.approx((0, 0, 0))
 
 
 def test_a_big_project_counts_no_more_than_a_small_one(tmp_path):

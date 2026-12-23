@@ -115,8 +115,8 @@ def test_a_file_one_of_real_bandits_tests_crashes_on_is_named():
     # Too long for Bandit's SQL test, which crashes on it many times, and not for the rest of Bandit.
     lines = ["import subprocess", "subprocess.call(cmd, shell=True)", "db.execute('SELECT * FROM t WHERE a=' + x" + " + ''" * 600 + ")"]
     notes = []
-    findings = bandit.check(parse_diff(diff("app/sql.py", lines)), {"app/sql.py": "\n".join(lines) + "\n"}, notes=notes)
-    assert [f.rule for f in findings] == ["bandit/B602"]
+    findings = run_checks(parse_diff(diff("app/sql.py", lines)), Policy(), contents={"app/sql.py": "\n".join(lines) + "\n"}, notes=notes)
+    assert [f.rule for f in findings if f.rule.startswith("bandit/")] == ["bandit/B602"]
     assert notes == ["Not read in full by Bandit, which failed on it: `app/sql.py`"]
 
 

@@ -48,6 +48,7 @@ from stratum_open.triage_queue import update_queue
 from stratum_open.util import redact
 
 MAX_BODY = 25 * 1024 * 1024  # GitHub's own webhook payload limit
+REQUEST_LIMIT = 10.0  # seconds a whole request may take to arrive; GitHub gives up on a delivery after as many
 DELIVERY_TTL = 3600.0  # seconds a delivery ID is remembered
 MAX_DELIVERIES = 5000
 JOBS_DAYS = 14

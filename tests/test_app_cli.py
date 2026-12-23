@@ -3,13 +3,17 @@ import hmac
 import io
 import json
 import os
+import queue
+import socket
 import sqlite3
+import struct
 import subprocess
 import sys
 import threading
 import time
 import tomllib
 from pathlib import Path
+from wsgiref import simple_server
 
 import pytest
 import requests
@@ -792,6 +796,79 @@ def test_serve_takes_its_port_from_the_flag_then_the_variable(monkeypatch, capsy
     with pytest.raises(SystemExit) as exit_:
         cli.main(["serve"])
     assert exit_.value.code == 2 and "--port: invalid int value: 'tcp://10.0.0.1:80'" in capsys.readouterr().err
+
+
+@pytest.fixture
+def served(tmp_path, monkeypatch):
+    """What `stratum-open serve` runs, on a free port, with a second for a request to arrive.
+    `ended` gets every connection the server is done with."""
+    app = Server(Auth(), "s3cret", SQLiteStorage(str(tmp_path / "s.db")), str(tmp_path / "repos"), env={}, workers=0, log=lambda line: None)
+    started, make = queue.Queue(), simple_server.make_server
+
+    def make_server(*args, **kwargs):
+        server = make(*args, **kwargs)
+        server.ended, shutdown = queue.Queue(), server.shutdown_request
+        server.shutdown_request = lambda request: (shutdown(request), server.ended.put(request))
+        started.put(server)
+        return server
+
+    monkeypatch.setattr("stratum_open.app.from_env", lambda: app)
+    monkeypatch.setattr("stratum_open.app.REQUEST_LIMIT", 1.0, raising=False)
+    monkeypatch.setattr(simple_server, "make_server", make_server)
+    threading.Thread(target=cli.main, args=(["serve", "--host", "127.0.0.1", "--port", "0"],), daemon=True).start()
+    server = started.get(timeout=5)
+    yield server
+    server.shutdown()
+    server.server_close()
+
+
+def delivery(body: bytes) -> bytes:
+    signature = hmac.new(b"s3cret", body, hashlib.sha256).hexdigest()
+    return f"POST /webhook HTTP/1.1\r\nX-Hub-Signature-256: sha256={signature}\r\nContent-Length: {len(body)}\r\n\r\n".encode() + body
+
+
+def test_serve_lets_go_of_requests_that_dont_arrive_in_time(served, capsys):
+    whole = delivery(pr_event())
+    body = whole.index(b"\r\n\r\n") + 4
+    clients = [socket.create_connection(served.server_address) for _ in range(5)]
+    # Nothing, half a request line, half the headers, half a body, and a body that keeps coming a byte at a time.
+    for client, sent in zip(clients, (b"", whole[:9], whole[:40], whole[:body + 1], whole[:body])):
+        client.sendall(sent)
+    for byte in range(body, body + 60):
+        if served.ended.qsize() == len(clients):
+            break
+        try:
+            clients[-1].sendall(whole[byte:byte + 1])
+        except ConnectionError:  # let go before the others
+            pass
+        time.sleep(0.05)
+    assert served.ended.qsize() == len(clients)
+    assert "Traceback" not in capsys.readouterr().err
+
+
+def test_serve_answers_a_delivery_that_comes_slowly(served):
+    whole = delivery(pr_event())
+    with socket.create_connection(served.server_address, timeout=5) as client:
+        for start in range(0, len(whole), 100):
+            client.sendall(whole[start:start + 100])
+            time.sleep(0.05)
+        assert client.recv(4096).startswith(b"HTTP/1.0 202 Accepted")
+
+
+def test_serve_prints_no_traceback_for_a_client_that_goes_away(served, monkeypatch, capsys):
+    monkeypatch.setattr(threading, "excepthook", threading.__excepthook__)  # pytest's own doesn't print
+    monkeypatch.setattr(Server, "dispatch", lambda self, event, payload: time.sleep(1.5))  # past the limit
+    whole = delivery(pr_event())
+    clients = [socket.create_connection(served.server_address) for _ in range(2)]
+    for client, sent in zip(clients, (whole[:40], whole)):  # gone in the headers, and while the App works on it
+        client.sendall(sent)
+    time.sleep(0.3)
+    for client in clients:
+        client.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))  # a reset, not a goodbye
+        client.close()
+    for _ in clients:
+        served.ended.get(timeout=5)
+    assert "Traceback" not in capsys.readouterr().err
 
 
 def test_help_prints_where_stdout_isnt_utf8(monkeypatch):

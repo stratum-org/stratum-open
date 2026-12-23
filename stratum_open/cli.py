@@ -657,13 +657,32 @@ def _data(args) -> int:
 
 
 def _serve(args) -> int:
+    import socket
     from socketserver import ThreadingMixIn
     from wsgiref.simple_server import WSGIServer, make_server
 
-    from stratum_open.app import from_env
+    from stratum_open.app import REQUEST_LIMIT, from_env
 
     class Threaded(ThreadingMixIn, WSGIServer):
         daemon_threads = True
+
+        def finish_request(self, request, client_address):
+            # Not the handler's `timeout`: every byte starts that again, and it ends in a traceback.
+            # This ends the request as if the client had hung up.
+            def hang_up():
+                try:
+                    request.shutdown(socket.SHUT_RD)
+                except OSError:  # the client already has
+                    pass
+
+            timer = threading.Timer(REQUEST_LIMIT, hang_up)
+            timer.start()
+            try:
+                super().finish_request(request, client_address)
+            except ConnectionError:  # the client is gone; no traceback for that either
+                pass
+            finally:
+                timer.cancel()
 
     server = make_server(args.host, args.port, from_env(), server_class=Threaded)
     print(f"Stratum App listening on http://{args.host}:{args.port}/webhook")

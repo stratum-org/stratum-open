@@ -130,6 +130,8 @@ triage:
                                #   "Stuck? Ask in [Discussions](https://github.com/acme/widget/discussions)." It's posted as you
                                #   write it, so an @name in it pings that person on every such PR
   queue: true                  # the "Stratum triage queue" issue; false stops rebuilding it (close the issue yourself)
+  overlapping_prs: false       # true has a PR's line in the queue name the open PRs by others that change the same lines, once
+                               #   both have been reviewed with it on. Not on GitLab, which has no queue
   agent_prs:                   # PRs a coding agent likely wrote, by the signatures agents leave (https://stratum-open.readthedocs.io/en/latest/triage.html#prs-written-by-coding-agents).
                                #   Any key here, or review.agent_prs_logic_pass, adds a line on it to the summary and reads the PR's
                                #   commits (one more API call). Weak signals alone (the branch name, an agent file) change nothing.

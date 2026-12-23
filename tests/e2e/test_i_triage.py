@@ -42,6 +42,27 @@ def test_the_queue_groups_open_prs_that_close_the_same_issue_from_its_one_query(
     assert [r for r in fake_github.requests if r["path"] != "/graphql"] == []
 
 
+def test_the_queue_names_prs_that_change_the_same_lines_from_their_summaries(fake_github, make_context):
+    other = DIFF.replace("@@ -1,4 +1,7 @@", "@@ -21,4 +21,7 @@").replace("{user_id}", "{int(user_id)}")  # from another commit
+    for number, author, diff in ((4, "carol", DIFF), (5, "dave", other), (6, "erin", DIFF)):
+        fake_github.add_pull(number, diff=diff, author=author, linked_issues=[])
+    comment(fake_github, 6, summary("ready"), fake_github.bot)  # an older release's, which kept no lines
+    on = "triage:\n  overlapping_prs: true\n"
+    for number in (4, 5):
+        assert review_pull(make_context(model=None, policy_text=on), number).status == "published"
+    fake_github.requests.clear()
+    found = lines(update_queue(make_context(model=None, policy_text=on), post=False))
+    assert "· changes some of the same lines as #5 ·" in found[4] and "· changes some of the same lines as #4 ·" in found[5]
+    assert "same lines" not in found[6]
+    assert [r["path"] for r in fake_github.requests] == ["/graphql"]
+    # Turned off again, the queue doesn't say it, and the next review drops what was kept.
+    assert "same lines" not in update_queue(make_context(model=None), post=False)
+    for policy, kept in ((on, True), (None, False)):
+        review_pull(make_context(model=None, policy_text=policy), 4, full=True)
+        state = publish.current_state(make_context().gh.issue_comments(4), fake_github.bot)[1]
+        assert bool(state.triage["lines"]) == kept
+
+
 def approved(login: str = "erin", **more) -> dict:
     return {"state": "APPROVED", "login": login, **more}
 

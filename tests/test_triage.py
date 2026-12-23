@@ -10,7 +10,7 @@ from stratum_open.platform import CI
 from stratum_open.policy import parse_policy
 from stratum_open.track_record import AuthorRecord, MergedPR, Strike
 from stratum_open.triage import (
-    AGENT_TESTS, HELD, PRFacts, description_length, is_doc, is_test, render_queue, triage, unfilled_sections, whose_turn,
+    AGENT_TESTS, HELD, MAX_LINES, PRFacts, changed_lines, description_length, is_doc, is_test, render_queue, triage, unfilled_sections, whose_turn,
 )
 
 POLICY = parse_policy(None)
@@ -474,6 +474,57 @@ def test_a_queue_line_names_five_of_the_other_prs_for_its_issue():
     assert "- #1 Fix · same issue as #2, #3, #4, #5, #6 and 94 more\n" in text
     assert "- #7 Fix · same issue as #1, #2, #3, #4, #5 and 94 more\n" in text
     assert "and" not in render_queue(rows[:6], POLICY).split("### Not reviewed yet")[1]
+
+
+OVERLAPPING = parse_policy("triage:\n  overlapping_prs: true\n")
+
+
+def edit(*lines, at=10, path="src/dates.py", head=None):
+    return f"{head or f'diff --git a/{path} b/{path}'}\n--- a/{path}\n+++ b/{path}\n@@ -{at},9 +{at},9 @@\n" + "".join(f"{line}\n" for line in lines)
+
+
+def changed(*diffs, base="main"):
+    return changed_lines(parse_diff("".join(diffs)), base, POLICY)
+
+
+def test_a_changed_line_is_known_by_its_file_and_what_is_before_it():
+    line = changed(edit(" a", " b", " c", "-old", "+new"))
+    assert len(line) == 8
+    # Another start commit gives the line another number, and another PR changes it in another way or with the one before it.
+    assert changed(edit(" a", " b", " c", "-old", at=300)) == line
+    assert line in changed(edit(" a", " b", "-c", "+C", "-old", "+other"))
+    assert line in changed(edit(" z", " a", "+more", " b", " c", "-old"))  # the hunk starts earlier
+    renamed = "diff --git a/src/dates.py b/src/when.py\nsimilarity index 90%\nrename from src/dates.py\nrename to src/when.py"
+    assert changed(edit(" a", " b", " c", "-old", head=renamed).replace("+++ b/src/dates.py", "+++ b/src/when.py")) == line
+    deleted = "diff --git a/src/dates.py b/src/dates.py\ndeleted file mode 100644"
+    assert line in changed(edit("-a", "-b", "-c", "-old", head=deleted).replace("+++ b/src/dates.py", "+++ /dev/null"))
+    # The same text elsewhere is another line.
+    for other in (edit(" x", " b", " c", "-old"), edit(" a", " b", " c", "-old", path="src/other.py")):
+        assert changed(other) != line and len(changed(other)) == 8
+    assert changed(edit(" a", " b", " c", "-old"), base="1.x") != line
+
+
+def test_only_lines_that_were_there_and_that_the_review_reads_count_as_changed():
+    assert changed(edit(" a", " b", " c", "+new")) == ""
+    assert changed(edit(" a", "-old", "+new", path="package-lock.json")) == ""
+    assert changed("diff --git a/logo.png b/logo.png\nindex 1..2 100644\nBinary files a/logo.png and b/logo.png differ\n") == ""
+    assert len(changed(edit(*(f"-{n}" for n in range(MAX_LINES))))) == 8 * MAX_LINES
+    assert changed(edit(*(f"-{n}" for n in range(MAX_LINES + 1)))) == ""
+
+
+def test_a_queue_line_names_the_prs_by_others_that_change_the_same_lines():
+    first, second = facts(number=1, lines={"a", "b", "c", "d"}), facts(number=2, author="erin", lines=set("d123456789"))
+    rows = [(first, triage(first, [], POLICY)), (second, None)]
+    text = render_queue(rows, OVERLAPPING)
+    assert "- #1 Fix parsing · +20/−4 · same issue as #2 · changes some of the same lines as #2 · CI passes.;" in text
+    assert "- #2 Fix parsing · same issue as #1 · changes some of the same lines as #1\n" in text
+    assert "same lines" not in render_queue(rows, POLICY)  # off by default
+    # Not for less than a quarter of the smaller PR, one author's own, or a PR with nothing to compare.
+    for more in ({"lines": set("d1234")}, {"lines": set("d123"), "author": "dana"}, {"lines": set()}):
+        text = render_queue([(facts(number=1, lines=set("abcde")), None), (facts(**{"number": 2, "author": "erin", **more}), None)], OVERLAPPING)
+        assert "same lines" not in text, more
+    rows = [(facts(number=n, author=f"a{n}", linked_issues=[], lines={"a"}), None) for n in range(1, 101)]
+    assert "- #1 Fix parsing · changes some of the same lines as #2, #3, #4, #5, #6 and 94 more\n" in render_queue(rows, OVERLAPPING)
 
 
 def test_an_approved_pr_isnt_waiting_for_a_maintainer_when_stratum_says_what_to_fix():

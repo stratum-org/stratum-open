@@ -435,6 +435,17 @@ def test_a_muted_rule_closes_its_threads(gh, tmp_path):
     assert dead["resolved"] and "Muted in this repository." in dead["comments"][0]["body"]
 
 
+def test_the_lines_for_the_queue_leave_the_summary_before_any_finding_does():
+    summary = publish.Summary(findings=[], inline=set(), policy=parse_policy(None), model_name=None)
+    found = [{"title": f"Finding {n}", "source": "model", "detail": "x" * 480} for n in range(publish.MAX_STATE_FINDINGS)]
+    for findings, kept in ((found[:60], True), (found, False)):
+        state = publish.State(findings=list(findings), triage={"key": "ready", "lines": "0123abcd" * 1000})
+        body = publish.render_summary(summary, state)
+        left = publish.State.decode(body)
+        assert len(body) <= publish.COMMENT_LIMIT and body.startswith(publish.SUMMARY_MARKER)
+        assert left.findings == findings and not left.cut and left.triage["key"] == "ready" and bool(left.triage["lines"]) == kept
+
+
 @pytest.mark.parametrize("key, shown", [("needs_work", True), ("low_effort", True), ("ready", False), ("needs_human", False)])
 def test_the_contributor_note_is_for_a_pr_the_author_has_work_on(key, shown):
     note = "Stuck? Ask @mona, or in [Discussions](https://github.com/acme/widget/discussions)."

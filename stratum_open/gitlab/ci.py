@@ -113,7 +113,8 @@ def gitlab_policy(policy: Policy) -> Policy:
       history, which the GitLab client doesn't.
     - `review.early_checks` needs a step that posts the checks before the
       model starts and one that completes the post if the model's step fails;
-      the GitLab job has neither, so the review is posted once, when it's done."""
+      the GitLab job has neither, so the review is posted once, when it's done.
+    - `triage.overlapping_prs` is for the triage queue, which GitLab doesn't have."""
     off = []
     review = replace(policy.review, events=REVIEW_EVENTS)  # every push has its own pipeline, so none is left to a running review
     if review.learn_from_history:
@@ -122,4 +123,8 @@ def gitlab_policy(policy: Policy) -> Policy:
     if review.early_checks:
         review = replace(review, early_checks=False)
         off.append("review.early_checks isn't run on GitLab yet, so the review is posted once, when the model has finished.")
-    return replace(policy, review=review, warnings=policy.warnings + tuple(off))
+    triage = policy.triage
+    if triage.overlapping_prs:
+        triage = replace(triage, overlapping_prs=False)
+        off.append("triage.overlapping_prs does nothing on GitLab, which has no triage queue yet.")
+    return replace(policy, review=review, triage=triage, warnings=policy.warnings + tuple(off))

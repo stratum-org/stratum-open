@@ -651,10 +651,11 @@ def test_with_statuses_off_nothing_is_started(gl):
 
 def test_early_checks_is_off_on_gitlab_and_says_so(gl, fake_model):
     gl.add_mr(7, diff=DIFF)
-    gl.set_policy("review:\n  early_checks: true\n  learn_from_history: true\n")
+    gl.set_policy("review:\n  early_checks: true\n  learn_from_history: true\ntriage:\n  overlapping_prs: true\n")
     assert ci.main(env_for(gl, fake_model)) == 0
     body = gl.summary_notes(7)[0]["body"]
     assert "review.early_checks isn't run on GitLab yet" in body and "review.learn_from_history isn't read on GitLab yet" in body
+    assert "triage.overlapping_prs does nothing on GitLab" in body and publish.State.decode(body).triage["lines"] == ""
     assert [state for _, state in gl.status_history] == ["success"]  # posted once, never left running
 
 

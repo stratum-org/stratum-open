@@ -176,6 +176,7 @@ Only imports the PR adds are flagged, so you can add a rule to a codebase that a
 | `triage.require_sections` † | `[]` | A PR whose description lacks one of these [sections](triage.md#ask-for-sections-in-the-description), or leaves it empty, "needs work" |
 | `triage.contributor_note` † | `""` | A [sentence for the author](triage.md#say-where-to-get-help) of a PR that "needs work" or is "low effort" |
 | `triage.queue` † | `true` | Keep the [queue issue](triage.md#the-triage-queue) up to date |
+| `triage.overlapping_prs` † | `false` | Have the queue name open PRs that [change the same lines](triage.md#prs-that-change-the-same-lines) |
 | `triage.labels.ready` | `triage: ready` | The label's name |
 | `triage.labels.needs_work` | `triage: needs work` | The label's name |
 | `triage.labels.low_effort` | `triage: low effort` | The label's name |

@@ -550,6 +550,9 @@ def render_summary(summary: Summary, state: State) -> str:
     lines.append("<sub>[Stratum Open](https://github.com/stratum-org/stratum-open): review and triage on a model the maintainers run. Comment `/stratum help` for commands.</sub>")
     body = SUMMARY_MARKER + "\n" + unmarked("\n".join(lines))
     encoded = state.encode()
+    if len(body) + len(encoded) > COMMENT_LIMIT and state.triage.get("lines"):  # before any finding goes
+        state.triage = {**state.triage, "lines": ""}
+        encoded = state.encode()
     while len(body) + len(encoded) > COMMENT_LIMIT and state.findings:
         state.findings, state.cut = state.findings[:MAX_STATE_FINDINGS], True
         dropped = state.findings.pop()

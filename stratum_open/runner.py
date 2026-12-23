@@ -33,7 +33,7 @@ from stratum_open.review_large import LargeReview
 from stratum_open.sarif import TOOL as SARIF_TOOL
 from stratum_open.storage import NullStorage, Storage
 from stratum_open.track_record import AuthorRecord, author_identity, build_records, describe_subprocess_error
-from stratum_open.triage import PRFacts, Triage, triage
+from stratum_open.triage import PRFacts, Triage, changed_lines, triage
 from stratum_open.util import count, in_code, redact
 
 MAX_BANDIT_FILES = 20
@@ -588,7 +588,8 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         said_of=said_of if not stale and (kept.said_of or (reads and (not partial or result.calls))) else "",
         model_summary=model_summary, matches_description=matches, mismatch=mismatch,
         ignored=state.ignored, ignored_rules=state.ignored_rules, profile=engine.profile,
-        triage={**(state.triage if held else sorted_pr.as_dict()), "additions": facts.additions, "deletions": facts.deletions},
+        triage={**(state.triage if held else sorted_pr.as_dict()), "additions": facts.additions, "deletions": facts.deletions,
+                "lines": changed_lines(files, base, policy) if policy.triage.overlapping_prs else ""},
     )
     if not post:
         return Outcome(number, "dry-run", findings, sorted_pr, result, publish.render_summary(summary, new_state), head=head)

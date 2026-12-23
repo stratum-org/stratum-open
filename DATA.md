@@ -42,7 +42,11 @@ fixed, ignored or muted first), any that was ignored (so it stays ignored
 when its file moves), and any of the model's that is muted or that your policy
 doesn't show (so it's back once it's unmuted, or the policy shows it). It's
 deleted with the comment, and Stratum only reads it from a
-comment it wrote itself. With `review.learn_from_history` on, each review also
+comment it wrote itself. With `triage.overlapping_prs` on, it also holds a short
+hash of each line that was there before and that the PR changes or removes, made
+with the line's file, the three lines before it and the base branch, so the
+queue can tell which PRs change the same lines. A PR that changes more than 1,000
+has none, and neither has one whose comment has no room for them. With `review.learn_from_history` on, each review also
 reads the repo's latest comments, and the 👍/👎 and access of the people who
 reacted to Stratum's, from GitHub; it keeps none of it. With `ollama-model` set, GitHub's Actions cache also
 keeps Ollama and the model's weights (no project data); GitHub drops it after

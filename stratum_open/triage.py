@@ -11,9 +11,11 @@ author's track record. It doesn't guess from the code who wrote it. With
 
 from __future__ import annotations
 
+import hashlib
 import math
 import re
 from dataclasses import dataclass, field
+from itertools import combinations
 from typing import TYPE_CHECKING
 
 from stratum_open.areas import TEST_PATH
@@ -62,6 +64,7 @@ _ASSERTS = re.compile(r"assert(?!ion)|\bexpect\w*\s*[({.]|\braises\(|\.should\b|
 _IMPORT = re.compile(r"""\s*(?:(?:import|from|use)\s|using\s[^(]*$|#\s*include\b|(?:"[^"]*"|\w+,)$"""
                      r"""|(?:(?:const|let|var)\b[^=]*=\s*)?require\(['"][^'"]*['"]\)(?!(?:\.\w+)*\((?!\))))""")
 MIN_DESCRIPTION_CHARS = 40
+MAX_LINES = 1000  # changed lines kept for the queue: about 11,000 characters of the summary comment
 FAILING = "CI is failing."
 # GitHub holds an outside contributor's `pull_request` workflows until a maintainer approves them
 # (first-time contributors by default; every outside collaborator, if the repo says so).
@@ -88,6 +91,7 @@ class PRFacts:
     deleted: set[str] = field(default_factory=set)  # of `paths`, the files the PR deletes, or only takes lines out of, an assertion among them
     turn: str = ""  # for the queue: whose turn it is, "" when that isn't clear
     done: bool = False  # for the queue: every issue it closes was closed as completed since it was opened
+    lines: set[str] = field(default_factory=set)  # for the queue: `changed_lines`, one by one
 
     @property
     def unlinked(self) -> bool:
@@ -336,11 +340,14 @@ def render_queue(rows: list[tuple[PRFacts, Triage | None]], policy: Policy) -> s
     if done:
         lines += [f"### May be done already? ({len(done)})", "", "The issues these PRs close were closed as completed after the PR was opened.", ""]
         lines += [f"- #{f.number} ({where[f.number]}): " + ", ".join(f"#{issue}" for issue in f.linked_issues) for f in done] + [""]
-    also = {}
-    for n in {n for numbers in same.values() for n in numbers}:
-        others = sorted({m for numbers in same.values() if n in numbers for m in numbers} - {n})
-        # Every line naming every other PR could take the issue past GitHub's 65,536 characters.
-        also[n] = " · same issue as " + ", ".join(f"#{m}" for m in others[:5]) + (f" and {len(others) - 5} more" if len(others) > 5 else "")
+    also: dict[int, str] = {}
+    overlapping = _same_lines(rows) if policy.triage.overlapping_prs else []
+    for phrase, groups in (("same issue as", same.values()), ("changes some of the same lines as", overlapping)):
+        for n in {n for numbers in groups for n in numbers}:
+            others = sorted({m for numbers in groups if n in numbers for m in numbers} - {n})
+            # Every line naming every other PR could take the issue past GitHub's 65,536 characters.
+            also[n] = (also.get(n, "") + f" · {phrase} " + ", ".join(f"#{m}" for m in others[:5])
+                       + (f" and {len(others) - 5} more" if len(others) > 5 else ""))
     for facts, _ in rows:
         if facts.turn:
             also[facts.number] = also.get(facts.number, "") + f" · {facts.turn}"
@@ -368,3 +375,25 @@ def _same_issue(rows: list[tuple[PRFacts, Triage | None]]) -> dict[int, list[int
         for issue in dict.fromkeys(facts.linked_issues or []):
             by_issue.setdefault(issue, []).append(facts.number)
     return {issue: sorted(numbers) for issue, numbers in sorted(by_issue.items()) if len(numbers) > 1}
+
+
+def changed_lines(files: list[FileDiff], base: str, policy: Policy) -> str:
+    """The lines of the base branch that a PR changes or removes, for the queue to tell which PRs change the same ones:
+    eight hex characters each, a hash of the line, its file and the three lines before it. Its number would be another
+    one in a PR that started from another commit. "" when there are more than MAX_LINES."""
+    found = set()
+    for f in files:
+        for hunk in [] if policy.ignored(f.path) else f.hunks:
+            old = [line for line in hunk.lines if line.kind != "+"]
+            for i, line in enumerate(old):
+                if line.kind == "-":
+                    known_by = base, f.old_path or f.path, [before.text for before in old[max(0, i - 3):i]], line.text
+                    found.add(hashlib.sha256(repr(known_by).encode()).hexdigest()[:8])
+    return "".join(sorted(found)) if len(found) <= MAX_LINES else ""
+
+
+def _same_lines(rows: list[tuple[PRFacts, Triage | None]]) -> list[tuple[int, int]]:
+    """The pairs of PRs that share at least a quarter of the changed lines of the one with fewer. One author's are
+    usually a series, which they know of."""
+    return [(a.number, b.number) for a, b in combinations([facts for facts, _ in rows], 2)
+            if a.author != b.author and 4 * len(a.lines & b.lines) >= min(len(a.lines), len(b.lines)) > 0]

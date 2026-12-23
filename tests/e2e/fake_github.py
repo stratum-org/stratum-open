@@ -468,6 +468,7 @@ def _handler(fake: FakeGitHubServer) -> type[BaseHTTPRequestHandler]:
                 return (200, run, {}) if run else None
             if m := re.fullmatch(f"{r}/commits/([^/]+)/check-runs", path):
                 runs = fake.ci_runs.get(m.group(1), []) + [run for run in fake.check_runs if run.get("head_sha") == m.group(1)]
+                runs = [run for run in runs if run["name"] == query.get("check_name", run["name"])]
                 return 200, {"total_count": len(runs), "check_runs": runs}, {}
             if re.fullmatch(f"{r}/actions/runs", path):
                 runs = [run for run in fake.workflow_runs.get(query.get("head_sha", ""), [])

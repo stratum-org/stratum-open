@@ -272,16 +272,19 @@ def test_action_with_github_failing_posts_a_neutral_check_and_one_error_line(fak
     assert run["status"] == "completed" and run["conclusion"] == "neutral" and run["output"]["title"] == "Stratum couldn't finish"
 
 
-def test_action_that_fails_leaves_the_result_the_commit_already_has(fake_github, fake_model, tmp_path):
-    """A neutral run beside a failing one is the newest, so it would let the PR through where the check is required."""
+@pytest.mark.parametrize("severity, after", [("critical", ["failure"]), ("high", ["neutral", "neutral"])])
+def test_action_that_fails_posts_no_neutral_check_beside_a_failing_one(fake_github, fake_model, tmp_path, severity, after):
+    """GitHub counts a neutral run as passed, so it could let the PR through where the check is required. Beside one that
+    passes it changes nothing, and that one, from an earlier run of the workflow, may not count any more."""
     fake_github.add_pull(7, diff=DIFF)
-    fake_model.default = Response.ok(json_reply([finding("app/users.py", SQL_LINE, line=5, severity="critical")]))
+    fake_github.ci_runs[HEAD] = [{"name": "tests", "status": "completed", "conclusion": "failure"}]
+    fake_model.default = Response.ok(json_reply([finding("app/users.py", SQL_LINE, line=5, severity=severity)]))
     env = action_env(fake_github, fake_model, tmp_path, pr_payload())
     assert run_stratum(["action"], env=env).returncode == 0
     fake_github.fail("GET", r"/pulls/7$", 404, times=0)
     result = run_stratum(["action"], env=env)
     assert result.returncode == 1 and "Stratum couldn't finish: GitHub answered 404" in result.stdout
-    assert [run["conclusion"] for run in fake_github.check_runs_for(HEAD)] == ["failure"]
+    assert [run["conclusion"] for run in fake_github.check_runs_for(HEAD)] == after
 
 
 def test_action_with_a_bug_keeps_the_traceback_in_the_log(fake_github, fake_model, tmp_path, monkeypatch):

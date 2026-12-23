@@ -1,0 +1,37 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4448,
+ "head": "1b2d2d1d00e1faf4aa9c98ac3c8d667690ba3a6e",
+ "stratum": "merged, other",
+ "weight": 7.0667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4448,
+  "title": "addons/hindi-panchang: replace screenshot with calendar view",
+  "outcome": "merged",
+  "closed_at": "2026-11-24T10:17:53Z",
+  "head": "1b2d2d1d00e1faf4aa9c98ac3c8d667690ba3a6e",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [],
+  "score": -2.05,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 0,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4448",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 5,
+ "log": []
+}

@@ -1,0 +1,41 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9115,
+ "head": "24ec47f07cda7bd837a3eb8dffd476b19cdf0b58",
+ "stratum": "merged, first",
+ "weight": 1.6667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 9115,
+  "title": "vmm: Keep page cache sharing across snapshot and restore of copy-on-write VMs",
+  "outcome": "merged",
+  "closed_at": "2026-12-07T19:01:23Z",
+  "head": "24ec47f07cda7bd837a3eb8dffd476b19cdf0b58",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #9068.",
+   "Changes tests."
+  ],
+  "score": -2.58,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   9068
+  ],
+  "additions": 927,
+  "deletions": 64,
+  "files": 12,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9115",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

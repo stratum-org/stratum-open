@@ -1,0 +1,37 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7971,
+ "head": "c8693fc5158be173ea948a7479f749e60d20fab7",
+ "stratum": "merged, other",
+ "weight": 1.6667,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 7971,
+  "title": "Modernize Rust code and Fixes",
+  "outcome": "merged",
+  "closed_at": "2026-11-18T21:33:24Z",
+  "head": "c8693fc5158be173ea948a7479f749e60d20fab7",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -8.27,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 1215,
+  "deletions": 1565,
+  "files": 51,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7971",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 8,
+ "log": []
+}

@@ -1,0 +1,37 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36199,
+ "head": "6781a3fe88998acff76eb4694968864fb5d76687",
+ "stratum": "merged, other",
+ "weight": 2.9,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36199,
+  "title": "Meter (Tesla Powerwall): use pypowerwall-server cloud energy only when active",
+  "outcome": "merged",
+  "closed_at": "2026-12-17T16:55:15Z",
+  "head": "6781a3fe88998acff76eb4694968864fb5d76687",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [],
+  "score": -4.84,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 18,
+  "deletions": 5,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36199",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 5,
+ "log": []
+}

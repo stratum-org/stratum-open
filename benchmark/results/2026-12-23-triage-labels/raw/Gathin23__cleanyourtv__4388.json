@@ -1,0 +1,38 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4388,
+ "head": "5f3f940867aa00bb9a4e7846607ded15a25f9f96",
+ "stratum": "merged, other",
+ "weight": 7.0667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4388,
+  "title": "tools: check.py counts and disables a name its list repeats once",
+  "outcome": "merged",
+  "closed_at": "2026-11-24T10:17:53Z",
+  "head": "5f3f940867aa00bb9a4e7846607ded15a25f9f96",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -0.72,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 17,
+  "deletions": 1,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4388",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 8,
+ "log": []
+}

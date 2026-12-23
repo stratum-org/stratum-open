@@ -1,0 +1,35 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 164,
+ "head": "efd3af27022716c9b2001d7e228045ca1f21b45e",
+ "stratum": "merged, other",
+ "weight": 2.4667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 164,
+  "title": "Home: the background gradients and the shadows without bands",
+  "outcome": "merged",
+  "closed_at": "2026-10-23T00:22:32Z",
+  "head": "efd3af27022716c9b2001d7e228045ca1f21b45e",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -4.06,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 45,
+  "deletions": 7,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/164",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

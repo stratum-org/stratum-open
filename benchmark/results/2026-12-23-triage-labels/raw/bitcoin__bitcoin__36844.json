@@ -1,0 +1,38 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36844,
+ "head": "9214667bdfe3357d9c375d8b2554889f26ca5742",
+ "stratum": "merged, other",
+ "weight": 7.3,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 36844,
+  "title": "iwyu: Fix warnings in more modules in `src/` and treat them as errors",
+  "outcome": "merged",
+  "closed_at": "2026-12-15T03:24:11Z",
+  "head": "9214667bdfe3357d9c375d8b2554889f26ca5742",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -3.07,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 100,
+  "deletions": 30,
+  "files": 21,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36844",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

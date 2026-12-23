@@ -1,0 +1,42 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13541,
+ "head": "82c266f77dbf3f102e094f7c92c83ca73f333817",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13541,
+  "title": "`remotion`: Keep shared `<Html5Audio>` active when parent component remounts",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-20T09:09:20Z",
+  "head": "82c266f77dbf3f102e094f7c92c83ca73f333817",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [
+   "Linked to #13538.",
+   "Changes tests."
+  ],
+  "score": -3.8,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [
+   13538
+  ],
+  "additions": 308,
+  "deletions": 7,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13541",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 5,
+ "log": []
+}

@@ -1,0 +1,38 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13532,
+ "head": "f07a3689ddaf59bd0d2678926d3b989615438e97",
+ "stratum": "merged, other",
+ "weight": 2.3667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 13532,
+  "title": "`remotion`: Keep emitted artifacts inside the output directory",
+  "outcome": "merged",
+  "closed_at": "2026-11-23T09:31:42Z",
+  "head": "f07a3689ddaf59bd0d2678926d3b989615438e97",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -3.05,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 291,
+  "deletions": 22,
+  "files": 8,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13532",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

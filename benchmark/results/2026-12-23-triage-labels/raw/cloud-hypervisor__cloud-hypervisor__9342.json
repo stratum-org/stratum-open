@@ -1,0 +1,37 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9342,
+ "head": "96249966c369412093773d0c7ddf48aaca71f66b",
+ "stratum": "merged, other",
+ "weight": 6.1667,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 9342,
+  "title": "vmm: Model the console output as an enum",
+  "outcome": "merged",
+  "closed_at": "2026-11-10T17:22:58Z",
+  "head": "96249966c369412093773d0c7ddf48aaca71f66b",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -5.08,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 305,
+  "deletions": 399,
+  "files": 7,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9342",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,39 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 731,
+ "head": "8efe7441102a5f91ba040788bd48a358b2ba8de7",
+ "stratum": "merged, other",
+ "weight": 3.4333,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 731,
+  "title": "fix(git-workflow-and-versioning): create the worktree branch so the example runs",
+  "outcome": "merged",
+  "closed_at": "2026-12-03T05:43:37Z",
+  "head": "8efe7441102a5f91ba040788bd48a358b2ba8de7",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.21,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 6,
+  "deletions": 3,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/731",
+  "agent": {
+   "verdict": "likely",
+   "signals": [
+    "commits"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,38 @@
+{
+ "repo": "sharpemu/sharpemu",
+ "pr": 989,
+ "head": "139032d537300f547566951807dd58a32c80cb7d",
+ "stratum": "merged, other",
+ "weight": 1.9,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 989,
+  "title": "[GPU] Refresh the stencil plane through the depth image",
+  "outcome": "merged",
+  "closed_at": "2026-09-30T17:14:50Z",
+  "head": "139032d537300f547566951807dd58a32c80cb7d",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.39,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 140,
+  "deletions": 15,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/sharpemu/sharpemu/pull/989",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

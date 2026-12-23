@@ -1,0 +1,37 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 720,
+ "head": "07e0a68bb11881f9ff1b4ca305ff5a3957280177",
+ "stratum": "merged, other",
+ "weight": 3.4333,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 720,
+  "title": "fix(accessibility): run the axe CLI, which has a binary",
+  "outcome": "merged",
+  "closed_at": "2026-10-29T04:48:33Z",
+  "head": "07e0a68bb11881f9ff1b4ca305ff5a3957280177",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -0.34,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/720",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

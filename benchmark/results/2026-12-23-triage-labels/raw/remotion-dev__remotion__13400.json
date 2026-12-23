@@ -1,0 +1,40 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13400,
+ "head": "6a25114ac8d91667c2fb42f1e215f21322e01d1f",
+ "stratum": "merged, other",
+ "weight": 2.3667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13400,
+  "title": "`remotion`: Recover effects from initial WebGL context allocation failure",
+  "outcome": "merged",
+  "closed_at": "2026-11-14T06:55:41Z",
+  "head": "6a25114ac8d91667c2fb42f1e215f21322e01d1f",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.79,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 77,
+  "deletions": 5,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13400",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

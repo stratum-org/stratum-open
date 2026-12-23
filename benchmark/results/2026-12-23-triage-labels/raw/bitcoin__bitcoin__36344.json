@@ -1,0 +1,38 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36344,
+ "head": "654a92a9d3e76f3ff4ec4975f4fbcfba1a6091be",
+ "stratum": "merged, first",
+ "weight": 1.2,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36344,
+  "title": "wallet: reject duplicate inputs in sendall",
+  "outcome": "merged",
+  "closed_at": "2026-11-03T17:02:29Z",
+  "head": "654a92a9d3e76f3ff4ec4975f4fbcfba1a6091be",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.0,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 27,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36344",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

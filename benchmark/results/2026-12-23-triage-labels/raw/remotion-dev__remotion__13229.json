@@ -1,0 +1,37 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13229,
+ "head": "b22041d3b580d243af78dc9568ea5a210359f708",
+ "stratum": "merged, other",
+ "weight": 2.3667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13229,
+  "title": "Docs: Use the real `--cross-site-isolation` flag in the Studio CLI example",
+  "outcome": "merged",
+  "closed_at": "2026-11-11T06:08:53Z",
+  "head": "b22041d3b580d243af78dc9568ea5a210359f708",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -0.34,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13229",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

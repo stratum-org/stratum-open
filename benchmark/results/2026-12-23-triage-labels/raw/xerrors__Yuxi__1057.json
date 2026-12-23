@@ -1,0 +1,45 @@
+{
+ "repo": "xerrors/Yuxi",
+ "pr": 1057,
+ "head": "c9f3cddb21763577b4e0a23dad4629db4845c1f2",
+ "stratum": "merged, first",
+ "weight": 1.0667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 1057,
+  "title": "fix(knowledge): URL \u6293\u53d6\u4fee\u590d DNS rebinding \u578b SSRF",
+  "outcome": "merged",
+  "closed_at": "2026-09-23T02:16:56Z",
+  "head": "c9f3cddb21763577b4e0a23dad4629db4845c1f2",
+  "key": "needs_human",
+  "reasons": [
+   "New dependency: `httpcore` (`backend/package/pyproject.toml`)."
+  ],
+  "evidence": [
+   "CI passes.",
+   "Linked to #881.",
+   "Changes tests."
+  ],
+  "score": -1.71,
+  "findings": {
+   "deps/new": 1
+  },
+  "ci": "passed",
+  "linked_issues": [
+   881
+  ],
+  "additions": 375,
+  "deletions": 44,
+  "files": 7,
+  "note": "",
+  "url": "https://github.com/xerrors/Yuxi/pull/1057",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 12,
+ "log": []
+}

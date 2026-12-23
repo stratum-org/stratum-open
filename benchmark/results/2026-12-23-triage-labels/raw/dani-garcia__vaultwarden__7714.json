@@ -1,0 +1,37 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7714,
+ "head": "9f1c9f35c7f378f7fe55b83baf33ce6404772372",
+ "stratum": "merged, other",
+ "weight": 1.6667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 7714,
+  "title": "Fix iOS registration token response",
+  "outcome": "merged",
+  "closed_at": "2026-09-09T12:31:03Z",
+  "head": "9f1c9f35c7f378f7fe55b83baf33ce6404772372",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.05,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 13,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7714",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

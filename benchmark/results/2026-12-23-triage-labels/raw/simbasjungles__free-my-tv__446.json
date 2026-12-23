@@ -1,0 +1,40 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 446,
+ "head": "ded8de5eb0cae1defb49bb67210c387ebb766917",
+ "stratum": "merged, other",
+ "weight": 2.4667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 446,
+  "title": "Picks (#348): free and ad-supported services count, and their most popular fill a tab with few new titles",
+  "outcome": "merged",
+  "closed_at": "2026-11-07T04:28:47Z",
+  "head": "ded8de5eb0cae1defb49bb67210c387ebb766917",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #348."
+  ],
+  "score": -1.33,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   348
+  ],
+  "additions": 31,
+  "deletions": 12,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/446",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,37 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 761,
+ "head": "32799690f1455e9e1b6211d2256465bee75db870",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 761,
+  "title": "docs(evals): add a ledger of the description clauses measured so far",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-31T06:37:51Z",
+  "head": "32799690f1455e9e1b6211d2256465bee75db870",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.45,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 13,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/761",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

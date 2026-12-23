@@ -1,0 +1,40 @@
+{
+ "repo": "sharpemu/sharpemu",
+ "pr": 1076,
+ "head": "c8230c3dc302385f1a421a2fff29d19b6f9c559a",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 1076,
+  "title": "Fix NGS2 WAV parsing to respect RIFF boundaries",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-11T11:51:35Z",
+  "head": "c8230c3dc302385f1a421a2fff29d19b6f9c559a",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.88,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 83,
+  "deletions": 4,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/sharpemu/sharpemu/pull/1076",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

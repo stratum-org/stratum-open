@@ -1,0 +1,41 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 9876,
+ "head": "713786fdb49982884d50c0a2d3d0b5335a680df1",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 9876,
+  "title": "Add FXMacroData custom data example",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-20T18:17:21Z",
+  "head": "713786fdb49982884d50c0a2d3d0b5335a680df1",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Linked to #9603."
+  ],
+  "score": -4.72,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [
+   9603
+  ],
+  "additions": 917,
+  "deletions": 0,
+  "files": 6,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/9876",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

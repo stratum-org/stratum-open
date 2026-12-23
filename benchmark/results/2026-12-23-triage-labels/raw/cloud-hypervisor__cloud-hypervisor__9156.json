@@ -1,0 +1,37 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9156,
+ "head": "f07174543fe90ae5f967774ccf79a570c5bb83d7",
+ "stratum": "merged, other",
+ "weight": 6.1667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 9156,
+  "title": "arch, vmm: Add option to advertise KVM_HINTS_REALTIME",
+  "outcome": "merged",
+  "closed_at": "2026-11-08T21:54:13Z",
+  "head": "f07174543fe90ae5f967774ccf79a570c5bb83d7",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.98,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 130,
+  "deletions": 2,
+  "files": 9,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9156",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

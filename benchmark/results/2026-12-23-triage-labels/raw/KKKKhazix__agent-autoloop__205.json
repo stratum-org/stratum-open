@@ -1,0 +1,39 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 205,
+ "head": "703ef5d0d835d1642adea7eb31e00be25821207d",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 205,
+  "title": "fix(cli): update \u7684 git \u8c03\u7528\u52a0\u8d85\u65f6\uff0c\u4e0d\u518d\u65e0\u9650\u6302\u7740",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-09T07:10:20Z",
+  "head": "703ef5d0d835d1642adea7eb31e00be25821207d",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -4.04,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 45,
+  "deletions": 13,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/205",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 5,
+ "log": []
+}

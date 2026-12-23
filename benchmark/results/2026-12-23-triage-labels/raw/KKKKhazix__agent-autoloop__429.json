@@ -1,0 +1,38 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 429,
+ "head": "d2f52ea3edda783cdd4e9d963bda205098396c1a",
+ "stratum": "merged, other",
+ "weight": 2.4,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 429,
+  "title": "test(delivery): pin a branch's diff filter and external diff never run at review",
+  "outcome": "merged",
+  "closed_at": "2026-11-29T01:07:04Z",
+  "head": "d2f52ea3edda783cdd4e9d963bda205098396c1a",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -0.71,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 19,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/429",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

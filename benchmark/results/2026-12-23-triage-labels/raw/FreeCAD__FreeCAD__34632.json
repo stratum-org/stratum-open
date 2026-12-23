@@ -1,0 +1,35 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34632,
+ "head": "c6a411c20d4080a964136fe2b5d79eb969856f7b",
+ "stratum": "merged, first",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 34632,
+  "title": "Draft: read wire vertexes once per tracker update",
+  "outcome": "merged",
+  "closed_at": "2026-11-30T11:44:58Z",
+  "head": "c6a411c20d4080a964136fe2b5d79eb969856f7b",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -2.95,
+  "findings": {},
+  "ci": "pending",
+  "linked_issues": [],
+  "additions": 7,
+  "deletions": 6,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34632",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

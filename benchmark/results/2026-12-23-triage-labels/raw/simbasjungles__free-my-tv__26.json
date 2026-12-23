@@ -1,0 +1,39 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 26,
+ "head": "23c6b3b0ceeec85305d5e2af614fd05ca05311b5",
+ "stratum": "merged, other",
+ "weight": 2.4667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 26,
+  "title": "fix: refresh recommendations when apps change",
+  "outcome": "merged",
+  "closed_at": "2026-10-20T05:24:18Z",
+  "head": "23c6b3b0ceeec85305d5e2af614fd05ca05311b5",
+  "key": "low_effort",
+  "reasons": [
+   "The description is empty or only a few words.",
+   "No linked issue.",
+   "Code changed with no test changes."
+  ],
+  "evidence": [],
+  "score": -3.5,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 11,
+  "deletions": 3,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/26",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

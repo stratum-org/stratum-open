@@ -1,0 +1,37 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34588,
+ "head": "18fdd2f6a86e829831b80ee4fe6024c21bc1f3bd",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 34588,
+  "title": "Fix surface finish symbols issue",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-24T12:10:23Z",
+  "head": "18fdd2f6a86e829831b80ee4fe6024c21bc1f3bd",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -3.0,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 9,
+  "deletions": 5,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34588",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

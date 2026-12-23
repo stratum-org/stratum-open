@@ -1,0 +1,41 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9509,
+ "head": "c29c08fed5577dd0420bb1a086a9e04d5b2c7549",
+ "stratum": "merged, other",
+ "weight": 6.1667,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 9509,
+  "title": "build: Use GitHub hosted ARM64 runner for Docker build & bump virtiofsd",
+  "outcome": "merged",
+  "closed_at": "2026-11-30T09:26:12Z",
+  "head": "c29c08fed5577dd0420bb1a086a9e04d5b2c7549",
+  "key": "needs_human",
+  "reasons": [
+   "Protected path changed (`.github/workflows/docker-image.yaml`)."
+  ],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.31,
+  "findings": {
+   "paths/always-human": 1
+  },
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 8,
+  "deletions": 11,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9509",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

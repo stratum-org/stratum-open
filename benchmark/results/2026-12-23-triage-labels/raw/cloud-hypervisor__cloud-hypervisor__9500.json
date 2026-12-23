@@ -1,0 +1,41 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9500,
+ "head": "f82751b02ac30e026f7c95c1883f478c3fe9e262",
+ "stratum": "merged, other",
+ "weight": 6.1667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 9500,
+  "title": "ci: Unpin nightly",
+  "outcome": "merged",
+  "closed_at": "2026-11-27T07:12:31Z",
+  "head": "f82751b02ac30e026f7c95c1883f478c3fe9e262",
+  "key": "needs_human",
+  "reasons": [
+   "Protected path changed (`.github/workflows/ci.yaml`)."
+  ],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.45,
+  "findings": {
+   "paths/always-human": 1
+  },
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 4,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9500",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

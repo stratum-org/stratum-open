@@ -1,0 +1,37 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35325,
+ "head": "79d1a22853fd24b093a4eace869a3845fbf33813",
+ "stratum": "declined",
+ "weight": 2.1,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35325,
+  "title": "NodeManager: Fix cache key after nested renders",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-04T09:51:15Z",
+  "head": "79d1a22853fd24b093a4eace869a3845fbf33813",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.45,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 5,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35325",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

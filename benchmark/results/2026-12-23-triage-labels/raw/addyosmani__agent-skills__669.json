@@ -1,0 +1,39 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 669,
+ "head": "a07237a0cea6a0bd50d683f340dd96258ac7e32b",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 669,
+  "title": "feat: add Qoder plugin support",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-13T19:44:53Z",
+  "head": "a07237a0cea6a0bd50d683f340dd96258ac7e32b",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -3.7,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 30,
+  "deletions": 1,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/669",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

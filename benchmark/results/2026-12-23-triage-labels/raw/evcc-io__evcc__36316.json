@@ -1,0 +1,37 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36316,
+ "head": "76e77fb52637c80cff345eb18527d566307d92bb",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 36316,
+  "title": "Circuits: detect circular parent references",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-30T18:46:27Z",
+  "head": "76e77fb52637c80cff345eb18527d566307d92bb",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -3.13,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 130,
+  "deletions": 3,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36316",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

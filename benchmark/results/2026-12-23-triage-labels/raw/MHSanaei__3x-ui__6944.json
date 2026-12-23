@@ -1,0 +1,43 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6944,
+ "head": "c272e5ccc3d1267673479a03a559016ac7af950d",
+ "stratum": "merged, other",
+ "weight": 5.0,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 6944,
+  "title": "fix(sub): preserve external Hysteria2 Clash options",
+  "outcome": "merged",
+  "closed_at": "2026-11-02T14:10:24Z",
+  "head": "c272e5ccc3d1267673479a03a559016ac7af950d",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #6941.",
+   "Changes tests."
+  ],
+  "score": -1.29,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   6941
+  ],
+  "additions": 237,
+  "deletions": 72,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6944",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

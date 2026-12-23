@@ -1,0 +1,38 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36962,
+ "head": "b903c2bc9dcfa0b85605a19c1822026d01e69feb",
+ "stratum": "merged, other",
+ "weight": 7.3,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36962,
+  "title": "wallet/feebumper: reject an `original_change_index` output without a destination",
+  "outcome": "merged",
+  "closed_at": "2026-12-11T22:05:58Z",
+  "head": "b903c2bc9dcfa0b85605a19c1822026d01e69feb",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -0.68,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 17,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36962",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

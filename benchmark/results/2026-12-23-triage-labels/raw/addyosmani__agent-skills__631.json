@@ -1,0 +1,37 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 631,
+ "head": "4fced77ed7fe33d2eeecbbcdc21e50bf9088b10b",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 631,
+  "title": "docs: shorten Dojo README setup entry",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-03T18:22:48Z",
+  "head": "4fced77ed7fe33d2eeecbbcdc21e50bf9088b10b",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -0.34,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 0,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/631",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

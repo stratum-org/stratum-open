@@ -1,0 +1,37 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35513,
+ "head": "ced35042fea5f85c9f5b59f95392068fb9ddfb10",
+ "stratum": "merged, other",
+ "weight": 5.2333,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35513,
+  "title": "USDZExporter: Fix meshes using an array with a single material.",
+  "outcome": "merged",
+  "closed_at": "2026-11-13T10:24:16Z",
+  "head": "ced35042fea5f85c9f5b59f95392068fb9ddfb10",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -0.84,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35513",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

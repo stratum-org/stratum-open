@@ -1,0 +1,41 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34581,
+ "head": "eccdfbdf1b8bf55b077857f4407654f1b656fff0",
+ "stratum": "merged, other",
+ "weight": 5.2,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 34581,
+  "title": "Sketcher: Considering Tangent constraints as coincident for Fillet tool",
+  "outcome": "merged",
+  "closed_at": "2026-12-21T16:22:46Z",
+  "head": "eccdfbdf1b8bf55b077857f4407654f1b656fff0",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #34544.",
+   "Changes tests."
+  ],
+  "score": -1.6,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   34544
+  ],
+  "additions": 333,
+  "deletions": 52,
+  "files": 6,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34581",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

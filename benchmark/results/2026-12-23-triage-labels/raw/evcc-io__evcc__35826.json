@@ -1,0 +1,40 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 35826,
+ "head": "6c4ef789765c54c0a8623c3d3b5d57691c967234",
+ "stratum": "merged, other",
+ "weight": 2.9,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 35826,
+  "title": "Easee: reset stale session energy on plug-in",
+  "outcome": "merged",
+  "closed_at": "2026-11-05T14:04:10Z",
+  "head": "6c4ef789765c54c0a8623c3d3b5d57691c967234",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #35769.",
+   "Changes tests."
+  ],
+  "score": -0.5,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   35769
+  ],
+  "additions": 17,
+  "deletions": 8,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/35826",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

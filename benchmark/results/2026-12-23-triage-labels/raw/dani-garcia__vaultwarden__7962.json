@@ -1,0 +1,37 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7962,
+ "head": "1b5406371e2bbb39c6d0d1a2d32783c1a311a320",
+ "stratum": "merged, other",
+ "weight": 1.6667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 7962,
+  "title": "[PR 5] Add group and policy permissions for Custom Roles",
+  "outcome": "merged",
+  "closed_at": "2026-11-14T18:51:45Z",
+  "head": "1b5406371e2bbb39c6d0d1a2d32783c1a311a320",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -4.35,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 217,
+  "deletions": 76,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7962",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

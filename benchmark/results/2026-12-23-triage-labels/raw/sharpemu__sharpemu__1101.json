@@ -1,0 +1,38 @@
+{
+ "repo": "sharpemu/sharpemu",
+ "pr": 1101,
+ "head": "27970b66d5cf246d9ba0922143ce38a10f8c7bb7",
+ "stratum": "merged, other",
+ "weight": 1.9,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 1101,
+  "title": "fix(media): movie, audioout and videodec2 fixes from #926",
+  "outcome": "merged",
+  "closed_at": "2026-10-15T01:43:29Z",
+  "head": "27970b66d5cf246d9ba0922143ce38a10f8c7bb7",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.1,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 92,
+  "deletions": 11,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/sharpemu/sharpemu/pull/1101",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

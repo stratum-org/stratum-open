@@ -1,0 +1,37 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7837,
+ "head": "4c05882e551f95864de357ad7e60e02f68f99ca0",
+ "stratum": "merged, other",
+ "weight": 1.6667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 7837,
+  "title": "Delete auth requests when deleting a user",
+  "outcome": "merged",
+  "closed_at": "2026-10-10T17:58:41Z",
+  "head": "4c05882e551f95864de357ad7e60e02f68f99ca0",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.0,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 12,
+  "deletions": 1,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7837",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

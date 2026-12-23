@@ -1,0 +1,37 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 666,
+ "head": "42a590ed747cacbcf3795f705098440db0acc34c",
+ "stratum": "merged, first",
+ "weight": 2.3333,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 666,
+  "title": "Require non-empty evidence in grading results",
+  "outcome": "merged",
+  "closed_at": "2026-10-13T20:03:31Z",
+  "head": "42a590ed747cacbcf3795f705098440db0acc34c",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.65,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 133,
+  "deletions": 3,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/666",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

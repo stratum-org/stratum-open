@@ -1,0 +1,37 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6684,
+ "head": "2a6ae5f88843b2f2a9b62594fc5a0b982c6a8830",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 6684,
+  "title": "Test per-Host fan-out for WireGuard and AmneziaWG share links",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-02T12:59:45Z",
+  "head": "2a6ae5f88843b2f2a9b62594fc5a0b982c6a8830",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -2.42,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 49,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6684",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

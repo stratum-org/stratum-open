@@ -1,0 +1,41 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 9906,
+ "head": "ce6e2099a1f72a12779ef37c49b497c1a046f9bf",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 9906,
+  "title": "Fix parameter set array deserialization",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-19T19:31:21Z",
+  "head": "ce6e2099a1f72a12779ef37c49b497c1a046f9bf",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Linked to #9904."
+  ],
+  "score": -1.68,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [
+   9904
+  ],
+  "additions": 15,
+  "deletions": 2,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/9906",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

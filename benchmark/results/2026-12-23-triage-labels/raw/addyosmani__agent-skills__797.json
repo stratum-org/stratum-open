@@ -1,0 +1,40 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 797,
+ "head": "b8bea427a250508295fdf5884e3375ecc24870a5",
+ "stratum": "merged, first",
+ "weight": 2.3333,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 797,
+  "title": "fix: save capability map and module specs under spec/",
+  "outcome": "merged",
+  "closed_at": "2026-11-18T20:04:52Z",
+  "head": "b8bea427a250508295fdf5884e3375ecc24870a5",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #781."
+  ],
+  "score": -0.33,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   781
+  ],
+  "additions": 9,
+  "deletions": 1,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/797",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

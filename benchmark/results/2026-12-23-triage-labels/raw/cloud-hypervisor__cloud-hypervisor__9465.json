@@ -1,0 +1,37 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9465,
+ "head": "b6c8921bb0ed881685f28cbb35985b1187a33aa3",
+ "stratum": "merged, first",
+ "weight": 1.6667,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 9465,
+  "title": "vmm: openapi: Restructure ExternalFdTarget into named schemas",
+  "outcome": "merged",
+  "closed_at": "2026-11-23T11:45:02Z",
+  "head": "b6c8921bb0ed881685f28cbb35985b1187a33aa3",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.0,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 35,
+  "deletions": 24,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9465",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

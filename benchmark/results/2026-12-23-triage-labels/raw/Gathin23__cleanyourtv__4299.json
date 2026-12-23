@@ -1,0 +1,38 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4299,
+ "head": "7b3c5465131f7f22c3e47db73ae75e865c51b3fb",
+ "stratum": "merged, first",
+ "weight": 8.6,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 4299,
+  "title": "Launcher: stock_home_redirect looks again when launcherx restarts its home over the redirect",
+  "outcome": "merged",
+  "closed_at": "2026-11-26T17:37:27Z",
+  "head": "7b3c5465131f7f22c3e47db73ae75e865c51b3fb",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.76,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 71,
+  "deletions": 3,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4299",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

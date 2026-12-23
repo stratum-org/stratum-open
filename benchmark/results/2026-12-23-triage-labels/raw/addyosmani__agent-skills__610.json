@@ -1,0 +1,45 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 610,
+ "head": "9e7c08ff618d3b218c251798c8cc497f03ed5462",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 610,
+  "title": "feat(validator): enforce the docs/agents.md persona contract in CI",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-09-26T04:18:29Z",
+  "head": "9e7c08ff618d3b218c251798c8cc497f03ed5462",
+  "key": "needs_human",
+  "reasons": [
+   "Coding-agent instructions changed (`docs/agents.md`).",
+   "Protected path changed (`.github/workflows/test-plugin-install.yml`)."
+  ],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -4.62,
+  "findings": {
+   "agents/instructions": 1,
+   "paths/always-human": 1
+  },
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 457,
+  "deletions": 0,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/610",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "instructions"
+   ]
+  }
+ },
+ "requests": 7,
+ "log": []
+}

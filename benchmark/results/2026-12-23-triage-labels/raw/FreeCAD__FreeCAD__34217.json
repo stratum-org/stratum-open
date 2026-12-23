@@ -1,0 +1,39 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34217,
+ "head": "b164af760da0a4ebd089e8f701329d5a5e2606c5",
+ "stratum": "merged, first",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 34217,
+  "title": "Part: validate PolesCount before allocating in GeomBezierCurve::Restore",
+  "outcome": "merged",
+  "closed_at": "2026-11-08T00:26:33Z",
+  "head": "b164af760da0a4ebd089e8f701329d5a5e2606c5",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #34216."
+  ],
+  "score": -0.71,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   34216
+  ],
+  "additions": 4,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34217",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

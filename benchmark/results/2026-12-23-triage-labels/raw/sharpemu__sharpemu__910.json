@@ -1,0 +1,38 @@
+{
+ "repo": "sharpemu/sharpemu",
+ "pr": 910,
+ "head": "5362b0b4cd611ad5f108f7de0a50636b85bc255a",
+ "stratum": "merged, other",
+ "weight": 1.9,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 910,
+  "title": "[SpirvTranslator] Use a flat input for v_interp_mov P0 on MoltenVK",
+  "outcome": "merged",
+  "closed_at": "2026-09-26T11:19:57Z",
+  "head": "5362b0b4cd611ad5f108f7de0a50636b85bc255a",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.95,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 65,
+  "deletions": 3,
+  "files": 8,
+  "note": "",
+  "url": "https://github.com/sharpemu/sharpemu/pull/910",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

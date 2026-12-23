@@ -1,0 +1,37 @@
+{
+ "repo": "sharpemu/sharpemu",
+ "pr": 1056,
+ "head": "56f5f21e5e830649830411bcc4474fa66901c55c",
+ "stratum": "merged, first",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 1056,
+  "title": "[GUI] French: add missing Library.View strings and polish translation",
+  "outcome": "merged",
+  "closed_at": "2026-10-12T13:39:31Z",
+  "head": "56f5f21e5e830649830411bcc4474fa66901c55c",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.37,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 13,
+  "deletions": 11,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/sharpemu/sharpemu/pull/1056",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

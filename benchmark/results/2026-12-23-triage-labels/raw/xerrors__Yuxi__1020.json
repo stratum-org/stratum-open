@@ -1,0 +1,42 @@
+{
+ "repo": "xerrors/Yuxi",
+ "pr": 1020,
+ "head": "69eaa40206fe78132dbcd49132c868a7af659221",
+ "stratum": "merged, other",
+ "weight": 1.5667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 1020,
+  "title": "fix: \u4fee\u590d MCP \u7ba1\u7406\u8fde\u63a5\u6d4b\u8bd5\u8bef\u62a5\u6210\u529f",
+  "outcome": "merged",
+  "closed_at": "2026-09-17T11:37:03Z",
+  "head": "69eaa40206fe78132dbcd49132c868a7af659221",
+  "key": "needs_human",
+  "reasons": [
+   "Protected path changed (`.github/workflows/system-tests.yml`)."
+  ],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.97,
+  "findings": {
+   "paths/always-human": 1
+  },
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 277,
+  "deletions": 5,
+  "files": 8,
+  "note": "",
+  "url": "https://github.com/xerrors/Yuxi/pull/1020",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 13,
+ "log": []
+}

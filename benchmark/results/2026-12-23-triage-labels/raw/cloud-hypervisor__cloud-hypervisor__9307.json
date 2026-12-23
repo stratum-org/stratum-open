@@ -1,0 +1,37 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9307,
+ "head": "995d698efdf86c8475b205bc4d36133ea70caeb8",
+ "stratum": "merged, first",
+ "weight": 1.6667,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 9307,
+  "title": "docs: add Deno to the embargo list",
+  "outcome": "merged",
+  "closed_at": "2026-11-06T12:07:27Z",
+  "head": "995d698efdf86c8475b205bc4d36133ea70caeb8",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -0.05,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9307",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

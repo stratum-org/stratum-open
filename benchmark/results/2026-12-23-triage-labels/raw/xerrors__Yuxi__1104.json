@@ -1,0 +1,56 @@
+{
+ "repo": "xerrors/Yuxi",
+ "pr": 1104,
+ "head": "98fdf92a4cd3a1272ad2c232ccbbc6ef04452c6f",
+ "stratum": "declined",
+ "weight": 1.0667,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 1104,
+  "title": "Feature/my dev",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-15T12:24:04Z",
+  "head": "98fdf92a4cd3a1272ad2c232ccbbc6ef04452c6f",
+  "key": "needs_human",
+  "reasons": [
+   "Coding-agent instructions changed (`AGENTS.md`).",
+   "Coding-agent instructions changed (`CLAUDE.md`).",
+   "Protected path changed (`.github/workflows/close-stale-issues.yml`).",
+   "Protected path changed (`.github/workflows/deploy.yml`).",
+   "Protected path changed (`.github/workflows/publish-yuxi-cli.yml`).",
+   "Protected path changed (`.github/workflows/ruff.yml`).",
+   "Protected path changed (`.github/workflows/test.yml`).",
+   "Workflow token gets write access (`.github/workflows/close-stale-issues.yml`)."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -52.24,
+  "findings": {
+   "deps/new": 120,
+   "workflow/unpinned-action": 16,
+   "paths/always-human": 5,
+   "workflow/write-permission": 5,
+   "code/secret": 4,
+   "agents/instructions": 2,
+   "code/cors-any": 1
+  },
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 156601,
+  "deletions": 1699,
+  "files": 852,
+  "note": "",
+  "url": "https://github.com/xerrors/Yuxi/pull/1104",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "instructions"
+   ]
+  }
+ },
+ "requests": 46,
+ "log": []
+}

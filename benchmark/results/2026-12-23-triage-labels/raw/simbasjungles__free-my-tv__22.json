@@ -1,0 +1,35 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 22,
+ "head": "5f852fa69ff2c119a5312d720e400d38c329a942",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 22,
+  "title": "fix: better apps box radius",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-20T03:29:30Z",
+  "head": "5f852fa69ff2c119a5312d720e400d38c329a942",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -1.84,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/22",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

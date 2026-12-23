@@ -1,0 +1,37 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7782,
+ "head": "577cdb123baa0b23129c29998132bd314c4a5058",
+ "stratum": "merged, other",
+ "weight": 1.6667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 7782,
+  "title": "Fix Clippy warnings across all targets",
+  "outcome": "merged",
+  "closed_at": "2026-10-03T11:50:30Z",
+  "head": "577cdb123baa0b23129c29998132bd314c4a5058",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.09,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 29,
+  "deletions": 29,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7782",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

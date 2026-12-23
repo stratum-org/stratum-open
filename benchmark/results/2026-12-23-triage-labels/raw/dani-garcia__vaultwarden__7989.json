@@ -1,0 +1,37 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7989,
+ "head": "bd65cbdc2412559f29013ba5530c8586e6c2d8d5",
+ "stratum": "merged, first",
+ "weight": 1.2,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 7989,
+  "title": "Return an error instead of panicking on invalid attachment/cipher input",
+  "outcome": "merged",
+  "closed_at": "2026-11-22T22:07:37Z",
+  "head": "bd65cbdc2412559f29013ba5530c8586e6c2d8d5",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.09,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 13,
+  "deletions": 3,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7989",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

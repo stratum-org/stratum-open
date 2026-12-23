@@ -1,0 +1,38 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27714,
+ "head": "af6f4d9203e091f17b8d6c3153abb8976c441f52",
+ "stratum": "merged, other",
+ "weight": 1.7,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 27714,
+  "title": "Keep the current tab when following an upstream cause link",
+  "outcome": "merged",
+  "closed_at": "2026-11-15T07:23:10Z",
+  "head": "af6f4d9203e091f17b8d6c3153abb8976c441f52",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.42,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 170,
+  "deletions": 2,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27714",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

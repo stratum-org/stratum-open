@@ -1,0 +1,37 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35511,
+ "head": "35fd8acca46a8012d24d97292017dfdb5e4903b8",
+ "stratum": "declined",
+ "weight": 2.1,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35511,
+  "title": "WebGPURenderer: Support update ranges of data textures.",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-13T10:30:46Z",
+  "head": "35fd8acca46a8012d24d97292017dfdb5e4903b8",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.65,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 127,
+  "deletions": 0,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35511",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

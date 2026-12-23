@@ -1,0 +1,37 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4538,
+ "head": "6d0e83320b9f68ee1ba006165fbb8f5e6139ca68",
+ "stratum": "merged, first",
+ "weight": 8.6,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4538,
+  "title": "SHOWCASE: Mac Dock, a macOS-style dock key on a fork (Xiaomi TV Box S 2nd gen)",
+  "outcome": "merged",
+  "closed_at": "2026-11-28T08:54:04Z",
+  "head": "6d0e83320b9f68ee1ba006165fbb8f5e6139ca68",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.29,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 12,
+  "deletions": 11,
+  "files": 10,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4538",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

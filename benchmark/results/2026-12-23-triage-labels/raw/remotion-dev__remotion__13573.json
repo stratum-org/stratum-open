@@ -1,0 +1,40 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13573,
+ "head": "de16bc1009be4c34504d7a396171e9678b6f9fe5",
+ "stratum": "merged, other",
+ "weight": 2.3667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 13573,
+  "title": "`@remotion/studio`: Add settings search and inline descriptions",
+  "outcome": "merged",
+  "closed_at": "2026-11-24T10:52:37Z",
+  "head": "de16bc1009be4c34504d7a396171e9678b6f9fe5",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #13528."
+  ],
+  "score": -5.03,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   13528
+  ],
+  "additions": 1254,
+  "deletions": 485,
+  "files": 23,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13573",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

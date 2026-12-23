@@ -1,0 +1,37 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 201,
+ "head": "1695495e25f6d38ee5b252db03fca12b4707c2aa",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 201,
+  "title": "docs(skill): .cmd \u5305\u88c5\u4e5f\u8ba4 .exe \u5165\u53e3\uff0c\u4e0e docs/plugins.md \u540c\u6b65",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-08T19:09:50Z",
+  "head": "1695495e25f6d38ee5b252db03fca12b4707c2aa",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -0.34,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/201",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

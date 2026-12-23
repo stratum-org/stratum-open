@@ -1,0 +1,39 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 725,
+ "head": "d14cf2dd51c57a45d16937b459586039938207f7",
+ "stratum": "merged, other",
+ "weight": 3.4333,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 725,
+  "title": "fix(accessibility): give the loading region a role so its label is exposed",
+  "outcome": "merged",
+  "closed_at": "2026-10-29T04:49:27Z",
+  "head": "d14cf2dd51c57a45d16937b459586039938207f7",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -0.76,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 2,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/725",
+  "agent": {
+   "verdict": "likely",
+   "signals": [
+    "commits"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,42 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 695,
+ "head": "25cf6d0fc151c01bf512f53ae5c262260c92698e",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 695,
+  "title": "fix: select build mode from first argument only",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-14T04:28:20Z",
+  "head": "25cf6d0fc151c01bf512f53ae5c262260c92698e",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again.",
+   "Coding-agent instructions changed (`.claude/commands/build.md`)."
+  ],
+  "evidence": [],
+  "score": -2.13,
+  "findings": {
+   "agents/instructions": 1
+  },
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 7,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/695",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "instructions"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

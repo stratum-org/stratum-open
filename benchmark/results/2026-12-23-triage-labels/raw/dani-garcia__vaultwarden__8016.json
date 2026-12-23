@@ -1,0 +1,35 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 8016,
+ "head": "030779f6468f54049b8d0c83d822922ecaa3368c",
+ "stratum": "merged, other",
+ "weight": 1.6667,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 8016,
+  "title": "Some small Cargo.toml fixes",
+  "outcome": "merged",
+  "closed_at": "2026-11-30T12:19:26Z",
+  "head": "030779f6468f54049b8d0c83d822922ecaa3368c",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -2.21,
+  "findings": {},
+  "ci": "pending",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/8016",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

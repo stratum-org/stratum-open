@@ -1,0 +1,40 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 35746,
+ "head": "441da0072f5faea9559179c238aa237bebe7920e",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35746,
+  "title": "Vehicle: periodic full charge for LFP balancing",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-03T13:49:05Z",
+  "head": "441da0072f5faea9559179c238aa237bebe7920e",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #35745.",
+   "Changes tests."
+  ],
+  "score": -4.52,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   35745
+  ],
+  "additions": 1184,
+  "deletions": 18,
+  "files": 28,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/35746",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

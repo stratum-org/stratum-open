@@ -1,0 +1,40 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 151,
+ "head": "b5c67eb0bb602bdab4dc83048787d291b7267ba1",
+ "stratum": "merged, first",
+ "weight": 3.7333,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 151,
+  "title": "feat(webhook): \u4f18\u5316\u4f01\u5fae\u94fe\u63a5\u548c\u5904\u7406\u901a\u77e5",
+  "outcome": "merged",
+  "closed_at": "2026-11-06T07:09:40Z",
+  "head": "b5c67eb0bb602bdab4dc83048787d291b7267ba1",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.14,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 99,
+  "deletions": 10,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/151",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

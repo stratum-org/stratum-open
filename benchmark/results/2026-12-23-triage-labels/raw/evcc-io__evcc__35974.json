@@ -1,0 +1,35 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 35974,
+ "head": "f7fa6c4b91cd44f9c26f73b3db6555927a062419",
+ "stratum": "merged, first",
+ "weight": 1.4667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 35974,
+  "title": "Meter (Tesla Powerwall): add pypowerwall-server template",
+  "outcome": "merged",
+  "closed_at": "2026-11-12T19:32:15Z",
+  "head": "f7fa6c4b91cd44f9c26f73b3db6555927a062419",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -4.84,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 191,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/35974",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

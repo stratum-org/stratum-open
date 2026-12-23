@@ -1,0 +1,40 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35479,
+ "head": "0759913c0b7908cf1dfc96e3388921f3fb7b447d",
+ "stratum": "declined",
+ "weight": 2.1,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35479,
+  "title": "SSGINode: Do not inherit the scene pass context in nested renders.",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-11T22:43:50Z",
+  "head": "0759913c0b7908cf1dfc96e3388921f3fb7b447d",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #35478."
+  ],
+  "score": -0.21,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   35478
+  ],
+  "additions": 9,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35479",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,40 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27771,
+ "head": "dc83dceb73accc5c6d6ccdf3749187886b40a8a3",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 27771,
+  "title": "fix(search): prevent NPE in UserSearchProperty#isCaseInsensitive when property is null (#27770)",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-15T07:59:47Z",
+  "head": "dc83dceb73accc5c6d6ccdf3749187886b40a8a3",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #27770.",
+   "Changes tests."
+  ],
+  "score": -1.41,
+  "findings": {},
+  "ci": "pending",
+  "linked_issues": [
+   27770
+  ],
+  "additions": 97,
+  "deletions": 1,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27771",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

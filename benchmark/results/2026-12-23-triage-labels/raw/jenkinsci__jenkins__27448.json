@@ -1,0 +1,41 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27448,
+ "head": "85e86e46a3443291f3af367f37e5a5c5b95b7ded",
+ "stratum": "merged, other",
+ "weight": 1.7,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 27448,
+  "title": "Display active system notifications badge on System management link",
+  "outcome": "merged",
+  "closed_at": "2026-12-06T22:00:43Z",
+  "head": "85e86e46a3443291f3af367f37e5a5c5b95b7ded",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #27230.",
+   "Changes tests."
+  ],
+  "score": -1.25,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   27230
+  ],
+  "additions": 294,
+  "deletions": 0,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27448",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

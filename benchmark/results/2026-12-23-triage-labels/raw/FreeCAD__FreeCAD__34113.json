@@ -1,0 +1,39 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34113,
+ "head": "8208a27c84cdeec25fdc7485c7e2db7eb656d06d",
+ "stratum": "merged, other",
+ "weight": 5.2,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 34113,
+  "title": "ci: bump cmake in ubuntu workflow to match the version in 26.04 repos",
+  "outcome": "merged",
+  "closed_at": "2026-11-05T00:53:57Z",
+  "head": "8208a27c84cdeec25fdc7485c7e2db7eb656d06d",
+  "key": "needs_human",
+  "reasons": [
+   "Protected path changed (`.github/workflows/sub_buildUbuntu.yml`)."
+  ],
+  "evidence": [],
+  "score": -2.21,
+  "findings": {
+   "paths/always-human": 1
+  },
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34113",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

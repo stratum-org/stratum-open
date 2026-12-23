@@ -1,0 +1,37 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4603,
+ "head": "b81d75c38fdb0515d99806081629a8acc82ccca6",
+ "stratum": "merged, other",
+ "weight": 7.0667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4603,
+  "title": "examples: add TCL 55S450G-CA (Canada, AR24) second-unit verification and notes",
+  "outcome": "merged",
+  "closed_at": "2026-11-29T12:04:06Z",
+  "head": "b81d75c38fdb0515d99806081629a8acc82ccca6",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.35,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 72,
+  "deletions": 12,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4603",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,40 @@
+{
+ "repo": "xerrors/Yuxi",
+ "pr": 1128,
+ "head": "ff7bb396db489cec1e0cab1eb0059f8f1339df9f",
+ "stratum": "declined",
+ "weight": 1.0667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 1128,
+  "title": "fix(knowledge): .xls \u6309\u6587\u4ef6\u5934\u55c5\u63a2\u5206\u6d3e\u517c\u5bb9 WPS \u4f2a xls \u683c\u5f0f",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-02T08:52:45Z",
+  "head": "ff7bb396db489cec1e0cab1eb0059f8f1339df9f",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.56,
+  "findings": {
+   "bandit/B314": 1
+  },
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 217,
+  "deletions": 7,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/xerrors/Yuxi/pull/1128",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 8,
+ "log": []
+}

@@ -1,0 +1,42 @@
+{
+ "repo": "xerrors/Yuxi",
+ "pr": 1065,
+ "head": "8020223cc1ba7e5df4fd990c68c8a037a7e8f0d9",
+ "stratum": "merged, other",
+ "weight": 1.5667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 1065,
+  "title": "fix(knowledge): \u77e5\u8bc6\u5e93\u5165\u5e93\u6539\u4e3a PG \u5148\u884c + Milvus upsert \u5e42\u7b49\u91cd\u8bd5",
+  "outcome": "merged",
+  "closed_at": "2026-09-23T08:59:35Z",
+  "head": "8020223cc1ba7e5df4fd990c68c8a037a7e8f0d9",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [
+   "Linked to #878.",
+   "Changes tests."
+  ],
+  "score": -3.17,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [
+   878
+  ],
+  "additions": 108,
+  "deletions": 33,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/xerrors/Yuxi/pull/1065",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

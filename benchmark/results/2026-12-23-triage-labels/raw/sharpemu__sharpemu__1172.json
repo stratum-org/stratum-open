@@ -1,0 +1,38 @@
+{
+ "repo": "sharpemu/sharpemu",
+ "pr": 1172,
+ "head": "0c568c450e32a5b63f6611167005e505149cb99c",
+ "stratum": "merged, other",
+ "weight": 1.9,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 1172,
+  "title": "[GPU/Audio/Pad/Memory] Demon's Souls: performance, crash, audio and graphics fixes, DualSense speaker and vibration",
+  "outcome": "merged",
+  "closed_at": "2026-11-23T14:25:54Z",
+  "head": "0c568c450e32a5b63f6611167005e505149cb99c",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -10.08,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 5570,
+  "deletions": 493,
+  "files": 106,
+  "note": "",
+  "url": "https://github.com/sharpemu/sharpemu/pull/1172",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

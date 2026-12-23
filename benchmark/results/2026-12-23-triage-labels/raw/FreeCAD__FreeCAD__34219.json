@@ -1,0 +1,40 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34219,
+ "head": "fd896ac0a299ae52760a66708d606aa598ffe42c",
+ "stratum": "merged, first",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 34219,
+  "title": "Gui: Fix invisible OVP spinbox value",
+  "outcome": "merged",
+  "closed_at": "2026-11-08T02:25:56Z",
+  "head": "fd896ac0a299ae52760a66708d606aa598ffe42c",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #33765, #33676."
+  ],
+  "score": -1.4,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   33765,
+   33676
+  ],
+  "additions": 10,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34219",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

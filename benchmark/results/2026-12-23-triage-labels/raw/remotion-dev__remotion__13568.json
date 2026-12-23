@@ -1,0 +1,46 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13568,
+ "head": "98abe84e0b50d7639aef414472cd8187c1f4c562",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13568,
+  "title": "`@remotion/skills`: Add remotion-motion-design skill",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-23T08:15:16Z",
+  "head": "98abe84e0b50d7639aef414472cd8187c1f4c562",
+  "key": "needs_human",
+  "reasons": [
+   "Coding-agent instructions changed (`.agents/skills/remotion-motion-design`)."
+  ],
+  "evidence": [
+   "CI passes.",
+   "Linked to #13567."
+  ],
+  "score": -3.32,
+  "findings": {
+   "agents/instructions": 1
+  },
+  "ci": "passed",
+  "linked_issues": [
+   13567
+  ],
+  "additions": 325,
+  "deletions": 0,
+  "files": 13,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13568",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "instructions"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,41 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6843,
+ "head": "df5dfededf28d3048ade043de2bb2a83fd75de11",
+ "stratum": "merged, first",
+ "weight": 4.9333,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 6843,
+  "title": "fix(sub): pass numeric XMUX counts to Clash reuse-settings",
+  "outcome": "merged",
+  "closed_at": "2026-10-24T02:51:17Z",
+  "head": "df5dfededf28d3048ade043de2bb2a83fd75de11",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #6841.",
+   "Changes tests."
+  ],
+  "score": 0.17,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   6841
+  ],
+  "additions": 41,
+  "deletions": 2,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6843",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

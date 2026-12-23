@@ -1,0 +1,37 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27924,
+ "head": "814f3ad68312b7a5300b702cbac767574dff7e76",
+ "stratum": "merged, other",
+ "weight": 1.7,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 27924,
+  "title": "Fix and simplify Copy button styling",
+  "outcome": "merged",
+  "closed_at": "2026-11-28T21:43:36Z",
+  "head": "814f3ad68312b7a5300b702cbac767574dff7e76",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.53,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 16,
+  "deletions": 12,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27924",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,37 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34175,
+ "head": "3caf55f27608eb829b412cd3a425da29c981a8c7",
+ "stratum": "merged, first",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 34175,
+  "title": "reset stale property accessibility tree after expansion",
+  "outcome": "merged",
+  "closed_at": "2026-12-07T09:06:04Z",
+  "head": "3caf55f27608eb829b412cd3a425da29c981a8c7",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -2.9,
+  "findings": {},
+  "ci": "pending",
+  "linked_issues": [],
+  "additions": 90,
+  "deletions": 0,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34175",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

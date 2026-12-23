@@ -1,0 +1,39 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 189,
+ "head": "01bf438e607af4d4a39538bf6f8d439de57c2ced",
+ "stratum": "merged, other",
+ "weight": 2.4,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 189,
+  "title": "docs(plugins): say which turn fields a plugin may not get",
+  "outcome": "merged",
+  "closed_at": "2026-11-08T01:03:42Z",
+  "head": "01bf438e607af4d4a39538bf6f8d439de57c2ced",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -0.34,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/189",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

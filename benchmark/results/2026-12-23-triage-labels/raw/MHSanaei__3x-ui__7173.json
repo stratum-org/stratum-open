@@ -1,0 +1,40 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 7173,
+ "head": "5959b9cda98ed5ffdbc30ae3ad5b35df1ef8aab5",
+ "stratum": "merged, first",
+ "weight": 4.9333,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 7173,
+  "title": "fix(clients): sync client_traffics lifecycle when updating a client with no inbounds",
+  "outcome": "merged",
+  "closed_at": "2026-11-23T23:45:28Z",
+  "head": "5959b9cda98ed5ffdbc30ae3ad5b35df1ef8aab5",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #7160.",
+   "Changes tests."
+  ],
+  "score": -1.2,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   7160
+  ],
+  "additions": 65,
+  "deletions": 8,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/7173",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,39 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36629,
+ "head": "08eba2c496e0f601a02aa5b61a1dbf0fe5a4c412",
+ "stratum": "merged, other",
+ "weight": 2.9,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36629,
+  "title": "Luxtronik: reset boost mode on disable",
+  "outcome": "merged",
+  "closed_at": "2026-11-30T22:25:04Z",
+  "head": "08eba2c496e0f601a02aa5b61a1dbf0fe5a4c412",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #36438."
+  ],
+  "score": -1.13,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   36438
+  ],
+  "additions": 0,
+  "deletions": 8,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36629",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

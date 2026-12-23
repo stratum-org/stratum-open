@@ -1,0 +1,37 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 698,
+ "head": "9f91cc4d66197f29e5e0a2a6c32a2392a2903afa",
+ "stratum": "merged, other",
+ "weight": 3.4333,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 698,
+  "title": "fix(deprecation-and-migration): make the adapter example type-check",
+  "outcome": "merged",
+  "closed_at": "2026-10-29T05:00:22Z",
+  "head": "9f91cc4d66197f29e5e0a2a6c32a2392a2903afa",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.05,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 6,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/698",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

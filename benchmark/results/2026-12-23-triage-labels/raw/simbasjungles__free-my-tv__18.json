@@ -1,0 +1,35 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 18,
+ "head": "5d575670f7ce1c1b3b7dfa0710a2e7d20aa7ad90",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 18,
+  "title": "Recommendations settings: how many titles, how often, which kind",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-20T19:17:23Z",
+  "head": "5d575670f7ce1c1b3b7dfa0710a2e7d20aa7ad90",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -4.79,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 124,
+  "deletions": 31,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/18",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

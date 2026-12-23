@@ -1,0 +1,40 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 779,
+ "head": "19e6caf7b1b8e5ed9b1adb42a0403863ac65cc01",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 779,
+  "title": "docs(other-hosts): run Oh My Pi commands under their plugin namespace (#776)",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-14T04:28:22Z",
+  "head": "19e6caf7b1b8e5ed9b1adb42a0403863ac65cc01",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #776."
+  ],
+  "score": 1.16,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   776
+  ],
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/779",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,39 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4258,
+ "head": "86b1f3f8fd140bf8657b1811fa584808cb8e74ad",
+ "stratum": "declined",
+ "weight": 1.5,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4258,
+  "title": "Apk pack",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-22T16:33:09Z",
+  "head": "86b1f3f8fd140bf8657b1811fa584808cb8e74ad",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -7.99,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 474,
+  "deletions": 64,
+  "files": 49,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4258",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 9,
+ "log": []
+}

@@ -1,0 +1,45 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13362,
+ "head": "092c2b3c422df75b723c1dc71845e38b532a5a1e",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 13362,
+  "title": "`@remotion/web-renderer`: Reject cancelled renders while queued",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-14T07:59:46Z",
+  "head": "092c2b3c422df75b723c1dc71845e38b532a5a1e",
+  "key": "needs_human",
+  "reasons": [
+   "Protected path changed (`.github/workflows/push.yml`)."
+  ],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -3.68,
+  "findings": {
+   "paths/always-human": 1,
+   "workflow/unpinned-action": 1
+  },
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 578,
+  "deletions": 31,
+  "files": 11,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13362",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch"
+   ]
+  }
+ },
+ "requests": 7,
+ "log": []
+}

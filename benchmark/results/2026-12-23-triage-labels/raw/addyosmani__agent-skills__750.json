@@ -1,0 +1,38 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 750,
+ "head": "db3031dd4a75b72028a95084aad58d3cd13d8e49",
+ "stratum": "merged, other",
+ "weight": 3.4333,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 750,
+  "title": "docs(tdd): exercise the real boundary for crash and rollback tests",
+  "outcome": "merged",
+  "closed_at": "2026-10-31T06:39:22Z",
+  "head": "db3031dd4a75b72028a95084aad58d3cd13d8e49",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.11,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 98,
+  "deletions": 0,
+  "files": 6,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/750",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 8,
+ "log": []
+}

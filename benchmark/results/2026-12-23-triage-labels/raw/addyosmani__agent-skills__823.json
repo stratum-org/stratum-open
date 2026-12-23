@@ -1,0 +1,37 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 823,
+ "head": "1a05fdc3e0504a6b17b63b26bdfecbe2e49f44d6",
+ "stratum": "merged, other",
+ "weight": 3.4333,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 823,
+  "title": "fix(performance-optimization): say the skill applies when slow code is pasted inline (#620)",
+  "outcome": "merged",
+  "closed_at": "2026-12-03T05:40:40Z",
+  "head": "1a05fdc3e0504a6b17b63b26bdfecbe2e49f44d6",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.53,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 75,
+  "deletions": 1,
+  "files": 8,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/823",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

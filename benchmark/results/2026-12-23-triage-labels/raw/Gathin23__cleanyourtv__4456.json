@@ -1,0 +1,37 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4456,
+ "head": "7e6faf6af42ce5cecd14aa50b4d5387fcca4753e",
+ "stratum": "merged, other",
+ "weight": 7.0667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 4456,
+  "title": "examples: add Formuler Z10 Neo, Android TV 10",
+  "outcome": "merged",
+  "closed_at": "2026-11-26T17:37:27Z",
+  "head": "7e6faf6af42ce5cecd14aa50b4d5387fcca4753e",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.47,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 92,
+  "deletions": 0,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4456",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

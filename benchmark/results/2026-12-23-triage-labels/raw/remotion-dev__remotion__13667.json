@@ -1,0 +1,37 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13667,
+ "head": "dc04e46575fea5b2e3e42dbd49b7d2083b588530",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13667,
+  "title": "Update and rename packages/docs/docs/your-first-video.mdx to Lor",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-30T08:51:47Z",
+  "head": "dc04e46575fea5b2e3e42dbd49b7d2083b588530",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [],
+  "score": -5.45,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 5,
+  "deletions": 46,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13667",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 5,
+ "log": []
+}

@@ -1,0 +1,42 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9175,
+ "head": "8584b56fbae19e6ffdf7af2392533b1998c9abc0",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 9175,
+  "title": "block: Add userspace RBD backend",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-26T13:36:25Z",
+  "head": "8584b56fbae19e6ffdf7af2392533b1998c9abc0",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again.",
+   "New dependency: `rados-sys` (`Cargo.toml`)."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -6.72,
+  "findings": {
+   "deps/new": 2
+  },
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 1925,
+  "deletions": 33,
+  "files": 35,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9175",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 10,
+ "log": []
+}

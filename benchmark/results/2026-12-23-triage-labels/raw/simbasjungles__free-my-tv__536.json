@@ -1,0 +1,42 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 536,
+ "head": "ae365c39cffce04c6832302536593de844226ca9",
+ "stratum": "merged, first",
+ "weight": 13.8,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 536,
+  "title": "No burn-in: home screen and settings step a few pixels every 90 s",
+  "outcome": "merged",
+  "closed_at": "2026-12-03T06:13:31Z",
+  "head": "ae365c39cffce04c6832302536593de844226ca9",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again.",
+   "Coding-agent instructions changed (`CLAUDE.md`)."
+  ],
+  "evidence": [],
+  "score": -4.47,
+  "findings": {
+   "agents/instructions": 1
+  },
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 85,
+  "deletions": 1,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/536",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "instructions"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

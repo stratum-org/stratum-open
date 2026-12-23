@@ -1,0 +1,39 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27791,
+ "head": "39085e685bb48f4cdf5008b5ba9fb5ea15ca1352",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 27791,
+  "title": "Fix badge tooltips not showing",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-16T18:53:30Z",
+  "head": "39085e685bb48f4cdf5008b5ba9fb5ea15ca1352",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #23866."
+  ],
+  "score": -0.71,
+  "findings": {},
+  "ci": "pending",
+  "linked_issues": [
+   23866
+  ],
+  "additions": 3,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27791",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

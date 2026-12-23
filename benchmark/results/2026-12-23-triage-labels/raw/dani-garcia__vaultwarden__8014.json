@@ -1,0 +1,37 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 8014,
+ "head": "1d91804db31a891df595482c187dae4c8e5ce0f5",
+ "stratum": "merged, other",
+ "weight": 1.6667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 8014,
+  "title": "Accept v2 JIT set-password account keys without the client feature flag",
+  "outcome": "merged",
+  "closed_at": "2026-11-30T11:44:32Z",
+  "head": "1d91804db31a891df595482c187dae4c8e5ce0f5",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.03,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 27,
+  "deletions": 26,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/8014",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

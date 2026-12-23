@@ -1,0 +1,43 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27502,
+ "head": "d4aa3a08653cc1a92898859deca96d12fb87f4a2",
+ "stratum": "merged, first",
+ "weight": 1.8,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 27502,
+  "title": "Stop repeated layout updates after dismissing administrative warnings",
+  "outcome": "merged",
+  "closed_at": "2026-11-27T13:47:55Z",
+  "head": "d4aa3a08653cc1a92898859deca96d12fb87f4a2",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #27501.",
+   "Changes tests."
+  ],
+  "score": -0.67,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   27501
+  ],
+  "additions": 133,
+  "deletions": 7,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27502",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

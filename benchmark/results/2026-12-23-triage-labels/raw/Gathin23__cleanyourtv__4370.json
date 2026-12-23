@@ -1,0 +1,38 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4370,
+ "head": "09176fc7a377d8a917baba2252632533de6d899b",
+ "stratum": "declined",
+ "weight": 1.5,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4370,
+  "title": "Launcher: build-and-install.sh refuses a STOCK_LAUNCHER that is this launcher or not a package name",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-24T10:08:55Z",
+  "head": "09176fc7a377d8a917baba2252632533de6d899b",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.62,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 65,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4370",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

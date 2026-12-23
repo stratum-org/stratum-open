@@ -1,0 +1,35 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 35845,
+ "head": "1ce01a03c750ed8743bcfce6766b73f9a578aeeb",
+ "stratum": "merged, other",
+ "weight": 2.9,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 35845,
+  "title": "Volvo Connected: OAuth2 migration (BC)",
+  "outcome": "merged",
+  "closed_at": "2026-11-05T17:04:29Z",
+  "head": "1ce01a03c750ed8743bcfce6766b73f9a578aeeb",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -2.21,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/35845",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,37 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35508,
+ "head": "d3bd0901da68b3de8bd293cb60cf2be80006f721",
+ "stratum": "declined",
+ "weight": 2.1,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35508,
+  "title": "WebGPURenderer: Honor the color space in render context keys.",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-13T10:30:58Z",
+  "head": "d3bd0901da68b3de8bd293cb60cf2be80006f721",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.05,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35508",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

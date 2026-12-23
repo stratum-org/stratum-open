@@ -1,0 +1,35 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35545,
+ "head": "b6901c9b36363f5485233c1c878aa4729fb57433",
+ "stratum": "merged, first",
+ "weight": 2.0667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 35545,
+  "title": "BufferGeometryLoader: Restore instancing data.",
+  "outcome": "merged",
+  "closed_at": "2026-11-16T10:08:40Z",
+  "head": "b6901c9b36363f5485233c1c878aa4729fb57433",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -3.63,
+  "findings": {},
+  "ci": "pending",
+  "linked_issues": [],
+  "additions": 32,
+  "deletions": 3,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35545",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

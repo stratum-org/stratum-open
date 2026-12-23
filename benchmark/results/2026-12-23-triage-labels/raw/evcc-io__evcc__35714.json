@@ -1,0 +1,37 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 35714,
+ "head": "bef6306eafc7ce395be039fb28da9ad85654257d",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35714,
+  "title": "Display: Add responsive read-only garage dashboard",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-02T08:03:45Z",
+  "head": "bef6306eafc7ce395be039fb28da9ad85654257d",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -5.37,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 1699,
+  "deletions": 0,
+  "files": 10,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/35714",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,38 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 277,
+ "head": "0143b29fb0058722c2e7df42c73e94ea29f2509c",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 277,
+  "title": "Add an opt-in Monid call transcript example",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-13T01:08:40Z",
+  "head": "0143b29fb0058722c2e7df42c73e94ea29f2509c",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.58,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 201,
+  "deletions": 0,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/277",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

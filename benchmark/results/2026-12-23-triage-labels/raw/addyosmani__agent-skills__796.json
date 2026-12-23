@@ -1,0 +1,47 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 796,
+ "head": "3a8b6b3435a8791b26d636b1f3daa6123c43c9de",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 796,
+  "title": "Feat/omp migration",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-18T20:03:54Z",
+  "head": "3a8b6b3435a8791b26d636b1f3daa6123c43c9de",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again.",
+   "Coding-agent instructions changed (`AGENTS.md`).",
+   "Coding-agent instructions changed (`CLAUDE.md`).",
+   "Coding-agent instructions changed (`docs/agents.md`).",
+   "Protected path changed (`.github/workflows/test-plugin-install.yml`)."
+  ],
+  "evidence": [],
+  "score": -10.94,
+  "findings": {
+   "agents/instructions": 3,
+   "workflow/unpinned-action": 2,
+   "paths/always-human": 1
+  },
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 3632,
+  "deletions": 158,
+  "files": 70,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/796",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "instructions"
+   ]
+  }
+ },
+ "requests": 8,
+ "log": []
+}

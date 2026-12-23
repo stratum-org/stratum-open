@@ -1,0 +1,35 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34368,
+ "head": "aa4d6676141d6a5d7c2a2b0811e8058f3a572d31",
+ "stratum": "merged, other",
+ "weight": 5.2,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 34368,
+  "title": "[ Tux ]: Update SPDX / Copyright",
+  "outcome": "merged",
+  "closed_at": "2026-11-11T18:24:46Z",
+  "head": "aa4d6676141d6a5d7c2a2b0811e8058f3a572d31",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -4.86,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 77,
+  "deletions": 72,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34368",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 10,
+ "log": []
+}

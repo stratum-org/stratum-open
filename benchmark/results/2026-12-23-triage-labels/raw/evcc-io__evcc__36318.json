@@ -1,0 +1,37 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36318,
+ "head": "c0e33b7bf25e87c42acdfc6a005849fcd1b0dcfa",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36318,
+  "title": "Loadpoint: access planActive atomically",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-19T13:01:07Z",
+  "head": "c0e33b7bf25e87c42acdfc6a005849fcd1b0dcfa",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -3.6,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 131,
+  "deletions": 26,
+  "files": 9,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36318",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

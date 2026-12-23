@@ -1,0 +1,42 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 33973,
+ "head": "9416c760808118bc8d221dfd14152523f1e7bec7",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 33973,
+  "title": "FEM: Add unit test for femtools constants",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-29T12:18:36Z",
+  "head": "9416c760808118bc8d221dfd14152523f1e7bec7",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Linked to #13443.",
+   "Changes tests."
+  ],
+  "score": -0.36,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [
+   13443
+  ],
+  "additions": 20,
+  "deletions": 2,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/33973",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 8,
+ "log": []
+}

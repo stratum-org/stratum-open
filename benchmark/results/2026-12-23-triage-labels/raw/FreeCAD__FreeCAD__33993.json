@@ -1,0 +1,40 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 33993,
+ "head": "b11766868aa9350be8c16886c82197614fa95e69",
+ "stratum": "merged, other",
+ "weight": 5.2,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 33993,
+  "title": "CAM: Helix - Fix negative arc feedrate correction",
+  "outcome": "merged",
+  "closed_at": "2026-11-22T16:43:05Z",
+  "head": "b11766868aa9350be8c16886c82197614fa95e69",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #33989."
+  ],
+  "score": -0.78,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   33989
+  ],
+  "additions": 5,
+  "deletions": 5,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/33993",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

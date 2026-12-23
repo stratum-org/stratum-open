@@ -1,0 +1,37 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7997,
+ "head": "fe6400f2b401b7915f3934c1f8f47a17724b16d6",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 7997,
+  "title": "Add mutation-derived unit tests for crypto, config, util, device and icon helpers",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-12-13T19:43:42Z",
+  "head": "fe6400f2b401b7915f3934c1f8f47a17724b16d6",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -6.0,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 722,
+  "deletions": 0,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7997",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

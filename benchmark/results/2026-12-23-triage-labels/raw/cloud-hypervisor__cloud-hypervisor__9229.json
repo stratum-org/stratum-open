@@ -1,0 +1,37 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9229,
+ "head": "3f39f6a251aeabeb4a3f1cf87db746eae7538447",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 9229,
+  "title": "block: Queue AIO operations when the context is full",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-06T21:05:50Z",
+  "head": "3f39f6a251aeabeb4a3f1cf87db746eae7538447",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -5.09,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 225,
+  "deletions": 43,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9229",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

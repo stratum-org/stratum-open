@@ -1,0 +1,41 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4535,
+ "head": "f2c6feafd932bc073182c590cfbf9b164066d546",
+ "stratum": "declined",
+ "weight": 1.5,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4535,
+  "title": "Launcher: keep handover when OEM firmware returns FallbackHome after stock launcher is disabled (#4439)",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-12-08T14:59:27Z",
+  "head": "f2c6feafd932bc073182c590cfbf9b164066d546",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #4439.",
+   "Changes tests."
+  ],
+  "score": -0.13,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   4439
+  ],
+  "additions": 60,
+  "deletions": 1,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4535",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

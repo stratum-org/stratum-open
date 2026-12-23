@@ -1,0 +1,37 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36650,
+ "head": "a65e0e03783ed9c58668566813e1f39c0ba24063",
+ "stratum": "merged, other",
+ "weight": 2.9,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 36650,
+  "title": "Templates: export integration provider link to docs",
+  "outcome": "merged",
+  "closed_at": "2026-11-27T15:46:46Z",
+  "head": "a65e0e03783ed9c58668566813e1f39c0ba24063",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -1.23,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 8,
+  "deletions": 0,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36650",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,37 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 76,
+ "head": "3ca14549802d848451002ee8e7640d8cde941ab0",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 76,
+  "title": "\u8ba9\u4e2d\u53f0\u80fd\u5728 Windows \u539f\u751f\u8dd1\u8d77\u6765",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-06T15:24:10Z",
+  "head": "3ca14549802d848451002ee8e7640d8cde941ab0",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -4.37,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 217,
+  "deletions": 26,
+  "files": 8,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/76",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

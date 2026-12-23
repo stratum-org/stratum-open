@@ -1,0 +1,38 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 423,
+ "head": "00d2680046bcd0b770bf064be8931f503c4ebf26",
+ "stratum": "merged, other",
+ "weight": 2.4,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 423,
+  "title": "test(command): pin how a Windows program of each kind is started",
+  "outcome": "merged",
+  "closed_at": "2026-11-28T01:06:49Z",
+  "head": "00d2680046bcd0b770bf064be8931f503c4ebf26",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.23,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 37,
+  "deletions": 3,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/423",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

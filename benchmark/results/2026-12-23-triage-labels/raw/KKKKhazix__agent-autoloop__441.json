@@ -1,0 +1,38 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 441,
+ "head": "550eaf18ff011e0285619084e038f720167916a4",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 441,
+  "title": "\u8fd0\u884c\u8d85\u8fc7 5 \u5206\u949f\u6ca1\u56de\u97f3\u7684\u5361\u7247\u9ed8\u8ba4\u4e0d\u63a8\u9001\uff0c\u540c\u4e00\u89c4\u5219 1 \u5c0f\u65f6\u5185 3 \u6b21\u624d\u63a8\u4e00\u6b21\u300c\u597d\u50cf\u5361\u4f4f\u4e86\u300d",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-12-01T01:21:24Z",
+  "head": "550eaf18ff011e0285619084e038f720167916a4",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.93,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 89,
+  "deletions": 4,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/441",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

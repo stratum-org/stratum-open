@@ -1,0 +1,37 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 732,
+ "head": "dab5364fbf57fbc5ff6c28b0d5b0801a67e8fe26",
+ "stratum": "merged, first",
+ "weight": 2.3333,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 732,
+  "title": "fix(frontend-ui-engineering): verify with the project's own tooling; follow the APG patterns",
+  "outcome": "merged",
+  "closed_at": "2026-11-14T04:27:26Z",
+  "head": "dab5364fbf57fbc5ff6c28b0d5b0801a67e8fe26",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.13,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 7,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/732",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

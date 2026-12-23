@@ -1,0 +1,35 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36943,
+ "head": "c8a9ce24dc86c1ce4304c86dc0c1761322a496c6",
+ "stratum": "declined",
+ "weight": 1.5667,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 36943,
+  "title": "doc: warn about -bind interaction with automatic Tor hidden service",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-22T11:39:02Z",
+  "head": "c8a9ce24dc86c1ce4304c86dc0c1761322a496c6",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -2.26,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 3,
+  "deletions": 1,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36943",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

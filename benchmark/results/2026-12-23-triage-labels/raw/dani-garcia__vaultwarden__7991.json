@@ -1,0 +1,37 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7991,
+ "head": "3d090d31e58fba8f40dddb8a0c404ad8911a96f3",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 7991,
+  "title": "Add script",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-22T23:55:25Z",
+  "head": "3d090d31e58fba8f40dddb8a0c404ad8911a96f3",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -3.78,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 40,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7991",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

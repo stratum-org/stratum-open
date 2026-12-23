@@ -1,0 +1,35 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35637,
+ "head": "1e722bcbba7713169a0e86de6d355cd4a3ff05cf",
+ "stratum": "merged, first",
+ "weight": 2.0667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 35637,
+  "title": "FXAAShader: Fix shader compiler warnings with ANGLE/D3D11.",
+  "outcome": "merged",
+  "closed_at": "2026-11-20T13:08:50Z",
+  "head": "1e722bcbba7713169a0e86de6d355cd4a3ff05cf",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -4.15,
+  "findings": {},
+  "ci": "pending",
+  "linked_issues": [],
+  "additions": 36,
+  "deletions": 37,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35637",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

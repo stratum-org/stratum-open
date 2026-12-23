@@ -1,0 +1,37 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7986,
+ "head": "affb98631c538795e1c219faa4c25d3a31ca07cf",
+ "stratum": "merged, first",
+ "weight": 1.2,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 7986,
+  "title": "Start support for sync (un)lock in 2026.11.0 onwards",
+  "outcome": "merged",
+  "closed_at": "2026-11-22T22:09:19Z",
+  "head": "affb98631c538795e1c219faa4c25d3a31ca07cf",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -0.89,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7986",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

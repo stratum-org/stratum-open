@@ -1,0 +1,38 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6884,
+ "head": "6b2310b59227aa80b4283b0aad8817bb45bd81a0",
+ "stratum": "merged, other",
+ "weight": 5.0,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 6884,
+  "title": "fix(web): suppress false-alarm shutdown errors and set systemd KillMode=mixed",
+  "outcome": "merged",
+  "closed_at": "2026-10-24T03:15:35Z",
+  "head": "6b2310b59227aa80b4283b0aad8817bb45bd81a0",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.1,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 67,
+  "deletions": 11,
+  "files": 9,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6884",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

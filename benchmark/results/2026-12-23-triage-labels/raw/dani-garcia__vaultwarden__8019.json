@@ -1,0 +1,37 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 8019,
+ "head": "9cd50cf02989e93fc7744af8ee8f2c921319f918",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 8019,
+  "title": "Generate a 4096-bit RSA key for signing JWTs on new installations",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-12-03T13:08:21Z",
+  "head": "9cd50cf02989e93fc7744af8ee8f2c921319f918",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -1.84,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/8019",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

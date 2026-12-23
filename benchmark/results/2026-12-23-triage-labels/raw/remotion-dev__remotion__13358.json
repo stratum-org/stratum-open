@@ -1,0 +1,41 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13358,
+ "head": "2a975f44fcf7145b15f5169c1b831853a8c87f05",
+ "stratum": "merged, first",
+ "weight": 1.4,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13358,
+  "title": "`@remotion/layout-utils`: Add `fontVariantNumeric` to `measureText()` cache key",
+  "outcome": "merged",
+  "closed_at": "2026-11-13T07:45:00Z",
+  "head": "2a975f44fcf7145b15f5169c1b831853a8c87f05",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #13357.",
+   "Changes tests."
+  ],
+  "score": 0.67,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   13357
+  ],
+  "additions": 20,
+  "deletions": 1,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13358",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

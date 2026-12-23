@@ -1,0 +1,37 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9113,
+ "head": "0e16f3959a96063eabc958c8b718b9360e9987c1",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 9113,
+  "title": "docs: added high level system/API sequence flow",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-16T23:06:11Z",
+  "head": "0e16f3959a96063eabc958c8b718b9360e9987c1",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -4.13,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 142,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9113",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

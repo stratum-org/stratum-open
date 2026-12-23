@@ -1,0 +1,38 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13603,
+ "head": "09c564270245ecf0ec9ef03fa274e14aad97f26d",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 13603,
+  "title": "`@remotion/studio-server`: Fix Elements crashing when installed into a shorter composition",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-24T16:32:57Z",
+  "head": "09c564270245ecf0ec9ef03fa274e14aad97f26d",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.88,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 211,
+  "deletions": 6,
+  "files": 10,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13603",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

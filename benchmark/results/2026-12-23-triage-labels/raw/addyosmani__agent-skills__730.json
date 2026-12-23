@@ -1,0 +1,39 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 730,
+ "head": "e190c37266e3d8eb074e3fd1160bdcfa36fc3dac",
+ "stratum": "merged, other",
+ "weight": 3.4333,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 730,
+  "title": "fix(shipping-and-launch): keep body-parser 4xx errors out of the 500 handler",
+  "outcome": "merged",
+  "closed_at": "2026-12-03T05:43:50Z",
+  "head": "e190c37266e3d8eb074e3fd1160bdcfa36fc3dac",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -0.71,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 3,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/730",
+  "agent": {
+   "verdict": "likely",
+   "signals": [
+    "commits"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,37 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9458,
+ "head": "208a40a8510983269bf363e77f4fa9ca271a564e",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 9458,
+  "title": "arch: Ignore VERW_CLEAR in the CPUID 0x8000_0021.EAX check",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-12-02T14:38:43Z",
+  "head": "208a40a8510983269bf363e77f4fa9ca271a564e",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.45,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 26,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9458",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

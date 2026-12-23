@@ -1,0 +1,40 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 296,
+ "head": "d793f19f71852ed8570f2199c91576a67dd7cd92",
+ "stratum": "merged, other",
+ "weight": 2.4,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 296,
+  "title": "test(benchmark): make the poll fixture tell waiting polls from completed ones",
+  "outcome": "merged",
+  "closed_at": "2026-11-15T01:07:46Z",
+  "head": "d793f19f71852ed8570f2199c91576a67dd7cd92",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": 0.66,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/296",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

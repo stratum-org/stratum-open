@@ -1,0 +1,37 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36612,
+ "head": "fa1b829b234a82fb842676af4c94054c5a460253",
+ "stratum": "merged, other",
+ "weight": 7.3,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 36612,
+  "title": "doc: Merge all BSD build docs back into build-unix.md",
+  "outcome": "merged",
+  "closed_at": "2026-11-04T21:44:16Z",
+  "head": "fa1b829b234a82fb842676af4c94054c5a460253",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -4.1,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 41,
+  "deletions": 347,
+  "files": 6,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36612",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

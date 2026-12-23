@@ -1,0 +1,37 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27408,
+ "head": "074aa67067cb75b4dd94775485b4f71c00bee29d",
+ "stratum": "merged, other",
+ "weight": 1.7,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 27408,
+  "title": "Add filtering to experimental Job page",
+  "outcome": "merged",
+  "closed_at": "2026-10-04T15:44:51Z",
+  "head": "074aa67067cb75b4dd94775485b4f71c00bee29d",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -5.11,
+  "findings": {},
+  "ci": "pending",
+  "linked_issues": [],
+  "additions": 692,
+  "deletions": 153,
+  "files": 15,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27408",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

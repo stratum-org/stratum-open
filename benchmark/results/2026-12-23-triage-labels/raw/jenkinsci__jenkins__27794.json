@@ -1,0 +1,39 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27794,
+ "head": "2454b6c73441544488790b95d151243fcc0baa40",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 27794,
+  "title": "fix: apply newBuilds() filtering to user RSS failed-build feed (fixes #27783, #27780)",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-16T18:54:30Z",
+  "head": "2454b6c73441544488790b95d151243fcc0baa40",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #27783."
+  ],
+  "score": -1.43,
+  "findings": {},
+  "ci": "pending",
+  "linked_issues": [
+   27783
+  ],
+  "additions": 5,
+  "deletions": 5,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27794",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

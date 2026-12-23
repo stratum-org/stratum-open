@@ -1,0 +1,41 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 66,
+ "head": "e393722e64f107e1ae1919873f07b52d86f2d8e3",
+ "stratum": "merged, other",
+ "weight": 2.4667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 66,
+  "title": "German on LG and Samsung TVs",
+  "outcome": "merged",
+  "closed_at": "2026-10-20T22:16:14Z",
+  "head": "e393722e64f107e1ae1919873f07b52d86f2d8e3",
+  "key": "needs_human",
+  "reasons": [
+   "Coding-agent instructions changed (`CLAUDE.md`)."
+  ],
+  "evidence": [],
+  "score": -4.6,
+  "findings": {
+   "agents/instructions": 1
+  },
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 79,
+  "deletions": 11,
+  "files": 7,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/66",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "instructions"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

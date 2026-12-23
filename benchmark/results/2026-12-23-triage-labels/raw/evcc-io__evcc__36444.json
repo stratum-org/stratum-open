@@ -1,0 +1,40 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36444,
+ "head": "f8cfa842a61884b3d0c27265576e335c45b18159",
+ "stratum": "merged, other",
+ "weight": 2.9,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 36444,
+  "title": "Energy: keep import and export of the same slot in flows",
+  "outcome": "merged",
+  "closed_at": "2026-11-20T12:59:51Z",
+  "head": "f8cfa842a61884b3d0c27265576e335c45b18159",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #36399.",
+   "Changes tests."
+  ],
+  "score": -0.69,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   36399
+  ],
+  "additions": 23,
+  "deletions": 10,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36444",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

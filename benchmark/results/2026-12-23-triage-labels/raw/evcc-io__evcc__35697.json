@@ -1,0 +1,41 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 35697,
+ "head": "65f3e176a7515e3ce85562d0e8e4010d1987b307",
+ "stratum": "merged, other",
+ "weight": 2.9,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 35697,
+  "title": "Loadpoint: update immediately on charger status change",
+  "outcome": "merged",
+  "closed_at": "2026-11-07T13:47:16Z",
+  "head": "65f3e176a7515e3ce85562d0e8e4010d1987b307",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #35473, #35527.",
+   "Changes tests."
+  ],
+  "score": -2.59,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   35473,
+   35527
+  ],
+  "additions": 221,
+  "deletions": 15,
+  "files": 13,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/35697",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

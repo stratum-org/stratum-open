@@ -1,0 +1,39 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34182,
+ "head": "6ec87da0d626b944c1458e949246d80fe3cbcb08",
+ "stratum": "merged, other",
+ "weight": 5.2,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 34182,
+  "title": "(cp) Assembly: allow revolute angle limits up to +/-360 degrees",
+  "outcome": "merged",
+  "closed_at": "2026-11-07T16:14:55Z",
+  "head": "6ec87da0d626b944c1458e949246d80fe3cbcb08",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #30123."
+  ],
+  "score": -1.13,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   30123
+  ],
+  "additions": 4,
+  "deletions": 4,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34182",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

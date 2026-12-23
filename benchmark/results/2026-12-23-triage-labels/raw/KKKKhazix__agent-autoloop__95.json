@@ -1,0 +1,38 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 95,
+ "head": "729be330e01a6388c071208ec42cf6915c046da7",
+ "stratum": "merged, other",
+ "weight": 2.4,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 95,
+  "title": "fix(feishu): \u6539\u4e0d\u52a8\u7684\u5361\u7247\u6539\u53d1\u65b0\u6d88\u606f\uff0c\u4e0d\u4e22\u66f4\u65b0",
+  "outcome": "merged",
+  "closed_at": "2026-11-05T05:38:30Z",
+  "head": "729be330e01a6388c071208ec42cf6915c046da7",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.96,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 90,
+  "deletions": 7,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/95",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

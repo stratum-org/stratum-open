@@ -1,0 +1,35 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 35701,
+ "head": "ed74ee846362305ff91eae857e6c9543c52a0d07",
+ "stratum": "merged, first",
+ "weight": 1.4667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 35701,
+  "title": "Streamlined weather-model selection in Open-Meteo integrations",
+  "outcome": "merged",
+  "closed_at": "2026-11-03T09:32:50Z",
+  "head": "ed74ee846362305ff91eae857e6c9543c52a0d07",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -3.99,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 50,
+  "deletions": 4,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/35701",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

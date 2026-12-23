@@ -1,0 +1,37 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 733,
+ "head": "57bfe5ddc533f43bd5d65b9f83665fda4c329bf1",
+ "stratum": "merged, other",
+ "weight": 3.4333,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 733,
+  "title": "fix(ui): correct contrast thresholds and settled resize checks",
+  "outcome": "merged",
+  "closed_at": "2026-10-31T06:34:42Z",
+  "head": "57bfe5ddc533f43bd5d65b9f83665fda4c329bf1",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -0.76,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 3,
+  "deletions": 1,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/733",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,46 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7913,
+ "head": "449d45d778366e3f0c017a5941766ab714fea5d9",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 7913,
+  "title": "Pr/admin templates i18n",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-01T09:03:41Z",
+  "head": "449d45d778366e3f0c017a5941766ab714fea5d9",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again.",
+   "Protected path changed (`.github/workflows/check-admin-i18n.yml`).",
+   "Protected path changed (`.github/workflows/check-template-i18n.yml`).",
+   "Protected path changed (`.github/workflows/check-template-locales.yml`).",
+   "New dependency: `include_dir` (`Cargo.toml`)."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -17.56,
+  "findings": {
+   "paths/always-human": 3,
+   "deps/new": 1
+  },
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 12892,
+  "deletions": 1529,
+  "files": 223,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7913",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 13,
+ "log": []
+}

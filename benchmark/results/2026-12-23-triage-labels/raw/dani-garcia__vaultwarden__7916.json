@@ -1,0 +1,37 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7916,
+ "head": "47c91074d7730979ef909eb6cbe433289539fd7b",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 7916,
+  "title": "Add global password generator policy setting",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-12-13T21:23:35Z",
+  "head": "47c91074d7730979ef909eb6cbe433289539fd7b",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -4.05,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 49,
+  "deletions": 2,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7916",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

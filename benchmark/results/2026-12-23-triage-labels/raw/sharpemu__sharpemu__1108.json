@@ -1,0 +1,38 @@
+{
+ "repo": "sharpemu/sharpemu",
+ "pr": 1108,
+ "head": "5a26c36c21da91b3366e3598876dd721c73f8dc7",
+ "stratum": "merged, first",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 1108,
+  "title": "Store user-writable data in a per-user directory for system installs",
+  "outcome": "merged",
+  "closed_at": "2026-10-19T21:02:24Z",
+  "head": "5a26c36c21da91b3366e3598876dd721c73f8dc7",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -4.87,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 237,
+  "deletions": 45,
+  "files": 46,
+  "note": "",
+  "url": "https://github.com/sharpemu/sharpemu/pull/1108",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

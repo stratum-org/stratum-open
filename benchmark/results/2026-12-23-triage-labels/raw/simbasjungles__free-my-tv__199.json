@@ -1,0 +1,37 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 199,
+ "head": "b5875af271cc946171e16217ca452522ab31fc20",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 199,
+  "title": "Picks per tab: 3, 6 or 9, with only the row around the focus in memory",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-26T18:59:20Z",
+  "head": "b5875af271cc946171e16217ca452522ab31fc20",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -6.47,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 511,
+  "deletions": 181,
+  "files": 35,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/199",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

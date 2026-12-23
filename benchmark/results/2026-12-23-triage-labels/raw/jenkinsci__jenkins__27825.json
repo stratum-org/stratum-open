@@ -1,0 +1,37 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27825,
+ "head": "2a9882f87bd77c3d79d66c775e2121beffcf419e",
+ "stratum": "merged, other",
+ "weight": 1.7,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 27825,
+  "title": "Remove duplicated \"Dismiss\" button from CSP recommendation message",
+  "outcome": "merged",
+  "closed_at": "2026-11-21T17:55:16Z",
+  "head": "2a9882f87bd77c3d79d66c775e2121beffcf419e",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.5,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 5,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27825",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

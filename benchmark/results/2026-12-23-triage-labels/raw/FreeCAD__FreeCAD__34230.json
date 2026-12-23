@@ -1,0 +1,39 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34230,
+ "head": "e412bbfc40a0b51e2094aa0628421a4dce42707a",
+ "stratum": "merged, other",
+ "weight": 5.2,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 34230,
+  "title": "Gui: don't warn or show a placeholder for missing icons in icon theme\u2026",
+  "outcome": "merged",
+  "closed_at": "2026-11-20T15:58:53Z",
+  "head": "e412bbfc40a0b51e2094aa0628421a4dce42707a",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #33034."
+  ],
+  "score": -0.34,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   33034
+  ],
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34230",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

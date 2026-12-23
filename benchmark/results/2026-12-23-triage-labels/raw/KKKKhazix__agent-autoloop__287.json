@@ -1,0 +1,38 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 287,
+ "head": "3c47f3b4307e16141277de88b2eb69206510fda1",
+ "stratum": "merged, other",
+ "weight": 2.4,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 287,
+  "title": "fix(cli): restore \u5148\u628a\u5907\u4efd\u805a\u5230 home \u65c1\u8fb9\u518d\u6574\u6279\u6362\u5165\uff0c\u590d\u5236\u9636\u6bb5\u4e2d\u65ad\u4e0d\u518d\u7559\u4e0b\u534a\u622a home",
+  "outcome": "merged",
+  "closed_at": "2026-11-14T01:09:54Z",
+  "head": "3c47f3b4307e16141277de88b2eb69206510fda1",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.8,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 66,
+  "deletions": 18,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/287",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

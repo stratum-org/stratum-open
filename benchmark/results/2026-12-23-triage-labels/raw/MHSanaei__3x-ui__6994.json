@@ -1,0 +1,37 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6994,
+ "head": "8f1a5b1dd3028b9393f8e9a0aa7d31b1e54d2b98",
+ "stratum": "merged, other",
+ "weight": 5.0,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 6994,
+  "title": "feat(scripts): allow random or custom Web Base Path from menu",
+  "outcome": "merged",
+  "closed_at": "2026-11-24T13:13:56Z",
+  "head": "8f1a5b1dd3028b9393f8e9a0aa7d31b1e54d2b98",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -3.83,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 340,
+  "deletions": 9,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6994",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

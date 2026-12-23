@@ -1,0 +1,40 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 138,
+ "head": "3a56411de01be0a6a6ff3c114d4ea7c865fa2f18",
+ "stratum": "merged, first",
+ "weight": 3.7333,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 138,
+  "title": "fix(command): pass the prompt to the program as written",
+  "outcome": "merged",
+  "closed_at": "2026-11-06T01:15:34Z",
+  "head": "3a56411de01be0a6a6ff3c114d4ea7c865fa2f18",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.43,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 35,
+  "deletions": 11,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/138",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

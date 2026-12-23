@@ -1,0 +1,38 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4294,
+ "head": "5238ff198410b5ba2c90b96b1c042b299e334954",
+ "stratum": "declined",
+ "weight": 1.5,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4294,
+  "title": "Launcher: keep_saved_order, so Reorder outlasts a theme's dock_apps",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-22T16:33:23Z",
+  "head": "5238ff198410b5ba2c90b96b1c042b299e334954",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.69,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 41,
+  "deletions": 6,
+  "files": 8,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4294",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

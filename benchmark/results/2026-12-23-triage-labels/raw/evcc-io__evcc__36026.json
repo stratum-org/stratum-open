@@ -1,0 +1,35 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36026,
+ "head": "e86114487091f9333eef7e5ac624b15e1f59c5dd",
+ "stratum": "merged, other",
+ "weight": 2.9,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36026,
+  "title": "Anker Solarbank Max AC: implement hold battery (via backup SoC)",
+  "outcome": "merged",
+  "closed_at": "2026-11-13T10:54:20Z",
+  "head": "e86114487091f9333eef7e5ac624b15e1f59c5dd",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -3.76,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 36,
+  "deletions": 6,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36026",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

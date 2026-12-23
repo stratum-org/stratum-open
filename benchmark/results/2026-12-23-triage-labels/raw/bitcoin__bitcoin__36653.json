@@ -1,0 +1,38 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36653,
+ "head": "3e9e292a1d498110a6316e5c632ed70ff06c590f",
+ "stratum": "declined",
+ "weight": 1.5667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 36653,
+  "title": "torcontrol: Limit what a Tor control port reply can do",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-25T21:32:14Z",
+  "head": "3e9e292a1d498110a6316e5c632ed70ff06c590f",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -3.09,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 315,
+  "deletions": 16,
+  "files": 8,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36653",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

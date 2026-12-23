@@ -1,0 +1,37 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7891,
+ "head": "04b7244badd5943a33e1aa65f5e132749e7bd4ee",
+ "stratum": "merged, first",
+ "weight": 1.2,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 7891,
+  "title": "Fix push device unregistration endpoint",
+  "outcome": "merged",
+  "closed_at": "2026-10-29T21:18:01Z",
+  "head": "04b7244badd5943a33e1aa65f5e132749e7bd4ee",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.43,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 15,
+  "deletions": 11,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7891",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

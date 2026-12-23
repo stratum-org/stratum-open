@@ -1,0 +1,40 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4251,
+ "head": "48e386eb012002c6564b4e8e4d037c7a44ba4c2c",
+ "stratum": "declined",
+ "weight": 1.5,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4251,
+  "title": "tools: convert Cygwin paths before Docker builds",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-28T08:46:02Z",
+  "head": "48e386eb012002c6564b4e8e4d037c7a44ba4c2c",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.17,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 131,
+  "deletions": 10,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4251",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch"
+   ]
+  }
+ },
+ "requests": 7,
+ "log": []
+}

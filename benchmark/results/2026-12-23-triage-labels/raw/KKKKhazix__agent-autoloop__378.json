@@ -1,0 +1,38 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 378,
+ "head": "0d530940bbff562c5ccf2233c1f563e18239fef1",
+ "stratum": "merged, other",
+ "weight": 2.4,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 378,
+  "title": "test(windows): the link cases stand down where the account can't make one",
+  "outcome": "merged",
+  "closed_at": "2026-11-22T01:17:01Z",
+  "head": "0d530940bbff562c5ccf2233c1f563e18239fef1",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.36,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 33,
+  "deletions": 9,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/378",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

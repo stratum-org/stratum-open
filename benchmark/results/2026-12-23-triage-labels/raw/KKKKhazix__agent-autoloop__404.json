@@ -1,0 +1,38 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 404,
+ "head": "b2e87611cada36c42f337def057a91fa39fe93c6",
+ "stratum": "merged, first",
+ "weight": 3.7333,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 404,
+  "title": "fix(cli): \u9632\u6b62\u5e03\u5c14\u53c2\u6570\u541e\u6389\u540e\u7eed\u4f4d\u7f6e\u53c2\u6570\uff0c\u652f\u6301 --flag=value \u5e76\u62e6\u622a\u5e03\u5c14\u5f00\u5173\u8d4b\u503c",
+  "outcome": "merged",
+  "closed_at": "2026-11-25T01:21:41Z",
+  "head": "b2e87611cada36c42f337def057a91fa39fe93c6",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.46,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 44,
+  "deletions": 8,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/404",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,42 @@
+{
+ "repo": "xerrors/Yuxi",
+ "pr": 1173,
+ "head": "43fcb81635556cb687f8a68e4c9321eb37a54125",
+ "stratum": "merged, other",
+ "weight": 1.5667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 1173,
+  "title": "feat(agents): checkpoint \u5386\u53f2\u4fdd\u7559\u6cbb\u7406\u2014\u2014\u7ec8\u6001\u88c1\u526a\u3001\u6bcf\u65e5\u515c\u5e95\u6e05\u626b\u4e0e\u8fd0\u7ef4\u811a\u672c",
+  "outcome": "merged",
+  "closed_at": "2026-11-19T01:51:35Z",
+  "head": "43fcb81635556cb687f8a68e4c9321eb37a54125",
+  "key": "needs_work",
+  "reasons": [
+   "1 serious finding to fix: SQL built from strings."
+  ],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -5.63,
+  "findings": {
+   "code/sql": 1
+  },
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 1135,
+  "deletions": 1,
+  "files": 11,
+  "note": "",
+  "url": "https://github.com/xerrors/Yuxi/pull/1173",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 13,
+ "log": []
+}

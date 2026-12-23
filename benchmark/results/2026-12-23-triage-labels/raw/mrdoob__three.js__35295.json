@@ -1,0 +1,37 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35295,
+ "head": "a2e13bf04eb45590ef4dd8336b05f68498e373ef",
+ "stratum": "declined",
+ "weight": 2.1,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35295,
+  "title": "WebGPUBackend: Add jsdoc for device",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-31T14:16:52Z",
+  "head": "a2e13bf04eb45590ef4dd8336b05f68498e373ef",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.41,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 55,
+  "deletions": 50,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35295",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

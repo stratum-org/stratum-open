@@ -1,0 +1,40 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 795,
+ "head": "924995886b5de2c452f3c7c59a7ea4642db103e8",
+ "stratum": "merged, first",
+ "weight": 2.3333,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 795,
+  "title": "fix(code-review-and-quality): check the checkout is clean and on the reviewed ref before running tests",
+  "outcome": "merged",
+  "closed_at": "2026-11-18T20:05:06Z",
+  "head": "924995886b5de2c452f3c7c59a7ea4642db103e8",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #788."
+  ],
+  "score": 1.16,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   788
+  ],
+  "additions": 2,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/795",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

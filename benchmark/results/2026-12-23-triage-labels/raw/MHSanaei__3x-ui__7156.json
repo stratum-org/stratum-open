@@ -1,0 +1,45 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 7156,
+ "head": "3b743f28e8d65791778327dbb038a0a77bf35522",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 7156,
+  "title": "feat(mtproto): telemt as a second MTProto backend",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-18T14:24:38Z",
+  "head": "3b743f28e8d65791778327dbb038a0a77bf35522",
+  "key": "needs_human",
+  "reasons": [
+   "Coding-agent instructions changed (`CLAUDE.md`).",
+   "Protected path changed (`.github/workflows/release.yml`)."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -6.84,
+  "findings": {
+   "agents/instructions": 1,
+   "paths/always-human": 1
+  },
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 2398,
+  "deletions": 77,
+  "files": 34,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/7156",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "instructions"
+   ]
+  }
+ },
+ "requests": 7,
+ "log": []
+}

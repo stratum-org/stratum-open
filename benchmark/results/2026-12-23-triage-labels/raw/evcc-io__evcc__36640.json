@@ -1,0 +1,40 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36640,
+ "head": "e66117e12f29c4332c73c60ecc59c9155ae026f5",
+ "stratum": "merged, other",
+ "weight": 2.9,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 36640,
+  "title": "Config UI: recommend a meter for root circuits",
+  "outcome": "merged",
+  "closed_at": "2026-11-27T14:08:55Z",
+  "head": "e66117e12f29c4332c73c60ecc59c9155ae026f5",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #36283.",
+   "Changes tests."
+  ],
+  "score": -1.97,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   36283
+  ],
+  "additions": 102,
+  "deletions": 48,
+  "files": 7,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36640",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

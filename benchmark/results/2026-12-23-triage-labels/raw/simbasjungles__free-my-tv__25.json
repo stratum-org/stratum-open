@@ -1,0 +1,39 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 25,
+ "head": "ae8417e18da590ce10785c163ca1e54133105517",
+ "stratum": "merged, other",
+ "weight": 2.4667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 25,
+  "title": "feat: add Spanish language support",
+  "outcome": "merged",
+  "closed_at": "2026-10-20T05:27:35Z",
+  "head": "ae8417e18da590ce10785c163ca1e54133105517",
+  "key": "low_effort",
+  "reasons": [
+   "The description is empty or only a few words.",
+   "No linked issue.",
+   "Code changed with no test changes."
+  ],
+  "evidence": [],
+  "score": -5.74,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 159,
+  "deletions": 31,
+  "files": 9,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/25",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

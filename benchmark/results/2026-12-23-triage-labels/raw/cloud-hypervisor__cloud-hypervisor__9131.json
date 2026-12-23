@@ -1,0 +1,37 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9131,
+ "head": "6a56f37a53ee7f4c9680840b265cd8afbf7964c0",
+ "stratum": "merged, other",
+ "weight": 6.1667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 9131,
+  "title": "virtio-devices: vhost_user: Cover the last guest pages in the dirty log",
+  "outcome": "merged",
+  "closed_at": "2026-10-22T09:04:31Z",
+  "head": "6a56f37a53ee7f4c9680840b265cd8afbf7964c0",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.45,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 4,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9131",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

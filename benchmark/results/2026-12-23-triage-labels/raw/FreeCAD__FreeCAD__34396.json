@@ -1,0 +1,37 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34396,
+ "head": "2c41a323856dc43e136c7ad9d8a706483cab6ba5",
+ "stratum": "merged, other",
+ "weight": 5.2,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 34396,
+  "title": "[ Spreadsheet ]: Update SPDX / Copyright",
+  "outcome": "merged",
+  "closed_at": "2026-11-14T13:24:08Z",
+  "head": "2c41a323856dc43e136c7ad9d8a706483cab6ba5",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -8.82,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 1207,
+  "deletions": 1367,
+  "files": 73,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34396",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 12,
+ "log": []
+}

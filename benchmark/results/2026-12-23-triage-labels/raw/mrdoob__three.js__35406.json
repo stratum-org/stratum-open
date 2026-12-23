@@ -1,0 +1,38 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35406,
+ "head": "9cce584fc18286c297e84929dfb0b3de2bc541a7",
+ "stratum": "declined",
+ "weight": 2.1,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35406,
+  "title": "Keep dynamic material texture bindings independent",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-09T09:21:20Z",
+  "head": "9cce584fc18286c297e84929dfb0b3de2bc541a7",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.33,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 43,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35406",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

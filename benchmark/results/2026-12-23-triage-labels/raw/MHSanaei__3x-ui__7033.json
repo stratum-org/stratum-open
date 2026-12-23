@@ -1,0 +1,40 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 7033,
+ "head": "1805551f4a96a955ae33202570284a2c54d22806",
+ "stratum": "merged, first",
+ "weight": 4.9333,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 7033,
+  "title": "fix(tgbot): let clients page their screens and see usage per account",
+  "outcome": "merged",
+  "closed_at": "2026-11-02T14:27:41Z",
+  "head": "1805551f4a96a955ae33202570284a2c54d22806",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #7032.",
+   "Changes tests."
+  ],
+  "score": -1.36,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   7032
+  ],
+  "additions": 76,
+  "deletions": 9,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/7033",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

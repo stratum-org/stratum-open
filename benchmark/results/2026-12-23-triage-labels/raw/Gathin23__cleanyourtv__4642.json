@@ -1,0 +1,37 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4642,
+ "head": "a127e3da3f77499334144cf27ec1150d32a994b7",
+ "stratum": "merged, other",
+ "weight": 7.0667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 4642,
+  "title": "examples: the Fire TV Stick 4K 2023 list leaves ftvspatial enabled (#2950)",
+  "outcome": "merged",
+  "closed_at": "2026-12-01T10:39:28Z",
+  "head": "a127e3da3f77499334144cf27ec1150d32a994b7",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.42,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 19,
+  "deletions": 5,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4642",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

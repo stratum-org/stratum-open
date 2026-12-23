@@ -1,0 +1,39 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34152,
+ "head": "5964c7cda0d0ef89ea13ad64484b1918bdb225af",
+ "stratum": "merged, first",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 34152,
+  "title": "Part: don't move Boolean result into a parent that doesn't hold it",
+  "outcome": "merged",
+  "closed_at": "2026-11-17T16:45:26Z",
+  "head": "5964c7cda0d0ef89ea13ad64484b1918bdb225af",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #34151."
+  ],
+  "score": -2.96,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   34151
+  ],
+  "additions": 84,
+  "deletions": 21,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34152",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 8,
+ "log": []
+}

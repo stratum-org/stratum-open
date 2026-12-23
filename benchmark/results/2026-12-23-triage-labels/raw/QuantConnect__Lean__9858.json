@@ -1,0 +1,40 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 9858,
+ "head": "0dc5ec2a286fb27ca06b93fc60434c42eed26a79",
+ "stratum": "merged, other",
+ "weight": 1.0,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 9858,
+  "title": "Collective2SignalExport: send a renamed equity's current ticker",
+  "outcome": "merged",
+  "closed_at": "2026-10-02T16:03:13Z",
+  "head": "0dc5ec2a286fb27ca06b93fc60434c42eed26a79",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #9857."
+  ],
+  "score": -0.18,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   9857
+  ],
+  "additions": 8,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/9858",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

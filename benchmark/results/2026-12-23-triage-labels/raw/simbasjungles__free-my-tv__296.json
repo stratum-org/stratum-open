@@ -1,0 +1,40 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 296,
+ "head": "820582f47dfae13d4e28e91db92b1c886a14adec",
+ "stratum": "merged, other",
+ "weight": 2.4667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 296,
+  "title": "Package visibility: streaming services and OneWorld TV Center in <queries> (#295)",
+  "outcome": "merged",
+  "closed_at": "2026-10-25T17:18:07Z",
+  "head": "820582f47dfae13d4e28e91db92b1c886a14adec",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #295."
+  ],
+  "score": -0.21,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   295
+  ],
+  "additions": 9,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/296",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

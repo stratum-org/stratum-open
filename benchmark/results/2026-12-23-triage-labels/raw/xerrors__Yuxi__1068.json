@@ -1,0 +1,41 @@
+{
+ "repo": "xerrors/Yuxi",
+ "pr": 1068,
+ "head": "b7c8dcd0041d898c85d10ae13517c4db4aab8a44",
+ "stratum": "declined",
+ "weight": 1.0667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 1068,
+  "title": "fix(agents): \u91cd\u8bd5\u8017\u5c3d\u5408\u6210\u7684\u9519\u8bef AIMessage \u6253\u6807\u8bb0\uff0csave_messages \u8c41\u514d audit \u4e00\u81f4\u6027\u68c0\u67e5",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-09-23T14:43:48Z",
+  "head": "b7c8dcd0041d898c85d10ae13517c4db4aab8a44",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #1062.",
+   "Changes tests."
+  ],
+  "score": -0.79,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   1062
+  ],
+  "additions": 141,
+  "deletions": 3,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/xerrors/Yuxi/pull/1068",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 10,
+ "log": []
+}

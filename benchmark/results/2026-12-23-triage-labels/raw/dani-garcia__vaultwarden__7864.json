@@ -1,0 +1,39 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7864,
+ "head": "af1b094198da44a740e96ea1a65fb34eb3cf8d0f",
+ "stratum": "merged, first",
+ "weight": 1.2,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 7864,
+  "title": "Fix typo in vaultwarden.env",
+  "outcome": "merged",
+  "closed_at": "2026-10-25T19:42:35Z",
+  "head": "af1b094198da44a740e96ea1a65fb34eb3cf8d0f",
+  "key": "low_effort",
+  "reasons": [
+   "The description is empty or only a few words.",
+   "No linked issue.",
+   "Code changed with no test changes."
+  ],
+  "evidence": [],
+  "score": -2.34,
+  "findings": {},
+  "ci": "pending",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7864",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

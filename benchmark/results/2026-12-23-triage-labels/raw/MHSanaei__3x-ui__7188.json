@@ -1,0 +1,40 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 7188,
+ "head": "6b6f75b98a255c99e64e2e3adc504b94c862b6df",
+ "stratum": "merged, other",
+ "weight": 5.0,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 7188,
+  "title": "fix(sub): carry finalmask in WireGuard share links and JSON outbounds",
+  "outcome": "merged",
+  "closed_at": "2026-11-23T20:07:20Z",
+  "head": "6b6f75b98a255c99e64e2e3adc504b94c862b6df",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #7185.",
+   "Changes tests."
+  ],
+  "score": -1.62,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   7185
+  ],
+  "additions": 94,
+  "deletions": 5,
+  "files": 6,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/7188",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

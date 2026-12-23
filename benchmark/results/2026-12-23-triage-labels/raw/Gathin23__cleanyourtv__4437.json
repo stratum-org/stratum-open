@@ -1,0 +1,39 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4437,
+ "head": "95767916aa1de830a710375ca2d608078ac8b77f",
+ "stratum": "merged, other",
+ "weight": 7.0667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 4437,
+  "title": "examples: document setupwraith Wi-Fi ownership on a second TCL C06",
+  "outcome": "merged",
+  "closed_at": "2026-11-26T17:37:27Z",
+  "head": "95767916aa1de830a710375ca2d608078ac8b77f",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.4,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 12,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4437",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

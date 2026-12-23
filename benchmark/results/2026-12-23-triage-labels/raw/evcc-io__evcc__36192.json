@@ -1,0 +1,39 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36192,
+ "head": "b94be5dfb8a2b21c428c80880b53a1a3fe95c30f",
+ "stratum": "merged, other",
+ "weight": 2.9,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 36192,
+  "title": "Huawei SUN2000: fix curtailment docu",
+  "outcome": "merged",
+  "closed_at": "2026-11-13T16:01:13Z",
+  "head": "b94be5dfb8a2b21c428c80880b53a1a3fe95c30f",
+  "key": "low_effort",
+  "reasons": [
+   "The description is empty or only a few words.",
+   "No linked issue.",
+   "Code changed with no test changes."
+  ],
+  "evidence": [],
+  "score": -2.71,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36192",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

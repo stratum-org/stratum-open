@@ -1,0 +1,40 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36294,
+ "head": "f3b7d7962a8eb1d2c8218268fbb217e071bc8752",
+ "stratum": "merged, other",
+ "weight": 2.9,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 36294,
+  "title": "Energy: improve history loading performance",
+  "outcome": "merged",
+  "closed_at": "2026-11-21T15:22:17Z",
+  "head": "f3b7d7962a8eb1d2c8218268fbb217e071bc8752",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #35599.",
+   "Changes tests."
+  ],
+  "score": -4.27,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   35599
+  ],
+  "additions": 1301,
+  "deletions": 291,
+  "files": 19,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36294",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

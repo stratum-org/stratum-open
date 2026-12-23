@@ -1,0 +1,37 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9128,
+ "head": "5ba5f03c67027c46c845371454c0f971d2ff58ec",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 9128,
+  "title": "vmm: Keep virtio-pmem backing alive as long as vCPUs exist",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-20T17:06:30Z",
+  "head": "5ba5f03c67027c46c845371454c0f971d2ff58ec",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -4.24,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 177,
+  "deletions": 94,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9128",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,40 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13503,
+ "head": "8a005e319d20d0ce3117149cdaef5ed640d5dc0c",
+ "stratum": "merged, other",
+ "weight": 2.3667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 13503,
+  "title": "Internal: Await Studio protocol context teardown",
+  "outcome": "merged",
+  "closed_at": "2026-11-23T08:29:16Z",
+  "head": "8a005e319d20d0ce3117149cdaef5ed640d5dc0c",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -0.05,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 3,
+  "deletions": 4,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13503",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

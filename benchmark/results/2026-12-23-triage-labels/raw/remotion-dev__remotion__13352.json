@@ -1,0 +1,44 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13352,
+ "head": "d1f4e25b653607574282dba6b54b9ccbb2a74f18",
+ "stratum": "merged, other",
+ "weight": 2.3667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13352,
+  "title": "Internal: Stream web renderer progress during CI",
+  "outcome": "merged",
+  "closed_at": "2026-11-13T07:53:39Z",
+  "head": "d1f4e25b653607574282dba6b54b9ccbb2a74f18",
+  "key": "needs_human",
+  "reasons": [
+   "Protected path changed (`.github/workflows/push.yml`)."
+  ],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -0.0,
+  "findings": {
+   "paths/always-human": 1
+  },
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 4,
+  "deletions": 2,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13352",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch"
+   ]
+  }
+ },
+ "requests": 7,
+ "log": []
+}

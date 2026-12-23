@@ -1,0 +1,37 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4539,
+ "head": "dc3bcbf26ce066f3c376dc652427fd4148d29541",
+ "stratum": "declined",
+ "weight": 1.5,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 4539,
+  "title": "docs: add ZTE B863AV3.1-M2 device note and README index entry",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-12-08T14:59:35Z",
+  "head": "dc3bcbf26ce066f3c376dc652427fd4148d29541",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.33,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 176,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4539",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

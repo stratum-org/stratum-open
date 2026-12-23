@@ -1,0 +1,37 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34540,
+ "head": "ee62c01efdacd8ec1856cd9319612931a4be2ce0",
+ "stratum": "merged, other",
+ "weight": 5.2,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 34540,
+  "title": "Part/CAM: reimplement/simplify logic for finding faces from the cut plane",
+  "outcome": "merged",
+  "closed_at": "2026-12-11T17:22:14Z",
+  "head": "ee62c01efdacd8ec1856cd9319612931a4be2ce0",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.57,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 5,
+  "deletions": 27,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34540",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

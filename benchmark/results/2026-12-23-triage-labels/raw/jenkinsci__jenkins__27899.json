@@ -1,0 +1,38 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27899,
+ "head": "c159249953f873c319f5f2f10a4ccbfd2034b319",
+ "stratum": "merged, other",
+ "weight": 1.7,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 27899,
+  "title": "Prevent potential NullPointerException in SCMTrigger$DescriptorImpl#clogCheck",
+  "outcome": "merged",
+  "closed_at": "2026-11-27T13:50:49Z",
+  "head": "c159249953f873c319f5f2f10a4ccbfd2034b319",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -0.99,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 21,
+  "deletions": 2,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27899",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

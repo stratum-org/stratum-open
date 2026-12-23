@@ -1,0 +1,40 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 35807,
+ "head": "33308d3ef7a0b74ed066950c98f935bf5553700a",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35807,
+  "title": "Loadpoint: wake up sleeping vehicle once to read unknown soc",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-13T17:32:30Z",
+  "head": "33308d3ef7a0b74ed066950c98f935bf5553700a",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #35770.",
+   "Changes tests."
+  ],
+  "score": -1.57,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   35770
+  ],
+  "additions": 111,
+  "deletions": 3,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/35807",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

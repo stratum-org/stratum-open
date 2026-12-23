@@ -1,0 +1,39 @@
+{
+ "repo": "sharpemu/sharpemu",
+ "pr": 1052,
+ "head": "58f2c4aea4701cd7d5cfa90cd8353eb40c48e260",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 1052,
+  "title": "[CI] Add export-registration contract checks to the test suite",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-06T14:46:48Z",
+  "head": "58f2c4aea4701cd7d5cfa90cd8353eb40c48e260",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -2.96,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 112,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/sharpemu/sharpemu/pull/1052",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,37 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4262,
+ "head": "d2408e7008dcb1c9b86542a54afbeac5213995fe",
+ "stratum": "merged, first",
+ "weight": 8.6,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4262,
+  "title": "examples: Philips 43PUS7906/12 as a tenth PH0M_EA_T32 unit, HbbTV and Freeview fixes",
+  "outcome": "merged",
+  "closed_at": "2026-11-22T16:26:05Z",
+  "head": "d2408e7008dcb1c9b86542a54afbeac5213995fe",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -3.64,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 31,
+  "deletions": 2,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4262",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

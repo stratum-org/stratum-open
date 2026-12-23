@@ -1,0 +1,40 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 147,
+ "head": "09ac325cadc1db8d67c9e3ec3c24c4514e97cfe2",
+ "stratum": "merged, other",
+ "weight": 2.4,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 147,
+  "title": "fix(examples): the hello-agent template says a turn it went on in started",
+  "outcome": "merged",
+  "closed_at": "2026-11-06T07:07:17Z",
+  "head": "09ac325cadc1db8d67c9e3ec3c24c4514e97cfe2",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.57,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 43,
+  "deletions": 13,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/147",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

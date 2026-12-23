@@ -1,0 +1,43 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13501,
+ "head": "855065431a2fd918109a7cf158c74d3c45c0a71e",
+ "stratum": "merged, other",
+ "weight": 2.3667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 13501,
+  "title": "`@remotion/web-renderer`: Fix SVG viewport coordinates after flex resizing",
+  "outcome": "merged",
+  "closed_at": "2026-12-15T11:57:03Z",
+  "head": "855065431a2fd918109a7cf158c74d3c45c0a71e",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #13622.",
+   "Changes tests."
+  ],
+  "score": -2.57,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   13622
+  ],
+  "additions": 911,
+  "deletions": 71,
+  "files": 12,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13501",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

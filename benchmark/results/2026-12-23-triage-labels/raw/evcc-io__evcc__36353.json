@@ -1,0 +1,41 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36353,
+ "head": "5cb277ba46d49c864fe63aa3d17807b2da2a24c1",
+ "stratum": "merged, other",
+ "weight": 2.9,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 36353,
+  "title": "chore: fix stale claude-code-action pin comments",
+  "outcome": "merged",
+  "closed_at": "2026-11-17T10:22:00Z",
+  "head": "5cb277ba46d49c864fe63aa3d17807b2da2a24c1",
+  "key": "needs_human",
+  "reasons": [
+   "Protected path changed (`.github/workflows/claude-code-review-run.yml`).",
+   "Protected path changed (`.github/workflows/claude-issue-agent-run.yml`).",
+   "Protected path changed (`.github/workflows/claude-issue-agent.yml`)."
+  ],
+  "evidence": [],
+  "score": -3.0,
+  "findings": {
+   "paths/always-human": 3
+  },
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 3,
+  "deletions": 9,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36353",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 9,
+ "log": []
+}

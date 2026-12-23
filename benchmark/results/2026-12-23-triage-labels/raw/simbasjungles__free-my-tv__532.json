@@ -1,0 +1,46 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 532,
+ "head": "2b99cea8ee2a92ba6a55013f8b9c766f906085cc",
+ "stratum": "merged, first",
+ "weight": 13.8,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 532,
+  "title": "CLAUDE.md: Fire TV Stick Lite (Fire OS 7.7.1.7) notes from #479",
+  "outcome": "merged",
+  "closed_at": "2026-12-03T06:13:31Z",
+  "head": "2b99cea8ee2a92ba6a55013f8b9c766f906085cc",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again.",
+   "Coding-agent instructions changed (`CLAUDE.md`)."
+  ],
+  "evidence": [
+   "Linked to #479."
+  ],
+  "score": -1.05,
+  "findings": {
+   "agents/instructions": 1
+  },
+  "ci": "held",
+  "linked_issues": [
+   479
+  ],
+  "additions": 15,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/532",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "instructions"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

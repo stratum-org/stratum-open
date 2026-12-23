@@ -1,0 +1,40 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4236,
+ "head": "e0e2463dddf241a5f937ce74941238a8d1c9547f",
+ "stratum": "merged, other",
+ "weight": 7.0667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4236,
+  "title": "tools: decode JSON string colours before validating theme edits",
+  "outcome": "merged",
+  "closed_at": "2026-11-20T12:45:54Z",
+  "head": "e0e2463dddf241a5f937ce74941238a8d1c9547f",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.18,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 34,
+  "deletions": 1,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4236",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch"
+   ]
+  }
+ },
+ "requests": 8,
+ "log": []
+}

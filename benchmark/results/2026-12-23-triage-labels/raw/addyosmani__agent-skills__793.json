@@ -1,0 +1,37 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 793,
+ "head": "c22972f15962fc4631f733cce867c1fcb97eab7e",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 793,
+  "title": "fix(validation): preserve Unicode in artifact paths",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-18T20:03:45Z",
+  "head": "c22972f15962fc4631f733cce867c1fcb97eab7e",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.33,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 20,
+  "deletions": 1,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/793",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

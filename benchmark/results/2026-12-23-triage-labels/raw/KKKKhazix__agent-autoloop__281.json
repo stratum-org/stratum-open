@@ -1,0 +1,40 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 281,
+ "head": "4b99b742ffc6ad211e7e269284076efb8a3f911a",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 281,
+  "title": "feat(codex): \u914d\u7f6e MCP \u5de5\u5177\u5ba1\u6279\u6a21\u5f0f",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-14T07:01:11Z",
+  "head": "4b99b742ffc6ad211e7e269284076efb8a3f911a",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.44,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 89,
+  "deletions": 12,
+  "files": 12,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/281",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,44 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 7003,
+ "head": "75954bc836404d0cc9ce80e34946c2aff9c5d3b0",
+ "stratum": "merged, other",
+ "weight": 5.0,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 7003,
+  "title": "fix(inbounds): reject incompatible VLESS fallbacks and prevent Xray crashes",
+  "outcome": "merged",
+  "closed_at": "2026-11-03T14:52:31Z",
+  "head": "75954bc836404d0cc9ce80e34946c2aff9c5d3b0",
+  "key": "needs_human",
+  "reasons": [
+   "Protected path changed (`.github/workflows/ci.yml`)."
+  ],
+  "evidence": [
+   "Linked to #7001.",
+   "Changes tests."
+  ],
+  "score": -4.48,
+  "findings": {
+   "paths/always-human": 1
+  },
+  "ci": "none",
+  "linked_issues": [
+   7001
+  ],
+  "additions": 853,
+  "deletions": 79,
+  "files": 31,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/7003",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

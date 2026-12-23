@@ -1,0 +1,40 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34171,
+ "head": "ae42d2d6ce64f92acacc93d85dd3409c4d35f60d",
+ "stratum": "merged, other",
+ "weight": 5.2,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 34171,
+  "title": "TechDraw: fix crash on cancel in line decoration",
+  "outcome": "merged",
+  "closed_at": "2026-11-09T16:52:49Z",
+  "head": "ae42d2d6ce64f92acacc93d85dd3409c4d35f60d",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #34157.",
+   "Changes tests."
+  ],
+  "score": -1.4,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   34157
+  ],
+  "additions": 87,
+  "deletions": 2,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34171",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

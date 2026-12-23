@@ -1,0 +1,41 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6875,
+ "head": "d261d9a56d3872f4f4de695394c211ffc092f57e",
+ "stratum": "merged, other",
+ "weight": 5.0,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 6875,
+  "title": "fix(tuic): preserve client identity for Xray user routing",
+  "outcome": "merged",
+  "closed_at": "2026-10-24T04:20:39Z",
+  "head": "d261d9a56d3872f4f4de695394c211ffc092f57e",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #6874.",
+   "Changes tests."
+  ],
+  "score": -4.82,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   6874
+  ],
+  "additions": 3508,
+  "deletions": 168,
+  "files": 38,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6875",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

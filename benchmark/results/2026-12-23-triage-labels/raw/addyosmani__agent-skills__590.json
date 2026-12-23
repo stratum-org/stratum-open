@@ -1,0 +1,42 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 590,
+ "head": "95801ad7c63fa2db9e259c74b9c1631e3c32f023",
+ "stratum": "merged, other",
+ "weight": 3.4333,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 590,
+  "title": "ci: run validator checks on macOS and Windows",
+  "outcome": "merged",
+  "closed_at": "2026-09-23T04:05:38Z",
+  "head": "95801ad7c63fa2db9e259c74b9c1631e3c32f023",
+  "key": "needs_human",
+  "reasons": [
+   "Protected path changed (`.github/workflows/test-plugin-install.yml`)."
+  ],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.86,
+  "findings": {
+   "workflow/unpinned-action": 2,
+   "paths/always-human": 1
+  },
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 47,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/590",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

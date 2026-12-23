@@ -1,0 +1,38 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27807,
+ "head": "a08ef5236cd34f7a0fd8e587777870f88712256c",
+ "stratum": "merged, other",
+ "weight": 1.7,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 27807,
+  "title": "Hide Rename in the experimental job UI when the user cannot rename",
+  "outcome": "merged",
+  "closed_at": "2026-11-19T11:06:38Z",
+  "head": "a08ef5236cd34f7a0fd8e587777870f88712256c",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.38,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 43,
+  "deletions": 3,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27807",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

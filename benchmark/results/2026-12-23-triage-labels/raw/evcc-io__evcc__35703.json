@@ -1,0 +1,39 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 35703,
+ "head": "7f7bb63e52cf556aa76cccfe4c05bcf82331c4bc",
+ "stratum": "merged, first",
+ "weight": 1.4667,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35703,
+  "title": "Weishaupt: don't refresh power setpoint while disabled",
+  "outcome": "merged",
+  "closed_at": "2026-11-02T17:42:21Z",
+  "head": "7f7bb63e52cf556aa76cccfe4c05bcf82331c4bc",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #35705."
+  ],
+  "score": -2.34,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   35705
+  ],
+  "additions": 36,
+  "deletions": 11,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/35703",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

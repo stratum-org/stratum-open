@@ -1,0 +1,35 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 35913,
+ "head": "e5a079e9970e52f7e540ce49d73df9b257e7274f",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35913,
+  "title": "Extend the port description with hint for Docker",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-07T13:21:19Z",
+  "head": "e5a079e9970e52f7e540ce49d73df9b257e7274f",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -2.26,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 2,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/35913",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

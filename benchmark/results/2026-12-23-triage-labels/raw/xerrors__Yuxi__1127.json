@@ -1,0 +1,42 @@
+{
+ "repo": "xerrors/Yuxi",
+ "pr": 1127,
+ "head": "bea18ac477ae593a7e5bb302a531f61fef5c8ad6",
+ "stratum": "merged, other",
+ "weight": 1.5667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 1127,
+  "title": "fix(knowledge): \u7528\u6237\u4e0a\u4f20\u6587\u672c\u6309\u4e0a\u4f20\u7f16\u7801\u89e3\u7801\u800c\u975e\u786c\u7f16\u7801 UTF-8",
+  "outcome": "merged",
+  "closed_at": "2026-10-28T02:55:45Z",
+  "head": "bea18ac477ae593a7e5bb302a531f61fef5c8ad6",
+  "key": "needs_human",
+  "reasons": [
+   "New dependency: `chardet` (`backend/pyproject.toml`)."
+  ],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.8,
+  "findings": {
+   "deps/new": 1
+  },
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 226,
+  "deletions": 12,
+  "files": 7,
+  "note": "",
+  "url": "https://github.com/xerrors/Yuxi/pull/1127",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 11,
+ "log": []
+}

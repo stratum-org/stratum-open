@@ -1,0 +1,39 @@
+{
+ "repo": "xerrors/Yuxi",
+ "pr": 1098,
+ "head": "75d59d863ef84a089eaabf39c75bfb5af7372d64",
+ "stratum": "declined",
+ "weight": 1.0667,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 1098,
+  "title": "fix: \u4fee\u590d\u957f\u547d\u4ee4\u53d6\u6d88\u540e\u6c99\u76d2\u6e05\u7406\u963b\u585e\u53ca\u4f1a\u8bdd\u6392\u961f",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-26T13:26:50Z",
+  "head": "75d59d863ef84a089eaabf39c75bfb5af7372d64",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -5.1,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 848,
+  "deletions": 38,
+  "files": 14,
+  "note": "",
+  "url": "https://github.com/xerrors/Yuxi/pull/1098",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 14,
+ "log": []
+}

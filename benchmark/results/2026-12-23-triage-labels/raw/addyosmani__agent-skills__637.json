@@ -1,0 +1,37 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 637,
+ "head": "a31135a26d4adbfb0687544f0bd736a73163e78a",
+ "stratum": "merged, first",
+ "weight": 2.3333,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 637,
+  "title": "Make the shipping error boundary render its fallback",
+  "outcome": "merged",
+  "closed_at": "2026-10-10T08:22:28Z",
+  "head": "a31135a26d4adbfb0687544f0bd736a73163e78a",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -0.95,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 6,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/637",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

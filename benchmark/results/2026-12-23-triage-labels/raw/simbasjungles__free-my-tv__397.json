@@ -1,0 +1,39 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 397,
+ "head": "1b5788d5f435a9d644315d3da39a5e05b8d1d288",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 397,
+  "title": "Home screen: household recommendations from watch.kokohome.de",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-30T16:38:48Z",
+  "head": "1b5788d5f435a9d644315d3da39a5e05b8d1d288",
+  "key": "needs_work",
+  "reasons": [
+   "1 serious finding to fix: Possible secret in the code."
+  ],
+  "evidence": [],
+  "score": -10.54,
+  "findings": {
+   "code/secret": 1
+  },
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 2386,
+  "deletions": 902,
+  "files": 44,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/397",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

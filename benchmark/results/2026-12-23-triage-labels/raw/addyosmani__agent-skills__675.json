@@ -1,0 +1,37 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 675,
+ "head": "2a6f7a7d04bc612cce0934be9aabc3e1dde6bf9a",
+ "stratum": "merged, other",
+ "weight": 3.4333,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 675,
+  "title": "fix(evals): decode quoted skill identities consistently",
+  "outcome": "merged",
+  "closed_at": "2026-10-13T20:12:29Z",
+  "head": "2a6f7a7d04bc612cce0934be9aabc3e1dde6bf9a",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.45,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 21,
+  "deletions": 4,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/675",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

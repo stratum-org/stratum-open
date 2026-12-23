@@ -1,0 +1,37 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35531,
+ "head": "d7315ed6a0f333129d833a891251c64e03c9363e",
+ "stratum": "merged, other",
+ "weight": 5.2333,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35531,
+  "title": "VRMLLoader: Fix x and z axes of `ElevationGrid`.",
+  "outcome": "merged",
+  "closed_at": "2026-11-15T10:16:24Z",
+  "head": "d7315ed6a0f333129d833a891251c64e03c9363e",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.0,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 7,
+  "deletions": 7,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35531",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

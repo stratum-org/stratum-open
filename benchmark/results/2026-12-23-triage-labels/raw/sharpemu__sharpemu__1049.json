@@ -1,0 +1,37 @@
+{
+ "repo": "sharpemu/sharpemu",
+ "pr": 1049,
+ "head": "41c73e1440be603115ebd69523577fe0bed37ec2",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 1049,
+  "title": "[CLI] Accept -f / --fullscreen as a shorthand for --window-mode fullscreen",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-06T14:46:47Z",
+  "head": "41c73e1440be603115ebd69523577fe0bed37ec2",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -3.31,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 19,
+  "deletions": 3,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/sharpemu/sharpemu/pull/1049",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,37 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13338,
+ "head": "f24a167037692e636c08b8c9b6e09d8e24ea236e",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13338,
+  "title": "Update codex-plugin.mdx",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-12T16:19:41Z",
+  "head": "f24a167037692e636c08b8c9b6e09d8e24ea236e",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [],
+  "score": -5.99,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 94,
+  "deletions": 22,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13338",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 5,
+ "log": []
+}

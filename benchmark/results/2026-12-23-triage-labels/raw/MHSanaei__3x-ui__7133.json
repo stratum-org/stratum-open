@@ -1,0 +1,37 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 7133,
+ "head": "2857d301c522c6e4b5f77127801f2eb725492019",
+ "stratum": "merged, other",
+ "weight": 5.0,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 7133,
+  "title": "feat(clients): add per-subscription HWID device bans",
+  "outcome": "merged",
+  "closed_at": "2026-11-24T17:56:44Z",
+  "head": "2857d301c522c6e4b5f77127801f2eb725492019",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -6.41,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 1058,
+  "deletions": 59,
+  "files": 37,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/7133",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,40 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6972,
+ "head": "1b99cd5f37dd27ea23f82133927125e04f91c77e",
+ "stratum": "merged, other",
+ "weight": 5.0,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 6972,
+  "title": "feat(monitoring): allow selecting network interface for traffic statistics",
+  "outcome": "merged",
+  "closed_at": "2026-11-24T16:25:56Z",
+  "head": "1b99cd5f37dd27ea23f82133927125e04f91c77e",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #6906.",
+   "Changes tests."
+  ],
+  "score": -6.91,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   6906
+  ],
+  "additions": 2767,
+  "deletions": 176,
+  "files": 63,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6972",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

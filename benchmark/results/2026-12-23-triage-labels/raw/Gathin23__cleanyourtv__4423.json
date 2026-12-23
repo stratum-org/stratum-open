@@ -1,0 +1,37 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4423,
+ "head": "b2e3f3029a2d743e37c42264f57fdd3e03e0e4f6",
+ "stratum": "declined",
+ "weight": 1.5,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4423,
+  "title": "examples: add Xiaomi MiTV4I magnolia second unit (Talkies home) debloat list",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-12-01T10:41:31Z",
+  "head": "b2e3f3029a2d743e37c42264f57fdd3e03e0e4f6",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [],
+  "score": -6.1,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 118,
+  "deletions": 1,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4423",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 5,
+ "log": []
+}

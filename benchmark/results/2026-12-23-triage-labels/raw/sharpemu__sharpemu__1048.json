@@ -1,0 +1,42 @@
+{
+ "repo": "sharpemu/sharpemu",
+ "pr": 1048,
+ "head": "b5a00dc015a4f7c0390f6d6f18db0bd61bda4130",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 1048,
+  "title": "[CPU] Fault-path correctness: unpatched fs:/gs:[0] recovery and Win64 stub RSP alignment",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-06T14:46:46Z",
+  "head": "b5a00dc015a4f7c0390f6d6f18db0bd61bda4130",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Linked to #789.",
+   "Changes tests."
+  ],
+  "score": -2.42,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [
+   789
+  ],
+  "additions": 333,
+  "deletions": 11,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/sharpemu/sharpemu/pull/1048",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

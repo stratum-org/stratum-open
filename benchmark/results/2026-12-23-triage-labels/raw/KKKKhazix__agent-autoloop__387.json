@@ -1,0 +1,43 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 387,
+ "head": "bb42cdfaa853ab89ec517daaf1a901941bfcf488",
+ "stratum": "merged, other",
+ "weight": 2.4,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 387,
+  "title": "fix(codex): the Codex an update moves is found where the app keeps it now",
+  "outcome": "merged",
+  "closed_at": "2026-11-23T01:13:30Z",
+  "head": "bb42cdfaa853ab89ec517daaf1a901941bfcf488",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #386.",
+   "Changes tests."
+  ],
+  "score": -0.65,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   386
+  ],
+  "additions": 106,
+  "deletions": 13,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/387",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

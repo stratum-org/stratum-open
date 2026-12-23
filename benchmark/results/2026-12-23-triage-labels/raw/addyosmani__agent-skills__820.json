@@ -1,0 +1,40 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 820,
+ "head": "821b836b734a23a166107c15b591330b210fd2a5",
+ "stratum": "merged, first",
+ "weight": 2.3333,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 820,
+  "title": "Describe injection examples instead of quoting them",
+  "outcome": "merged",
+  "closed_at": "2026-12-03T05:42:33Z",
+  "head": "821b836b734a23a166107c15b591330b210fd2a5",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #819."
+  ],
+  "score": 0.61,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   819
+  ],
+  "additions": 3,
+  "deletions": 2,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/820",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

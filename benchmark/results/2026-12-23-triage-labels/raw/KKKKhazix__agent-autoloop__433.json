@@ -1,0 +1,38 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 433,
+ "head": "b332d0ade3c3a64b014d7f03483b85d405310d8e",
+ "stratum": "merged, other",
+ "weight": 2.4,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 433,
+  "title": "test(delivery): pin that a reviewer with no model runs the one its round records",
+  "outcome": "merged",
+  "closed_at": "2026-11-30T01:05:29Z",
+  "head": "b332d0ade3c3a64b014d7f03483b85d405310d8e",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -0.55,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 12,
+  "deletions": 3,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/433",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

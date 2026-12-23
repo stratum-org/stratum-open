@@ -1,0 +1,41 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13420,
+ "head": "9648a7a1ae4da8de6a650e6f541b011b8ec5f9c9",
+ "stratum": "merged, first",
+ "weight": 1.4,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 13420,
+  "title": "`@remotion/studio-server`: normalize file watcher keys case-insensitively on Windows",
+  "outcome": "merged",
+  "closed_at": "2026-11-16T08:17:14Z",
+  "head": "9648a7a1ae4da8de6a650e6f541b011b8ec5f9c9",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #13415.",
+   "Changes tests."
+  ],
+  "score": -0.48,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   13415
+  ],
+  "additions": 95,
+  "deletions": 13,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13420",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

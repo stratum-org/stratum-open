@@ -1,0 +1,39 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 35759,
+ "head": "bdb7b97564fe3f40805d31b30a67009737e821b9",
+ "stratum": "merged, first",
+ "weight": 1.4667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 35759,
+  "title": "EM2Go: integrate charge power for session energy",
+  "outcome": "merged",
+  "closed_at": "2026-11-05T17:17:58Z",
+  "head": "bdb7b97564fe3f40805d31b30a67009737e821b9",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #35758."
+  ],
+  "score": -1.63,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   35758
+  ],
+  "additions": 5,
+  "deletions": 12,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/35759",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

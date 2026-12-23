@@ -1,0 +1,37 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 604,
+ "head": "f13a594c999c6d2e4df36b5d8cb59bbecab02f7c",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 604,
+  "title": "feat(validator): catch routing collisions before the catalogue grows into them",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-09-26T04:18:26Z",
+  "head": "f13a594c999c6d2e4df36b5d8cb59bbecab02f7c",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -4.04,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 217,
+  "deletions": 2,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/604",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

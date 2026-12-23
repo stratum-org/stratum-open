@@ -1,0 +1,37 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13227,
+ "head": "241dd693300ac8514d6657d11128a37b72b60145",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13227,
+  "title": "`@remotion/lambda-php`: Keep the payload inline at the exact inline size limit",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-11T06:10:00Z",
+  "head": "241dd693300ac8514d6657d11128a37b72b60145",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -0.84,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13227",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

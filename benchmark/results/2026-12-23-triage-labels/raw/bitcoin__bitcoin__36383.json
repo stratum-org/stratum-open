@@ -1,0 +1,37 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36383,
+ "head": "cde2f2ec641acfb7ab11e5d37182b5fcafb65a94",
+ "stratum": "merged, other",
+ "weight": 7.3,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 36383,
+  "title": "util: remove unused exception parameter in `Popen::execute_process`",
+  "outcome": "merged",
+  "closed_at": "2026-10-02T13:11:05Z",
+  "head": "cde2f2ec641acfb7ab11e5d37182b5fcafb65a94",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.1,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 1,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36383",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

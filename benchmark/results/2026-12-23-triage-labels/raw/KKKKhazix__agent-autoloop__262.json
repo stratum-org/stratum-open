@@ -1,0 +1,43 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 262,
+ "head": "76015cb687c1070f0568ec739362d28d36efb046",
+ "stratum": "merged, other",
+ "weight": 2.4,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 262,
+  "title": "fix(feishu): \u517c\u5bb9\u65e7\u7248 lark-cli \u53d1\u9001\u5361\u7247",
+  "outcome": "merged",
+  "closed_at": "2026-11-12T01:08:15Z",
+  "head": "76015cb687c1070f0568ec739362d28d36efb046",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #260.",
+   "Changes tests."
+  ],
+  "score": -0.02,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   260
+  ],
+  "additions": 51,
+  "deletions": 5,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/262",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

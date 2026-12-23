@@ -1,0 +1,39 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6654,
+ "head": "5adae14303b892aded00ec746826ca49e5eff0bd",
+ "stratum": "merged, first",
+ "weight": 4.9333,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 6654,
+  "title": "fix(amneziawg): sniff the relay with routeOnly; scope the v6 egress to IPv6",
+  "outcome": "merged",
+  "closed_at": "2026-09-26T20:04:09Z",
+  "head": "5adae14303b892aded00ec746826ca49e5eff0bd",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -2.38,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 34,
+  "deletions": 12,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6654",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

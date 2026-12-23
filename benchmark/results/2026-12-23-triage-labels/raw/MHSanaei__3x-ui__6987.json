@@ -1,0 +1,37 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6987,
+ "head": "c3ee71a397a7fd4b92eac6c2bf21700b9be97dfb",
+ "stratum": "merged, first",
+ "weight": 4.9333,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 6987,
+  "title": "Re-enable depleted clients on renewal, and stop operator writes queueing behind the 5s poll and node merges",
+  "outcome": "merged",
+  "closed_at": "2026-11-05T17:07:52Z",
+  "head": "c3ee71a397a7fd4b92eac6c2bf21700b9be97dfb",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -4.95,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 684,
+  "deletions": 92,
+  "files": 13,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6987",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

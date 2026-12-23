@@ -1,0 +1,41 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13364,
+ "head": "1a8c891673694c98bc3ed70493103f715fbda343",
+ "stratum": "merged, other",
+ "weight": 2.3667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13364,
+  "title": "`@remotion/animation-utils`: Fix multi-keyframe loops in `interpolateStyles()`",
+  "outcome": "merged",
+  "closed_at": "2026-11-13T09:38:22Z",
+  "head": "1a8c891673694c98bc3ed70493103f715fbda343",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #13363.",
+   "Changes tests."
+  ],
+  "score": 0.45,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   13363
+  ],
+  "additions": 27,
+  "deletions": 2,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13364",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

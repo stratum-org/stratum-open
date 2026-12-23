@@ -1,0 +1,40 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 35952,
+ "head": "5457996d69c47c827bdb060f349676c54fa7bf49",
+ "stratum": "merged, first",
+ "weight": 1.4667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 35952,
+  "title": "Charger (SEMP): initialize enabled state from device status",
+  "outcome": "merged",
+  "closed_at": "2026-11-08T13:25:59Z",
+  "head": "5457996d69c47c827bdb060f349676c54fa7bf49",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #35950.",
+   "Changes tests."
+  ],
+  "score": -0.99,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   35950
+  ],
+  "additions": 49,
+  "deletions": 5,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/35952",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,37 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35653,
+ "head": "a8891d10d63a63e8ce5855d290bb80c2ff12758b",
+ "stratum": "merged, first",
+ "weight": 2.0667,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35653,
+  "title": "WebGPURenderer: Fix tangents of instanced and batched meshes.",
+  "outcome": "merged",
+  "closed_at": "2026-11-22T13:56:31Z",
+  "head": "a8891d10d63a63e8ce5855d290bb80c2ff12758b",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.22,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 14,
+  "deletions": 4,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35653",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,37 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9437,
+ "head": "ad0eba55183b5347c3375996053fd7087d8b1fb6",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 9437,
+  "title": "net_util: Write TX of detached queue pairs to the first TAP queue",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-12-04T13:28:33Z",
+  "head": "ad0eba55183b5347c3375996053fd7087d8b1fb6",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -4.19,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 142,
+  "deletions": 48,
+  "files": 8,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9437",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

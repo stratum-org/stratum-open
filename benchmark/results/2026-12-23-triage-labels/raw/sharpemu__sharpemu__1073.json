@@ -1,0 +1,38 @@
+{
+ "repo": "sharpemu/sharpemu",
+ "pr": 1073,
+ "head": "1dc6db82d2af415d4c7cf5511967960ab4b06fc3",
+ "stratum": "merged, first",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 1073,
+  "title": "[Kernel] Keep oversized reservations at the guest's hint and sign-extend user event ids",
+  "outcome": "merged",
+  "closed_at": "2026-10-10T00:39:52Z",
+  "head": "1dc6db82d2af415d4c7cf5511967960ab4b06fc3",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.48,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 37,
+  "deletions": 9,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/sharpemu/sharpemu/pull/1073",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

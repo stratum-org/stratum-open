@@ -1,0 +1,37 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7861,
+ "head": "8c551de2abc4937d5c21d6ac1a5dfe99154f7032",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 7861,
+  "title": "Add Item Sends (temporary item sharing) and Send email verification",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-12-13T20:48:47Z",
+  "head": "8c551de2abc4937d5c21d6ac1a5dfe99154f7032",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -6.69,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 722,
+  "deletions": 45,
+  "files": 18,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7861",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

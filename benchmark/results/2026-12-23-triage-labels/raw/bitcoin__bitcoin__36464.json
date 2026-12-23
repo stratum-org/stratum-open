@@ -1,0 +1,38 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36464,
+ "head": "cbe4698cb540bdc84cc7a74e0501f636f7c76324",
+ "stratum": "declined",
+ "weight": 1.5667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 36464,
+  "title": "rpc: prevent cross-origin calls with cached credentials",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-15T06:18:23Z",
+  "head": "cbe4698cb540bdc84cc7a74e0501f636f7c76324",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -0.83,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 21,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36464",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

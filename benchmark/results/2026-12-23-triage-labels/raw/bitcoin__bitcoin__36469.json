@@ -1,0 +1,38 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36469,
+ "head": "c9cccf6d68c682e533876b4450f5ad7044a79f10",
+ "stratum": "merged, other",
+ "weight": 7.3,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36469,
+  "title": "refactor: deduplicate block validation state catcher",
+  "outcome": "merged",
+  "closed_at": "2026-10-14T08:07:56Z",
+  "head": "c9cccf6d68c682e533876b4450f5ad7044a79f10",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.14,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 50,
+  "deletions": 67,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36469",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,38 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36617,
+ "head": "faf819bf23e8752644695e332cc00413d94af938",
+ "stratum": "merged, other",
+ "weight": 7.3,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 36617,
+  "title": "test: Fix intermittent issue in p2p_orphan_handling.py",
+  "outcome": "merged",
+  "closed_at": "2026-11-04T19:45:14Z",
+  "head": "faf819bf23e8752644695e332cc00413d94af938",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": 0.29,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36617",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

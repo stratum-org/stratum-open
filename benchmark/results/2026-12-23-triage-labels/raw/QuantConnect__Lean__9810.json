@@ -1,0 +1,40 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 9810,
+ "head": "8e24037049b54156556451d6c80746a91adee2ba",
+ "stratum": "merged, first",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 9810,
+  "title": "fix(messaging): synchronize StreamingMessageHandler NetMQ socket sends",
+  "outcome": "merged",
+  "closed_at": "2026-09-24T15:47:14Z",
+  "head": "8e24037049b54156556451d6c80746a91adee2ba",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #9790."
+  ],
+  "score": -0.34,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   9790
+  ],
+  "additions": 10,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/9810",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

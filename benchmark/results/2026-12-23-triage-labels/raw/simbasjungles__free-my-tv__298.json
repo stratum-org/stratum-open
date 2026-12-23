@@ -1,0 +1,37 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 298,
+ "head": "1dcbe7f97ac82d0948c185fcf66a34293a662a77",
+ "stratum": "merged, first",
+ "weight": 13.8,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 298,
+  "title": "LG and Samsung: About this TV in Home Settings (#265)",
+  "outcome": "merged",
+  "closed_at": "2026-10-25T17:18:06Z",
+  "head": "1dcbe7f97ac82d0948c185fcf66a34293a662a77",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -6.67,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 319,
+  "deletions": 6,
+  "files": 30,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/298",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

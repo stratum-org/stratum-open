@@ -1,0 +1,39 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36681,
+ "head": "911601b3f8197f779a237ffee952f38ea58665a0",
+ "stratum": "declined",
+ "weight": 1.5667,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 36681,
+  "title": "Prune after coins flush",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-28T06:35:40Z",
+  "head": "911601b3f8197f779a237ffee952f38ea58665a0",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -3.09,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 85,
+  "deletions": 16,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36681",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 8,
+ "log": []
+}

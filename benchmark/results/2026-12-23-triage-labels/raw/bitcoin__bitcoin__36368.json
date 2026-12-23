@@ -1,0 +1,38 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36368,
+ "head": "2fef1db4f88a02efd666da41bc3641345940669d",
+ "stratum": "merged, first",
+ "weight": 1.2,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36368,
+  "title": "bitcoin-tx: reject in and outscript arguments with too many separators",
+  "outcome": "merged",
+  "closed_at": "2026-10-19T07:53:11Z",
+  "head": "2fef1db4f88a02efd666da41bc3641345940669d",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -0.98,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 19,
+  "deletions": 7,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36368",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,37 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 9985,
+ "head": "f71276aae593422828ce0242d3e4c9ba812b0adb",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 9985,
+  "title": "Add Trading212 settlement model",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-06T14:35:29Z",
+  "head": "f71276aae593422828ce0242d3e4c9ba812b0adb",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -7.01,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 1807,
+  "deletions": 1,
+  "files": 12,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/9985",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

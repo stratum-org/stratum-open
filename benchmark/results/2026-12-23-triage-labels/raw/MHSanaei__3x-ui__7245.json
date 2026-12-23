@@ -1,0 +1,35 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 7245,
+ "head": "befaee4be1c279d70b94f51649d85e4ae05650bd",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 7245,
+  "title": "New files from Fly.io Launch",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-30T18:36:15Z",
+  "head": "befaee4be1c279d70b94f51649d85e4ae05650bd",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -3.28,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 21,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/7245",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

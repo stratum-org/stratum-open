@@ -1,0 +1,35 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 19,
+ "head": "eb29763df378f7bd9c1bbf52ffd8963876708141",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 19,
+  "title": "Screensaver: choose when it starts, and a button on the home screen",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-20T19:17:26Z",
+  "head": "eb29763df378f7bd9c1bbf52ffd8963876708141",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -5.26,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 219,
+  "deletions": 41,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/19",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

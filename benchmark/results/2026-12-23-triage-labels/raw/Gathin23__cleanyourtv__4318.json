@@ -1,0 +1,38 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4318,
+ "head": "4cbc5da9eeb09f92c679b0a5f28a42365b255ff5",
+ "stratum": "declined",
+ "weight": 1.5,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4318,
+  "title": "Launcher: wallpaper_scrim, darken each wallpaper behind the text as much as it needs",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-22T16:34:00Z",
+  "head": "4cbc5da9eeb09f92c679b0a5f28a42365b255ff5",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.46,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 135,
+  "deletions": 3,
+  "files": 8,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4318",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

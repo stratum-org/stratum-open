@@ -1,0 +1,41 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 8003,
+ "head": "06386fecaa3d67de86c0e94e26a21ca5fbc019aa",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 8003,
+  "title": "Reject SSH key ciphers with missing, null, or empty required fields",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-24T09:50:27Z",
+  "head": "06386fecaa3d67de86c0e94e26a21ca5fbc019aa",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [
+   "Linked to #7514."
+  ],
+  "score": -4.3,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [
+   7514
+  ],
+  "additions": 74,
+  "deletions": 9,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/8003",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 5,
+ "log": []
+}

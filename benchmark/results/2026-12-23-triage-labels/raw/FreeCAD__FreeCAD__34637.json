@@ -1,0 +1,41 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34637,
+ "head": "7f6878172883a6b0774e6428156ce61fdef56c14",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 34637,
+  "title": "FEM: Keep equation priority",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-26T15:05:47Z",
+  "head": "7f6878172883a6b0774e6428156ce61fdef56c14",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Linked to #34383."
+  ],
+  "score": -0.84,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [
+   34383
+  ],
+  "additions": 4,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34637",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

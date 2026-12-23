@@ -1,0 +1,39 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27722,
+ "head": "338be904890a9c65c0765aff09025ed9580aac9e",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 27722,
+  "title": "fix(core): optimize ListView.Listener to avoid O(D\u00d7N) scans on batch deletion",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-09T16:13:23Z",
+  "head": "338be904890a9c65c0765aff09025ed9580aac9e",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -5.59,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 430,
+  "deletions": 8,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27722",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 5,
+ "log": []
+}

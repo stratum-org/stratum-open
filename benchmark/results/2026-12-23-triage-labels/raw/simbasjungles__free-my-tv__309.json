@@ -1,0 +1,37 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 309,
+ "head": "9a04fb37475d64ba4ed869ada90ca3e8db84a5bd",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 309,
+  "title": "Picks: Recently opened, the last title or app opened as Explore's first card (on #133, off by default)",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-29T23:44:57Z",
+  "head": "9a04fb37475d64ba4ed869ada90ca3e8db84a5bd",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -5.63,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 238,
+  "deletions": 27,
+  "files": 32,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/309",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

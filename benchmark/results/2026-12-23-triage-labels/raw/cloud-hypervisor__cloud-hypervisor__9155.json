@@ -1,0 +1,37 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9155,
+ "head": "976d4c4ce0b2635ff32e04412bacfd74667f5b58",
+ "stratum": "merged, other",
+ "weight": 6.1667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 9155,
+  "title": "net_util: Validate control queue descriptors before using them",
+  "outcome": "merged",
+  "closed_at": "2026-10-24T09:56:09Z",
+  "head": "976d4c4ce0b2635ff32e04412bacfd74667f5b58",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.41,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 104,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9155",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

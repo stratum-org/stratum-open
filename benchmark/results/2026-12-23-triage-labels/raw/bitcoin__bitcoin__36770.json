@@ -1,0 +1,39 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36770,
+ "head": "2438fbcade95e695f5b90043e9694ffc182a7e5c",
+ "stratum": "merged, first",
+ "weight": 1.2,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 36770,
+  "title": "test: Fix log and comment in mempool_reorg.py",
+  "outcome": "merged",
+  "closed_at": "2026-11-05T10:46:07Z",
+  "head": "2438fbcade95e695f5b90043e9694ffc182a7e5c",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -2.05,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36770",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

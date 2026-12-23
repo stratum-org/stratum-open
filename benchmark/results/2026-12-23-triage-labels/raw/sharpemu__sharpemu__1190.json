@@ -1,0 +1,41 @@
+{
+ "repo": "sharpemu/sharpemu",
+ "pr": 1190,
+ "head": "0e4b62b22d02dd1157b898f9470815370ae2a596",
+ "stratum": "merged, other",
+ "weight": 1.9,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 1190,
+  "title": "APR counters, AMM family, missing HLE functions and shader opcodes",
+  "outcome": "merged",
+  "closed_at": "2026-11-27T02:00:33Z",
+  "head": "0e4b62b22d02dd1157b898f9470815370ae2a596",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #1189.",
+   "Changes tests."
+  ],
+  "score": -3.89,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   1189
+  ],
+  "additions": 3152,
+  "deletions": 112,
+  "files": 21,
+  "note": "",
+  "url": "https://github.com/sharpemu/sharpemu/pull/1190",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

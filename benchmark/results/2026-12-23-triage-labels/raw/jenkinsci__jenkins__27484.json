@@ -1,0 +1,41 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27484,
+ "head": "96b93164a92b3e88087d18a94e8582bda714c0d2",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 27484,
+  "title": "Set custom User-Agent header for Jenkins CLI HTTP and WebSocket requests",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-04T12:00:47Z",
+  "head": "96b93164a92b3e88087d18a94e8582bda714c0d2",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #27372.",
+   "Changes tests."
+  ],
+  "score": 0.05,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   27372
+  ],
+  "additions": 43,
+  "deletions": 1,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27484",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

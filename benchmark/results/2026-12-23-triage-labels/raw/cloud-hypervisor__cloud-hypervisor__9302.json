@@ -1,0 +1,40 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9302,
+ "head": "a0268042acf295280961ad389f46110cf179c50b",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 9302,
+  "title": "vmm: Drop VFIO devices concurrently on teardown",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-06T15:30:37Z",
+  "head": "a0268042acf295280961ad389f46110cf179c50b",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #9301."
+  ],
+  "score": -1.91,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   9301
+  ],
+  "additions": 102,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9302",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

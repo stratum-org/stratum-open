@@ -1,0 +1,43 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13657,
+ "head": "47264e5ce7ac8a8e5b9d08ab48fc01dc2d03455f",
+ "stratum": "merged, first",
+ "weight": 1.4,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 13657,
+  "title": "Docs: Document Studio, CLI, and remotion.dev/transcribe on the transcribing page",
+  "outcome": "merged",
+  "closed_at": "2026-12-08T14:05:36Z",
+  "head": "47264e5ce7ac8a8e5b9d08ab48fc01dc2d03455f",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #13598."
+  ],
+  "score": -1.38,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   13598
+  ],
+  "additions": 94,
+  "deletions": 6,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13657",
+  "agent": {
+   "verdict": "likely",
+   "signals": [
+    "commits",
+    "branch"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

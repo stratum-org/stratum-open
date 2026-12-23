@@ -1,0 +1,38 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36342,
+ "head": "bab579e56aa8b80a6f2923285e55cbcb2a7730b8",
+ "stratum": "merged, first",
+ "weight": 1.2,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36342,
+  "title": "wallet: reject recipient amounts above MAX_MONEY",
+  "outcome": "merged",
+  "closed_at": "2026-11-20T23:24:12Z",
+  "head": "bab579e56aa8b80a6f2923285e55cbcb2a7730b8",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.05,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 25,
+  "deletions": 4,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36342",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

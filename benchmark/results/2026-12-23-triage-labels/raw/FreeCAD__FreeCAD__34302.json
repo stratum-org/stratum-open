@@ -1,0 +1,39 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34302,
+ "head": "795bb963e36d6494ca31e7c4187fad0069a8efe9",
+ "stratum": "merged, other",
+ "weight": 5.2,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 34302,
+  "title": "Draft: fix clone Edit Scale task panel",
+  "outcome": "merged",
+  "closed_at": "2026-11-16T18:07:07Z",
+  "head": "795bb963e36d6494ca31e7c4187fad0069a8efe9",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #34024."
+  ],
+  "score": -2.13,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   34024
+  ],
+  "additions": 20,
+  "deletions": 15,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34302",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

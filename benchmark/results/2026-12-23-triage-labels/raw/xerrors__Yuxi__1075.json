@@ -1,0 +1,39 @@
+{
+ "repo": "xerrors/Yuxi",
+ "pr": 1075,
+ "head": "cb9d194b1383c41fe8f0db39a241681d70bf97a1",
+ "stratum": "merged, other",
+ "weight": 1.5667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 1075,
+  "title": "feat(chat): \u804a\u5929\u8f93\u5165\u652f\u6301\u591a\u56fe\u76f4\u8bfb\uff08\u226410 \u5f20\uff09",
+  "outcome": "merged",
+  "closed_at": "2026-09-27T11:45:33Z",
+  "head": "cb9d194b1383c41fe8f0db39a241681d70bf97a1",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -7.26,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 1152,
+  "deletions": 125,
+  "files": 22,
+  "note": "",
+  "url": "https://github.com/xerrors/Yuxi/pull/1075",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 11,
+ "log": []
+}

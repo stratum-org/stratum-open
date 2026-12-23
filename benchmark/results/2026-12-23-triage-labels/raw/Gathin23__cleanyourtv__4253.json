@@ -1,0 +1,40 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4253,
+ "head": "22fcffef5989835c3270e695e17abc36062af122",
+ "stratum": "merged, other",
+ "weight": 7.0667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4253,
+  "title": "examples: add a Glofiish iX 40 Smart list (RealtekATV, Android TV 7.1.1), debloat only (#4252)",
+  "outcome": "merged",
+  "closed_at": "2026-11-22T16:26:05Z",
+  "head": "22fcffef5989835c3270e695e17abc36062af122",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #4252."
+  ],
+  "score": -1.85,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   4252
+  ],
+  "additions": 90,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4253",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

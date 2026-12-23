@@ -1,0 +1,35 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34577,
+ "head": "a6333112b6b7fa1821b158e4751ebbdc1615cda3",
+ "stratum": "merged, other",
+ "weight": 5.2,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 34577,
+  "title": "fix[WindowsInstaller]: clean up translation strings",
+  "outcome": "merged",
+  "closed_at": "2026-12-07T20:04:32Z",
+  "head": "a6333112b6b7fa1821b158e4751ebbdc1615cda3",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -6.99,
+  "findings": {},
+  "ci": "pending",
+  "linked_issues": [],
+  "additions": 0,
+  "deletions": 713,
+  "files": 25,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34577",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

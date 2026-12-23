@@ -1,0 +1,44 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13505,
+ "head": "1f75be3b9671aa54e3edc12c18ecc4814239e865",
+ "stratum": "merged, other",
+ "weight": 2.3667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13505,
+  "title": "Internal: Compare native PNG channels before canvas conversion",
+  "outcome": "merged",
+  "closed_at": "2026-11-18T16:39:28Z",
+  "head": "1f75be3b9671aa54e3edc12c18ecc4814239e865",
+  "key": "needs_human",
+  "reasons": [
+   "New dependency: `pngjs` (`packages/web-renderer/package.json`)."
+  ],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.89,
+  "findings": {
+   "deps/new": 2
+  },
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 195,
+  "deletions": 75,
+  "files": 7,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13505",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch"
+   ]
+  }
+ },
+ "requests": 7,
+ "log": []
+}

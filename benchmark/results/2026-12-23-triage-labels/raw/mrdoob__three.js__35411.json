@@ -1,0 +1,35 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35411,
+ "head": "0f14b0aab3c551bb6f67575a1fe39d350eef53a0",
+ "stratum": "merged, first",
+ "weight": 2.0667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 35411,
+  "title": "USDZExporter: Fix OrthographicCamera aperture and offset.",
+  "outcome": "merged",
+  "closed_at": "2026-11-09T10:14:39Z",
+  "head": "0f14b0aab3c551bb6f67575a1fe39d350eef53a0",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -3.81,
+  "findings": {},
+  "ci": "pending",
+  "linked_issues": [],
+  "additions": 24,
+  "deletions": 21,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35411",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

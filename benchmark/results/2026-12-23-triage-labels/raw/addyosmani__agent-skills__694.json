@@ -1,0 +1,46 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 694,
+ "head": "253341f866f3c14b3217bb87be20fcebba0ef8de",
+ "stratum": "merged, other",
+ "weight": 3.4333,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 694,
+  "title": "fix(constraints): enforce security and accessibility quality gates",
+  "outcome": "merged",
+  "closed_at": "2026-10-31T06:40:11Z",
+  "head": "253341f866f3c14b3217bb87be20fcebba0ef8de",
+  "key": "needs_human",
+  "reasons": [
+   "Protected path changed (`.github/workflows/test-plugin-install.yml`)."
+  ],
+  "evidence": [
+   "CI passes.",
+   "Linked to #693."
+  ],
+  "score": -2.4,
+  "findings": {
+   "paths/always-human": 1
+  },
+  "ci": "passed",
+  "linked_issues": [
+   693
+  ],
+  "additions": 161,
+  "deletions": 6,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/694",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch"
+   ]
+  }
+ },
+ "requests": 7,
+ "log": []
+}

@@ -1,0 +1,43 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 217,
+ "head": "4e4657cce0c0c45a95b23360f35507a94bf0cb21",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 217,
+  "title": "feat: owner-only retry for cancelled runs",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-09T13:13:48Z",
+  "head": "4e4657cce0c0c45a95b23360f35507a94bf0cb21",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #206.",
+   "Changes tests."
+  ],
+  "score": -1.99,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   206
+  ],
+  "additions": 315,
+  "deletions": 15,
+  "files": 16,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/217",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

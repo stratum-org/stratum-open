@@ -1,0 +1,39 @@
+{
+ "repo": "xerrors/Yuxi",
+ "pr": 1155,
+ "head": "dd269a37dd730ddbb01b96eefc20de613a971322",
+ "stratum": "merged, first",
+ "weight": 1.0667,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 1155,
+  "title": "fix(frontend): use copyTextToClipboard util for API key copy (#1151)",
+  "outcome": "merged",
+  "closed_at": "2026-11-10T01:58:14Z",
+  "head": "dd269a37dd730ddbb01b96eefc20de613a971322",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #1151."
+  ],
+  "score": -0.55,
+  "findings": {},
+  "ci": "pending",
+  "linked_issues": [
+   1151
+  ],
+  "additions": 2,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/xerrors/Yuxi/pull/1155",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

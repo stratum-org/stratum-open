@@ -1,0 +1,37 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27572,
+ "head": "abf090e8751e554e5883ce847d6945db642491a0",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 27572,
+  "title": "Fix 404 documentation link in deprecated JNLP endpoint warning",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-19T04:49:39Z",
+  "head": "abf090e8751e554e5883ce847d6945db642491a0",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [],
+  "score": -3.34,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27572",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 5,
+ "log": []
+}

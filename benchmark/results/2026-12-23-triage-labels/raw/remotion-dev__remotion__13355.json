@@ -1,0 +1,40 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13355,
+ "head": "9d2d59dd975d67e7f74f39cfc5f6c46e1f96fb56",
+ "stratum": "merged, other",
+ "weight": 2.3667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 13355,
+  "title": "Internal: Fix category selection for shared docs tables of contents",
+  "outcome": "merged",
+  "closed_at": "2026-11-13T07:44:42Z",
+  "head": "9d2d59dd975d67e7f74f39cfc5f6c46e1f96fb56",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.97,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 243,
+  "deletions": 129,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13355",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch"
+   ]
+  }
+ },
+ "requests": 7,
+ "log": []
+}

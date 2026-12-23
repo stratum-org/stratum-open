@@ -1,0 +1,39 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36762,
+ "head": "ae015303c621747b0c102ddec7e67bcbc05352ab",
+ "stratum": "declined",
+ "weight": 1.5667,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 36762,
+  "title": "init: don't wrap the default onion port to 0 for -port=65535",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-04T19:19:26Z",
+  "head": "ae015303c621747b0c102ddec7e67bcbc05352ab",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -1.83,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 20,
+  "deletions": 1,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36762",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

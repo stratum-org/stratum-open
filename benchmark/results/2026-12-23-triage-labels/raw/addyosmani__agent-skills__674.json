@@ -1,0 +1,37 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 674,
+ "head": "db09b7a303335b53ace84bc080acdb7fe11967bd",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 674,
+  "title": "fix(evals): enforce strict trigger ranking contracts",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-13T20:06:20Z",
+  "head": "db09b7a303335b53ace84bc080acdb7fe11967bd",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.74,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 36,
+  "deletions": 2,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/674",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,38 @@
+{
+ "repo": "sharpemu/sharpemu",
+ "pr": 1090,
+ "head": "ede538ad6b40eca8fe2fd1c916e4d3cfc9a7fe6b",
+ "stratum": "merged, first",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 1090,
+  "title": "[HLE/GPU] Boot and render Neptunia ReVerse (PPSA02721)",
+  "outcome": "merged",
+  "closed_at": "2026-10-13T13:30:47Z",
+  "head": "ede538ad6b40eca8fe2fd1c916e4d3cfc9a7fe6b",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -5.18,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 2090,
+  "deletions": 32,
+  "files": 23,
+  "note": "",
+  "url": "https://github.com/sharpemu/sharpemu/pull/1090",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

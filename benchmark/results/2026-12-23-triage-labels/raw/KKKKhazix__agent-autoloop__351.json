@@ -1,0 +1,44 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 351,
+ "head": "ca80457ff3cf50f023149fa3ee1e7ae064c398c2",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 351,
+  "title": "docs: \u8bf4\u660e\u63d2\u4ef6\u6559\u7a0b\u4f1a\u89e6\u53d1\u5e38\u89c4 CI \u68c0\u67e5",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-20T01:11:14Z",
+  "head": "ca80457ff3cf50f023149fa3ee1e7ae064c398c2",
+  "key": "needs_human",
+  "reasons": [
+   "Coding-agent instructions changed (`AGENTS.md`)."
+  ],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -0.34,
+  "findings": {
+   "agents/instructions": 1
+  },
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/351",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch",
+    "instructions"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

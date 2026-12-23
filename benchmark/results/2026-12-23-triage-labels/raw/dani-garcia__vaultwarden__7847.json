@@ -1,0 +1,37 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7847,
+ "head": "e3ee90ddc5cdd078154a25cc404927f6d1dd78bc",
+ "stratum": "merged, other",
+ "weight": 1.6667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 7847,
+  "title": "[PR 1] Add experimental Custom Roles foundation",
+  "outcome": "merged",
+  "closed_at": "2026-11-04T21:11:53Z",
+  "head": "e3ee90ddc5cdd078154a25cc404927f6d1dd78bc",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -5.72,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 621,
+  "deletions": 68,
+  "files": 20,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7847",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,41 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13315,
+ "head": "f7baeeb7e660c1848620499e8fa3a9510a9609a7",
+ "stratum": "merged, first",
+ "weight": 1.4,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 13315,
+  "title": "`@remotion/studio`: Fix effect sizing in picker thumbnails",
+  "outcome": "merged",
+  "closed_at": "2026-11-12T16:06:41Z",
+  "head": "f7baeeb7e660c1848620499e8fa3a9510a9609a7",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #13294.",
+   "Changes tests."
+  ],
+  "score": -1.97,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   13294
+  ],
+  "additions": 410,
+  "deletions": 194,
+  "files": 7,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13315",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,37 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 227,
+ "head": "08b35df72b7e7c0c1a8d009fbc4e6bec1b66f60e",
+ "stratum": "merged, other",
+ "weight": 2.4667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 227,
+  "title": "My Photos follow-ups: claim before importing, decode only the 16:9 band, a way in on Android 11",
+  "outcome": "merged",
+  "closed_at": "2026-10-24T01:11:42Z",
+  "head": "08b35df72b7e7c0c1a8d009fbc4e6bec1b66f60e",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -4.1,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 174,
+  "deletions": 33,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/227",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

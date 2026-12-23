@@ -1,0 +1,40 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27405,
+ "head": "5299ebadbd344c763c597d7f5277c5dc795c0b18",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 27405,
+  "title": "side panel build-panel collapse when using jenkins on tablet or smaller screens",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-12-18T00:05:46Z",
+  "head": "5299ebadbd344c763c597d7f5277c5dc795c0b18",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #27400."
+  ],
+  "score": -1.88,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   27400
+  ],
+  "additions": 63,
+  "deletions": 24,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27405",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

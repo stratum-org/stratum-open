@@ -1,0 +1,37 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9185,
+ "head": "774303c9646d2ec36214af8f006ef620f6990c8c",
+ "stratum": "merged, other",
+ "weight": 6.1667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 9185,
+  "title": "block: vhdx: reject BAT entries past end of file",
+  "outcome": "merged",
+  "closed_at": "2026-10-27T10:40:06Z",
+  "head": "774303c9646d2ec36214af8f006ef620f6990c8c",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.78,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 39,
+  "deletions": 1,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9185",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

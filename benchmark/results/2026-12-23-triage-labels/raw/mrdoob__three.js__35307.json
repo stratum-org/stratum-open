@@ -1,0 +1,37 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35307,
+ "head": "2ca42a86dc394e24745240cbc58add04e65e42f4",
+ "stratum": "merged, other",
+ "weight": 5.2333,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 35307,
+  "title": "Examples: Add `webgpu_loader_vdb`.",
+  "outcome": "merged",
+  "closed_at": "2026-11-02T13:16:25Z",
+  "head": "2ca42a86dc394e24745240cbc58add04e65e42f4",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -4.55,
+  "findings": {},
+  "ci": "pending",
+  "linked_issues": [],
+  "additions": 435,
+  "deletions": 240,
+  "files": 7,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35307",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

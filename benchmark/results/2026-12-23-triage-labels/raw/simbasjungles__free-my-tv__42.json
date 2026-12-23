@@ -1,0 +1,43 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 42,
+ "head": "a6950b339f87a6076932475a917838e5305e0133",
+ "stratum": "merged, other",
+ "weight": 2.4667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 42,
+  "title": "Continue Watching: choose what the top of the home screen shows",
+  "outcome": "merged",
+  "closed_at": "2026-10-28T21:38:13Z",
+  "head": "a6950b339f87a6076932475a917838e5305e0133",
+  "key": "needs_human",
+  "reasons": [
+   "Coding-agent instructions changed (`CLAUDE.md`)."
+  ],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -7.39,
+  "findings": {
+   "agents/instructions": 1
+  },
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 2100,
+  "deletions": 55,
+  "files": 37,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/42",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "instructions"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,39 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 196,
+ "head": "34ea3366692a485090889d58a3b98a4996e28ff4",
+ "stratum": "merged, other",
+ "weight": 2.4,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 196,
+  "title": "docs(readme): the two ACP command lines answered the handshake",
+  "outcome": "merged",
+  "closed_at": "2026-11-08T19:06:40Z",
+  "head": "34ea3366692a485090889d58a3b98a4996e28ff4",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -0.76,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 2,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/196",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

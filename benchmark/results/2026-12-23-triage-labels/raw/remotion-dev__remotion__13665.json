@@ -1,0 +1,37 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13665,
+ "head": "5f3863e896db71de4f1c67dbb1967f7d58f6e1b7",
+ "stratum": "merged, first",
+ "weight": 1.4,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 13665,
+  "title": "Docs: Note that `bundle()` does not delete its temporary directory",
+  "outcome": "merged",
+  "closed_at": "2026-11-30T13:59:45Z",
+  "head": "5f3863e896db71de4f1c67dbb1967f7d58f6e1b7",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -0.34,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13665",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

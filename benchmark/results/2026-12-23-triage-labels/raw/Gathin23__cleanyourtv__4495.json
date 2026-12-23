@@ -1,0 +1,38 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4495,
+ "head": "6c89dd02d9b3ee3a9a0fa3198e4279e16d91e129",
+ "stratum": "merged, first",
+ "weight": 8.6,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4495,
+  "title": "tests: the b64push command-limit cases that run /bin/sh skip on Windows instead of erroring",
+  "outcome": "merged",
+  "closed_at": "2026-11-26T17:37:27Z",
+  "head": "6c89dd02d9b3ee3a9a0fa3198e4279e16d91e129",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -0.4,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 12,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4495",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

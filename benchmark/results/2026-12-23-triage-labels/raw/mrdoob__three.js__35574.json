@@ -1,0 +1,37 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35574,
+ "head": "2a669c5d2c373f1b7d735c88a1ff3c57dd8002a8",
+ "stratum": "merged, other",
+ "weight": 5.2333,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 35574,
+  "title": "Update 3DMLoader to rhino3dm 9.2.0",
+  "outcome": "merged",
+  "closed_at": "2026-12-10T09:24:40Z",
+  "head": "2a669c5d2c373f1b7d735c88a1ff3c57dd8002a8",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -5.11,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 386,
+  "deletions": 514,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35574",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

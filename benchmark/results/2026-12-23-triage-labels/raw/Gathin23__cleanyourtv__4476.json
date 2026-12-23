@@ -1,0 +1,40 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4476,
+ "head": "af6dfb208e706628e392acfe5b6bc879e7bc4693",
+ "stratum": "declined",
+ "weight": 1.5,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 4476,
+  "title": "Add Kemenag SIHAT prayer times widget",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-12-04T12:58:32Z",
+  "head": "af6dfb208e706628e392acfe5b6bc879e7bc4693",
+  "key": "needs_human",
+  "reasons": [
+   "CI is failing.",
+   "Protected path changed (`.github/workflows/addons.yml`)."
+  ],
+  "evidence": [],
+  "score": -8.19,
+  "findings": {
+   "paths/always-human": 1
+  },
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 711,
+  "deletions": 0,
+  "files": 19,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4476",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

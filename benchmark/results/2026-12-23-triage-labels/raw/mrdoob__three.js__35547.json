@@ -1,0 +1,37 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35547,
+ "head": "c13861af4c3ff9a3a4f7a0c3294a78af3507d3d3",
+ "stratum": "merged, other",
+ "weight": 5.2333,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35547,
+  "title": "VRMLLoader: Fix `IndexedLineSet` with colors and no `colorIndex`.",
+  "outcome": "merged",
+  "closed_at": "2026-11-16T09:12:35Z",
+  "head": "c13861af4c3ff9a3a4f7a0c3294a78af3507d3d3",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.21,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35547",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

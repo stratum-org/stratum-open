@@ -1,0 +1,38 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 334,
+ "head": "7b22b7ff0496a0bedf43108bdc5ea6757c26cc45",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 334,
+  "title": "feat(kernel): \u624b\u52a8\u8fd0\u884c\u53ef\u5e26\u4fdd\u62a4\u5b57\u6bb5\uff0c\u7acb\u5373\u91cd\u8bd5\u521a\u663e\u793a\u7684\u5931\u8d25\u8f6e\u6b21",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-18T01:14:51Z",
+  "head": "7b22b7ff0496a0bedf43108bdc5ea6757c26cc45",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.89,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 331,
+  "deletions": 2,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/334",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

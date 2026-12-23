@@ -1,0 +1,41 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34603,
+ "head": "1060eea705741bb137b351b5d4c2243553904e5d",
+ "stratum": "merged, other",
+ "weight": 5.2,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 34603,
+  "title": "Part/CAM: fix bugs in toBiArc",
+  "outcome": "merged",
+  "closed_at": "2026-12-08T07:27:03Z",
+  "head": "1060eea705741bb137b351b5d4c2243553904e5d",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #34515, #33257.",
+   "Changes tests."
+  ],
+  "score": -2.79,
+  "findings": {},
+  "ci": "pending",
+  "linked_issues": [
+   34515,
+   33257
+  ],
+  "additions": 539,
+  "deletions": 40,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34603",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

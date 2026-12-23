@@ -1,0 +1,41 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13405,
+ "head": "7940918138bc9d9008eb2e0f7c6eef5cfc68ba15",
+ "stratum": "merged, other",
+ "weight": 2.3667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13405,
+  "title": "`@remotion/lottie`: Fix empty first frame of `<Lottie direction=\"backward\">`",
+  "outcome": "merged",
+  "closed_at": "2026-11-14T06:53:02Z",
+  "head": "7940918138bc9d9008eb2e0f7c6eef5cfc68ba15",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #13404.",
+   "Changes tests."
+  ],
+  "score": 0.36,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   13404
+  ],
+  "additions": 27,
+  "deletions": 6,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13405",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

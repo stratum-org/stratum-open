@@ -1,0 +1,38 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27396,
+ "head": "faba567427a36f6f1e8eda0f2a39597174b773bb",
+ "stratum": "merged, first",
+ "weight": 1.8,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 27396,
+  "title": "Fix PackedMap entry equality and hash codes",
+  "outcome": "merged",
+  "closed_at": "2026-09-25T20:20:05Z",
+  "head": "faba567427a36f6f1e8eda0f2a39597174b773bb",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.1,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 15,
+  "deletions": 16,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27396",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,40 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 258,
+ "head": "f28eaeb0087d4a61da274310bc484bc040ab9533",
+ "stratum": "merged, first",
+ "weight": 3.7333,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 258,
+  "title": "fix(gitlab): \u8bc4\u8bba\u6cbf\u7528\u6240\u5c5e Issue / MR \u7684\u4e8b\u9879\u7f16\u53f7",
+  "outcome": "merged",
+  "closed_at": "2026-11-12T01:08:19Z",
+  "head": "f28eaeb0087d4a61da274310bc484bc040ab9533",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.33,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 41,
+  "deletions": 2,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/258",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

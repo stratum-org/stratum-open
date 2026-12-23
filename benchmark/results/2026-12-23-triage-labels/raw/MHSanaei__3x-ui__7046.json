@@ -1,0 +1,45 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 7046,
+ "head": "43221a75eb4e74abf79041bfa46953cff21fcc61",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 7046,
+  "title": "feat(sub): support inbound-level traffic quota variables in remark template",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-12-21T15:05:54Z",
+  "head": "43221a75eb4e74abf79041bfa46953cff21fcc61",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing.",
+   "6 serious findings to fix: Possible secret in the code."
+  ],
+  "evidence": [
+   "Linked to #6720.",
+   "Changes tests."
+  ],
+  "score": -7.0,
+  "findings": {
+   "code/secret": 6
+  },
+  "ci": "failed",
+  "linked_issues": [
+   6720
+  ],
+  "additions": 842,
+  "deletions": 45,
+  "files": 22,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/7046",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 5,
+ "log": []
+}

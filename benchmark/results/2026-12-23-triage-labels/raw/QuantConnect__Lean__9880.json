@@ -1,0 +1,41 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 9880,
+ "head": "207c8b8b39958fd89cea582946231af708ccb6df",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 9880,
+  "title": "Return CUSIPs with their check digit and resolve 9-character CUSIPs",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-20T18:20:35Z",
+  "head": "207c8b8b39958fd89cea582946231af708ccb6df",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Linked to #6111."
+  ],
+  "score": -3.37,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [
+   6111
+  ],
+  "additions": 174,
+  "deletions": 12,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/9880",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

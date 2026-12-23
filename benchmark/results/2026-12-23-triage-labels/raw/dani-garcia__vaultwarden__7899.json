@@ -1,0 +1,37 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7899,
+ "head": "dce794fec1519a6b65a4995780bb70e87dcc1412",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 7899,
+  "title": "fix(security): update Playwright dependencies to address npm vulnerab\u2026",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-25T10:51:38Z",
+  "head": "dce794fec1519a6b65a4995780bb70e87dcc1412",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -6.2,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 645,
+  "deletions": 451,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7899",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

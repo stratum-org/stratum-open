@@ -1,0 +1,40 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9412,
+ "head": "e74c2eeb45b206392fcf5fc978d6a3c5ce8fc848",
+ "stratum": "merged, other",
+ "weight": 6.1667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 9412,
+  "title": "block: vhdx: use RwLock for concurrent reads",
+  "outcome": "merged",
+  "closed_at": "2026-11-16T14:59:02Z",
+  "head": "e74c2eeb45b206392fcf5fc978d6a3c5ce8fc848",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #9411."
+  ],
+  "score": -1.78,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   9411
+  ],
+  "additions": 17,
+  "deletions": 23,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9412",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

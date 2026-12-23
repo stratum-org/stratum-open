@@ -1,0 +1,37 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27573,
+ "head": "35bbb2daa2bc1c5997f93d31a3ac27d44372c352",
+ "stratum": "merged, other",
+ "weight": 1.7,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 27573,
+  "title": "Update repeatableDeleteButton doc in repeatableProperty",
+  "outcome": "merged",
+  "closed_at": "2026-11-07T11:29:20Z",
+  "head": "35bbb2daa2bc1c5997f93d31a3ac27d44372c352",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.71,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 9,
+  "deletions": 25,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27573",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,39 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36840,
+ "head": "31e82df2541c6bf0cf4dd259ff7c9f2e4208cb82",
+ "stratum": "declined",
+ "weight": 1.5667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36840,
+  "title": "test: check Knapsack skips overweight groups",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-12-01T10:18:28Z",
+  "head": "31e82df2541c6bf0cf4dd259ff7c9f2e4208cb82",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -3.21,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 19,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36840",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 5,
+ "log": []
+}

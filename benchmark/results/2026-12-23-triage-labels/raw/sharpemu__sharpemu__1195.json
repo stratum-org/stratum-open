@@ -1,0 +1,38 @@
+{
+ "repo": "sharpemu/sharpemu",
+ "pr": 1195,
+ "head": "78c7157bafefa5bfedcb3da0e6279c6e87dd7026",
+ "stratum": "merged, first",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 1195,
+  "title": "[HLE/Kernel] Add the /host mount and APR ForEach resolver",
+  "outcome": "merged",
+  "closed_at": "2026-11-29T15:49:49Z",
+  "head": "78c7157bafefa5bfedcb3da0e6279c6e87dd7026",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.76,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 256,
+  "deletions": 1,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/sharpemu/sharpemu/pull/1195",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

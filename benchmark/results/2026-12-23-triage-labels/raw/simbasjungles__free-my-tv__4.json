@@ -1,0 +1,39 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 4,
+ "head": "131d945dc9e0c5a94fa7c2049de3613d2422c816",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4,
+  "title": "feat: plex tile for home screen",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-19T23:18:51Z",
+  "head": "131d945dc9e0c5a94fa7c2049de3613d2422c816",
+  "key": "low_effort",
+  "reasons": [
+   "The description is empty or only a few words.",
+   "No linked issue.",
+   "Code changed with no test changes."
+  ],
+  "evidence": [],
+  "score": -2.65,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 3,
+  "deletions": 0,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/4",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

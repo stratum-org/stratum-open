@@ -1,0 +1,37 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 632,
+ "head": "279c1a8df9ef0bdb57482c042ddde9ea4c363f3f",
+ "stratum": "merged, first",
+ "weight": 2.3333,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 632,
+  "title": "Reject duplicate behavioral evaluation IDs",
+  "outcome": "merged",
+  "closed_at": "2026-10-10T08:25:55Z",
+  "head": "279c1a8df9ef0bdb57482c042ddde9ea4c363f3f",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.91,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 48,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/632",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

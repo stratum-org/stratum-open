@@ -1,0 +1,39 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36301,
+ "head": "cd12d78b581c84adb0db8ec996c5978d3128f836",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 36301,
+  "title": "Energyflow: translate the In and Out labels",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-16T10:19:44Z",
+  "head": "cd12d78b581c84adb0db8ec996c5978d3128f836",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #36299."
+  ],
+  "score": -1.55,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   36299
+  ],
+  "additions": 8,
+  "deletions": 4,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36301",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

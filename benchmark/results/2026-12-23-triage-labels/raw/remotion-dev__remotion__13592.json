@@ -1,0 +1,41 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13592,
+ "head": "c2f96e30080f9e533f619a3b69fd25e939e2ecba",
+ "stratum": "merged, other",
+ "weight": 2.3667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 13592,
+  "title": "`@remotion/media-utils`: Zero-pad `visualizeAudio()` FFT windows at the start of the audio",
+  "outcome": "merged",
+  "closed_at": "2026-11-24T10:06:03Z",
+  "head": "c2f96e30080f9e533f619a3b69fd25e939e2ecba",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #13446.",
+   "Changes tests."
+  ],
+  "score": -0.26,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   13446
+  ],
+  "additions": 76,
+  "deletions": 3,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13592",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

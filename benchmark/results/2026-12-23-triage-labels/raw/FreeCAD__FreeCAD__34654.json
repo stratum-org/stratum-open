@@ -1,0 +1,35 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34654,
+ "head": "5a59fab5185d978811878054728192f7581d632b",
+ "stratum": "merged, first",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 34654,
+  "title": "Draft: fix NameErrors in hatch, utils, geometry and DXF import",
+  "outcome": "merged",
+  "closed_at": "2026-12-15T10:37:43Z",
+  "head": "5a59fab5185d978811878054728192f7581d632b",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -2.93,
+  "findings": {},
+  "ci": "pending",
+  "linked_issues": [],
+  "additions": 5,
+  "deletions": 5,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34654",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 10,
+ "log": []
+}

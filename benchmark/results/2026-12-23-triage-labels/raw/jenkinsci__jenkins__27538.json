@@ -1,0 +1,37 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27538,
+ "head": "a6562a31fed5690b80c84d2ea304e0423c158448",
+ "stratum": "merged, other",
+ "weight": 1.7,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 27538,
+  "title": "Improve experimental Run UI navigation controls",
+  "outcome": "merged",
+  "closed_at": "2026-11-12T12:09:00Z",
+  "head": "a6562a31fed5690b80c84d2ea304e0423c158448",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -4.29,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 167,
+  "deletions": 36,
+  "files": 9,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27538",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

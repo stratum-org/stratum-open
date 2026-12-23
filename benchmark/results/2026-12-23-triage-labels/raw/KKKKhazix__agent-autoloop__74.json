@@ -1,0 +1,38 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 74,
+ "head": "ed7fddd936cf8a7d0e83c5ca256d0f88ad450eb8",
+ "stratum": "merged, other",
+ "weight": 2.4,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 74,
+  "title": "doctor \u68c0\u67e5\u670d\u52a1\u65f6\u4e5f\u8ba4\u7cfb\u7edf\u7ea7 systemd unit\uff0c\u4e0d\u518d\u628a\u8dd1\u7740\u7684\u670d\u52a1\u8bf4\u6210\u6ca1\u5728\u8dd1",
+  "outcome": "merged",
+  "closed_at": "2026-11-04T23:02:24Z",
+  "head": "ed7fddd936cf8a7d0e83c5ca256d0f88ad450eb8",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.21,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 125,
+  "deletions": 4,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/74",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

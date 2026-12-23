@@ -1,0 +1,37 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36751,
+ "head": "a2e85a49c7373685833ad8ea7b47db79109dddc6",
+ "stratum": "merged, other",
+ "weight": 2.9,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36751,
+  "title": "FoxESS H3-Pro/Smart: add curtailment device",
+  "outcome": "merged",
+  "closed_at": "2026-12-21T10:45:07Z",
+  "head": "a2e85a49c7373685833ad8ea7b47db79109dddc6",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [],
+  "score": -5.57,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 65,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36751",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 5,
+ "log": []
+}

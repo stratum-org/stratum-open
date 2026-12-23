@@ -1,0 +1,43 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 212,
+ "head": "aa98a8b7681f73dd072a34192c876f7a79131d40",
+ "stratum": "merged, other",
+ "weight": 2.4,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 212,
+  "title": "fix(recipes): inbox triage pages past skipped senders instead of stopping at the cap",
+  "outcome": "merged",
+  "closed_at": "2026-11-09T07:19:56Z",
+  "head": "aa98a8b7681f73dd072a34192c876f7a79131d40",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #209.",
+   "Changes tests."
+  ],
+  "score": -0.8,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   209
+  ],
+  "additions": 118,
+  "deletions": 28,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/212",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

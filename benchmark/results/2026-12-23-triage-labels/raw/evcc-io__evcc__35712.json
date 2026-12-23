@@ -1,0 +1,37 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 35712,
+ "head": "8cf27932930d31ff0ac94184dcfecc22a36bfa2a",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35712,
+  "title": "Tariff: Add configurable solar electricity price",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-02T08:10:22Z",
+  "head": "8cf27932930d31ff0ac94184dcfecc22a36bfa2a",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -5.69,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 315,
+  "deletions": 67,
+  "files": 38,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/35712",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

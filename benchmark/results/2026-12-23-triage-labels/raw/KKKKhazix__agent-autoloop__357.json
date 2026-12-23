@@ -1,0 +1,41 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 357,
+ "head": "d97709b2de57e42522fd3daf5a11ce4d7090a577",
+ "stratum": "merged, other",
+ "weight": 2.4,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 357,
+  "title": "feat(kernel): hold an agent out of quota until its usage limit resets",
+  "outcome": "merged",
+  "closed_at": "2026-11-20T05:54:43Z",
+  "head": "d97709b2de57e42522fd3daf5a11ce4d7090a577",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #356.",
+   "Changes tests."
+  ],
+  "score": -2.34,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   356
+  ],
+  "additions": 337,
+  "deletions": 17,
+  "files": 22,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/357",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,38 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 326,
+ "head": "8c12e879bf1a5f7789d3a947eadb5f06e08a7c85",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 326,
+  "title": "feat(claude): \u89c4\u5219\u91cc\u53ef\u4ee5\u7ed9 Agent \u5199 allow\uff0c\u5728 edit \u6743\u9650\u4e4b\u4e0a\u9010\u6761\u653e\u884c\u547d\u4ee4",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-17T01:15:46Z",
+  "head": "8c12e879bf1a5f7789d3a947eadb5f06e08a7c85",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.48,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 63,
+  "deletions": 13,
+  "files": 17,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/326",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

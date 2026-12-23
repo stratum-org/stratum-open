@@ -1,0 +1,40 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13537,
+ "head": "4e0255a438e375093714094b7050e3d68968bd62",
+ "stratum": "merged, other",
+ "weight": 2.3667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 13537,
+  "title": "`@remotion/media`: Fix errors escaping media input disposal",
+  "outcome": "merged",
+  "closed_at": "2026-11-23T08:29:14Z",
+  "head": "4e0255a438e375093714094b7050e3d68968bd62",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.6,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 36,
+  "deletions": 8,
+  "files": 7,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13537",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

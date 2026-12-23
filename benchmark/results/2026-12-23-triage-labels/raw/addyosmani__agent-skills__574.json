@@ -1,0 +1,41 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 574,
+ "head": "a598aab8d6d5ce011cefd26ad517f4e5df184ff7",
+ "stratum": "merged, first",
+ "weight": 2.3333,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 574,
+  "title": "fix(hooks): stop auto-injecting the meta-skill on SessionStart",
+  "outcome": "merged",
+  "closed_at": "2026-09-18T03:29:00Z",
+  "head": "a598aab8d6d5ce011cefd26ad517f4e5df184ff7",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Linked to #569."
+  ],
+  "score": -2.15,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [
+   569
+  ],
+  "additions": 9,
+  "deletions": 18,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/574",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

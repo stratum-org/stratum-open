@@ -1,0 +1,35 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36141,
+ "head": "ecbf5e8b518d66654fd996515feab0fd014db48e",
+ "stratum": "merged, first",
+ "weight": 1.4667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36141,
+  "title": "Device: FoxESS support for C-Series, chargers with no phase switch register",
+  "outcome": "merged",
+  "closed_at": "2026-11-13T10:26:02Z",
+  "head": "ecbf5e8b518d66654fd996515feab0fd014db48e",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -2.45,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 4,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36141",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

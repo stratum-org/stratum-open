@@ -1,0 +1,40 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13351,
+ "head": "74603505a09cd1605c24689908095ca5010d8337",
+ "stratum": "merged, other",
+ "weight": 2.3667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13351,
+  "title": "`@remotion/lambda`: Declare mime-types as a runtime dependency",
+  "outcome": "merged",
+  "closed_at": "2026-11-13T07:54:25Z",
+  "head": "74603505a09cd1605c24689908095ca5010d8337",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #13349."
+  ],
+  "score": 0.24,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   13349
+  ],
+  "additions": 2,
+  "deletions": 2,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13351",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

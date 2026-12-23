@@ -1,0 +1,37 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4360,
+ "head": "6e3a86734c56915ab5d5c13aa550f5e7040a9850",
+ "stratum": "declined",
+ "weight": 1.5,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4360,
+  "title": "Adnan custom theme launcher ",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-24T10:09:27Z",
+  "head": "6e3a86734c56915ab5d5c13aa550f5e7040a9850",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [],
+  "score": -6.5,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 175,
+  "deletions": 5,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4360",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 5,
+ "log": []
+}

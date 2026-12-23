@@ -1,0 +1,38 @@
+{
+ "repo": "xerrors/Yuxi",
+ "pr": 1035,
+ "head": "71bcb604bc4dc039392887e25ad8e7339bca8d0e",
+ "stratum": "declined",
+ "weight": 1.0667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 1035,
+  "title": "feat(knowledge): \u652f\u6301\u7f16\u8f91\u89e3\u6790\u4ea7\u7269 Markdown\uff08\u5165\u5e93\u524d\u590d\u6838 / \u5df2\u5165\u5e93\u4fee\u6b63\uff09",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-09-18T12:10:21Z",
+  "head": "71bcb604bc4dc039392887e25ad8e7339bca8d0e",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -4.57,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 1477,
+  "deletions": 18,
+  "files": 16,
+  "note": "",
+  "url": "https://github.com/xerrors/Yuxi/pull/1035",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 13,
+ "log": []
+}

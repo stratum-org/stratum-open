@@ -1,0 +1,37 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 611,
+ "head": "5aec0d0eafd8b7ed5c93a527632302209e878e5a",
+ "stratum": "merged, other",
+ "weight": 3.4333,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 611,
+  "title": "chore(evals): scope claude plugin eval to evals/plugin via the manifest",
+  "outcome": "merged",
+  "closed_at": "2026-09-26T04:15:10Z",
+  "head": "5aec0d0eafd8b7ed5c93a527632302209e878e5a",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.88,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 7,
+  "deletions": 3,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/611",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

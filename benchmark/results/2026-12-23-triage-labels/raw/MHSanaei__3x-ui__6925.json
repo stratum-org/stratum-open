@@ -1,0 +1,38 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6925,
+ "head": "bb438e15bcc41f0cf7d184731f945750d8c9b078",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 6925,
+  "title": "fix(sub): keep host remark intact during CIDR expansion",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-25T13:53:12Z",
+  "head": "bb438e15bcc41f0cf7d184731f945750d8c9b078",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.45,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 20,
+  "deletions": 24,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6925",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

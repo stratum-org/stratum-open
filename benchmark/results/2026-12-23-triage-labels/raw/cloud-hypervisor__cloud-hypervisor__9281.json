@@ -1,0 +1,37 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9281,
+ "head": "7ca85c148c850466ca8caaf9fa46292e56c3c8a8",
+ "stratum": "merged, other",
+ "weight": 6.1667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 9281,
+  "title": "vmm: Require VFIO device FDs during restore",
+  "outcome": "merged",
+  "closed_at": "2026-11-05T20:33:10Z",
+  "head": "7ca85c148c850466ca8caaf9fa46292e56c3c8a8",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.13,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 48,
+  "deletions": 18,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9281",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

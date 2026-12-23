@@ -1,0 +1,43 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 395,
+ "head": "4759034dfcec5a7d4c54aef78f5aa0c0f7cfac73",
+ "stratum": "merged, other",
+ "weight": 2.4,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 395,
+  "title": "fix(worker): a timed-out run nobody watched stop no longer says it was stopped",
+  "outcome": "merged",
+  "closed_at": "2026-11-24T01:12:31Z",
+  "head": "4759034dfcec5a7d4c54aef78f5aa0c0f7cfac73",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #394.",
+   "Changes tests."
+  ],
+  "score": -0.04,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   394
+  ],
+  "additions": 53,
+  "deletions": 5,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/395",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

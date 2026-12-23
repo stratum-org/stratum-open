@@ -1,0 +1,37 @@
+{
+ "repo": "sharpemu/sharpemu",
+ "pr": 1008,
+ "head": "f4bc57fdd382bb92d48a4f71d6f06d1df7a40da5",
+ "stratum": "merged, first",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 1008,
+  "title": "[Font] Scale layout metrics with font size and accept layout pointer in rdx.",
+  "outcome": "merged",
+  "closed_at": "2026-10-01T23:07:07Z",
+  "head": "f4bc57fdd382bb92d48a4f71d6f06d1df7a40da5",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.34,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 19,
+  "deletions": 4,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/sharpemu/sharpemu/pull/1008",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

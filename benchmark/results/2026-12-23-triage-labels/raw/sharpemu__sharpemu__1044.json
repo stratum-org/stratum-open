@@ -1,0 +1,41 @@
+{
+ "repo": "sharpemu/sharpemu",
+ "pr": 1044,
+ "head": "8554524608270d36d40921352d59dfe6bbec6ce9",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 1044,
+  "title": "[Build] Add Runtime=\"NET\" to UsingTask to fix MSB4061 on newer .NET 10 SDKs",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-06T14:46:43Z",
+  "head": "8554524608270d36d40921352d59dfe6bbec6ce9",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Linked to #607."
+  ],
+  "score": -0.71,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [
+   607
+  ],
+  "additions": 4,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/sharpemu/sharpemu/pull/1044",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

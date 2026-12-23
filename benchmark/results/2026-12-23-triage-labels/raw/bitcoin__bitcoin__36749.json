@@ -1,0 +1,39 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36749,
+ "head": "c198dc8b96d1e1f73d1bc862eb3871ccae1b7b98",
+ "stratum": "declined",
+ "weight": 1.5667,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 36749,
+  "title": "lint: use shared subtree exclusions in shell linters",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-04T08:03:58Z",
+  "head": "c198dc8b96d1e1f73d1bc862eb3871ccae1b7b98",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -1.68,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 10,
+  "deletions": 7,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36749",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 8,
+ "log": []
+}

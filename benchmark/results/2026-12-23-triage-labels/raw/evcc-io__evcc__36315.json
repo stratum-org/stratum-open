@@ -1,0 +1,37 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36315,
+ "head": "8e23f76b9766b9ece0695d5ba17a470c6666528a",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 36315,
+  "title": "OAuth: log failed refresh and warn when the refresh token is short-lived",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-19T12:49:13Z",
+  "head": "8e23f76b9766b9ece0695d5ba17a470c6666528a",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -3.61,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 254,
+  "deletions": 3,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36315",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

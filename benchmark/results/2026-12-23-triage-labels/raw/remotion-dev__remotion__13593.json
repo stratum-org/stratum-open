@@ -1,0 +1,37 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13593,
+ "head": "0e6ba27425615af6da6b3dd49822cab8ee88fffd",
+ "stratum": "merged, first",
+ "weight": 1.4,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13593,
+  "title": "Docs: Fix off-by-one in remapSpeed() of the accelerated video snippet",
+  "outcome": "merged",
+  "closed_at": "2026-11-24T09:37:17Z",
+  "head": "0e6ba27425615af6da6b3dd49822cab8ee88fffd",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -0.76,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 2,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13593",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

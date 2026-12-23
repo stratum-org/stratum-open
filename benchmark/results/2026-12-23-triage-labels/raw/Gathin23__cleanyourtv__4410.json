@@ -1,0 +1,37 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4410,
+ "head": "6410b15dbb0945412f0e5c68c24cbe0c2f33bb58",
+ "stratum": "merged, first",
+ "weight": 8.6,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4410,
+  "title": "SHOWCASE: a clean, glassy Home with minimal info, a fork tested on a TCL S551G",
+  "outcome": "merged",
+  "closed_at": "2026-11-24T10:17:53Z",
+  "head": "6410b15dbb0945412f0e5c68c24cbe0c2f33bb58",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.18,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 11,
+  "deletions": 10,
+  "files": 9,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4410",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

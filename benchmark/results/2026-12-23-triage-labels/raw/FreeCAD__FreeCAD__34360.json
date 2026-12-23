@@ -1,0 +1,35 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34360,
+ "head": "b8b0363bf16405424cd945c76e6f9697ff83c00a",
+ "stratum": "merged, other",
+ "weight": 5.2,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 34360,
+  "title": "[ Plot ]: Update SPDX / Copyright",
+  "outcome": "merged",
+  "closed_at": "2026-11-11T09:34:15Z",
+  "head": "b8b0363bf16405424cd945c76e6f9697ff83c00a",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -3.8,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 20,
+  "deletions": 21,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34360",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

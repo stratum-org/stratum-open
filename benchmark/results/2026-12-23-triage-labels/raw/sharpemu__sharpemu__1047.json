@@ -1,0 +1,42 @@
+{
+ "repo": "sharpemu/sharpemu",
+ "pr": 1047,
+ "head": "78d28cca46fe90500976805a08a11be5eda2526e",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 1047,
+  "title": "[CPU] Resource guards for long-running HLE work (unresolved imports, stall watchdog)",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-06T14:46:45Z",
+  "head": "78d28cca46fe90500976805a08a11be5eda2526e",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Linked to #619.",
+   "Changes tests."
+  ],
+  "score": -2.32,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [
+   619
+  ],
+  "additions": 257,
+  "deletions": 7,
+  "files": 6,
+  "note": "",
+  "url": "https://github.com/sharpemu/sharpemu/pull/1047",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

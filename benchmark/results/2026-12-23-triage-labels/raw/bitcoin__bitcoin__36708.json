@@ -1,0 +1,40 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36708,
+ "head": "00867d70c01bda444ef1ba5e798a4d1401c5edd7",
+ "stratum": "declined",
+ "weight": 1.5667,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 36708,
+  "title": "guix: map the whole DISTSRC in -fdebug-prefix-map",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-06T14:53:40Z",
+  "head": "00867d70c01bda444ef1ba5e798a4d1401c5edd7",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #34414."
+  ],
+  "score": -0.28,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   34414
+  ],
+  "additions": 4,
+  "deletions": 4,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36708",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

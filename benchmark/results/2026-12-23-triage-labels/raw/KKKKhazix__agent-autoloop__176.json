@@ -1,0 +1,43 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 176,
+ "head": "2e6bc440fff88647ad0ea93a4d106c9d30aa9e0c",
+ "stratum": "merged, other",
+ "weight": 2.4,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 176,
+  "title": "fix(claude): keep the receipt of a run called back by a background task",
+  "outcome": "merged",
+  "closed_at": "2026-11-07T07:04:21Z",
+  "head": "2e6bc440fff88647ad0ea93a4d106c9d30aa9e0c",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #175.",
+   "Changes tests."
+  ],
+  "score": -0.25,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   175
+  ],
+  "additions": 71,
+  "deletions": 2,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/176",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,37 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 9919,
+ "head": "53badf3c9161beb036b82527440dd94454ea7586",
+ "stratum": "merged, other",
+ "weight": 1.0,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 9919,
+  "title": "Drop QC500UniverseSelectionModel's market cap fallback",
+  "outcome": "merged",
+  "closed_at": "2026-10-19T21:08:17Z",
+  "head": "53badf3c9161beb036b82527440dd94454ea7586",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [],
+  "score": -5.6,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 13,
+  "deletions": 46,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/9919",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

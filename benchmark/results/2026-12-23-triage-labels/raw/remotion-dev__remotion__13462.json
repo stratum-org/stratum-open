@@ -1,0 +1,43 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13462,
+ "head": "11c23b9323c3fb1fe53d210e5de021abeda51a33",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 13462,
+  "title": "`@remotion/media`: Preserve short audio clips during cold Player playback",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-27T10:50:44Z",
+  "head": "11c23b9323c3fb1fe53d210e5de021abeda51a33",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #13628.",
+   "Changes tests."
+  ],
+  "score": -0.78,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   13628
+  ],
+  "additions": 78,
+  "deletions": 15,
+  "files": 10,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13462",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

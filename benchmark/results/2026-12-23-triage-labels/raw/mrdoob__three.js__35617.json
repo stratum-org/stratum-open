@@ -1,0 +1,37 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35617,
+ "head": "4821f2250a0209552d1d0fce5363b4009dc6b680",
+ "stratum": "merged, other",
+ "weight": 5.2333,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 35617,
+  "title": "MaterialXLoader: Fix surface normals on rotated objects",
+  "outcome": "merged",
+  "closed_at": "2026-11-24T13:42:15Z",
+  "head": "4821f2250a0209552d1d0fce5363b4009dc6b680",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.99,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 43,
+  "deletions": 11,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35617",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

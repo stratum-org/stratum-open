@@ -1,0 +1,42 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6604,
+ "head": "9a34cf3c04626e60c65dda0d90d847f22958ef88",
+ "stratum": "merged, other",
+ "weight": 5.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 6604,
+  "title": "fix(tgbot): scope the add-client wizard to the admin, not the chat",
+  "outcome": "merged",
+  "closed_at": "2026-09-26T18:31:39Z",
+  "head": "9a34cf3c04626e60c65dda0d90d847f22958ef88",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [
+   "Linked to #6593.",
+   "Changes tests."
+  ],
+  "score": -3.77,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [
+   6593
+  ],
+  "additions": 177,
+  "deletions": 51,
+  "files": 7,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6604",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 5,
+ "log": []
+}

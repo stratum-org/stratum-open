@@ -1,0 +1,41 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34634,
+ "head": "e7af1c6c1da794d3853b52f3f27b34f7f085c544",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 34634,
+  "title": "FEM: Reject 2D total power",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-26T15:05:31Z",
+  "head": "e7af1c6c1da794d3853b52f3f27b34f7f085c544",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Linked to #34416."
+  ],
+  "score": -0.84,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [
+   34416
+  ],
+  "additions": 5,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34634",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

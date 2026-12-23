@@ -1,0 +1,39 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27433,
+ "head": "688f076041dd04038b3f3acafb461fff5c3e16d2",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 27433,
+  "title": "Fix crumb legacy fallback",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-09-24T12:21:15Z",
+  "head": "688f076041dd04038b3f3acafb461fff5c3e16d2",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -3.58,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 29,
+  "deletions": 1,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27433",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

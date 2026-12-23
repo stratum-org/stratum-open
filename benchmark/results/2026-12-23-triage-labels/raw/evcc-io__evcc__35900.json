@@ -1,0 +1,39 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 35900,
+ "head": "22211fef8909b483decfab3fd32019793a8e31ef",
+ "stratum": "merged, other",
+ "weight": 2.9,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35900,
+  "title": "Templates: add discovery hint for SAJ H2",
+  "outcome": "merged",
+  "closed_at": "2026-11-06T20:20:16Z",
+  "head": "22211fef8909b483decfab3fd32019793a8e31ef",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #35899."
+  ],
+  "score": -0.34,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   35899
+  ],
+  "additions": 2,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/35900",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,40 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34437,
+ "head": "0f0f4be85d2eabcf2fdd68f104a93147eb35f35d",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 34437,
+  "title": "[Sketcher] Avoid scale shortcut conflict",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-16T09:10:56Z",
+  "head": "0f0f4be85d2eabcf2fdd68f104a93147eb35f35d",
+  "key": "low_effort",
+  "reasons": [
+   "The description is empty or only a few words.",
+   "No linked issue.",
+   "Code changed with no test changes.",
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -2.71,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34437",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

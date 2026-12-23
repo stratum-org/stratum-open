@@ -1,0 +1,47 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 807,
+ "head": "2a47bf212dc2bf1001b64556f72e52dd7ec222bb",
+ "stratum": "merged, other",
+ "weight": 3.4333,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 807,
+  "title": "fix(planning): let plan commands defer to the configured task list target",
+  "outcome": "merged",
+  "closed_at": "2026-11-24T07:08:23Z",
+  "head": "2a47bf212dc2bf1001b64556f72e52dd7ec222bb",
+  "key": "needs_human",
+  "reasons": [
+   "Coding-agent instructions changed (`.claude/commands/plan.md`).",
+   "Coding-agent instructions changed (`.gemini/commands/planning.toml`)."
+  ],
+  "evidence": [
+   "CI passes.",
+   "Linked to #802."
+  ],
+  "score": -0.05,
+  "findings": {
+   "agents/instructions": 2
+  },
+  "ci": "passed",
+  "linked_issues": [
+   802
+  ],
+  "additions": 3,
+  "deletions": 3,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/807",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "instructions"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

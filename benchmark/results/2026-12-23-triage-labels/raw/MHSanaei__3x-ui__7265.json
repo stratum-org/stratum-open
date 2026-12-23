@@ -1,0 +1,40 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 7265,
+ "head": "bc998a3c6c76410ce7d48e6dd6ace435aa76fdee",
+ "stratum": "merged, other",
+ "weight": 5.0,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 7265,
+  "title": "perf(traffic): size live client deltas by active rows",
+  "outcome": "merged",
+  "closed_at": "2026-11-29T13:18:36Z",
+  "head": "bc998a3c6c76410ce7d48e6dd6ace435aa76fdee",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #7262.",
+   "Changes tests."
+  ],
+  "score": -0.99,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   7262
+  ],
+  "additions": 46,
+  "deletions": 4,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/7265",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,37 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35715,
+ "head": "e0d3d1d6f28b6590c67f7aecc4e22bea8ce5d89d",
+ "stratum": "merged, other",
+ "weight": 5.2333,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35715,
+  "title": "Docs: Exclude internal Uniform classes from docs generation.",
+  "outcome": "merged",
+  "closed_at": "2026-11-26T10:08:36Z",
+  "head": "e0d3d1d6f28b6590c67f7aecc4e22bea8ce5d89d",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [],
+  "score": -2.84,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35715",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 5,
+ "log": []
+}

@@ -1,0 +1,38 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36639,
+ "head": "de3bd168a3f2ff9dde8aa51324765a964c34eb8b",
+ "stratum": "declined",
+ "weight": 1.5667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36639,
+  "title": "fees: validate buckets read from estimates file",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-26T08:50:43Z",
+  "head": "de3bd168a3f2ff9dde8aa51324765a964c34eb8b",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.57,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 60,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36639",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

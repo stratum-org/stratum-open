@@ -1,0 +1,37 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 33895,
+ "head": "5504630c76a21c0a4eaf2751ed8cc736c67795de",
+ "stratum": "merged, first",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 33895,
+  "title": "Gui: fix cursor spin caused by showing temporary labels",
+  "outcome": "merged",
+  "closed_at": "2026-10-28T22:07:02Z",
+  "head": "5504630c76a21c0a4eaf2751ed8cc736c67795de",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [],
+  "score": -3.71,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/33895",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 5,
+ "log": []
+}

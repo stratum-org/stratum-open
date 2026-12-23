@@ -1,0 +1,37 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 314,
+ "head": "886a2cb1516359e626f874a99e402517f89286d7",
+ "stratum": "merged, other",
+ "weight": 2.4667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 314,
+  "title": "Picks: German services (ARD Mediathek, ZDF, ARTE, Joyn, RTL+, WOW, MagentaTV)",
+  "outcome": "merged",
+  "closed_at": "2026-10-26T18:56:24Z",
+  "head": "886a2cb1516359e626f874a99e402517f89286d7",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.63,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 27,
+  "deletions": 3,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/314",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

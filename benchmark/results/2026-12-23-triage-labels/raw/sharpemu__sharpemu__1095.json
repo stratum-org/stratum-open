@@ -1,0 +1,38 @@
+{
+ "repo": "sharpemu/sharpemu",
+ "pr": 1095,
+ "head": "dc27376e40ad2d12cd471285ad6a68594e45c9eb",
+ "stratum": "merged, other",
+ "weight": 1.9,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 1095,
+  "title": "fix(acm): clear reverb outputs from #926",
+  "outcome": "merged",
+  "closed_at": "2026-10-14T23:22:42Z",
+  "head": "dc27376e40ad2d12cd471285ad6a68594e45c9eb",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.91,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 96,
+  "deletions": 2,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/sharpemu/sharpemu/pull/1095",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

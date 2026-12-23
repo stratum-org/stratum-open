@@ -1,0 +1,40 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 9859,
+ "head": "d3e44f00d08b6e05fc1209d00964d0d84fa7538f",
+ "stratum": "merged, first",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 9859,
+  "title": "Allow RelativeDailyVolume to be warmed up through a user-defined WarmUpPeriod",
+  "outcome": "merged",
+  "closed_at": "2026-10-02T16:31:08Z",
+  "head": "d3e44f00d08b6e05fc1209d00964d0d84fa7538f",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #8629."
+  ],
+  "score": -1.44,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   8629
+  ],
+  "additions": 48,
+  "deletions": 2,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/9859",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

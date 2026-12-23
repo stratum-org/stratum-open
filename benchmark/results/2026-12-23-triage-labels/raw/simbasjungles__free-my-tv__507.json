@@ -1,0 +1,37 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 507,
+ "head": "e961a73487871ae237947efbbb7d4ca7aefe7550",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 507,
+  "title": "Continue Watching cards: bigger (680x382) with a dynamic visible count",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-13T01:30:25Z",
+  "head": "e961a73487871ae237947efbbb7d4ca7aefe7550",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -3.0,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 9,
+  "deletions": 4,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/507",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

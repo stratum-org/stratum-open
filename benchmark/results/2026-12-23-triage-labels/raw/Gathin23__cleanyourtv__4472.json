@@ -1,0 +1,37 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4472,
+ "head": "4e1044698110869499c114b989ba9a84dd801cec",
+ "stratum": "merged, other",
+ "weight": 7.0667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4472,
+  "title": "docs: showcase row - TCL Clean Launcher fork (BeyondTV2, -44% native heap)",
+  "outcome": "merged",
+  "closed_at": "2026-11-26T17:37:27Z",
+  "head": "4e1044698110869499c114b989ba9a84dd801cec",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.29,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 12,
+  "deletions": 11,
+  "files": 10,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4472",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

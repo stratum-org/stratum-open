@@ -1,0 +1,41 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36408,
+ "head": "050409b2c5522eff0dc37c00a6d1225a8a437e17",
+ "stratum": "merged, other",
+ "weight": 7.3,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36408,
+  "title": "test: allow 3 bytes of fee overestimate in assert_fee_amount",
+  "outcome": "merged",
+  "closed_at": "2026-11-12T15:56:19Z",
+  "head": "050409b2c5522eff0dc37c00a6d1225a8a437e17",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #36394.",
+   "Changes tests."
+  ],
+  "score": 1.66,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   36394
+  ],
+  "additions": 3,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36408",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

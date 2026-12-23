@@ -1,0 +1,38 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27826,
+ "head": "4eed99635ae3579ec6d33191f6906fa5ef057a1a",
+ "stratum": "merged, first",
+ "weight": 1.8,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 27826,
+  "title": "Fix glued words, lookalike letters and broken HTML in translations",
+  "outcome": "merged",
+  "closed_at": "2026-11-22T14:10:53Z",
+  "head": "4eed99635ae3579ec6d33191f6906fa5ef057a1a",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -9.68,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 498,
+  "deletions": 313,
+  "files": 127,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27826",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,37 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 311,
+ "head": "3dbc0e6cac37e6bff09766a0b6cee7c774e775bf",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 311,
+  "title": "Shelf: on dark glass, the focused app casts its shadow in light, within the glass",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-26T18:59:17Z",
+  "head": "3dbc0e6cac37e6bff09766a0b6cee7c774e775bf",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.55,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 28,
+  "deletions": 1,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/311",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

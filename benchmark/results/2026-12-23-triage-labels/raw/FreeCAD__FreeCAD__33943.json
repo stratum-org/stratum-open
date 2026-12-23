@@ -1,0 +1,41 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 33943,
+ "head": "4704097e52afa20f1beb2d1167589a4883fcb8a3",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 33943,
+  "title": "Gui: Add Copy action to notification area context menu",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-28T08:04:43Z",
+  "head": "4704097e52afa20f1beb2d1167589a4883fcb8a3",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Linked to #33870."
+  ],
+  "score": -1.4,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [
+   33870
+  ],
+  "additions": 12,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/33943",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

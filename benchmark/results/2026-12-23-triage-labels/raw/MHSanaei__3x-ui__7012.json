@@ -1,0 +1,44 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 7012,
+ "head": "88ee6829f66b118dafcfbdc51e9aa0f833d76564",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 7012,
+  "title": "feat(tgbot): improve admin workflows, presets, renewal and sharing",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-29T12:30:11Z",
+  "head": "88ee6829f66b118dafcfbdc51e9aa0f833d76564",
+  "key": "needs_human",
+  "reasons": [
+   "Protected path changed (`.github/workflows/ci.yml`)."
+  ],
+  "evidence": [
+   "Linked to #7010.",
+   "Changes tests."
+  ],
+  "score": -7.71,
+  "findings": {
+   "paths/always-human": 1
+  },
+  "ci": "none",
+  "linked_issues": [
+   7010
+  ],
+  "additions": 6085,
+  "deletions": 208,
+  "files": 68,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/7012",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

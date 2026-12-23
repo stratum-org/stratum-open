@@ -1,0 +1,37 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 9983,
+ "head": "c519a3d182c855e0cc79e53238b06458c34cdc68",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 9983,
+  "title": "Add Trading212 fee model",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-06T14:35:11Z",
+  "head": "c519a3d182c855e0cc79e53238b06458c34cdc68",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -6.81,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 1568,
+  "deletions": 1,
+  "files": 10,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/9983",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

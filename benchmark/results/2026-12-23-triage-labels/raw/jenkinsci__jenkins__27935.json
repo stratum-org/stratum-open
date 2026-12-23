@@ -1,0 +1,38 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27935,
+ "head": "fd2276e8af45b1122986a1c8e1c7537b8b763e5c",
+ "stratum": "merged, other",
+ "weight": 1.7,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 27935,
+  "title": "Let users choose the experimental dashboard's default tab and how many items it loads at a time",
+  "outcome": "merged",
+  "closed_at": "2026-12-14T10:24:29Z",
+  "head": "fd2276e8af45b1122986a1c8e1c7537b8b763e5c",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -3.62,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 586,
+  "deletions": 15,
+  "files": 10,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27935",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

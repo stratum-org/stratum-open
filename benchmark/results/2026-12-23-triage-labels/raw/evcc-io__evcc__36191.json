@@ -1,0 +1,39 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36191,
+ "head": "1586a342634439206a609ea29c56d7c1068496ce",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 36191,
+  "title": "SUN2000: add curtailment without meter",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-13T15:49:26Z",
+  "head": "1586a342634439206a609ea29c56d7c1068496ce",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #36168."
+  ],
+  "score": -2.33,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   36168
+  ],
+  "additions": 41,
+  "deletions": 2,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36191",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

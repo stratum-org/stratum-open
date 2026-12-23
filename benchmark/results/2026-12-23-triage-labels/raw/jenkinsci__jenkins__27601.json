@@ -1,0 +1,37 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27601,
+ "head": "a37974550b1d10722282e94c3e290f0d0547887b",
+ "stratum": "merged, other",
+ "weight": 1.7,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 27601,
+  "title": "Improve Resource Root URL docs",
+  "outcome": "merged",
+  "closed_at": "2026-11-07T11:30:17Z",
+  "head": "a37974550b1d10722282e94c3e290f0d0547887b",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.84,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 10,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27601",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

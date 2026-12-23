@@ -1,0 +1,40 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34478,
+ "head": "fadfbb9717aa2ed0c85fac6bb8184b619af49086",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 34478,
+  "title": "Draft: use removeTemporaryObject in spline and bezier creation tools",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-17T21:36:46Z",
+  "head": "fadfbb9717aa2ed0c85fac6bb8184b619af49086",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #24307.",
+   "Changes tests."
+  ],
+  "score": -1.62,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   24307
+  ],
+  "additions": 107,
+  "deletions": 14,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34478",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 9,
+ "log": []
+}

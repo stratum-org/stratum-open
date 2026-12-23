@@ -1,0 +1,41 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35529,
+ "head": "25277861fb4ee7f696a7622f5e138fdce49b654d",
+ "stratum": "declined",
+ "weight": 2.1,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35529,
+  "title": "ViewportTextureNode: Don't copy the framebuffer outside of a render in `compileAsync()`.",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-15T11:01:20Z",
+  "head": "25277861fb4ee7f696a7622f5e138fdce49b654d",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #35524.",
+   "Changes tests."
+  ],
+  "score": -0.45,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   35524
+  ],
+  "additions": 103,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35529",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

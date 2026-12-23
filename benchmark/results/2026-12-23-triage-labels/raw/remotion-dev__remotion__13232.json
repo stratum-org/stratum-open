@@ -1,0 +1,37 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13232,
+ "head": "1cafb1f888939f1c832a0bdbac108c6f6bdbcb74",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13232,
+  "title": "`@remotion/lambda-python`: Enforce the webhook `customData` size limit",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-11T06:08:31Z",
+  "head": "1cafb1f888939f1c832a0bdbac108c6f6bdbcb74",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.9,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 12,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13232",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

@@ -1,0 +1,41 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34636,
+ "head": "d6f48a7034428841f71229b41115bea6e5b57b7f",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 34636,
+  "title": "CAM: Fix comment annotation",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-26T15:05:41Z",
+  "head": "d6f48a7034428841f71229b41115bea6e5b57b7f",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Linked to #34607."
+  ],
+  "score": -1.81,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [
+   34607
+  ],
+  "additions": 21,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34636",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

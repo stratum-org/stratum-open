@@ -1,0 +1,38 @@
+{
+ "repo": "sharpemu/sharpemu",
+ "pr": 1061,
+ "head": "2f74b37bd9c583caf8e2e059c7671e6d0dc781b7",
+ "stratum": "merged, other",
+ "weight": 1.9,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 1061,
+  "title": "Alpha2plus - Mesh shader compilation",
+  "outcome": "merged",
+  "closed_at": "2026-10-18T10:49:06Z",
+  "head": "2f74b37bd9c583caf8e2e059c7671e6d0dc781b7",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -30.96,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 38104,
+  "deletions": 2785,
+  "files": 496,
+  "note": "",
+  "url": "https://github.com/sharpemu/sharpemu/pull/1061",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 11,
+ "log": []
+}

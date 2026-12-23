@@ -1,0 +1,41 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 7064,
+ "head": "08bcc638a75cfd605ccf67e341e09de83a474671",
+ "stratum": "merged, other",
+ "weight": 5.0,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 7064,
+  "title": "feat(groups): assign host rules from client groups",
+  "outcome": "merged",
+  "closed_at": "2026-11-25T12:21:44Z",
+  "head": "08bcc638a75cfd605ccf67e341e09de83a474671",
+  "key": "needs_human",
+  "reasons": [
+   "Protected path changed (`.github/workflows/ci.yml`)."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -7.44,
+  "findings": {
+   "paths/always-human": 1
+  },
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 2219,
+  "deletions": 282,
+  "files": 46,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/7064",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

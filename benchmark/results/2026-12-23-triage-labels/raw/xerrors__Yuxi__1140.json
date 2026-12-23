@@ -1,0 +1,40 @@
+{
+ "repo": "xerrors/Yuxi",
+ "pr": 1140,
+ "head": "dc25b3a2730909369a814489112b768bd1247632",
+ "stratum": "merged, first",
+ "weight": 1.0667,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 1140,
+  "title": "fix(knowledge): \u4fee\u590d\u5408\u5e76\u8868\u683c\u5206\u5757\u7684\u5b57\u6bb5\u91cd\u590d\u4e0e\u4e0a\u4e0b\u6587\u4e22\u5931",
+  "outcome": "merged",
+  "closed_at": "2026-11-03T10:27:26Z",
+  "head": "dc25b3a2730909369a814489112b768bd1247632",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -3.05,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 316,
+  "deletions": 73,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/xerrors/Yuxi/pull/1140",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch"
+   ]
+  }
+ },
+ "requests": 9,
+ "log": []
+}

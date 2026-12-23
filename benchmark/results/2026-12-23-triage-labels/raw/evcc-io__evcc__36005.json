@@ -1,0 +1,37 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36005,
+ "head": "ec5b2a3c4faf8500cc49fc6dca517049b4d07e22",
+ "stratum": "merged, first",
+ "weight": 1.4667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36005,
+  "title": "Add Schneider EVlink G4 Smart via Modbus",
+  "outcome": "merged",
+  "closed_at": "2026-12-18T22:20:27Z",
+  "head": "ec5b2a3c4faf8500cc49fc6dca517049b4d07e22",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -4.38,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 377,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36005",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,37 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7819,
+ "head": "779de1f76955287e0ce7295043878fc56be9e6ba",
+ "stratum": "merged, first",
+ "weight": 1.2,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 7819,
+  "title": "Validate the Duo and SSO purge schedules on startup",
+  "outcome": "merged",
+  "closed_at": "2026-10-06T17:21:47Z",
+  "head": "779de1f76955287e0ce7295043878fc56be9e6ba",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.63,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 8,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7819",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

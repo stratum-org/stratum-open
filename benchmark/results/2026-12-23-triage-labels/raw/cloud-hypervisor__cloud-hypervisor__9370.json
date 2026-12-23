@@ -1,0 +1,37 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9370,
+ "head": "16b188aba0d930eec5e6a6c180bf27e0f21c425c",
+ "stratum": "merged, other",
+ "weight": 6.1667,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 9370,
+  "title": "openapi, vmm, scripts: Correct defaults, errors, and help texts",
+  "outcome": "merged",
+  "closed_at": "2026-11-12T13:27:23Z",
+  "head": "16b188aba0d930eec5e6a6c180bf27e0f21c425c",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.92,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 68,
+  "deletions": 54,
+  "files": 9,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9370",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

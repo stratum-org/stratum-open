@@ -1,0 +1,37 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36769,
+ "head": "bd4b062f69e531f2f74872663485c956e8fb7d87",
+ "stratum": "merged, first",
+ "weight": 1.4667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36769,
+  "title": "Vehicle (Mercedes): restore odometer, charge status and limit via push",
+  "outcome": "merged",
+  "closed_at": "2026-12-01T12:42:08Z",
+  "head": "bd4b062f69e531f2f74872663485c956e8fb7d87",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -4.17,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 407,
+  "deletions": 19,
+  "files": 6,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36769",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

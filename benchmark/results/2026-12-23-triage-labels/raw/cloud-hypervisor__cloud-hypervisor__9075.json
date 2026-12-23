@@ -1,0 +1,40 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9075,
+ "head": "ac54be0d9fa07727c91de3db6ab3841aa2b5aa32",
+ "stratum": "merged, first",
+ "weight": 1.6667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 9075,
+  "title": "devices: Use the QEMU subsystem ID for pvpanic and ivshmem",
+  "outcome": "merged",
+  "closed_at": "2026-10-14T21:37:00Z",
+  "head": "ac54be0d9fa07727c91de3db6ab3841aa2b5aa32",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #9069."
+  ],
+  "score": -0.45,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   9069
+  ],
+  "additions": 8,
+  "deletions": 4,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9075",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

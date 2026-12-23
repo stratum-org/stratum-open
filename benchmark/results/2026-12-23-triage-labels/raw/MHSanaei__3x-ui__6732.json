@@ -1,0 +1,40 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6732,
+ "head": "b3836cd65bc456bb09a57e20e97e15ffadb16c0f",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 6732,
+  "title": "fix(qr): restore REALITY QR actions and explain PQ restrictions",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-05T14:42:40Z",
+  "head": "b3836cd65bc456bb09a57e20e97e15ffadb16c0f",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #6730.",
+   "Changes tests."
+  ],
+  "score": -2.82,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   6730
+  ],
+  "additions": 167,
+  "deletions": 6,
+  "files": 22,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6732",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

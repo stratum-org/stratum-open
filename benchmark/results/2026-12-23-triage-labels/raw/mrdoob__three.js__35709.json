@@ -1,0 +1,41 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35709,
+ "head": "c493d565a05e836cd5b85fb19b8a8d605af9d17c",
+ "stratum": "merged, first",
+ "weight": 2.0667,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35709,
+  "title": "Fix dead glPixelStorei link in Texture.js",
+  "outcome": "merged",
+  "closed_at": "2026-11-25T10:00:34Z",
+  "head": "c493d565a05e836cd5b85fb19b8a8d605af9d17c",
+  "key": "low_effort",
+  "reasons": [
+   "The description is empty or only a few words.",
+   "No linked issue.",
+   "Code changed with no test changes."
+  ],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.34,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35709",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

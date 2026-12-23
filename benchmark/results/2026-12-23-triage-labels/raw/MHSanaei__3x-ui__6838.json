@@ -1,0 +1,41 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6838,
+ "head": "c3d5788d1f29ff47bac7c25405d6915a004c976d",
+ "stratum": "merged, first",
+ "weight": 4.9333,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 6838,
+  "title": "feat(sub): map shadowsocks tcp http header to mihomo obfs plugin",
+  "outcome": "merged",
+  "closed_at": "2026-10-24T05:10:31Z",
+  "head": "c3d5788d1f29ff47bac7c25405d6915a004c976d",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #6735.",
+   "Changes tests."
+  ],
+  "score": -1.06,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   6735
+  ],
+  "additions": 199,
+  "deletions": 11,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6838",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

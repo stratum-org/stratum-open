@@ -1,0 +1,35 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36583,
+ "head": "89624272a38627abfc8ecf64b2382709c650ada0",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 36583,
+  "title": "I18n optimize view | optimizer en - de translation",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-26T11:26:23Z",
+  "head": "89624272a38627abfc8ecf64b2382709c650ada0",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -4.36,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 65,
+  "deletions": 20,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36583",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

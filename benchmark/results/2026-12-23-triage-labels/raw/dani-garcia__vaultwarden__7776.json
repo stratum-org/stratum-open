@@ -1,0 +1,35 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7776,
+ "head": "45251f9fb0431010213cee41c54229113c38c0a0",
+ "stratum": "merged, other",
+ "weight": 1.6667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 7776,
+  "title": "Add My Items (default user collections)",
+  "outcome": "merged",
+  "closed_at": "2026-12-02T22:23:17Z",
+  "head": "45251f9fb0431010213cee41c54229113c38c0a0",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -7.12,
+  "findings": {},
+  "ci": "pending",
+  "linked_issues": [],
+  "additions": 1151,
+  "deletions": 144,
+  "files": 19,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7776",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

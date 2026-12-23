@@ -1,0 +1,38 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35676,
+ "head": "29d4df38134aaf8dd93e2da7a6a638731d874e5f",
+ "stratum": "declined",
+ "weight": 2.1,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35676,
+  "title": "TubeGeometry: Copy tangents, normals and binormals in `copy()`.",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-23T13:12:06Z",
+  "head": "29d4df38134aaf8dd93e2da7a6a638731d874e5f",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.05,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 29,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35676",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

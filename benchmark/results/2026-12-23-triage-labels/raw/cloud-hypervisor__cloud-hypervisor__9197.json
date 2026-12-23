@@ -1,0 +1,37 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9197,
+ "head": "07a429b5d81fae069e0130fa52db534f87da8454",
+ "stratum": "merged, other",
+ "weight": 6.1667,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 9197,
+  "title": "Some Virtio Robustness Fixes for Blk and Net",
+  "outcome": "merged",
+  "closed_at": "2026-10-28T09:53:31Z",
+  "head": "07a429b5d81fae069e0130fa52db534f87da8454",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -4.19,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 229,
+  "deletions": 39,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9197",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

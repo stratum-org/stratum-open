@@ -1,0 +1,37 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35338,
+ "head": "ef26ac8d7907fd497dd6359a47adaeb76c54aa9c",
+ "stratum": "declined",
+ "weight": 2.1,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35338,
+  "title": "VXGIVolume: Pick each voxel's surface deterministically.",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-04T18:57:17Z",
+  "head": "ef26ac8d7907fd497dd6359a47adaeb76c54aa9c",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.67,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 33,
+  "deletions": 4,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35338",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

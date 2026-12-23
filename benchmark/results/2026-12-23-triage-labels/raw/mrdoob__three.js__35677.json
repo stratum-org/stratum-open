@@ -1,0 +1,38 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35677,
+ "head": "6b728434acc1cda78b8d063810fae180e6f02bb9",
+ "stratum": "merged, first",
+ "weight": 2.0667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 35677,
+  "title": "SPZLoader: Decode ZSTD streams in chunks and reject invalid streams",
+  "outcome": "merged",
+  "closed_at": "2026-11-26T15:44:51Z",
+  "head": "6b728434acc1cda78b8d063810fae180e6f02bb9",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.82,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 317,
+  "deletions": 8,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35677",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

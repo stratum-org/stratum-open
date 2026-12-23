@@ -1,0 +1,42 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 276,
+ "head": "87d4b52617c2590a373646cff1a7b0a665037481",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 276,
+  "title": "docs: \u589e\u52a0 HiRoute \u6a21\u578b\u8def\u7531\u793a\u4f8b",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-13T04:04:37Z",
+  "head": "87d4b52617c2590a373646cff1a7b0a665037481",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #275."
+  ],
+  "score": -2.38,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   275
+  ],
+  "additions": 152,
+  "deletions": 0,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/276",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

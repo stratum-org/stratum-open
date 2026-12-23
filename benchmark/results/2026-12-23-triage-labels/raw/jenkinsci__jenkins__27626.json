@@ -1,0 +1,40 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27626,
+ "head": "b9c95428f839cd8da082b845d9a384818a8b61b5",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 27626,
+  "title": "Fix #11929: Resource rootURL config does not substitute normal URL for workspace content",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-07T02:25:03Z",
+  "head": "b9c95428f839cd8da082b845d9a384818a8b61b5",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #11929."
+  ],
+  "score": -1.95,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   11929
+  ],
+  "additions": 104,
+  "deletions": 6,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27626",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

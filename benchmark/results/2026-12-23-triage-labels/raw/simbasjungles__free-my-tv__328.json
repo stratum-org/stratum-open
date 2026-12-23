@@ -1,0 +1,37 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 328,
+ "head": "44df7757171372e8ca9cedc3e9fa302dedff3961",
+ "stratum": "merged, other",
+ "weight": 2.4667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 328,
+  "title": "LG and Samsung: pick the weather's city in Home Settings (#265)",
+  "outcome": "merged",
+  "closed_at": "2026-10-26T18:56:24Z",
+  "head": "44df7757171372e8ca9cedc3e9fa302dedff3961",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -4.08,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 190,
+  "deletions": 12,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/328",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

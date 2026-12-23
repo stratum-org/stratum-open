@@ -1,0 +1,40 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13464,
+ "head": "bcdaca885ac2c08647ee02a10402b603891b5b5b",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 13464,
+  "title": "`@remotion/web-renderer`: Preserve fractional audio sequences during export",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-20T10:47:23Z",
+  "head": "bcdaca885ac2c08647ee02a10402b603891b5b5b",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -7.34,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 2340,
+  "deletions": 135,
+  "files": 64,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13464",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch"
+   ]
+  }
+ },
+ "requests": 7,
+ "log": []
+}

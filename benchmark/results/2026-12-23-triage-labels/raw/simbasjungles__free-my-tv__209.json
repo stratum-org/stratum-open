@@ -1,0 +1,37 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 209,
+ "head": "dfc7770871a0e5e32f731d066eb536e0453745b5",
+ "stratum": "merged, first",
+ "weight": 13.8,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 209,
+  "title": "Picks: skip \"\u2026 Amazon Channel\" providers; Apple TV only as TMDB provider 350",
+  "outcome": "merged",
+  "closed_at": "2026-10-23T22:59:47Z",
+  "head": "dfc7770871a0e5e32f731d066eb536e0453745b5",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -2.9,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 8,
+  "deletions": 4,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/209",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

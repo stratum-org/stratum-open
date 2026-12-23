@@ -1,0 +1,40 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 7055,
+ "head": "74b7f85e3fcd0d30f9864478e021648b946b370e",
+ "stratum": "merged, other",
+ "weight": 5.0,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 7055,
+  "title": "perf(logging): aggregate disabled-client logs in Xray config generation",
+  "outcome": "merged",
+  "closed_at": "2026-11-13T18:55:22Z",
+  "head": "74b7f85e3fcd0d30f9864478e021648b946b370e",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #7054.",
+   "Changes tests."
+  ],
+  "score": -2.01,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   7054
+  ],
+  "additions": 210,
+  "deletions": 1,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/7055",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

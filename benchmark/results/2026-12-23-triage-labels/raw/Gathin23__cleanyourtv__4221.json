@@ -1,0 +1,37 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4221,
+ "head": "0053f70e736f8a3534a324bf87bbbaec90b6f6d9",
+ "stratum": "merged, first",
+ "weight": 8.6,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4221,
+  "title": "docs(showcase): add Orba (OLED-friendly Android TV / Google TV launcher)",
+  "outcome": "merged",
+  "closed_at": "2026-11-20T12:45:55Z",
+  "head": "0053f70e736f8a3534a324bf87bbbaec90b6f6d9",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [],
+  "score": -3.05,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4221",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 5,
+ "log": []
+}

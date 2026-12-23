@@ -1,0 +1,37 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 719,
+ "head": "6f9906eac80eb52a07ac9e04d2a8c85f77d48144",
+ "stratum": "merged, other",
+ "weight": 3.4333,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 719,
+  "title": "fix(accessibility): associate HTML labels with their controls",
+  "outcome": "merged",
+  "closed_at": "2026-10-29T04:48:20Z",
+  "head": "6f9906eac80eb52a07ac9e04d2a8c85f77d48144",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -0.71,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/719",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

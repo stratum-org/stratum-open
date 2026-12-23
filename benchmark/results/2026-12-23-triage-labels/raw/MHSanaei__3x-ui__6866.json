@@ -1,0 +1,35 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6866,
+ "head": "f0e35be5d1769930029c952aee4e52beb91db29f",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 6866,
+  "title": "Update install.sh",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-20T22:02:34Z",
+  "head": "f0e35be5d1769930029c952aee4e52beb91db29f",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -6.6,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 235,
+  "deletions": 1951,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6866",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

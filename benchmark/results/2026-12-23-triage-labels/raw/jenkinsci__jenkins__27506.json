@@ -1,0 +1,37 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27506,
+ "head": "6180d32a88a03ff5d8ab39f9c1d69d0c088d6974",
+ "stratum": "merged, other",
+ "weight": 1.7,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 27506,
+  "title": "Use Jetty 12.1.14 from Winstone and Stapler updates",
+  "outcome": "merged",
+  "closed_at": "2026-10-10T07:13:22Z",
+  "head": "6180d32a88a03ff5d8ab39f9c1d69d0c088d6974",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.26,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 2,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27506",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

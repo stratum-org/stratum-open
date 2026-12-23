@@ -1,0 +1,37 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35294,
+ "head": "114f3eca35c79fc6c1cae7bb3518a508b0cd2dac",
+ "stratum": "merged, other",
+ "weight": 5.2333,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 35294,
+  "title": "Renderers: Use the source texture size for the default copyTextureToTexture() region.",
+  "outcome": "merged",
+  "closed_at": "2026-11-02T09:27:49Z",
+  "head": "114f3eca35c79fc6c1cae7bb3518a508b0cd2dac",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.27,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 10,
+  "deletions": 8,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35294",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

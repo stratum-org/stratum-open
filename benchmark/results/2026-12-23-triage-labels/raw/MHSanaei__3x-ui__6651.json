@@ -1,0 +1,38 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6651,
+ "head": "9ad794ff3df39de79bc3b3abc792725f88939cf7",
+ "stratum": "merged, first",
+ "weight": 4.9333,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 6651,
+  "title": "fix(sub): emit Hysteria certificate pin for Mihomo",
+  "outcome": "merged",
+  "closed_at": "2026-09-26T18:31:43Z",
+  "head": "9ad794ff3df39de79bc3b3abc792725f88939cf7",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.06,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 120,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6651",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,40 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 284,
+ "head": "e707250e08b12bae9abb2d7c68ffe745c9d214e8",
+ "stratum": "merged, other",
+ "weight": 2.4,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 284,
+  "title": "fix(delivery): cut a notify message's words by character, not by code unit",
+  "outcome": "merged",
+  "closed_at": "2026-11-14T01:17:47Z",
+  "head": "e707250e08b12bae9abb2d7c68ffe745c9d214e8",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.64,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 62,
+  "deletions": 5,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/284",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

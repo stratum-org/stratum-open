@@ -1,0 +1,41 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 9843,
+ "head": "a8d7d51acccaf25e01462f3982b07d68b8a3e370",
+ "stratum": "merged, other",
+ "weight": 1.0,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 9843,
+  "title": "Allow combo order quantity updates in the TradeStation brokerage model",
+  "outcome": "merged",
+  "closed_at": "2026-10-01T14:07:50Z",
+  "head": "a8d7d51acccaf25e01462f3982b07d68b8a3e370",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [
+   "Linked to #9842."
+  ],
+  "score": -4.32,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [
+   9842
+  ],
+  "additions": 2,
+  "deletions": 68,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/9843",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

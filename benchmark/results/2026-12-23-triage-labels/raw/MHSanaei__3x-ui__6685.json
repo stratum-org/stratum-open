@@ -1,0 +1,40 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6685,
+ "head": "2b70c7f28ae73a38460bdc9ba103fe75b0cda395",
+ "stratum": "merged, first",
+ "weight": 4.9333,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 6685,
+  "title": "Fix clients group filter and search for non-ASCII capitals",
+  "outcome": "merged",
+  "closed_at": "2026-10-02T23:22:29Z",
+  "head": "2b70c7f28ae73a38460bdc9ba103fe75b0cda395",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #6680.",
+   "Changes tests."
+  ],
+  "score": -1.46,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   6680
+  ],
+  "additions": 93,
+  "deletions": 11,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6685",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

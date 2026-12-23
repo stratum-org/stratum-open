@@ -1,0 +1,41 @@
+{
+ "repo": "xerrors/Yuxi",
+ "pr": 1168,
+ "head": "a9b48a2b2eed81d0d11c88ce0321d8c28fd3abe5",
+ "stratum": "declined",
+ "weight": 1.0667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 1168,
+  "title": "feat(agents): \u652f\u6301\u5df2\u6709\u667a\u80fd\u4f53\u5207\u6362\u6267\u884c\u540e\u7aef",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-16T11:25:23Z",
+  "head": "a9b48a2b2eed81d0d11c88ce0321d8c28fd3abe5",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -6.3,
+  "findings": {
+   "code/missing-await": 1
+  },
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 700,
+  "deletions": 73,
+  "files": 10,
+  "note": "",
+  "url": "https://github.com/xerrors/Yuxi/pull/1168",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 9,
+ "log": []
+}

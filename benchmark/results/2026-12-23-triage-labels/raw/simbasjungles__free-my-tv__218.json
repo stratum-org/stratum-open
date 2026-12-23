@@ -1,0 +1,42 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 218,
+ "head": "7c59410cd0b42975f9fcdf2d09a928f24b1140ef",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 218,
+  "title": "Glass on Android 8 to 12",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-23T23:02:56Z",
+  "head": "7c59410cd0b42975f9fcdf2d09a928f24b1140ef",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again.",
+   "Coding-agent instructions changed (`CLAUDE.md`)."
+  ],
+  "evidence": [],
+  "score": -4.48,
+  "findings": {
+   "agents/instructions": 1
+  },
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 98,
+  "deletions": 10,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/218",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "instructions"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

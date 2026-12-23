@@ -1,0 +1,37 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 578,
+ "head": "510259aca0f4e8e25e8394733f3c6deabdc1741b",
+ "stratum": "merged, first",
+ "weight": 2.3333,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 578,
+  "title": "fix(hooks): simplify-ignore Stop expands the file on disk instead of restoring a stale backup",
+  "outcome": "merged",
+  "closed_at": "2026-09-18T03:29:10Z",
+  "head": "510259aca0f4e8e25e8394733f3c6deabdc1741b",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -5.25,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 228,
+  "deletions": 65,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/578",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

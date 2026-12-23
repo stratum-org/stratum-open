@@ -1,0 +1,37 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36460,
+ "head": "566699ed76bdb12bbf0fb24f9bcedd21fae419e0",
+ "stratum": "declined",
+ "weight": 1.5667,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 36460,
+  "title": "doc: fix createwallet positional example, descriptors must be true",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-08T05:03:12Z",
+  "head": "566699ed76bdb12bbf0fb24f9bcedd21fae419e0",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -1.71,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36460",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

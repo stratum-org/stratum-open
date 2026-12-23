@@ -1,0 +1,38 @@
+{
+ "repo": "sharpemu/sharpemu",
+ "pr": 1138,
+ "head": "49200e228740e7b1d5f1b5fce3f66a386af6cfed",
+ "stratum": "merged, other",
+ "weight": 1.9,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 1138,
+  "title": "[ShaderCompiler] Use compact device address lowering for large compute programs",
+  "outcome": "merged",
+  "closed_at": "2026-11-09T11:10:43Z",
+  "head": "49200e228740e7b1d5f1b5fce3f66a386af6cfed",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -3.7,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 762,
+  "deletions": 14,
+  "files": 8,
+  "note": "",
+  "url": "https://github.com/sharpemu/sharpemu/pull/1138",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

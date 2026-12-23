@@ -1,0 +1,38 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35753,
+ "head": "f8f6aef03d943a6f49b18c30455d71172a411264",
+ "stratum": "declined",
+ "weight": 2.1,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35753,
+  "title": "MTLLoader: Support tabs between keywords and values.",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-30T09:21:06Z",
+  "head": "f8f6aef03d943a6f49b18c30455d71172a411264",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.55,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 54,
+  "deletions": 1,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35753",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,37 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 635,
+ "head": "504ee90833408bb83db611a8a7bc25e9e7e29976",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 635,
+  "title": "Reject an empty command catalog",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-10T08:20:39Z",
+  "head": "504ee90833408bb83db611a8a7bc25e9e7e29976",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -3.36,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 22,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/635",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

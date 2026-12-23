@@ -1,0 +1,37 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35405,
+ "head": "a7369300a9f4497c255cf6f63b99e69b3635adbf",
+ "stratum": "merged, first",
+ "weight": 2.0667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 35405,
+  "title": "Sculptor: Replace `mirror` with `mirrorAxis`.",
+  "outcome": "merged",
+  "closed_at": "2026-11-18T11:09:11Z",
+  "head": "a7369300a9f4497c255cf6f63b99e69b3635adbf",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.73,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 19,
+  "deletions": 16,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35405",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

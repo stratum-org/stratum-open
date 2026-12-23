@@ -1,0 +1,38 @@
+{
+ "repo": "sharpemu/sharpemu",
+ "pr": 1020,
+ "head": "bd44ddb440ac9f480d416bd70abb8ad073215655",
+ "stratum": "merged, other",
+ "weight": 1.9,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 1020,
+  "title": "[VideoOut] Keep guests on SDR output under Auto HDR on macOS",
+  "outcome": "merged",
+  "closed_at": "2026-10-04T02:39:25Z",
+  "head": "bd44ddb440ac9f480d416bd70abb8ad073215655",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -0.83,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 19,
+  "deletions": 2,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/sharpemu/sharpemu/pull/1020",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

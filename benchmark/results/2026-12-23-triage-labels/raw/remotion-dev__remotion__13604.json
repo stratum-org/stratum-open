@@ -1,0 +1,37 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13604,
+ "head": "d080863449c2c9b66837bd7ea5d510cf77003607",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13604,
+  "title": "\u0412\u0438\u0434\u0435\u043eUpdate cloudrun.mdx",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-24T14:30:40Z",
+  "head": "d080863449c2c9b66837bd7ea5d510cf77003607",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [],
+  "score": -5.52,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 121,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13604",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 5,
+ "log": []
+}

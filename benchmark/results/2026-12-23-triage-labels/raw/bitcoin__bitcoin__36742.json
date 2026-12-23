@@ -1,0 +1,38 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36742,
+ "head": "fa2028daaa461accf93737ae82e513068c715d47",
+ "stratum": "merged, other",
+ "weight": 7.3,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 36742,
+  "title": "lint: shellcheck files with shell shebang",
+  "outcome": "merged",
+  "closed_at": "2026-11-20T13:52:38Z",
+  "head": "fa2028daaa461accf93737ae82e513068c715d47",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.1,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 39,
+  "deletions": 44,
+  "files": 8,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36742",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

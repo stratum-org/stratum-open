@@ -1,0 +1,41 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34624,
+ "head": "687cc040d4f803e111cb34552c9cafa98adc7010",
+ "stratum": "merged, first",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 34624,
+  "title": "Fixed handling of the OK/Cancel buttons in a task panel",
+  "outcome": "merged",
+  "closed_at": "2026-12-07T17:11:45Z",
+  "head": "687cc040d4f803e111cb34552c9cafa98adc7010",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [
+   "Linked to #34578."
+  ],
+  "score": -4.12,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [
+   34578
+  ],
+  "additions": 29,
+  "deletions": 36,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34624",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 5,
+ "log": []
+}

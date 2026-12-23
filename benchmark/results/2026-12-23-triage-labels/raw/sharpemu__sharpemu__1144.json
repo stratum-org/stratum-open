@@ -1,0 +1,38 @@
+{
+ "repo": "sharpemu/sharpemu",
+ "pr": 1144,
+ "head": "3b6b68a3defc239aeddff6e9dc4e3e838338bcbd",
+ "stratum": "merged, other",
+ "weight": 1.9,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 1144,
+  "title": "[GPU/HLE] Wolverine: shader calls, bindless heap, translator and pipeline prewarm fixes",
+  "outcome": "merged",
+  "closed_at": "2026-11-15T19:58:13Z",
+  "head": "3b6b68a3defc239aeddff6e9dc4e3e838338bcbd",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -24.35,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 38509,
+  "deletions": 1711,
+  "files": 364,
+  "note": "",
+  "url": "https://github.com/sharpemu/sharpemu/pull/1144",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 10,
+ "log": []
+}

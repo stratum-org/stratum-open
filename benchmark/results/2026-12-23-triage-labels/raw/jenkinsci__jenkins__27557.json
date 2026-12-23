@@ -1,0 +1,41 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27557,
+ "head": "f2394365b2824a4b65524c79671cb91ff4915ba7",
+ "stratum": "merged, first",
+ "weight": 1.8,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 27557,
+  "title": "Fix ArtifactArchiver javadoc: patterns must be comma-separated",
+  "outcome": "merged",
+  "closed_at": "2026-10-18T12:51:39Z",
+  "head": "f2394365b2824a4b65524c79671cb91ff4915ba7",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [
+   "Linked to #22581."
+  ],
+  "score": -2.21,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [
+   22581
+  ],
+  "additions": 2,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27557",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 5,
+ "log": []
+}

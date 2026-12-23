@@ -1,0 +1,38 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35298,
+ "head": "ae5750ea0bdc684cfae8af050f95a51ae2480fc7",
+ "stratum": "declined",
+ "weight": 2.1,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35298,
+  "title": "FileLoader: Isolate response formats in shared loads.",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-31T18:56:20Z",
+  "head": "ae5750ea0bdc684cfae8af050f95a51ae2480fc7",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.42,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 181,
+  "deletions": 17,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35298",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

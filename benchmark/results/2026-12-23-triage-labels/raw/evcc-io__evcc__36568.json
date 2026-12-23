@@ -1,0 +1,37 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36568,
+ "head": "93012cfcc58a302cab609692252318efacb9a7ec",
+ "stratum": "merged, other",
+ "weight": 2.9,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36568,
+  "title": "HEMS: start EEBus in init without waiting for the Energy Guard",
+  "outcome": "merged",
+  "closed_at": "2026-12-08T14:11:07Z",
+  "head": "93012cfcc58a302cab609692252318efacb9a7ec",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -3.71,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 167,
+  "deletions": 57,
+  "files": 6,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36568",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

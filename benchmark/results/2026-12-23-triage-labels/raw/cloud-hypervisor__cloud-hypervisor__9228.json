@@ -1,0 +1,37 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9228,
+ "head": "7ade49d0785c3d7157dc5ae640278f1d0f39fd4e",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 9228,
+  "title": "block: Queue io_uring operations when the submission queue is full",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-06T21:05:29Z",
+  "head": "7ade49d0785c3d7157dc5ae640278f1d0f39fd4e",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -5.84,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 555,
+  "deletions": 163,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9228",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

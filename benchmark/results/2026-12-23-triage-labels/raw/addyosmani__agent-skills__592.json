@@ -1,0 +1,37 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 592,
+ "head": "ec30434e57ee4bf06360eefbda892458e61f8b1f",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 592,
+  "title": "Add Install with AIPM badge",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-09-23T04:01:54Z",
+  "head": "ec30434e57ee4bf06360eefbda892458e61f8b1f",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -1.34,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/592",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

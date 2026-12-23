@@ -1,0 +1,38 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4662,
+ "head": "d81d7f98e6b1ee5e9f7479b31fe7a9862c4bcb8d",
+ "stratum": "declined",
+ "weight": 1.5,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4662,
+  "title": "Launcher: glass_style material, Android TV's focus ring",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-12-01T10:40:33Z",
+  "head": "d81d7f98e6b1ee5e9f7479b31fe7a9862c4bcb8d",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.2,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 86,
+  "deletions": 10,
+  "files": 8,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4662",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 9,
+ "log": []
+}

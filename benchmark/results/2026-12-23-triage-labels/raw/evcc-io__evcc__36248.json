@@ -1,0 +1,39 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36248,
+ "head": "c03b2ba8b58e8b7fee71723b4730bd409b98d584",
+ "stratum": "merged, other",
+ "weight": 2.9,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 36248,
+  "title": "Anker SOLIX X1: remove energy registers",
+  "outcome": "merged",
+  "closed_at": "2026-11-15T09:54:58Z",
+  "head": "c03b2ba8b58e8b7fee71723b4730bd409b98d584",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #36222."
+  ],
+  "score": -1.9,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   36222
+  ],
+  "additions": 1,
+  "deletions": 24,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36248",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

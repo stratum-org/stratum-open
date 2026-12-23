@@ -1,0 +1,37 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 9848,
+ "head": "39866d5d0305a6c08489cc4016f44aebbff182f3",
+ "stratum": "merged, other",
+ "weight": 1.0,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 9848,
+  "title": "fix: snapshot the charts for the in-run results analysis",
+  "outcome": "merged",
+  "closed_at": "2026-09-30T14:38:49Z",
+  "head": "39866d5d0305a6c08489cc4016f44aebbff182f3",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [],
+  "score": -6.23,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 118,
+  "deletions": 25,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/9848",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

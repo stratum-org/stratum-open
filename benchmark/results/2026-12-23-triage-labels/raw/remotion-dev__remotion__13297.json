@@ -1,0 +1,37 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13297,
+ "head": "c2453f3d50a81a915da75a73738b16fd2a2b9619",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13297,
+  "title": "Add Motion Prompt Lab to Tooling",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-16T10:20:35Z",
+  "head": "c2453f3d50a81a915da75a73738b16fd2a2b9619",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [],
+  "score": -2.55,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13297",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 5,
+ "log": []
+}

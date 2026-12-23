@@ -1,0 +1,37 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9213,
+ "head": "849eec1dac36cbaf4177c77626b75ba25358bc3f",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 9213,
+  "title": "virtio-devices: block: Sync the disk when pausing",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-14T20:26:11Z",
+  "head": "849eec1dac36cbaf4177c77626b75ba25358bc3f",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -4.36,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 96,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9213",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

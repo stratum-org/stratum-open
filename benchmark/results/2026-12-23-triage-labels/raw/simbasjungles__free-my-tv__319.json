@@ -1,0 +1,40 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 319,
+ "head": "563f946b62fc5f0bfb02f8cc8023b0b774738823",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 319,
+  "title": "Update index.html",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-26T18:59:14Z",
+  "head": "563f946b62fc5f0bfb02f8cc8023b0b774738823",
+  "key": "low_effort",
+  "reasons": [
+   "The description is empty or only a few words.",
+   "No linked issue.",
+   "Code changed with no test changes.",
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -5.59,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 219,
+  "deletions": 52,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/319",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

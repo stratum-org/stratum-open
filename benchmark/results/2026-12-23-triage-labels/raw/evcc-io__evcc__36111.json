@@ -1,0 +1,40 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36111,
+ "head": "5c5c01f5cab74db31c9e6b49846fc8412a1900b9",
+ "stratum": "merged, other",
+ "weight": 2.9,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 36111,
+  "title": "Energyflow: per-group power units, split chargers and heaters",
+  "outcome": "merged",
+  "closed_at": "2026-11-11T15:48:07Z",
+  "head": "5c5c01f5cab74db31c9e6b49846fc8412a1900b9",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #35605.",
+   "Changes tests."
+  ],
+  "score": -4.03,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   35605
+  ],
+  "additions": 156,
+  "deletions": 377,
+  "files": 30,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36111",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

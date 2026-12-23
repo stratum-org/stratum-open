@@ -1,0 +1,42 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13389,
+ "head": "f4fbb8cc6ceb0349c8e3b1e0687881689f0b3bbe",
+ "stratum": "merged, other",
+ "weight": 2.3667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 13389,
+  "title": "`@remotion/shapes`: Fix `transformOrigin` and `instructions` of `makePolygon()` and `makeStar()`",
+  "outcome": "merged",
+  "closed_at": "2026-11-13T21:34:42Z",
+  "head": "f4fbb8cc6ceb0349c8e3b1e0687881689f0b3bbe",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [
+   "Linked to #13388.",
+   "Changes tests."
+  ],
+  "score": -3.18,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [
+   13388
+  ],
+  "additions": 82,
+  "deletions": 25,
+  "files": 6,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13389",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 5,
+ "log": []
+}

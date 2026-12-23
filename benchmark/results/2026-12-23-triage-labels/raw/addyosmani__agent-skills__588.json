@@ -1,0 +1,40 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 588,
+ "head": "cb4366f0100f99caab9a20bd2d5ee6a382f6ef23",
+ "stratum": "merged, other",
+ "weight": 3.4333,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 588,
+  "title": "fix(validator): check references/ links inside a skill's own references/ files",
+  "outcome": "merged",
+  "closed_at": "2026-09-23T04:05:28Z",
+  "head": "cb4366f0100f99caab9a20bd2d5ee6a382f6ef23",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #585."
+  ],
+  "score": -2.24,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   585
+  ],
+  "additions": 137,
+  "deletions": 18,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/588",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

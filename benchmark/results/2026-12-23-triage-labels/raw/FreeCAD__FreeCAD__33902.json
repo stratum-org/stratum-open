@@ -1,0 +1,37 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 33902,
+ "head": "8e5e31027355e04e02f858e8cfeea96ff3de77d1",
+ "stratum": "merged, other",
+ "weight": 5.2,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 33902,
+  "title": "Py Stubs: remove type from enum",
+  "outcome": "merged",
+  "closed_at": "2026-11-07T17:49:17Z",
+  "head": "8e5e31027355e04e02f858e8cfeea96ff3de77d1",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [],
+  "score": -4.86,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 21,
+  "deletions": 1,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/33902",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

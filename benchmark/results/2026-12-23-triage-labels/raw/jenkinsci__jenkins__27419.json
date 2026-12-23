@@ -1,0 +1,37 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27419,
+ "head": "4839b2165d0c3e8146ccdb35fdf9455e6ec5f5a8",
+ "stratum": "merged, other",
+ "weight": 1.7,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 27419,
+  "title": "Use new `surface` mixin in for search suggestions and row selection controller",
+  "outcome": "merged",
+  "closed_at": "2026-09-23T20:21:37Z",
+  "head": "4839b2165d0c3e8146ccdb35fdf9455e6ec5f5a8",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.48,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 25,
+  "deletions": 75,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27419",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,39 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6648,
+ "head": "6f5811e2f2a24a886876eec4b2003a0928bfa888",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 6648,
+  "title": "feat(nodes): add an opt-in per-node traffic multiplier",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-09-26T20:48:17Z",
+  "head": "6f5811e2f2a24a886876eec4b2003a0928bfa888",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -5.92,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 840,
+  "deletions": 16,
+  "files": 31,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6648",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

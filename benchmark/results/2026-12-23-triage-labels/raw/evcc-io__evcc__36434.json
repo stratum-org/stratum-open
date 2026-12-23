@@ -1,0 +1,39 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36434,
+ "head": "995172fc1277f51635bde382090113a32f26e5b0",
+ "stratum": "merged, first",
+ "weight": 1.4667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36434,
+  "title": "Vehicles: add Vauxhall (Stellantis UK)",
+  "outcome": "merged",
+  "closed_at": "2026-11-20T16:47:02Z",
+  "head": "995172fc1277f51635bde382090113a32f26e5b0",
+  "key": "needs_work",
+  "reasons": [
+   "1 serious finding to fix: Possible secret in the code."
+  ],
+  "evidence": [],
+  "score": -5.63,
+  "findings": {
+   "code/secret": 1
+  },
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 56,
+  "deletions": 1,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36434",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

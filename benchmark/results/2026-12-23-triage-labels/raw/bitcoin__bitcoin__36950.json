@@ -1,0 +1,38 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36950,
+ "head": "5b4baa8dada19ceac2b2f882cf6ca3d071c87f87",
+ "stratum": "merged, other",
+ "weight": 7.3,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36950,
+  "title": "test, bench: construct inputs/outputs declaratively in descriptor, bip352, group_outputs and ephemeral spends",
+  "outcome": "merged",
+  "closed_at": "2026-11-25T13:57:56Z",
+  "head": "5b4baa8dada19ceac2b2f882cf6ca3d071c87f87",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.1,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 18,
+  "deletions": 11,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36950",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

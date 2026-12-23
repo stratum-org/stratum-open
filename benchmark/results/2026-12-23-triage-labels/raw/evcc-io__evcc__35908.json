@@ -1,0 +1,37 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 35908,
+ "head": "24a87c2b6c5db5d5c463e9756c01ae8c2f3e0f89",
+ "stratum": "merged, other",
+ "weight": 2.9,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 35908,
+  "title": "Loadpoint: synchronize SoC estimator access",
+  "outcome": "merged",
+  "closed_at": "2026-11-09T12:19:33Z",
+  "head": "24a87c2b6c5db5d5c463e9756c01ae8c2f3e0f89",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -3.39,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 107,
+  "deletions": 28,
+  "files": 7,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/35908",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

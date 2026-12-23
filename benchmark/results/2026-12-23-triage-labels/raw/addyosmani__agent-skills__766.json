@@ -1,0 +1,40 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 766,
+ "head": "52acec00502020956d0cdd9bf0b263655c4eebcc",
+ "stratum": "merged, first",
+ "weight": 2.3333,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 766,
+  "title": "fix(hooks): preserve re-indented placeholders and harden Stop cleanup in simplify-ignore.sh",
+  "outcome": "merged",
+  "closed_at": "2026-10-31T06:39:44Z",
+  "head": "52acec00502020956d0cdd9bf0b263655c4eebcc",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #765."
+  ],
+  "score": -2.13,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   765
+  ],
+  "additions": 123,
+  "deletions": 10,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/766",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

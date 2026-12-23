@@ -1,0 +1,40 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 540,
+ "head": "7f7b95ac0ee5223f53b983dee39a69f4d41c2af8",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 540,
+  "title": "Google TV only: one-page home, no recommendation cards",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-12-03T06:28:28Z",
+  "head": "7f7b95ac0ee5223f53b983dee39a69f4d41c2af8",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again.",
+   "Protected path changed (`.github/workflows/check.yml`)."
+  ],
+  "evidence": [],
+  "score": -10.46,
+  "findings": {
+   "paths/always-human": 1
+  },
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 64,
+  "deletions": 6705,
+  "files": 62,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/540",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 9,
+ "log": []
+}

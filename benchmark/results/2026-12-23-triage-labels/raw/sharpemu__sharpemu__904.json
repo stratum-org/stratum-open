@@ -1,0 +1,38 @@
+{
+ "repo": "sharpemu/sharpemu",
+ "pr": 904,
+ "head": "2865e3cef79ea68d0dde122b9fa110c261419a03",
+ "stratum": "merged, other",
+ "weight": 1.9,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 904,
+  "title": "fix(gen5): handle runtime and shader buffer paths",
+  "outcome": "merged",
+  "closed_at": "2026-09-25T21:37:10Z",
+  "head": "2865e3cef79ea68d0dde122b9fa110c261419a03",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -4.17,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 960,
+  "deletions": 17,
+  "files": 14,
+  "note": "",
+  "url": "https://github.com/sharpemu/sharpemu/pull/904",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

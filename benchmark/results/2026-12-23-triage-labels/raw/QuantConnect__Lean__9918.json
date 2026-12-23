@@ -1,0 +1,37 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 9918,
+ "head": "3235506401d0fee9c791d8f9a1b7e46e8bc5b7dc",
+ "stratum": "merged, first",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 9918,
+  "title": "Fix typos in doc comments (wether, succesfully, recieved)",
+  "outcome": "merged",
+  "closed_at": "2026-10-19T19:16:04Z",
+  "head": "3235506401d0fee9c791d8f9a1b7e46e8bc5b7dc",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -2.78,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 4,
+  "deletions": 4,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/9918",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

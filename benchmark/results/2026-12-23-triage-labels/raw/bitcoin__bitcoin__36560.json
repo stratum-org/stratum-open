@@ -1,0 +1,37 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36560,
+ "head": "a2776cf46319af32699eeea78c0390b4940b152c",
+ "stratum": "declined",
+ "weight": 1.5667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36560,
+  "title": "net: skip unusable addrman picks in ThreadPrivateBroadcast",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-17T22:44:01Z",
+  "head": "a2776cf46319af32699eeea78c0390b4940b152c",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -3.09,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 10,
+  "deletions": 6,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36560",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

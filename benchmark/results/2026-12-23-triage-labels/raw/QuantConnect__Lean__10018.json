@@ -1,0 +1,37 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 10018,
+ "head": "3615b893b5e12280065f12ce66f5d51c9f757e06",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 10018,
+  "title": "Fix typos in XML docs: recieved, tradding, occured",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-12T12:56:02Z",
+  "head": "3615b893b5e12280065f12ce66f5d51c9f757e06",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -2.5,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 3,
+  "deletions": 3,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/10018",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

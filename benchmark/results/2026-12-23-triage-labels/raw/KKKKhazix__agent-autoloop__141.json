@@ -1,0 +1,38 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 141,
+ "head": "1dc26334197c173b188e212d584ebe0f75353538",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 141,
+  "title": "test(cli): emit/tell \u6253\u9519 --dry-run/--task \u7684\u56de\u5f52\u7528\u4f8b",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-06T02:26:52Z",
+  "head": "1dc26334197c173b188e212d584ebe0f75353538",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.57,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 65,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/141",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

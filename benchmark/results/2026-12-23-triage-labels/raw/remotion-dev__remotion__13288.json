@@ -1,0 +1,43 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13288,
+ "head": "2ce8cc1b9ae3fc4d0b59e68132ccb380ed0afce3",
+ "stratum": "merged, other",
+ "weight": 2.3667,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 13288,
+  "title": "Docs: Address the reader as \"you\" instead of \"we\"",
+  "outcome": "merged",
+  "closed_at": "2026-11-13T08:02:46Z",
+  "head": "2ce8cc1b9ae3fc4d0b59e68132ccb380ed0afce3",
+  "key": "needs_human",
+  "reasons": [
+   "Coding-agent instructions changed (`.agents/skills/writing-docs/SKILL.md`)."
+  ],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -7.28,
+  "findings": {
+   "agents/instructions": 1
+  },
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 148,
+  "deletions": 136,
+  "files": 74,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13288",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "instructions"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

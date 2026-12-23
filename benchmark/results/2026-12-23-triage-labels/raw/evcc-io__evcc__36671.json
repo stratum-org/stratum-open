@@ -1,0 +1,35 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36671,
+ "head": "fee56a33d215a35872f65fa7bb396aa75d282565",
+ "stratum": "merged, first",
+ "weight": 1.4667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36671,
+  "title": "Makefile: resolve vp from the repo",
+  "outcome": "merged",
+  "closed_at": "2026-11-28T19:12:07Z",
+  "head": "fee56a33d215a35872f65fa7bb396aa75d282565",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -3.43,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 15,
+  "deletions": 11,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36671",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

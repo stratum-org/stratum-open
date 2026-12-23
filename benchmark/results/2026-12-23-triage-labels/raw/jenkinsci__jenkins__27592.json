@@ -1,0 +1,38 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27592,
+ "head": "ff9d7cb56ee3a78ccc166ce69648ffb8634b22d0",
+ "stratum": "merged, other",
+ "weight": 1.7,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 27592,
+  "title": "Fix synchronization markers spanning output writes",
+  "outcome": "merged",
+  "closed_at": "2026-11-07T11:29:07Z",
+  "head": "ff9d7cb56ee3a78ccc166ce69648ffb8634b22d0",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.63,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 65,
+  "deletions": 1,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27592",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

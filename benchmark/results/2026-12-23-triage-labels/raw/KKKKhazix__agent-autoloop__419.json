@@ -1,0 +1,38 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 419,
+ "head": "92bec5b611089d88bb3c3643ae6c48d6fde634f8",
+ "stratum": "merged, other",
+ "weight": 2.4,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 419,
+  "title": "fix(windows): children of a console-less process no longer open a console window",
+  "outcome": "merged",
+  "closed_at": "2026-11-27T01:22:19Z",
+  "head": "92bec5b611089d88bb3c3643ae6c48d6fde634f8",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.14,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 102,
+  "deletions": 7,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/419",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

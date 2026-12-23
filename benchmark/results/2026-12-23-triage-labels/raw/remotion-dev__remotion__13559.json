@@ -1,0 +1,40 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13559,
+ "head": "d20bc39ac39cbd5b3cbab9795d9d18789fac02d9",
+ "stratum": "merged, other",
+ "weight": 2.3667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13559,
+  "title": "docs: say whether one Company License covers multiple legal entities",
+  "outcome": "merged",
+  "closed_at": "2026-11-26T12:21:19Z",
+  "head": "d20bc39ac39cbd5b3cbab9795d9d18789fac02d9",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #13540."
+  ],
+  "score": 0.37,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   13540
+  ],
+  "additions": 8,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13559",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,37 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 222,
+ "head": "361dfaf23007b902b65d52301764853efb534323",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 222,
+  "title": "Add cleaner TV dashboard themes with notifications, inputs, and ambient mode support",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-26T18:59:26Z",
+  "head": "361dfaf23007b902b65d52301764853efb534323",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -7.36,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 1399,
+  "deletions": 1555,
+  "files": 12,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/222",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

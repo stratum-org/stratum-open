@@ -1,0 +1,40 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13416,
+ "head": "6f023ea1a0f0ab085ccb618e15d6f9b5c6bb888e",
+ "stratum": "merged, other",
+ "weight": 2.3667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 13416,
+  "title": "`@remotion/web-renderer`: Fix viewport culling of transformed masked groups",
+  "outcome": "merged",
+  "closed_at": "2026-11-18T17:18:41Z",
+  "head": "6f023ea1a0f0ab085ccb618e15d6f9b5c6bb888e",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.67,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 237,
+  "deletions": 6,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13416",
+  "agent": {
+   "verdict": "possible",
+   "signals": [
+    "branch"
+   ]
+  }
+ },
+ "requests": 6,
+ "log": []
+}

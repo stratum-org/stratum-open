@@ -1,0 +1,38 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36463,
+ "head": "b6138154203902d32604fef2426b87f60913bff3",
+ "stratum": "declined",
+ "weight": 1.5667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 36463,
+  "title": "wallet: enforce TRUC child weight for preset inputs",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-08T11:47:53Z",
+  "head": "b6138154203902d32604fef2426b87f60913bff3",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.96,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 94,
+  "deletions": 3,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36463",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 7,
+ "log": []
+}

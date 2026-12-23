@@ -1,0 +1,41 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 9786,
+ "head": "15b0f5d058b3d36a140719b4d7481868866282ec",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 9786,
+  "title": "Fix Python runtime shutdown GIL state leak - Bug 9708",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-09-10T20:54:34Z",
+  "head": "15b0f5d058b3d36a140719b4d7481868866282ec",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Linked to #9708."
+  ],
+  "score": -2.53,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [
+   9708
+  ],
+  "additions": 55,
+  "deletions": 2,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/9786",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,38 @@
+{
+ "repo": "sharpemu/sharpemu",
+ "pr": 881,
+ "head": "63b777601d0cff148d83acf6b5366bf3e428b862",
+ "stratum": "merged, other",
+ "weight": 1.9,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 881,
+  "title": "Fix/agc rendering and module loading",
+  "outcome": "merged",
+  "closed_at": "2026-09-11T11:17:38Z",
+  "head": "63b777601d0cff148d83acf6b5366bf3e428b862",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -3.8,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 593,
+  "deletions": 34,
+  "files": 13,
+  "note": "",
+  "url": "https://github.com/sharpemu/sharpemu/pull/881",
+  "agent": {
+   "verdict": "no",
+   "signals": []
+  }
+ },
+ "requests": 6,
+ "log": []
+}

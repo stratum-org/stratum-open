@@ -826,7 +826,10 @@ def _matches(wanted: list[str], side: list[tuple[int, str]], file: FileDiff, nea
 
 
 def _match_path(name: str, by_path: dict[str, FileDiff]) -> str | None:
-    name = name.strip().strip("'\"`").removeprefix("## ").removeprefix("a/").removeprefix("b/").lstrip("/")
+    name = name.strip().strip("'\"`").removeprefix("## ").lstrip("/")
+    # git's prefix in a diff, unless one of the files is in a folder of that name.
+    if name.startswith(("a/", "b/")) and not any(f"/{path}".endswith(f"/{name}") for path in by_path):
+        name = name[2:]
     if name in by_path:
         return name
     candidates = [path for path in by_path if path.endswith("/" + name) or name.endswith("/" + path)]

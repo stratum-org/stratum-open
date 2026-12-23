@@ -181,6 +181,24 @@ def test_bad_parts_of_a_reply_are_dropped_not_passed_on():
     assert result.dropped == 3
 
 
+def named(file, paths, code="y = x / 0"):
+    """A review of a PR that adds `y = x / 0` to each of `paths`, with a finding whose file the model wrote as `file`."""
+    diff = "".join(f"diff --git a/{p} b/{p}\n--- a/{p}\n+++ b/{p}\n@@ -1 +1,2 @@\n x = 1\n+y = x / 0\n" for p in paths)
+    found = {"file": file, "code": code, "line": 2, "severity": "high", "category": "bug", "title": "Division by zero", "detail": "Always fails."}
+    return review(title="t", description="", files=parse_diff(diff), policy=parse_policy(None), model=FakeModel(answer(findings=[found])))
+
+
+@pytest.mark.parametrize("file, paths, meant", [
+    ("b/util.py", ("b/util.py", "c/util.py"), "b/util.py"),
+    ("b/util.py", ("b/util.py", "util.py"), "b/util.py"),
+    ("b/util.py", ("src/b/util.py", "src/c/util.py"), "src/b/util.py"),
+    ("a/b/util.py", ("b/util.py", "util.py"), "b/util.py"),
+    ("b/src/util.py", ("src/util.py", "util.py"), "src/util.py"),
+], ids=["dropped", "on-another-file", "shortened", "gits-prefix-before-it", "gits-prefix"])
+def test_a_folder_called_a_or_b_isnt_taken_for_the_prefix_git_writes(file, paths, meant):
+    assert [f.path for f in named(file, paths).findings] == [meant]
+
+
 def test_a_reply_that_isnt_json_counts_as_a_failed_call():
     result = run(FakeModel("I think the code looks fine!"))
     assert result.failed_calls == 1 and not result.ran and result.findings == []

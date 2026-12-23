@@ -381,14 +381,14 @@ class GitHub:
                 states.setdefault(status.get("context") or "", status.get("state") or "")
         return _ci_verdict(runs, list(states.values()), lambda event: self._workflows(sha, event, when=when))
 
-    def _workflows(self, sha: str, event: str, *, when: str | None = None) -> tuple[bool, dict]:
-        """Whether an `event` workflow on the commit waits for a
-        maintainer to approve it, as GitHub has a first-time contributor's
-        fork PR wait, and the workflow of each check suite. A run that waits
-        makes no check runs, so only the workflow runs show it. Of each
-        workflow the last run counts (created by `when`, if given).
-        Stratum's own workflow runs on `pull_request_target`, which GitHub
-        never holds, so the event leaves it out.
+    def _workflows(self, sha: str, event: str | None, *, when: str | None = None) -> tuple[bool, dict]:
+        """Whether an `event` workflow on the commit (any, if None) waits
+        for a maintainer to approve it, as GitHub has a first-time
+        contributor's fork PR wait, and the event and workflow of each check
+        suite. A run that waits makes no check runs, so only the workflow runs
+        show it. Of each workflow the last run counts (created by `when`, if
+        given). Stratum's own workflow runs on `pull_request_target`, which
+        GitHub never holds, so `pull_request` leaves it out.
 
         Listing the runs takes `actions: read` on a private repo. Without it
         the answer is the checks' alone, as before, and a line says why. A
@@ -405,7 +405,7 @@ class GitHub:
         workflow = {}
         for run in found:
             created = run.get("created_at") or ""
-            key = workflow[run.get("check_suite_id")] = event, run.get("workflow_id") or run.get("path") or run.get("name")
+            key = workflow[run.get("check_suite_id")] = run.get("event"), run.get("workflow_id") or run.get("path") or run.get("name")
             if (when is None or created <= when) and (
                     key not in last or (created, run.get("id") or 0) >= (last[key].get("created_at") or "", last[key].get("id") or 0)):
                 last[key] = run
@@ -578,7 +578,7 @@ class GitHub:
 _FAILED = ("failure", "timed_out", "cancelled", "action_required")
 
 
-def _ci_verdict(runs: list[dict], states: list[str | None], workflows: Callable[[str], tuple[bool, dict]]) -> CI:
+def _ci_verdict(runs: list[dict], states: list[str | None], workflows: Callable[[str | None], tuple[bool, dict]]) -> CI:
     """A failure counts first, whatever else is held or running, so `workflows`
     (which reads the workflow runs) is asked only when nothing failed, or when
     a newer run may have replaced what did: any other failing PR costs no
@@ -588,8 +588,8 @@ def _ci_verdict(runs: list[dict], states: list[str | None], workflows: Callable[
     held, workflow = workflows("pull_request")
     current = _current(runs, workflow)
     if any(r.get("conclusion") in _FAILED and (r.get("check_suite") or {}).get("id") not in workflow for r in current):
-        # Not a `pull_request` run's. GitHub files this event's runs, such as a check of the title, under the PR's head too.
-        current = _current(current, workflow | workflows("pull_request_target")[1])
+        # Not a `pull_request` run's: a check of the PR's title, say, runs on `pull_request_target`, and may have run again too.
+        current = _current(current, workflows(None)[1])
     if any(r.get("conclusion") in _FAILED for r in current):
         return CI.FAILED
     if held:

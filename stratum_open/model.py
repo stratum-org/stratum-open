@@ -425,18 +425,16 @@ def salvage(text: str) -> dict[str, Any] | None:
     fields, and every complete finding before the break. None if there's
     nothing."""
     text = _double_backslashes(repair_text(text or ""))
+    decoder = json.JSONDecoder(strict=False)  # a model that pastes code as it is leaves its line breaks as they are too
     out: dict[str, Any] = {}
     for key in ("summary", "matches_description", "mismatch", "change_summary", "why_it_matters"):
         match = re.search(rf'"{key}"\s*:\s*"((?:[^"\\]|\\.)*)"', text)
         if match:
-            try:
-                out[key] = json.loads(f'"{match.group(1)}"')
-            except ValueError:
-                out[key] = match.group(1)
+            out[key] = decoder.decode(f'"{match.group(1)}"')
     findings: list[dict[str, Any]] = []
     start = re.search(_FILLED % "findings", text) or re.match(r"[^{]*\[(?=\s*\{)", text)  # or a list with no object around it
     if start:
-        decoder, index = json.JSONDecoder(), start.end()
+        index = start.end()
         while True:
             while index < len(text) and text[index] in " \t\r\n,":
                 index += 1

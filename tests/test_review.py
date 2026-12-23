@@ -552,6 +552,15 @@ def test_a_backslash_the_model_didnt_escape_doesnt_lose_the_findings(code):
         assert [f.line_start for f in result.findings] == [2, 3] and result.complete is complete
 
 
+def test_code_pasted_with_its_line_breaks_and_backslashes_doesnt_lose_the_findings():
+    files = parse_diff("diff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1,4 @@\n x = 1\n+m = re.match('\\d', y)\n+print(m[0])\n+z = 2\n")
+    reply = ('{"summary": "Matches \\d\nin y.", "findings": [{"file": "a.py", "code": "m = re.match(\'\\d\', y)\nprint(m[0])", "title": "No match", "detail": "It fails."}, '
+             '{"file": "a.py", "code": "z = 2", "title": "Bad number", "detail": "It fails."}]}')
+    result = review(title="t", description="", files=files, policy=parse_policy(None), model=FakeModel(reply))
+    assert [(f.line_start, f.line_end) for f in result.findings] == [(2, 3), (4, 4)] and not result.complete
+    assert result.summary == "Matches \\d\nin y."
+
+
 def test_an_apostrophe_the_model_escaped_is_an_apostrophe():
     files = parse_diff("diff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1,3 @@\n x = 1\n+z = 2\n+f = open('a')\n")
     reply = r"""{"findings": [{"file": "a.py", "code": "f = open(\'a\')", "line": 2, "title": "Doesn\'t close", "detail": "It leaks.", "replacement": "f = open(\'b\')"}"""

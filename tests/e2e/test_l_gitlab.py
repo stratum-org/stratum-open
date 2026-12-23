@@ -381,6 +381,20 @@ def test_a_finding_stays_while_gitlab_leaves_out_its_files_diff(gl, fake_model, 
     assert seen[2] == (["triage: ready"], "success", True)
 
 
+def test_a_finding_stays_while_its_check_cant_read_the_file(gl, fake_model):
+    lines, seen = ["import pickle", "def load(data):", "    return pickle.loads(data)"], []
+    gl.add_mr(7, diff=diffs.added("app/run.py", lines))
+    for n, more in enumerate(([], ["def ("], ["def ("])):
+        text = [*lines, *more] if n < 2 else ["import json", *more]
+        gl.move_head(7, head := str(n) * 40, diffs.added("app/run.py", text))
+        gl.files[("app/run.py", head)] = "\n".join(text) + "\n"
+        assert ci.main(env_for(gl, fake_model)) == 0
+        [thread] = gl.threads(7)
+        seen.append(("`bandit/B301 in app/run.py`" in gl.summary_notes(7)[0]["body"], thread["notes"][0]["body"]))
+    assert [kept for kept, _ in seen] == [False, True, False]
+    assert publish.RESOLVED_MARKER not in seen[1][1] and "Resolved: the code this was about has changed." in seen[2][1]
+
+
 def test_an_empty_file_is_not_a_binary_one_so_emptying_it_clears_its_finding(gl, fake_model):
     gl.set_policy("triage:\n  enabled: true\n")
     gl.add_mr(7, diff=diffs.added("app/run.py", ["def run(x):", "    return eval(x)"]))

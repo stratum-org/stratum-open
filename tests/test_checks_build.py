@@ -17,6 +17,7 @@ from stratum_open.checks import clippy, go_vet, run_checks, tools
 from stratum_open.checks.tools import Worktree
 from stratum_open.diff import parse_diff
 from stratum_open.engine import analyze
+from stratum_open.github import publish
 from stratum_open.policy import Policy, parse_policy
 from stratum_open.runner import Context, review_pull, worktree_for
 
@@ -563,6 +564,70 @@ def test_staticcheck_that_doesnt_run_says_so(monkeypatch, tmp_path):
     notes = []
     go_vet.check(files, Worktree(str(root)), notes)
     assert notes == []
+
+
+VET = "vet: a.go:7:2: undefined: Printz\n"
+
+
+@pytest.mark.parametrize("vet, static, unread", [
+    ((0, "", ""), (0, "", ""), {"go-vet/": {"a_windows.go"}, "staticcheck/": {"a_windows.go"}}),
+    ((0, "", ""), (2, "", ""), {"go-vet/": {"a_windows.go"}, "staticcheck/": {"a.go", "a_windows.go"}}),
+    ((1, "", VET), None, {"go-vet/": {"a.go", "a_windows.go"}, "staticcheck/": {"a.go", "a_windows.go"}}),
+    ((0, "", ""), None, {"go-vet/": {"a.go", "a_windows.go"}, "staticcheck/": {"a.go", "a_windows.go"}}),
+], ids=["both ran", "staticcheck didn't", "neither did", "staticcheck took too long"])
+def test_the_files_go_vet_and_staticcheck_didnt_read_are_kept_apart(monkeypatch, tmp_path, vet, static, unread):
+    installed(monkeypatch, "go", "staticcheck")
+    root = write(go_module(tmp_path), {"a_windows.go": GO_FILE})
+    fake_run(monkeypatch, vet, static, go_list=json.dumps({"Dir": str(root), "GoFiles": ["a.go"], "IgnoredGoFiles": ["a_windows.go"]}))
+    if static is None:
+        def slow(*args):
+            raise tools.Skipped("staticcheck took longer than 1 s.")
+
+        monkeypatch.setattr(go_vet, "staticcheck", slow)
+    unchecked = {}
+    go_vet.check(parse_diff(new_file("a.go", GO_FILE) + new_file("a_windows.go", GO_FILE)), Worktree(str(root)), [], unchecked)
+    assert unchecked == unread
+
+
+@pytest.mark.parametrize("why", ["doesn't build", "too slow", "no checkout", "refused", "not installed", "no module"])
+@pytest.mark.parametrize("rule, path, text", [("go-vet/printf", "a.go", GO_FILE), ("clippy/eq_op", "src/lib.rs", RUST_FILE)], ids=["go vet", "Clippy"])
+def test_what_a_tool_that_builds_found_stays_until_it_builds_again(monkeypatch, tmp_path, rule, path, text, why):
+    go = path == "a.go"
+    root, worktree = (go_module if go else rust_crate)(tmp_path), Worktree(str(tmp_path))
+    monkeypatch.setattr("stratum_open.runner.worktree_for", lambda ctx, pull: worktree)
+    monkeypatch.setattr("stratum_open.checks.bandit.available", lambda: False)
+    gh = FakeGitHub(diff=new_file(path, text))
+    policy = parse_policy("triage: {enabled: true}\nchecks: {go_vet: true, clippy: true}\n")
+
+    def review(run=None):
+        installed(monkeypatch, "go", "cargo")
+        fake_run(monkeypatch, *([run] if run else []))
+        if why == "too slow" and not run:
+            monkeypatch.setattr(tools, "run", slow)
+        if why == "not installed" and not run:
+            installed(monkeypatch)
+        rules = [f.rule for f in review_pull(Context(gh=gh, policy=policy, model=None, bot="stratum[bot]", log=lambda line: None), 7).findings]
+        return rules, gh.labels[7], gh.checks[-1]["conclusion"], [publish.RESOLVED_MARKER in t["comments"][0]["body"] for t in gh.threads]
+
+    def slow(command, *, cwd, timeout, name, env=None):
+        raise tools.Skipped(f"{name} took longer than {timeout:.0f} s.")
+
+    found = (0, vet_report(root, ("printf", path, 7, "wrong type")), "") if go else (0, clippy_message(path, 4, "clippy::eq_op"), "")
+    first = review(found)
+    assert first[0] == [rule] and first[3] == [False]
+    gh.move_head(7, "b" * 40, gh.diff + new_file("b.txt", "b\n"))
+    worktree = {"no checkout": None, "refused": Worktree(str(root), "the PR comes from a fork.")}.get(why, worktree)
+    if why == "no module":
+        (root / ("go.mod" if go else "Cargo.toml")).unlink()
+    if why == "doesn't build":
+        assert review((1, "", VET) if go else (101, "", "error: could not compile")) == first
+    else:
+        assert review() == first
+    assert f"`{rule} in {path}`" in gh.issue_comments_[7][-1]["body"]
+    worktree = Worktree(str((go_module if go else rust_crate)(tmp_path)))
+    gh.move_head(7, "c" * 40, gh.diff + new_file("c.txt", "c\n"))
+    rules, _, _, closed = review((0, "", ""))
+    assert rules == [] and closed == [True] and "Fixed: the check no longer finds this." in gh.threads[0]["comments"][0]["body"]
 
 
 class FakeProcess:

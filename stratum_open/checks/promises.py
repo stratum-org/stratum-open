@@ -106,17 +106,18 @@ def worth_reading(file: FileDiff) -> bool:
     return any(match and match.group(1) not in _KEYWORDS for match in (_STARTS_WITH_CALL.match(text) for _, text in file.added()))
 
 
-def check(files: list[FileDiff], contents: dict[str, str] | None = None) -> list[Finding]:
-    if not contents or not available():
-        return []
+def check(files: list[FileDiff], contents: dict[str, str] | None = None, failed: set[str] | None = None) -> list[Finding]:
+    """`failed` gets the files whose full text there's none of, or can't be parsed."""
     findings: list[Finding] = []
     for file in files:
-        text = contents.get(file.path)
+        text = (contents or {}).get(file.path)
         added = {number for number, _ in file.added()}
-        if text is None or not added or not reads(file.path) or file.status == "deleted" or len(text) > MAX_CHARS:
+        if not added or not reads(file.path) or file.status == "deleted":
             continue
-        root = parse(file.path, text)
+        root = parse(file.path, text) if text is not None and len(text) <= MAX_CHARS and available() else None
         if root is None:
+            if failed is not None and worth_reading(file):
+                failed.add(file.path)
             continue
         # Each removed await, with a new-file line from its hunk to place it in a class or function.
         removed = [(_anchor(hunk), re.sub(r"[\s?]", "", m.group(1))) for hunk in file.hunks for line in hunk.lines

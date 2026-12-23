@@ -104,14 +104,16 @@ def wanted(file: FileDiff) -> bool:
     return extension(file.path) == ".go" and not is_test_path(file.path) and "vendor" not in file.path.split("/")[:-1]
 
 
-def check(files: list[FileDiff], worktree: tools.Worktree | None, notes: list[str]) -> list[Finding]:
+def check(files: list[FileDiff], worktree: tools.Worktree | None, notes: list[str], unchecked: dict[str, set[str] | None] | None = None) -> list[Finding]:
+    unchecked = unchecked if unchecked is not None else {}
     return tools.check(
-        files, worktree, notes, name="go vet", installed=available(), install="`go` isn't on PATH.",
-        wanted=wanted, marker="go.mod", max_roots=MAX_MODULES, timeout=TIMEOUT_SECONDS, run_root=partial(run_module, notes=notes),
+        files, worktree, notes, unchecked, name="go vet", rules=("go-vet/", "staticcheck/"), installed=available(), install="`go` isn't on PATH.",
+        wanted=wanted, marker="go.mod", max_roots=MAX_MODULES, timeout=TIMEOUT_SECONDS, run_root=partial(run_module, notes=notes, unchecked=unchecked),
     )
 
 
-def run_module(worktree: str, root: str, paths: list[str], seconds: float, notes: list[str]) -> tuple[list[tools.Issue], str]:
+def run_module(worktree: str, root: str, paths: list[str], seconds: float, notes: list[str],
+               unchecked: dict[str, set[str] | None]) -> tuple[list[tools.Issue], str]:
     """go vet, then staticcheck if it's installed and time is left, on the
     packages holding `paths`, from the module at `root`. `notes` gets a line
     naming those of `paths` that aren't built on this machine."""
@@ -131,10 +133,14 @@ def run_module(worktree: str, root: str, paths: list[str], seconds: float, notes
         # Given one package with no file to build here, go vet stops before it checks any.
         packages = built
         issues, problem = vet(worktree, folder, packages, seconds - (time.monotonic() - started))
+    read = set() if problem else set(paths) - excluded
     left = seconds - (time.monotonic() - started)
     if find_program("staticcheck") is not None and not problem and left > 1:
         found, problem = staticcheck(worktree, folder, packages, left)
         issues += found
+        if not problem:
+            unchecked["staticcheck/"] -= read
+    unchecked["go-vet/"] -= read  # not sooner: staticcheck running out of time drops go vet's issues too
     return issues, problem
 
 

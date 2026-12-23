@@ -9,6 +9,7 @@ import itertools
 import json
 import re
 from datetime import datetime, timezone
+from pathlib import Path
 
 import pytest
 import requests
@@ -17,7 +18,7 @@ from fakes import FakeGitHub, FakeModel
 from stratum_open import runner
 from stratum_open.checks import PackageInfo, PackageLookup, bandit, dependencies, run_checks
 from stratum_open.diff import WITHHELD, parse_diff
-from stratum_open.engine import PATH_RULES, settle
+from stratum_open.engine import PATH_RULES, analyze, settle
 from stratum_open.findings import Finding
 from stratum_open.github import commands, publish
 from stratum_open.github.api import GitHubError
@@ -1865,3 +1866,256 @@ def test_the_summary_says_when_a_finding_on_a_file_nobody_can_read_may_be_lost(o
     assert pr.review()[0] == ["code/shell"] and not saved(pr)[1]
     pr.push(unsent("z/deploy.py"), "z/deploy.py")
     assert pr.review()[0] == ["code/shell"] and "What an earlier review found there stays." in pr.gh.issue_comments(7)[-1]["body"]
+
+
+# ── a check that didn't look ─────────────────────────────────────────────
+
+
+PICKLE = ["import pickle", "", "def load(data):", "    return pickle.loads(data)"]
+UNKNOWN = ["def load(data):", "    return undefined_name(data)"]
+UNAWAITED = ["async def f(client):", "    await client.send(1)", "    client.send(2)"]
+PROMISE = ["async function f(client) {", "  await client.send(1);", "  client.send(2);", "}"]
+OFF = "Hidden: this project has turned this check off."
+
+
+def put(pr, path, *lines, beside=""):
+    """Pushes a new file with these lines, whose text can be read too."""
+    pr.push(new_file(path, *lines) + beside, path)
+    pr.gh.files[path, pr.gh.pulls[7]["head"]["sha"]] = "\n".join(lines) + "\n"
+
+
+def looked(path, *lines, policy="", **context):
+    """A PR with this file, reviewed, and what the review said."""
+    pr = PR("", "checks: {ruff: true, floating_promises: true, heuristics: true, weakened_tests: true, install_time: true, unknown_names: true, removed_names: true}\n" + policy, **context)
+    put(pr, path, *lines)
+    return pr, pr.review()
+
+
+def boom(*args, **kwargs):
+    raise RuntimeError("boom")
+
+
+def forget(pr):
+    """Takes the findings out of the state, as when it had no room for them."""
+    state, comment = pr.state(), pr.gh.issue_comments(7)[-1]
+    state.findings = []
+    comment["body"] = publish.replace_state(comment["body"], state)
+
+
+CHECKS = [
+    ("protected paths", "paths.check", "paths/always-human", "app/a.py", ["x = 1"]),
+    ("risky code patterns", "patterns.check", "code/shell", "app/a.py", SHELL),  # Bandit says it of that line too
+    ("missing await", "awaits.check", "code/missing-await", "app/a.py", UNAWAITED),
+    ("await on a plain file", "awaits.check_sync_files", "code/await-sync-file", "app/a.py", ["async def f():", "    with open('a') as h:", "        await h.read()"]),
+    ("workflow", "workflows.check", "workflow/write-all", ".github/workflows/ci.yml", ["on: push", "permissions: write-all"]),
+    ("coding-agent files", "agents.check_instruction_files", "agents/instructions", "AGENTS.md", ["Be brief."]),
+    ("hidden Unicode", "agents.check_hidden_unicode", "unicode/hidden", "app/a.py", ['admin = "user\u202e"']),
+    ("dependency", "dependencies.check", "deps/new", "requirements.txt", ["leftpadx==1.0"]),
+    ("Bandit", "bandit.check", "bandit/B301", "app/a.py", PICKLE),
+    ("Ruff", "ruff.check", "ruff/F821", "app/a.py", UNKNOWN),
+    ("floating promise", "promises.check", "code/floating-promise", "app/a.js", PROMISE),
+    ("heuristics", "heuristics.check", "heuristic/auth-path", "app/auth/login.py", ["x = 1"]),
+    ("weakened tests", "tests_weakened.check", "tests/only", "app/a.test.js", ["it.only('adds', () => {", "  expect(add(1, 1)).toBe(2)", "})"]),
+    ("install-time code", "install_time.check", "install/pipe-to-shell", "Dockerfile", ["FROM a", "RUN curl https://x.sh | sh"]),
+]
+
+
+@pytest.mark.parametrize("name, function, rule, path, lines", CHECKS, ids=[name for name, *_ in CHECKS])
+def test_a_finding_stays_while_its_check_doesnt_run(monkeypatch, name, function, rule, path, lines):
+    policy = 'always_human: {paths: ["app/a.py"]}\n' if rule == "paths/always-human" else ""
+    pr, (rules, *verdict) = looked(path, *lines, policy=policy)
+    assert rule in rules
+    threads = pr.threads()
+    with monkeypatch.context() as broken:
+        broken.setattr(f"stratum_open.checks.{function}", boom)
+        for n in range(2):
+            put(pr, path, *lines, beside=new_file("b.txt", f"{n}"))
+            now, *same = pr.review()
+            assert sorted(now) == sorted([*rules, "checks/error"]) and same == verdict and pr.threads() == threads
+            body = pr.gh.issue_comments(7)[-1]["body"]
+            assert f"The {name} check didn't run" in body
+            assert f"Kept from an earlier review, since the check didn't read the file this time: `{rule} in {path}`" in body
+    pr.push(new_file("b.txt", "b"), path, "b.txt")
+    assert rule not in pr.review()[0] and all(closed == FIXED for _, closed in pr.threads())
+
+
+@pytest.mark.parametrize("path, lines, rule, more", [
+    ("app/a.py", PICKLE, "bandit/B301", ["x = " + " + ".join(["1"] * 990)]),
+    ("app/a.py", PICKLE, "bandit/B301", ["def ("]),
+    ("app/a.py", PICKLE, "bandit/B301", None),
+    ("app/a.py", UNKNOWN, "ruff/F821", ["def ("]),
+    ("app/a.py", UNKNOWN, "ruff/F821", ["#" + "x" * 1_000_000]),
+    ("app/a.py", UNKNOWN, "ruff/F821", None),
+    ("app/a.py", UNAWAITED, "code/missing-await", ["def ("]),
+    ("app/a.py", UNAWAITED, "code/missing-await", None),
+    ("app/a.py", ["async def f():", "    with open('a') as h:", "        await h.read()"], "code/await-sync-file", ["def ("]),
+    ("app/a.py", ["async def f():", "    with open('a') as h:", "        await h.read()"], "code/await-sync-file", None),
+    ("app/a.js", PROMISE, "code/floating-promise", ["function ("]),
+    ("app/a.js", PROMISE, "code/floating-promise", None),
+], ids=["Bandit, long code", "Bandit, syntax", "Bandit, no text", "Ruff, syntax", "Ruff, too long", "Ruff, no text",
+        "missing await, syntax", "missing await, no text", "await on a plain file, syntax", "await on a plain file, no text", "floating promise, syntax", "floating promise, no text"])
+def test_a_finding_stays_while_its_check_cant_read_the_file(path, lines, rule, more):
+    pr, first = looked(path, *lines)
+    assert rule in first[0]
+    put(pr, path, *lines, *(more or ["", ""]))
+    if more is None:  # as when GitHub answers 502
+        pr.gh.files.clear()
+    rules, *verdict = pr.review()
+    assert rule in rules and verdict == [*first[1:]] and not any(closed for _, closed in pr.threads())
+    assert f"`{rule} in {path}`" in pr.gh.issue_comments(7)[-1]["body"]
+    forget(pr)
+    assert rule not in pr.review()[0] and not any(closed for _, closed in pr.threads())  # it can't be repeated, but isn't called fixed
+    put(pr, path, "x = 1")
+    pr.review()
+    assert all(closed == FIXED for _, closed in pr.threads())
+
+
+@pytest.mark.parametrize("path, lines, rule", [
+    (".github/workflows/ci.yml", ["on:", "  pull_request_target:", "jobs:", "  t:", "    runs-on: ubuntu-latest", "    steps:",
+                                  f"      - uses: actions/checkout@{'a' * 40}", "        with:", "          ref: ${{ github.event.pull_request.head.sha }}"], "workflow/pwn-request"),
+    ("pyproject.toml", ["[project]", 'name = "x"', "dependencies = [", '  "requests",', '  "leftpadx",'], "deps/new"),
+])
+def test_a_finding_that_takes_more_than_the_diff_stays_while_the_file_cant_be_read(path, lines, rule):
+    last = len(lines)
+    pr = PR(f"diff --git a/{path} b/{path}\n--- a/{path}\n+++ b/{path}\n@@ -{last - 1} +{last - 1},2 @@\n {lines[-2]}\n+{lines[-1]}\n")
+    pr.gh.files[path, "a" * 40] = "\n".join(lines) + "\n"
+    first = pr.review()
+    assert rule in first[0]
+    pr.push(pr.gh.diff + new_file("b.txt", "b"), "b.txt")
+    assert pr.review() == first and not any(closed for _, closed in pr.threads())
+    pr.push(pr.gh.diff.replace(lines[-1], lines[-1].replace("leftpadx", "requests").replace("head.sha", "base.sha")), path)
+    pr.gh.files[path, pr.gh.pulls[7]["head"]["sha"]] = "\n".join(lines).replace("leftpadx", "requests").replace("head.sha", "base.sha") + "\n"
+    assert rule not in pr.review()[0] and FIXED in [closed for _, closed in pr.threads()]
+
+
+@pytest.mark.parametrize("tool, rule, lines", [("bandit", "bandit/B301", PICKLE), ("ruff", "ruff/F821", UNKNOWN)])
+def test_a_finding_stays_when_its_tool_is_gone_or_reads_no_more_files(monkeypatch, tool, rule, lines):
+    pr, first = looked("app/a.py", *lines)
+    with monkeypatch.context() as gone:
+        gone.setattr(f"stratum_open.checks.{tool}.available", lambda: False)
+        put(pr, "app/a.py", *lines, "")
+        assert rule in pr.review()[0] and not any(closed for _, closed in pr.threads())
+    monkeypatch.setattr(f"stratum_open.checks.{tool}.MAX_FILES", 0)
+    put(pr, "app/a.py", *lines)
+    assert pr.review() == first and not any(closed for _, closed in pr.threads())
+
+
+def test_a_finding_goes_with_its_line_or_its_file_while_its_check_doesnt_run(monkeypatch):
+    deleted = "diff --git a/app/a.py b/app/a.py\ndeleted file mode 100644\n--- a/app/a.py\n+++ /dev/null\n@@ -1 +0,0 @@\n-x = 0\n"
+    for after, why in ((new_file("app/a.py", *PICKLE[:3], "    return json.loads(data)"), CHANGED), (deleted, CHANGED), (new_file("b.txt", "b"), FIXED)):
+        pr, _ = looked("app/a.py", *PICKLE)
+        with monkeypatch.context() as broken:
+            broken.setattr(bandit, "check", boom)
+            pr.push(after, "app/a.py")
+            assert pr.review()[0] == ["checks/error"] and pr.threads() == [("Bandit B301: blacklist", why)]
+
+
+def test_a_finding_moves_with_its_file_while_its_check_doesnt_run(monkeypatch):
+    pr, first = looked("app/a.py", *PICKLE)
+    monkeypatch.setattr(bandit, "check", boom)
+    pr.push(renamed("app/a.py", "lib/a.py", *PICKLE), "app/a.py", "lib/a.py")
+    assert pr.review()[0] == [*first[0], "checks/error"] and pr.threads() == [("Bandit B301: blacklist", "")]
+    assert [f["path"] for f in pr.state().findings if f["rule"] == "bandit/B301"] == ["lib/a.py"]
+    pr.push(renamed("app/a.py", "src/a.py", *PICKLE), "lib/a.py", "src/a.py")
+    forget(pr)
+    pr.review()
+    assert pr.threads() == [("Bandit B301: blacklist", "")]
+
+
+@pytest.mark.parametrize("how", ["reply", "rule"])
+def test_a_finding_kept_for_a_check_that_didnt_run_can_be_ignored(monkeypatch, how):
+    pr, _ = looked("app/a.py", *PICKLE)
+    monkeypatch.setattr(bandit, "check", boom)
+    put(pr, "app/a.py", *PICKLE, "")
+    pr.review()
+    pr.comment("/stratum ignore" + " bandit/B301" * (how == "rule"), reply_to="" if how == "rule" else "Bandit B301: blacklist")
+    for _ in range(2):
+        [(_, why)] = pr.threads()
+        assert why.startswith("Ignored") and "Kept from an earlier review" not in pr.gh.issue_comments(7)[-1]["body"]
+        assert pr.review()[0] == ["checks/error"]
+
+
+def test_the_checks_posted_early_keep_what_a_check_that_didnt_run_found(monkeypatch):
+    pr, _ = looked("app/a.py", *PICKLE)
+    monkeypatch.setattr(bandit, "check", boom)
+    put(pr, "app/a.py", *PICKLE, "")
+    pr.gh.start_check_run = lambda *_: {"id": 1}
+    early = post_early(pr.ctx(), 7)
+    assert [f.rule for f in early.findings] == ["bandit/B301", "checks/error"] and "`bandit/B301 in app/a.py`" in early.summary
+    assert pr.threads() == [("Bandit B301: blacklist", "")]
+
+
+def test_what_another_run_found_meanwhile_stays_when_the_check_didnt_run_in_this_one(monkeypatch):
+    check, runs = bandit.check, iter([boom])
+    monkeypatch.setattr(bandit, "check", lambda *args, **kwargs: next(runs, check)(*args, **kwargs))
+    pr = PR("")
+    put(pr, "app/a.py", *PICKLE)
+    pr.midway(pr.review)
+    assert pr.review()[0] == ["bandit/B301", "checks/error"] and pr.threads() == [("Bandit B301: blacklist", "")]
+
+
+@pytest.mark.parametrize("name, function, rule, diff", [
+    ("module boundaries", "boundaries.forbid_rules", "boundaries/forbidden", new_file("app/api/a.py", "from app.db import store")),
+    ("unknown names", "unknown_names._check", "code/unknown-name", new_file("app/api/a.py", "from app.db import nothing")),
+    ("removed names", "removed_names._check", "code/removed-name",
+     "diff --git a/app/db.py b/app/db.py\n--- a/app/db.py\n+++ b/app/db.py\n@@ -1,2 +1 @@\n store = 1\n-old = 2\n"),
+])
+def test_a_finding_stays_while_the_check_that_reads_the_repository_doesnt_run(monkeypatch, tmp_path, name, function, rule, diff):
+    for path, text in {"__init__.py": "", "api/__init__.py": "", "db.py": "store = 1\nold = 2\n", "main.py": "from app.db import old\n"}.items():
+        (tmp_path / "app" / path).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / "app" / path).write_text(text, encoding="utf-8")
+    pr = PR(diff, 'checks: {unknown_names: true, removed_names: true}\nboundaries: {modules: {api: ["app/api/**"], db: ["app/db.py"]}, forbid: ["api -> db"]}\n',
+            checkout=str(tmp_path))
+    rules, *verdict = pr.review()
+    assert rule in rules
+    path = "app/db.py" if rule == "code/removed-name" else "app/api/a.py"
+    with monkeypatch.context() as broken:
+        broken.setattr(f"stratum_open.repo.{function}", boom)
+        pr.push(diff + new_file("b.txt", "b"), "b.txt")
+        now, *same = pr.review()
+        assert sorted(now) == sorted([*rules, "checks/error"]) and same == verdict and not any(closed for _, closed in pr.threads())
+        body = pr.gh.issue_comments(7)[-1]["body"]
+        assert f"The {name} check didn't run" in body and f"didn't read the file this time: `{rule} in {path}`\n" in body  # and no other check's
+    pr.push(new_file("b.txt", "b"), path)
+    assert pr.review()[0] == [] and all(closed == FIXED for _, closed in pr.threads())
+
+
+def test_a_check_that_reads_the_repository_and_didnt_run_keeps_no_other_checks_findings(monkeypatch, tmp_path):
+    (tmp_path / "db.py").write_text("store = 1\n", encoding="utf-8")
+    boundaries = 'boundaries: {modules: {api: ["api/**"], db: ["db.py"]}, forbid: ["api -> db"]}\n'
+    pr = PR(new_file("api/a.py", "from db import store"), boundaries, checkout=str(tmp_path))
+    assert pr.review()[0] == ["boundaries/forbidden"]
+    pr.context["policy"] = parse_policy("checks: {unknown_names: true}\n" + boundaries.replace("api -> db", "db -> api"))
+    monkeypatch.setattr("stratum_open.repo.unknown_names._check", boom)
+    assert pr.review()[0] == ["checks/error"] and [closed for _, closed in pr.threads()] == [FIXED]
+
+
+@pytest.mark.parametrize("path, lines, rule", [
+    ("app/a.py", UNAWAITED, "code/missing-await"),
+    ("app/a.py", ["async def f():", "    with open('a') as h:", "        await h.read()"], "code/await-sync-file"),
+    ("app/a.js", PROMISE, "code/floating-promise"),
+])
+def test_a_file_whose_text_a_check_has_no_use_for_counts_as_read(path, lines, rule):
+    pr, first = looked(path, *lines)
+    assert first[0] == [rule]
+    pr.push(new_file(path, "x = 1"), path)  # its text isn't given, as it isn't asked for
+    pr.review()
+    assert [closed for _, closed in pr.threads()] == [FIXED]
+
+
+def test_a_finding_isnt_called_fixed_when_the_policy_turned_its_check_off():
+    pr, first = looked("app/a.py", *PICKLE)
+    pr.context["policy"] = parse_policy("triage:\n  enabled: true\nchecks:\n  bandit: false\n")
+    assert pr.review() == ([], READY, "success") and pr.threads() == [("Bandit B301: blacklist", OFF)]
+    pr.context["policy"] = parse_policy("triage:\n  enabled: true\n")
+    assert pr.review() == first and pr.threads()[-1] == ("Bandit B301: blacklist", "")
+
+
+def test_every_rule_of_the_checks_belongs_to_one_that_can_say_it_didnt_look():
+    page = (Path(__file__).parents[1] / "docs" / "checks.md").read_text(encoding="utf-8")
+    rules = set(re.findall(r"^\| `([a-z]+/[a-z-]+)` \|", page, re.M))
+    rules = {rule for rule in rules if not rule.startswith("checks/")}
+    on = parse_policy("checks: {ruff: true, shellcheck: true, actionlint: true, go_vet: true, clippy: true, floating_promises: true, "
+                      "heuristics: true, weakened_tests: true, install_time: true, unknown_names: true, removed_names: true}")
+    unchecked = analyze(title="", description="", files=[], policy=on, model=None).unchecked
+    assert len(rules) > 30 and not {rule for rule in rules if not any(map(rule.startswith, unchecked))} and None not in unchecked.values()

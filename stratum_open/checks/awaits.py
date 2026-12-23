@@ -34,7 +34,8 @@ _AWAITED_LOOP = re.compile(r"^[ \t]*async\s+for\s.*\sin[\s(]+await\s+([A-Za-z_][
 _ASYNC_DEF = re.compile(r"^\s*async\s+def\s")
 
 
-def check(files: list[FileDiff], contents: dict[str, str] | None = None) -> list[Finding]:
+def check(files: list[FileDiff], contents: dict[str, str] | None = None, failed: set[str] | None = None) -> list[Finding]:
+    """`failed` gets the files whose full text there's none of, or can't be parsed."""
     findings: list[Finding] = []
     for file in files:
         if extension(file.path) != ".py" or file.status == "deleted":
@@ -56,6 +57,8 @@ def check(files: list[FileDiff], contents: dict[str, str] | None = None) -> list
             hits = _from_tree(tree, added, [(_anchor(hunk), name) for hunk, names in removed for name in names], loops)
         else:
             hits = _from_lines(removed, added)
+            if failed is not None and touches_async(file):
+                failed.add(file.path)
         findings.extend(_finding(file.path, number, name) for number, name in sorted(set(hits)))
     return findings
 
@@ -193,17 +196,21 @@ SYNC_FILE_RULE = "code/await-sync-file"
 _FILE_METHODS = {"read", "readline", "readlines", "write", "writelines", "close", "flush", "seek", "tell", "truncate"}
 
 
-def check_sync_files(files: list[FileDiff], contents: dict[str, str] | None = None) -> list[Finding]:
+def check_sync_files(files: list[FileDiff], contents: dict[str, str] | None = None, failed: set[str] | None = None) -> list[Finding]:
     """The opposite mistake: `await` on a method of a plain file from the
     builtin `open()`. Its `read()` returns bytes and `close()` None, so the
     `await` raises TypeError. Needs the full text, and stays quiet in a file
-    that defines or imports its own `open` (aiofiles, anyio)."""
+    that defines or imports its own `open` (aiofiles, anyio). `failed`: as in
+    `check`."""
     findings: list[Finding] = []
     for file in files:
         if extension(file.path) != ".py" or file.status == "deleted":
             continue
         added = {number for number, _ in file.added()}
-        tree = _parse((contents or {}).get(file.path) or "") if added else None
+        text = (contents or {}).get(file.path)
+        tree = _parse(text) if added and text is not None else None
+        if tree is None and added and failed is not None and touches_async(file):
+            failed.add(file.path)
         if tree is None or _shadows_open(tree):
             continue
         # A class's `self.` files are matched against its methods' awaits; a

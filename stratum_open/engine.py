@@ -59,6 +59,8 @@ class EngineResult:
     check_notes: list[str] = field(default_factory=list)  # coverage lines: the checks that couldn't run or finish (go vet, Clippy), or read a file, and why
     found: list[Finding] = field(default_factory=list)  # every finding, before `settle` left out any for another, or as ignored or muted
     unanswered: list[str] = field(default_factory=list)  # dependencies no registry, or OSV, answered about; what `previous` says of them stays
+    # How a check's rules start -> the files it was to read and didn't, whose findings in `previous` stay; None when the policy has it off.
+    unchecked: dict[str, set[str] | None] = field(default_factory=dict)
 
     @property
     def answered(self) -> bool:
@@ -106,8 +108,8 @@ def analyze(
       paths the chunked review packs before the rest (files read again).
     - `previous`: the last review's findings (as saved by `state_finding`, with
       their `snippet`); the model's whose code is still there are carried over,
-      and so are the checks' about a dependency that can't be looked up now, and
-      all those on a file with no diff to read.
+      and so are the checks' about a dependency that can't be looked up now, those
+      on a file their check didn't read, and all those on a file with no diff.
     - `notes`, `guidance`: context for the prompt (history notes; the team's
       own docs and examples). `file_notes`: notes for one file's own call in
       the per-file passes, by path.
@@ -120,13 +122,20 @@ def analyze(
       `conclusion(findings, score, complete)`: replace the defaults.
     """
     from stratum_open.checks import run_checks, unreadable
+    from stratum_open.checks.tools import listed
 
     policy, profile, profile_why, model_settings = _effective_policy(policy, model)
     registry = lookup if policy.dependencies.registry_lookup else None
     check_notes: list[str] = []
     unanswered: list[str] = []
+    unchecked: dict[str, set[str] | None] = {}
     checks = run_checks(files, policy, lookup=registry, contents=contents, pr_text=f"{title}\n{description or ''}",
-                        worktree=worktree, notes=check_notes, previous=previous or [], unanswered=unanswered)
+                        worktree=worktree, notes=check_notes, previous=previous or [], unanswered=unanswered, unchecked=unchecked)
+    # The caller runs these three; one that raised is a finding too.
+    raised = {f.title for f in extra_findings if f.rule == "checks/error"}
+    for name, rule, on in (("module boundaries", "boundaries/", True), ("unknown names", "code/unknown-name", policy.checks.unknown_names),
+                           ("removed names", "code/removed-name", policy.checks.removed_names)):
+        unchecked[rule] = None if not on else {f.path for f in files} if f"The {name} check didn't run" in raised else set()
 
     result: ReviewResult | None = None
     large: LargeReview | None = None
@@ -174,7 +183,7 @@ def analyze(
     reviewed_now = set(result.packed.reviewed + result.packed.clipped) if result and result.packed and result.ran else set()
     reviewed_now |= set(large.reviewed) if large else set()
     reviewed_now -= unread
-    carried, gone = carry(previous or [], files, {f.fingerprint for f in found if f.rule not in exclude_rules}, reviewed_now)
+    carried, gone = carry(previous or [], files, {f.fingerprint for f in found if f.rule not in exclude_rules}, reviewed_now, unchecked)
     below = [f for f in carried if f.source == "model" and not shown(f, policy)]  # the policy's bar may have risen since
     for finding in below:
         carried.remove(finding)
@@ -182,8 +191,12 @@ def analyze(
             gone[finding.fingerprint] = f"Hidden: this project shows the model's findings from {policy.review.min_severity} severity up."
         else:  # `review.quiet` was turned on since
             gone[finding.fingerprint] = "Hidden: this project's reviews leave out comments like this one, which don't name a defect."
-    found += carried
+    # A check's go first: what they took a line from in the last review doesn't take it from them now.
+    found = [f for f in carried if f.source == "check"] + found + [f for f in carried if f.source != "check"]
     kept, excluded = settle(found, exclude_fingerprints, exclude_rules, reported(previous or []))
+    repeated = dict.fromkeys(f"{f.rule} in {f.path}" for f in kept if f in carried and f.path in (skipped_by(f.rule, unchecked) or ()))
+    if repeated:
+        check_notes.append(f"Kept from an earlier review, since the check didn't read the file this time: {listed(list(repeated))}")
     settled = {f.fingerprint for f in kept + excluded}
     for finding in found:
         if finding.fingerprint not in settled:
@@ -203,7 +216,7 @@ def analyze(
     total = score(kept, bonus) if score is not None else max(0, min(100, risk_score(kept) + bonus))
     verdict = conclusion(kept, total, complete) if conclusion is not None else default_conclusion(kept, complete, policy, total)
     return EngineResult(kept, gone, excluded + below, result, policy, profile, profile_why, total, verdict, complete, large=large,
-                        unread=unread, model_settings=model_settings, check_notes=check_notes, found=found, unanswered=unanswered)
+                        unread=unread, model_settings=model_settings, check_notes=check_notes, found=found, unanswered=unanswered, unchecked=unchecked)
 
 
 def reported(previous: list[dict[str, Any]]) -> set[str]:
@@ -300,9 +313,16 @@ def still_there(prior: list[dict], files: list[FileDiff]) -> list[dict]:
     return [data for data in prior if data.get("fingerprint") in kept]
 
 
-def carry(prior: list[dict], files: list[FileDiff], current: set[str], reviewed_now: set[str]) -> tuple[list[Finding], dict[str, str]]:
+def skipped_by(rule: str, unchecked: dict[str, set[str] | None] | None) -> set[str] | None:
+    """What `unchecked` (see `EngineResult`) has for the check with this rule."""
+    return next((paths for start, paths in (unchecked or {}).items() if rule.startswith(start)), set())
+
+
+def carry(prior: list[dict], files: list[FileDiff], current: set[str], reviewed_now: set[str],
+          unchecked: dict[str, set[str] | None] | None = None) -> tuple[list[Finding], dict[str, str]]:
     """Prior model findings whose code is still there (re-anchored to where it
-    is now), and the fingerprints of those whose code changed. All those on a
+    is now), and the fingerprints of those whose code changed; the same for a
+    check's on a file it didn't read (`unchecked`). All those on a
     file with no diff to read stay as they were, and so do the checks', but
     for those about its path alone: even if it moved to where they read all of
     its text, some read only the diff."""
@@ -311,7 +331,8 @@ def carry(prior: list[dict], files: list[FileDiff], current: set[str], reviewed_
     for data in prior:
         file = by_path.get(data.get("path", ""))
         if not data.get("fingerprint") or not (
-                data.get("source") == "model" or file is not None and file.no_diff and data.get("rule") not in PATH_RULES):
+                data.get("source") == "model" or file is not None and file.no_diff and data.get("rule") not in PATH_RULES
+                or data.get("path") in (skipped_by(str(data.get("rule")), unchecked) or ())):
             continue
         fp = data["fingerprint"]
         if fp in current:
@@ -324,7 +345,7 @@ def carry(prior: list[dict], files: list[FileDiff], current: set[str], reviewed_
         except (TypeError, ValueError):  # state written by an older release, or damaged
             continue
         snippet = data.get("snippet") if isinstance(data.get("snippet"), str) else ""
-        if file.no_diff:
+        if file.no_diff or finding.source == "check" and not snippet.strip():  # there's no telling whether its code has changed
             finding.path = file.path
         elif finding.line_start is not None and snippet.strip():
             located = _where_now(finding, snippet, file)

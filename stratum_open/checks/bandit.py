@@ -99,8 +99,9 @@ def plan(files: list[FileDiff], contents: dict[str, str] | None) -> tuple[list[s
     return read, [file.path for file in candidates if file.path not in read]
 
 
-def check(files: list[FileDiff], contents: dict[str, str] | None = None, *, keep_low: bool = False, notes: list[str] | None = None) -> list[Finding]:
-    """`notes` gets a coverage line naming the files Bandit failed on."""
+def check(files: list[FileDiff], contents: dict[str, str] | None = None, *, keep_low: bool = False, notes: list[str] | None = None,
+          failed: set[str] | None = None) -> list[Finding]:
+    """`failed` gets the files Bandit failed on, and `notes` a coverage line naming them."""
     if not contents or not available():
         return []
     targets, _ = plan(files, contents)
@@ -140,6 +141,8 @@ def check(files: list[FileDiff], contents: dict[str, str] | None = None, *, keep
         ))
     if unread and notes is not None:
         notes.append(f"Not read in full by Bandit, which failed on {'it' if len(unread) == 1 else 'them'}: {listed(unread)}")
+    if failed is not None:
+        failed.update(unread)
     return findings
 
 

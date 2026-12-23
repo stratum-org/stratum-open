@@ -53,6 +53,8 @@ On 0.3.0 with `gpt-oss:20b`, [two settings need turning on](models.md#on-030-set
 
 **The file's diff can't be read.** GitHub leaves out very large diffs, and git treats a file with even one NUL byte as binary. What was found there stays until the diff can be read. The summary names the file.
 
+**Its check didn't read the file this time.** The check crashed, say, or the code no longer parses or builds, so nothing says it's fixed. "What was reviewed" in the summary lists what was kept for this reason. It closes when its line changes, or once the check reads the file and no longer finds it. If the check keeps failing, hide the finding with `/stratum ignore`, or turn the check off.
+
 ## A command does nothing
 
 See [When nothing happens](commands.md#when-nothing-happens). If it was a reply on a PR from a fork, [use the finding's ID instead](commands.md#on-a-pr-from-a-fork).

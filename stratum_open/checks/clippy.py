@@ -34,6 +34,7 @@ import json
 import os
 import re
 import tomllib
+from functools import partial
 
 from stratum_open.checks import tools
 from stratum_open.checks.common import extension, find_program, is_test_path
@@ -74,10 +75,11 @@ def wanted(file: FileDiff) -> bool:
     return extension(file.path) == ".rs" and not is_test_path(file.path) and "vendor" not in file.path.split("/")[:-1]
 
 
-def check(files: list[FileDiff], worktree: tools.Worktree | None, notes: list[str]) -> list[Finding]:
+def check(files: list[FileDiff], worktree: tools.Worktree | None, notes: list[str], unchecked: dict[str, set[str] | None] | None = None) -> list[Finding]:
+    unchecked = unchecked if unchecked is not None else {}
     return tools.check(
-        files, worktree, notes, name="Clippy", installed=available(), install="`cargo` isn't on PATH.",
-        wanted=wanted, marker="Cargo.toml", max_roots=MAX_CRATES, timeout=TIMEOUT_SECONDS, run_root=run_crate,
+        files, worktree, notes, unchecked, name="Clippy", rules=("clippy/",), installed=available(), install="`cargo` isn't on PATH.",
+        wanted=wanted, marker="Cargo.toml", max_roots=MAX_CRATES, timeout=TIMEOUT_SECONDS, run_root=partial(run_crate, unchecked=unchecked),
     )
 
 
@@ -91,7 +93,7 @@ def _is_workspace(folder: str) -> bool:
         return False
 
 
-def run_crate(worktree: str, root: str, paths: list[str], seconds: float) -> tuple[list[tools.Issue], str]:
+def run_crate(worktree: str, root: str, paths: list[str], seconds: float, unchecked: dict[str, set[str] | None]) -> tuple[list[tools.Issue], str]:
     """`cargo clippy` on the crate at `root`; its issues on `paths`."""
     program = find_program("cargo")
     if program is None:
@@ -151,4 +153,6 @@ def run_crate(worktree: str, root: str, paths: list[str], seconds: float) -> tup
         first = tools.first_line(error) or tools.first_line(result.stderr)
         reason = tools.code_span(first) if first else f"exit code {result.returncode}"
         problem = f"Clippy couldn't build {where} ({reason}), so its findings there are missing."
+    else:
+        unchecked["clippy/"] -= targets
     return issues, problem

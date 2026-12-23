@@ -574,6 +574,26 @@ def test_a_command_completes_the_early_run_that_was_started_while_it_ran():
     assert [(run["status"], run["conclusion"], run["title"]) for run in gh.checks] == [("completed", "failure", "1 critical, 1 high")]
 
 
+def test_a_review_that_writes_its_summary_again_posts_a_newer_check_run_than_the_redraws():
+    """The early run is older than the one of the redraw that replaced the summary, so completing it again wouldn't show."""
+    gh = GitHub(diff=CLEAN)
+    review_pull(context(gh, FakeModel(YES)), 7)
+    [summary] = gh.issue_comments_[7]
+    older, edit = summary["body"], gh.edit_comment
+    gh.move_head(7, "b" * 40, DIFF)
+    ctx = context(gh, FakeModel(model_answer()))
+    ctx.early = post_early(ctx, 7).early
+
+    def then_redrawn(comment_id, body):
+        gh.edit_comment = edit
+        edit(comment_id, older)
+        gh.check_run("b" * 40, "Stratum", "success", "No findings", "", "", [])
+
+    gh.edit_comment = then_redrawn
+    review_pull(ctx, 7)
+    assert [run["title"] for run in gh.checks] == ["No findings", "2 high, 1 medium", "No findings", "2 high, 1 medium"]
+
+
 @pytest.mark.parametrize("pushed", [False, True])
 def test_the_review_completes_the_early_run_when_the_early_comment_was_refused(tmp_path, monkeypatch, pushed):
     """The comment names the check run for the review to complete. Without it the run stayed in progress, beside the review's own.

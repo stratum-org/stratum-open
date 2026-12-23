@@ -15,6 +15,8 @@ import subprocess
 from dataclasses import dataclass, field, replace
 from typing import Any, Callable
 
+import requests
+
 from stratum_open import agent_prs
 from stratum_open.checks import unreadable
 from stratum_open.checks.common import BINARY_EXTENSIONS, extension
@@ -454,13 +456,15 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         latest, fresh = publish.current_state(gh.issue_comments(number), ctx.bot)
         if latest is not None:
             early = early or publish.Early.decode(latest["body"], head)  # posted while this command ran
+            if restore:  # what replaced this is older, or another review's: only what that one found is news
+                fresh = replace(state, findings=fresh.findings, ignored=fresh.ignored, ignored_rules=fresh.ignored_rules)
             late, news = _meanwhile(fresh, state, moved)
             # A run that asks no model starts over then, once, since that's cheap.
             if not reads and not again and news:
                 return review_pull(given, number, full=full, retry=retry, at=at, edited=edited, again=state)
             if late:
                 moved.update(_follow(ctx, replace(fresh, findings=late), files, since))
-                carried, closed = carry(late, files, set(), set())
+                carried, closed = carry(late, files, set(), set(paths) - set(state.unread) if restore else set())
                 engine.found.extend(carried)
                 gone = {**closed, **gone}
                 state.findings = state.findings + late
@@ -654,7 +658,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         _, fresh = publish.current_state(gh.issue_comments(number), ctx.bot)
     except GitHubError as exc:
         ctx.log(f"couldn't read the summary again: {exc}")
-    if not reads and not again and _meanwhile(fresh, state, moved)[1]:  # a review wrote it while this went through the comments
+    if result is None and not again and _meanwhile(fresh, state, moved)[1]:  # a review wrote it while this went through the comments
         return review_pull(given, number, full=full, retry=retry, at=at, edited=edited, again=state)
     new_state.ignored = list(dict.fromkeys(new_state.ignored + [moved.get(fp, fp) for fp in fresh.ignored]))
     new_state.ignored_rules = list(dict.fromkeys(new_state.ignored_rules + fresh.ignored_rules))
@@ -696,15 +700,16 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     except Exception as exc:  # the review is on GitHub already; a broken database loses only the App's copy
         ctx.log(redact(f"couldn't store the review: {type(exc).__name__}: {exc}"))
     # A redraw that read the summary right before this review wrote it has put its older one there by now. Then the
-    # review's is drawn again, until it stays. (With a wrong `bot`, no summary is ever found.)
-    if written and (reads or 0 < restore < 3):
+    # review's is drawn again, until it stays, as after an edit: what the model said stands, and a newer commit is left
+    # to its own review. The redraw's check run is newer than the early one. (With a wrong `bot`, no summary is ever found.)
+    if written and (result or 0 < restore < 3):
         try:
             mine = publish.State.decode(body)
             latest, fresh = publish.current_state(gh.issue_comments(number), ctx.bot)
             if latest is not None and _meanwhile(mine, fresh, {})[1]:
-                review_pull(given, number, retry=False, again=mine, restore=restore + 1)
-        except GitHubError as exc:
-            ctx.log(f"couldn't check that the summary stayed: {exc}")
+                review_pull(replace(given, early=None), number, edited=True, again=mine, restore=restore + 1)
+        except (GitHubError, requests.RequestException) as exc:  # the review itself is posted
+            ctx.log(redact(f"couldn't check that the summary stayed: {type(exc).__name__}: {exc}"))
     return Outcome(number, "published", findings, sorted_pr, result, body, early=early, head=head)
 
 

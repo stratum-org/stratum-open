@@ -10,6 +10,7 @@ import base64
 import re
 import sys
 import time
+from datetime import datetime, timedelta
 from itertools import islice
 from typing import Any, Callable, Iterator
 
@@ -350,14 +351,15 @@ class GitHub:
     def ci_state(self, sha: str, *, ignore: set[str]) -> CI:
         """What the commit's checks, statuses and `pull_request` workflow
         runs say: failed when one failed, held when a workflow waits for a
-        maintainer's approval, pending while one runs, none when there are
-        none or every job was skipped, else passed. Stratum's own checks
-        (`ignore`, by name) and workflow don't count, nor does a cancelled or
-        failed run that a later one of the same workflow replaced."""
-        runs = [r for r in self.paginate(f"{self._r}/commits/{sha}/check-runs") if r.get("name") not in ignore]
+        maintainer's approval or never got it, pending while one runs, none
+        when there are none or every job was skipped, else passed. Stratum's
+        own checks (`ignore`, by name) and workflow don't count, nor does a
+        cancelled or failed run that a later one of the same workflow replaced."""
+        checks = list(self.paginate(f"{self._r}/commits/{sha}/check-runs"))
+        runs = [r for r in checks if r.get("name") not in ignore]
         status = self.get(f"{self._r}/commits/{sha}/status")
         # The statuses come 30 to a page; `state` sums them all up. With none it says pending, which isn't one running.
-        return _ci_verdict(runs, [status.get("state")] if status.get("statuses") else [], lambda event: self._workflows(sha, event))
+        return _ci_verdict(runs, [status.get("state")] if status.get("statuses") else [], lambda event: self._workflows(sha, event, checks))
 
     def ci_state_at(self, sha: str, when: str, *, ignore: set[str]) -> CI:
         """`ci_state` as it stood at `when`, a time as GitHub writes one: of
@@ -368,7 +370,8 @@ class GitHub:
         a workflow approved afterwards: its first attempt is still held."""
         # GitHub writes every time the same way (2026-01-31T12:00:00Z), so they compare as text.
         latest: dict[tuple, dict] = {}
-        for run in self.paginate(f"{self._r}/commits/{sha}/check-runs", filter="all"):
+        checks = list(self.paginate(f"{self._r}/commits/{sha}/check-runs", filter="all"))
+        for run in checks:
             key = ((run.get("check_suite") or {}).get("id"), run.get("name"))  # a job run again keeps both
             started = run.get("started_at") or ""
             if run.get("name") not in ignore and started <= when and started >= (latest.get(key, {}).get("started_at") or ""):
@@ -379,9 +382,9 @@ class GitHub:
         for status in self.paginate(f"{self._r}/commits/{sha}/statuses"):  # newest first
             if (status.get("created_at") or "") <= when:
                 states.setdefault(status.get("context") or "", status.get("state") or "")
-        return _ci_verdict(runs, list(states.values()), lambda event: self._workflows(sha, event, when=when))
+        return _ci_verdict(runs, list(states.values()), lambda event: self._workflows(sha, event, checks, when=when))
 
-    def _workflows(self, sha: str, event: str | None, *, when: str | None = None) -> tuple[bool, dict]:
+    def _workflows(self, sha: str, event: str | None, checks: list[dict], *, when: str | None = None) -> tuple[bool, dict]:
         """Whether an `event` workflow on the commit (any, if None) waits
         for a maintainer to approve it, as GitHub has a first-time
         contributor's fork PR wait, and the event and workflow of each check
@@ -409,7 +412,7 @@ class GitHub:
             if (when is None or created <= when) and (
                     key not in last or (created, run.get("id") or 0) >= (last[key].get("created_at") or "", last[key].get("id") or 0)):
                 last[key] = run
-        return any(self._attempt_at(run, when).get("conclusion") == "action_required" for run in last.values()), workflow
+        return any(_held(self._attempt_at(run, when), checks, when) for run in last.values()), workflow
 
     def _attempt_at(self, run: dict, when: str | None) -> dict:
         """The attempt of a workflow run that stood at `when`. Approving a held
@@ -580,6 +583,21 @@ class GitHub:
 
 
 _FAILED = ("failure", "timed_out", "cancelled", "action_required")
+
+
+def _held(run: dict, checks: list[dict], when: str | None) -> bool:
+    """Whether a workflow run waited for approval at `when` (now, if None), or
+    had waited in vain. GitHub ends a run nobody approved as failed when its
+    PR closes, or else after 30 days. It never had a job, which a failure
+    leaves among the commit's `checks`. A broken workflow file has none
+    either, but fails at once. The check suite can't tell: GitHub puts checks
+    made through its API, such as Stratum's own, in any suite of the commit."""
+    if run.get("conclusion") == "action_required":
+        return True
+    if run.get("conclusion") != "failure" or any(f"/actions/runs/{run['id']}/job/" in (check.get("html_url") or "") for check in checks):
+        return False
+    ended = run["updated_at"]
+    return bool(when) and ended >= when or datetime.fromisoformat(ended) - datetime.fromisoformat(run["created_at"]) >= timedelta(days=30)
 
 
 def _ci_verdict(runs: list[dict], states: list[str | None], workflows: Callable[[str | None], tuple[bool, dict]]) -> CI:

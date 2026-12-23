@@ -491,6 +491,55 @@ def test_a_run_approved_after_the_pr_closed_was_held_when_it_closed(monkeypatch)
     assert gh.ci_state_at("a" * 40, closed, ignore={"Stratum"}) == CI.PASSED
 
 
+def ended_run(name, created, ended, run_id):
+    """A run that failed without a job, as GitHub leaves one that nobody approved."""
+    return {**workflow_run(name, "failure", run_id=run_id), "created_at": created, "run_started_at": created, "updated_at": ended}
+
+
+def job(name, run_id, **times):
+    """The check run of a workflow run's own job, which links to that run."""
+    return {**check_run(name, **times), "html_url": f"https://github.com/acme/widget/actions/runs/{run_id}/job/9"}
+
+
+def test_ci_nobody_approved_was_held_when_the_pr_closed(monkeypatch):
+    # laurent22/joplin#17148: GitHub ended the held runs, as failed, 1 to 3 seconds after the PR closed.
+    closed = "2026-03-02T10:00:00Z"
+    tests = ended_run("tests", "2026-03-02T09:00:00Z", "2026-03-02T10:00:01Z", 44)
+    # Checks made through the API go in any suite of the commit, here the held run's (kestra-io/kestra's run 43208772144).
+    posted = {**check_run("Stratum"), "html_url": "https://github.com/acme/widget/runs/8"}
+    found = {"check-runs": [job("cla", 43), posted], "statuses": [], "runs": [tests]}
+    gh, asked, _ = ci_reader(monkeypatch, found)
+
+    def at_close():
+        return gh.ci_state_at("a" * 40, closed, ignore={"Stratum"})
+
+    assert at_close() == CI.HELD and len(asked) == 3
+    found["check-runs"].append(job("test", 44, started="09:59", completed="10:01"))
+    assert at_close() == CI.PENDING  # it was running when the PR closed: not held
+    found["check-runs"][-1] = job("test", 44, started="10:01", completed="10:02")
+    assert at_close() == CI.PASSED  # its job was still queued: not held either
+    found["check-runs"].pop()
+    found["runs"] = [ended_run("tests", "2026-03-02T09:00:00Z", "2026-03-02T09:00:00Z", 44)]
+    assert at_close() == CI.PASSED  # a broken workflow file fails at once and has no job either
+
+
+def test_ci_nobody_approved_in_30_days_still_hasnt_run(monkeypatch):
+    # psf/requests at 1667efd1: the PR stayed open, and GitHub ended the held runs, as failed, 30 days after they were made.
+    tests = ended_run("tests", "2026-01-02T18:58:45Z", "2026-02-01T19:02:19Z", 44)
+    found = {"check-runs": [job("cla", 43)], "statuses": [], "runs": [tests]}
+    gh, asked, _ = ci_reader(monkeypatch, found)
+    assert gh.ci_state("a" * 40, ignore=set()) == CI.HELD and len(asked) == 3  # a review today
+    for closed in ("2026-01-10T00:00:00Z", "2026-03-10T00:00:00Z"):  # closed before the 30 days were over, and after
+        found["check-runs"] = [{**job("cla", 43), "started_at": "2026-01-02T18:59:00Z", "completed_at": "2026-01-02T18:59:10Z"}]
+        assert gh.ci_state_at("a" * 40, closed, ignore=set()) == CI.HELD
+    # GitHub moves `updated_at` of a run months later, so how long one lasted says nothing once it had a job.
+    found["check-runs"] = [job("test", 44), job("cla", 43)]
+    assert gh.ci_state("a" * 40, ignore=set()) == CI.PASSED
+    found["check-runs"] = [job("cla", 43)]
+    found["runs"] = [ended_run("tests", "2026-01-02T18:58:45Z", "2026-01-02T18:59:36Z", 44)]
+    assert gh.ci_state("a" * 40, ignore=set()) == CI.PASSED  # GitHub couldn't start it: no approval was missing
+
+
 def test_a_flood_of_findings_takes_few_requests_and_is_counted_in_full():
     sent = {}
 

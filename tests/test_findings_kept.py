@@ -1417,6 +1417,104 @@ def test_a_review_that_cant_read_its_summary_again_is_still_posted():
     assert len(pr.state().findings) == 1
 
 
+@pytest.mark.parametrize("first", ["the redraw", "the review"])
+def test_a_redraw_keeps_what_a_review_running_beside_it_posts(first):
+    """It closed the review's new comments, which it didn't know, and wrote the summary and the check run without them:
+    a failing check passed."""
+    pr = PR(new_file("app/a.py", *TOTAL))
+    pr.review()
+    threads, create = pr.gh.review_threads, pr.gh.create_review
+
+    def then_review(number):  # the redraw has looked at the summary, and lists the comments
+        pr.gh.review_threads = threads
+        pr.review(DIVISION, full=True)
+        return threads(number)
+
+    def then_redraw(*args):  # the review has posted its comments, and not its summary
+        pr.gh.create_review = create
+        create(*args)
+        pr.review(retry=False)
+
+    if first == "the redraw":
+        pr.gh.review_threads = then_review
+        pr.review(retry=False)
+    else:
+        pr.gh.create_review = then_redraw
+        pr.review(DIVISION, full=True)
+    assert [f["title"] for f in pr.state().findings] == ["Division by zero"] and pr.gh.checks[-1]["conclusion"] == "failure"
+    assert pr.threads() == OPEN[:1]
+
+
+def test_a_redraw_leaves_the_summary_a_review_wrote_after_it():
+    pr = PR(new_file("app/a.py", *TOTAL[:2]))
+    pr.review()
+    pr.push(new_file("app/a.py", *TOTAL), "app/a.py")
+    edit = pr.gh.edit_comment
+
+    def then_review(comment_id, body):
+        edit(comment_id, body)
+        pr.gh.edit_comment = edit
+        pr.review(DIVISION)
+
+    pr.gh.edit_comment = then_review
+    pr.review(retry=False)
+    assert ([f["title"] for f in pr.state().findings], pr.state().unread) == (["Division by zero"], [])
+
+
+@pytest.mark.parametrize("times", [1, 3])
+def test_a_review_whose_summary_a_redraw_replaces_writes_it_again(times):
+    """The redraw read the summary just before the review wrote it, and wrote its own just after."""
+    pr = PR(new_file("app/a.py", *TOTAL[:2]))
+    pr.review()
+    older, edit, replaced = pr.gh.issue_comments(7)[-1]["body"], pr.gh.edit_comment, []
+
+    def then_replaced(comment_id, body):
+        edit(comment_id, body)
+        if len(replaced) < times:
+            replaced.append(body)
+            state = publish.State.decode(older)
+            state.ignored_rules = ["code/sql"]
+            edit(comment_id, publish.replace_state(older, state))
+
+    pr.gh.edit_comment = then_replaced
+    pr.push(new_file("app/a.py", *TOTAL), "app/a.py")
+    assert pr.review(DIVISION)[2] == "failure" and pr.threads() == OPEN[:1]
+    state = pr.state()
+    assert [f["title"] for f in state.findings] == ["Division by zero"] and state.ignored_rules == ["code/sql"]
+    assert (state.reviewed, state.unread) == (pr.gh.pulls[7]["head"]["sha"], [])
+    assert len(pr.gh.checks) == 2 + times  # and no more once it stays
+
+
+@pytest.mark.parametrize("why, drawn", [("refused", 1), ("not found", 1), ("always replaced", 4)])
+def test_a_review_whose_summary_never_stays_isnt_drawn_again_forever(why, drawn):
+    pr = PR(new_file("app/a.py", *TOTAL))
+    pr.review()
+    older, edit = pr.gh.issue_comments(7)[-1]["body"], pr.gh.edit_comment
+
+    def edit_comment(comment_id, body):
+        if why == "refused":
+            raise GitHubError(403, "Resource not accessible by integration")
+        return edit(comment_id, older)
+
+    pr.gh.edit_comment = edit_comment
+    ctx = pr.ctx(DIVISION)
+    if why == "not found":  # STRATUM_BOT_LOGIN isn't who the token posts as
+        ctx.bot = "acme[bot]"
+    review_pull(ctx, 7, full=True)
+    assert len(pr.gh.checks) == 1 + drawn and pr.gh.checks[-1]["conclusion"] == "failure"
+
+
+def test_a_comment_the_summary_doesnt_know_is_closed_when_its_ignored():
+    pr = PR(new_file("app/a.py", *TOTAL))
+    pr.review(DIVISION)
+    summary = pr.gh.issue_comments(7)[-1]
+    pr.gh.edit_comment(summary["id"], publish.replace_state(summary["body"], dataclasses.replace(pr.state(), findings=[])))
+    pr.review(retry=False)
+    assert pr.threads() == OPEN[:1]
+    pr.comment("/stratum ignore", reply_to="Division by zero")
+    assert pr.threads() == [("Division by zero", "Resolved: the review no longer reports this.")]
+
+
 def test_a_finding_kept_for_a_file_nobody_can_read_can_be_ignored():
     pr = PR(new_file("app/a.py", *SHELL))
     pr.review()

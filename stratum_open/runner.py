@@ -223,7 +223,7 @@ def _by_fingerprint(ctx: Context, pull: dict) -> bool:
 
 
 def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = True, retry: bool = True, at: str = "",
-                edited: bool = False, again: publish.State | None = None) -> Outcome:
+                edited: bool = False, again: publish.State | None = None, restore: int = 0) -> Outcome:
     """`retry=False` makes no model call at all (a redraw, like an ignore):
     what the model hasn't read is left for the next review. `at`: the commit
     the caller checked; when the PR's head is another one by now, nothing is
@@ -231,7 +231,9 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     edited the title or description, so the PR is sorted again with no model
     call, and never closed. Only if its last review was of this commit and
     base branch: otherwise that's a review's to do, and it reads the new text.
-    `again`: when this run starts over, the state it had."""
+    `again`: when this run starts over, the state it had. `restore`: that's
+    what it wrote and another run replaced, so it's drawn again, for the
+    first, second or third time."""
     gh = ctx.gh
     pull = gh.pull(number)
     if pull.get("state") != "open":
@@ -249,6 +251,8 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     paths = [f.path for f in files]
     comments = gh.issue_comments(number)
     existing, state = publish.current_state(comments, ctx.bot)
+    if again and restore:
+        state = again
     early = publish.Early.decode(existing["body"], head) if existing else None  # `review.early_checks` posted the checks first
     if early is None and ctx.early is not None and ctx.early.head == head:
         early = ctx.early
@@ -450,14 +454,9 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         latest, fresh = publish.current_state(gh.issue_comments(number), ctx.bot)
         if latest is not None:
             early = early or publish.Early.decode(latest["body"], head)  # posted while this command ran
-            # What another run found meanwhile, or rates otherwise, stands as what the last review found does (`settle` keeps the most
-            # severe copy). Not what it says of a registry's or OSV's answer, since this run asked too.
-            known = {f.get("fingerprint"): f.get("severity") for f in state.findings}
-            late = [f for f in fresh.findings if known.get(moved.get(f.get("fingerprint"), f.get("fingerprint"))) != f.get("severity") and f.get("rule") not in LOOKUP_RULES]
-            # That run may also have read what's unread here. One that asks no model starts over then, once, since that's cheap. Not
-            # when all that's new is what was ignored: of many ignores at once, each would start over for another.
-            aside = {"findings": [], "ignored": [], "ignored_rules": [], "triage": {}}
-            if not reads and not again and (late or replace(fresh, **aside) != replace(state, **aside)):
+            late, news = _meanwhile(fresh, state, moved)
+            # A run that asks no model starts over then, once, since that's cheap.
+            if not reads and not again and news:
                 return review_pull(given, number, full=full, retry=retry, at=at, edited=edited, again=state)
             if late:
                 moved.update(_follow(ctx, replace(fresh, findings=late), files, since))
@@ -630,8 +629,10 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
                     f.rule == "deps/malicious" and f.path == thread["path"]
                     and f.title.removesuffix("is listed as malicious") in thread["comments"][0]["body"] for f in findings)
                 gone.setdefault(marker[0], COVERED if worse else "Fixed: the check no longer finds this.")
-            elif marker and marker[0] not in saved_before | current and state.lost is False and thread["path"] not in unread:
+            elif (marker and (retry or marker[0] in ignored) and marker[0] not in saved_before | current and state.lost is False
+                    and thread["path"] not in unread):
                 # One of the model's that an earlier review couldn't close, or couldn't save: only its comment is left.
+                # Or a review beside this one is about to write its summary, so a redraw leaves it to the next review.
                 gone.setdefault(marker[0], "Resolved: the review no longer reports this.")
         gone = {fp: why for fp, why in gone.items() if fp not in current}  # one that was covered may be back, the other ignored meanwhile
         publish.update_threads(gh, number, threads, gone, bot=ctx.bot, log=ctx.log)
@@ -653,11 +654,15 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         _, fresh = publish.current_state(gh.issue_comments(number), ctx.bot)
     except GitHubError as exc:
         ctx.log(f"couldn't read the summary again: {exc}")
+    if not reads and not again and _meanwhile(fresh, state, moved)[1]:  # a review wrote it while this went through the comments
+        return review_pull(given, number, full=full, retry=retry, at=at, edited=edited, again=state)
     new_state.ignored = list(dict.fromkeys(new_state.ignored + [moved.get(fp, fp) for fp in fresh.ignored]))
     new_state.ignored_rules = list(dict.fromkeys(new_state.ignored_rules + fresh.ignored_rules))
     body = publish.render_summary(summary, new_state)
+    written = False
     try:
         publish.upsert_summary(gh, number, existing, body)
+        written = True
     except GitHubError as exc:
         ctx.log(f"couldn't post the summary comment: {exc}")
     try:
@@ -690,7 +695,30 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         ctx.storage.record_review(gh.repo, number, head, score, summary.model_summary, findings)  # the summary as posted
     except Exception as exc:  # the review is on GitHub already; a broken database loses only the App's copy
         ctx.log(redact(f"couldn't store the review: {type(exc).__name__}: {exc}"))
+    # A redraw that read the summary right before this review wrote it has put its older one there by now. Then the
+    # review's is drawn again, until it stays. (With a wrong `bot`, no summary is ever found.)
+    if written and (reads or 0 < restore < 3):
+        try:
+            mine = publish.State.decode(body)
+            latest, fresh = publish.current_state(gh.issue_comments(number), ctx.bot)
+            if latest is not None and _meanwhile(mine, fresh, {})[1]:
+                review_pull(given, number, retry=False, again=mine, restore=restore + 1)
+        except GitHubError as exc:
+            ctx.log(f"couldn't check that the summary stayed: {exc}")
     return Outcome(number, "published", findings, sorted_pr, result, body, early=early, head=head)
+
+
+def _meanwhile(fresh: publish.State, state: publish.State, moved: dict[str, str]) -> tuple[list[dict], bool]:
+    """What another run found that isn't in `state`, or rates otherwise, and
+    whether its summary (`fresh`) has anything new at all, since it may also
+    have read what's unread here. What it found stands as what the last review
+    found does (`settle` keeps the most severe copy). Not what it says of a
+    registry's or OSV's answer, since this run asked too. What was ignored
+    isn't news: of many ignores at once, each would start over for another."""
+    known = {f.get("fingerprint"): f.get("severity") for f in state.findings}
+    late = [f for f in fresh.findings if known.get(moved.get(f.get("fingerprint"), f.get("fingerprint"))) != f.get("severity") and f.get("rule") not in LOOKUP_RULES]
+    aside = {"findings": [], "ignored": [], "ignored_rules": [], "triage": {}}
+    return late, bool(late) or replace(fresh, **aside) != replace(state, **aside)
 
 
 def _follow(ctx: Context, state: publish.State, files: list[FileDiff], since: set[str] | None) -> dict[str, str]:

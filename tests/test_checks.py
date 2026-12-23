@@ -68,6 +68,9 @@ def test_moving_a_file_out_of_a_protected_folder_counts():
     'API_KEY = "a8f3k2l9q0w8e7r6"  # TODO: read it from the environment, with os.getenv',
     "client = Client(environment='production', access_token='a8f3k2l9q0w8e7r6')",
     'os.environ["API_KEY"] = "a8f3k2l9q0w8e7r6"',
+    'API_KEY = f"a8f3k2l9q0w8e7r6"',
+    'API_KEY = Rb"a8f3k2l9q0w8e7r6"',
+    'API_KEY = ( "a8f3k2l9q0w8e7r6" )',
     'token = "ghp_' + "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8" + '"',
     "aws = AKIA" + "Z7Q3XJ5K2M8N4P6R",
     "key = 'sk-" + "proj-Ab3dEf6hIj9kLm2nOp5qRs8tUv" + "'",
@@ -144,6 +147,8 @@ def test_docs_naming_the_private_key_format_are_not():
     'TOKEN_FIELD = "x"; token = "access_token"',
     'secret = "my-tls-secret"',
     'token = f"{prefix}{suffix}abc"',
+    'token = f"{prefix}-{name}"',
+    'token = (rf"v2-{user_id}-{name}")',
     'aws = "AKIAIOSFODNN7EXAMPLE"',
     'gh = "ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"',
     "if password == 'hunter2hunter2':",
@@ -417,6 +422,7 @@ def test_running_strings_as_code_is_high(path, line):
     ("app.py", "model.eval()"),
     ("app.py", "value = ast.literal_eval(text)"),
     ("app.py", "def eval(self, expression):"),
+    ("web/app.js", "function eval(expression) {"),
     ("app.py", 'total = eval("1 + 2")'),
     ("app.py", "# never call eval(user_input) here"),
     ("tests/test_app.py", "assert eval(expr) == 3"),
@@ -500,6 +506,14 @@ def test_other_shell_commands_in_go_are_not_flagged(lines):
     ("app.py", "n = total // 2 + eval(expr)", {"code/eval"}),
     ("app.js", "const u = 'http://x'; eval(code) // later", {"code/eval"}),
     ("app.js", "this.#count = eval(code)", {"code/eval"}),
+    # Only a name right after `def` or `function` is a definition.
+    ("app.py", "x = eval(data)  # def eval", {"code/eval"}),
+    ("app.py", "def eval(self, x): return eval(x)", {"code/eval"}),
+    ("app.js", "eval(data) // function eval", {"code/eval"}),
+    # The slashes that end a regex start no comment.
+    ("app.js", r'const s = p.replace(/\//g, "-"); eval(code)', {"code/eval"}),
+    ("app.js", r'const s = p.replace(/\//g, "-"); child_process.exec(cmd)', {"code/shell"}),
+    ("app.js", r'const s = p.replace(/\//g, "-"); // was eval(code)', set()),
 ])
 def test_a_call_in_a_trailing_comment_is_not_flagged(path, line, expected):
     assert set(rules(run(diff(path, [line])))) & {"code/eval", "code/shell"} == expected
@@ -714,6 +728,8 @@ def test_a_secret_in_a_docstring_is_still_found():
     # A tagged query joined to more text is still built from strings.
     ("db.ts", "await db.query(sql`SELECT * FROM users WHERE id = ${id}` + filter)"),
     ("db.go", 'db.Query(fmt.Sprintf("SELECT * FROM users WHERE name = \'%s\'", name))'),
+    ("Db.kt", 'db.rawQuery("SELECT * FROM users WHERE id = $id", null)'),
+    ("Db.kt", 'db.rawQuery("""SELECT * FROM $TABLE WHERE id = $id""", null)'),
 ])
 def test_sql_built_from_strings_is_high(path, line):
     assert only(run(diff(path, [line])), "code/sql").severity == "high"
@@ -755,6 +771,11 @@ def test_a_sql_tag_from_a_driver_is_trusted():
     ("db.py", 'log.info(f"Deleted from {table}: {count} rows")'),
     ("tests/test_db.py", 'cur.execute(f"SELECT * FROM users WHERE id = {user_id}")'),
     ("docs/sql.md", 'Never write f"SELECT * FROM users WHERE id = {user_id}"'),
+    # Kotlin fills in `$name`, but not a driver's own placeholder. In Java and Go every `$` is the driver's.
+    ("Db.kt", 'db.rawQuery("SELECT * FROM $TABLE_NAME WHERE id = ?", arrayOf(id))'),
+    ("Db.kt", 'client.sql("SELECT * FROM users WHERE id = $1 AND name = \\$name")'),
+    ("Db.java", 'client.sql("SELECT * FROM users WHERE id = $id")'),
+    ("db.go", 'db.Query("SELECT * FROM users WHERE id = $1", id)'),
 ])
 def test_parameterised_sql_and_prose_are_not_flagged(path, line):
     assert "code/sql" not in rules(run(diff(path, [line])))
@@ -1793,6 +1814,7 @@ def test_a_file_moved_to_a_manifest_counts_its_dependencies_as_new():
     (".github/workflows/old.yml", WORKFLOW, PWN),  # a workflow renamed
     ("lib/helper.py", "app/helper.py", RISKY_PY),  # code moved between folders
     ("app/helper.js", "app/helper.ts", "eval(req.query.x)\n"),  # JavaScript to TypeScript: the same rules
+    ("app/Db.java", "app/Db.kt", 'db.query("SELECT * FROM users WHERE id = " + id)\n'),  # Java converted to Kotlin
     ("requirements/dev.txt", "requirements.txt", "reqeusts==2.32.0\n"),  # one manifest to another of its kind
     ("app/helper.py", "tests/helper.py", RISKY_PY),  # into the tests, where fewer rules run
 ])

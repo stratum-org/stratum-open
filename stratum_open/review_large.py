@@ -309,7 +309,7 @@ def _rank(files: list[FileDiff], policy: Policy, only_paths: set[str] | None, ho
             else "kept out of the model's view by the policy" if policy.ignored(file.path)
             else "binary" if file.binary
             else "deleted" if file.status == "deleted"
-            else path_areas.generated(file.path)
+            else path_areas.generated(file.path, "\n".join(text for _, text in file.added()))
             or ("no added lines" if not file.additions else "")
         )
         if reason:

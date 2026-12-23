@@ -125,7 +125,9 @@ def run_module(worktree: str, root: str, paths: list[str], seconds: float, notes
         # "Code": of such a file, go vet does check the `//go:` comments (its buildtag and directive analyzers).
         notes.append(f"Code not read by go vet, since build constraints leave it out on this machine: {tools.listed(unread)}")
     built = [package for package in packages if tools.relative(worktree, os.path.join(folder, package)) not in excluded]
-    if 0 < len(built) < len(packages):
+    if not built:
+        return issues, ""
+    if len(built) < len(packages):
         # Given one package with no file to build here, go vet stops before it checks any.
         packages = built
         issues, problem = vet(worktree, folder, packages, seconds - (time.monotonic() - started))
@@ -144,7 +146,7 @@ def left_out(worktree: str, folder: str, packages: list[str], seconds: float) ->
     program = find_program("go")
     if program is None:
         return set()
-    others = ("GoFiles", "CgoFiles", "TestGoFiles", "XTestGoFiles")
+    others = ("GoFiles", "CgoFiles", "TestGoFiles", "XTestGoFiles", "InvalidGoFiles")
     # -e: a package that doesn't load doesn't keep go from listing the others.
     result = tools.run([program, "list", "-e", "-find", "-json=" + ",".join(["Dir", "IgnoredGoFiles", *others]), *packages],
                        cwd=folder, timeout=seconds, name="go vet", env=tools.build_env())

@@ -221,7 +221,8 @@ def test_a_package_with_no_file_built_here_doesnt_keep_the_others_unread(monkeyp
     seen, notes = [], []
     fake_run(monkeypatch, stopped, seen=seen, go_list=win)
     assert go_vet.check(parse_diff(new_file(paths[2], GO_FILE)), Worktree(str(tmp_path)), notes) == []
-    assert len(seen) == 1 and len(notes) == 2
+    assert len(seen) == 1
+    assert notes == ["Code not read by go vet, since build constraints leave it out on this machine: `svc/win/w_windows.go`"]
 
 
 def test_go_vet_needs_a_worktree_it_may_build(monkeypatch, tmp_path):
@@ -746,6 +747,16 @@ def test_real_go_vet_reads_the_others_beside_a_package_with_no_file_built_here(t
     assert notes[0] == "Code not read by go vet, since build constraints leave it out on this machine: `a_plan9.go`, `nine/a_plan9.go`"
     # The package that really doesn't build is the reason given, not the one that isn't for this machine.
     assert len(notes) == 2 and "couldn't build every package" in notes[1] and "undefined: missing" in notes[1]
+
+
+@needs_go
+def test_real_go_vet_says_why_a_file_wasnt_read_beside_one_not_built_here(tmp_path):
+    files = {"a.go": GO_FILE, "w/a.go": "//go:build (linux\n\n" + GO_FILE, "w/a_plan9.go": GO_FILE}
+    root = write(go_module(tmp_path), files)
+    notes = []
+    go_vet.check(parse_diff("".join(new_file(path, text) for path, text in files.items())), Worktree(str(root)), notes)
+    assert notes[0] == "Code not read by go vet, since build constraints leave it out on this machine: `w/a_plan9.go`"
+    assert len(notes) == 2 and "a.go: parsing //go:build line" in notes[1]
 
 
 @needs_go

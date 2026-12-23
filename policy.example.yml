@@ -36,7 +36,7 @@ review:
                                #   lenient: for 14B-class models, which can (keeps their real catches, drops ~30% of the wrong ones)
   reasoning: default           # default | low | off: how long a thinking model (gpt-oss, Qwen3) thinks first; on a CPU, `low` leaves room for the answer
                                #   `off` asks for none: `think: false` on Ollama, `enable_thinking: false` for the model's chat template on vLLM and llama-server
-                               #   gpt-oss gets `reasoning: low`, `verify: strict`, `logic_pass: true` and `context_lines: 10` unless this file sets them; ZAYA1.5 gets `reasoning: off`
+                               #   gpt-oss gets `reasoning: low`, `verify: strict`, `logic_pass: true` and `context_lines: 10` unless this file sets them; ZAYA1.5 and MiniCPM5-15B get `reasoning: off`
   logic_pass: false            # true adds one call per chunk that looks only for logic errors (a condition the wrong way round, an off-by-one,
                                #   `and` for `or`), working through the added lines that make a decision one at a time
                                #   With `context_lines: 10`, `gpt-oss:20b` found 27 of 39 planted bugs against 18 without both; a review takes 2-4x as long.

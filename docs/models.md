@@ -36,6 +36,7 @@ A few models work badly with the usual settings, so Stratum changes them, unless
 | `gpt-oss` | `verify: strict` | Halves the wrong comments and loses no real catches |
 | `gpt-oss` *(after 0.3.0)* | `logic_pass: true`, `context_lines: 10` | Together they find about half as many bugs again |
 | ZAYA1.5 *(after 0.3.0)* | `reasoning: off` | The same as for `gpt-oss` |
+| MiniCPM5-15B *(after 0.3.0)* | `reasoning: off` | The same as for `gpt-oss` |
 
 ### On 0.3.0, set two of them yourself
 

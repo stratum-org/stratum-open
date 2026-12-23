@@ -277,6 +277,7 @@ def test_a_description_without_a_required_section_needs_work_and_is_told_which()
     "## ℹ️ AI disclosure", "## 1️⃣ AI disclosure",
     "## :robot: AI disclosure", "## AI disclosure (required)", "## [AI disclosure](https://example.com/ai_policy)", "**AI disclosure**",
     "**AI disclosure:**", "__AI disclosure__:", "AI disclosure:", "AI Disclosure", "<h3>AI disclosure</h3>",
+    "<b>AI disclosure:</b>", "**AI disclosure** (required):", ":robot: AI disclosure: ",
 ])
 def test_a_required_section_is_found_however_its_heading_is_written(heading):
     wanted = ("AI disclosure",)
@@ -304,7 +305,8 @@ def test_what_doesnt(nothing):
 
 
 @pytest.mark.parametrize("line", ["**AI disclosure:** none", "**AI disclosure**: none", "- **AI disclosure:** none", "AI disclosure: none", "## AI disclosure: none",
-                                  "**AI disclosure (required)** none"])
+                                  "**AI disclosure (required)** none", "- **AI disclosure:** (none used)\n- **Dependencies:** none", "AI disclosure (required): ❌",
+                                  "**AI disclosure**: <https://example.com/chat>", "- AI disclosure: :x:"])
 def test_an_answer_can_follow_its_heading_on_the_line(line):
     assert unfilled_sections(f"Fixes the parser.\n{line}\n## Notes\n", ("AI disclosure",)) == []
 
@@ -339,7 +341,7 @@ def test_labels_can_be_the_answer_to_one_outside_a_list():
         assert unfilled_sections(f"**Screenshots:**\n\n{answer}", ("Screenshots",)) == []
 
 
-@pytest.mark.parametrize("line", ["-" + " " * 60_000 + "x", "(" * 60_000, "<" * 60_000, "**" + "a" * 60_000, "- [" + " " * 60_000 + "x", ":a" * 30_000, "a:\n" * 20_000,
+@pytest.mark.parametrize("line", ["-" + " " * 60_000 + "x", "(" * 60_000, "<" * 60_000, "**" + "a" * 60_000, "- [" + " " * 60_000 + "x", ":a" * 30_000, "a:\n" * 20_000, "AI disclosure" + ":(" * 30_000,
                                   "- [ ] a\n" + "  b\n" * 20_000, "- [ ] a\n" + " " * 60_000, "\n" * 60_000 + "x"])
 def test_a_long_description_is_searched_for_sections_in_linear_time(line):
     start = time.perf_counter()

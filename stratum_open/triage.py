@@ -46,6 +46,8 @@ _HTML_COMMENT = re.compile(r"<!--.*?-->|(<!--.*|```.*?```|`[^`\n]*`)", re.DOTALL
 _CHECKBOX = re.compile(r"^\s*+[-*]\s*\[[ xX]\].*$|^(\s+)", re.MULTILINE)
 # A heading written as text, and what follows it on its line: "**Testing:** pytest", "Testing: pytest".
 _LABEL = re.compile(r"(?:[-*+]\s++)?+(?:(\*\*|__)(.+?)\1|([^:]*):)(.*)")
+# An answer on such a line that `_words` leaves out: "Testing: (by hand)", "Testing: ✅", "Testing: <https://...>".
+_ASIDE = re.compile(r":[*_\s]*+(?:\([^()]*\w|<\w+:|:\w|[\u2190-\U0010ffff])")
 _BOLD_LINE = re.compile(r"(\*\*|__)(?:(?!\1).)+\1[\s:]*")
 # An unticked box, with the indented lines its text wraps onto.
 _UNTICKED = re.compile(r"^[^\S\n]*+(?:[-*+]|\d+[.)])[^\S\n]*+\[[^\S\n]*+\].*+(?:\n[^\S\n]++(?!(?:[-*+]|\d+[.)])\s|$).*+)*+", re.MULTILINE)
@@ -156,7 +158,7 @@ def unfilled_sections(body: str, wanted: tuple[str, ...]) -> list[tuple[str, boo
         marks = re.match(r"#{1,6}(?=\s|$)", line)
         level = marks.end() if marks else 7 if "**" in line or "__" in line else 6
         text = line[level:] if marks else line
-        label = None if _words(text) in names else _LABEL.match(text.strip())
+        label = None if _words(text) in names and (marks or not _ASIDE.search(text)) else _LABEL.match(text.strip())
         title, rest = (label[2] or label[3], label[4]) if label else (text, "")
         bullet = re.match(r"\s*[-*+]\s", raw)
         if (key := _words(title)) in names:

@@ -200,7 +200,7 @@ def test_files_go_doesnt_build_here_are_named_not_passed_over(monkeypatch, tmp_p
     notes = []
     findings = go_vet.check(parse_diff("".join(new_file(path, GO_FILE) for path in paths)), Worktree(str(tmp_path)), notes)
     assert [(f.rule, f.path) for f in findings] == [("go-vet/printf", "svc/api/h.go")]
-    assert notes == ["Not read by go vet beyond the build constraints that leave them out on this machine: `svc/main_windows.go`, `svc/api/h_windows.go`"]
+    assert notes == ["Code not read by go vet, since build constraints leave it out on this machine: `svc/main_windows.go`, `svc/api/h_windows.go`"]
 
 
 def test_go_vet_needs_a_worktree_it_may_build(monkeypatch, tmp_path):
@@ -691,7 +691,7 @@ def test_real_go_vet_names_the_files_build_constraints_leave_out(tmp_path):
     notes = []
     findings = go_vet.check(parse_diff("".join(new_file(path, text) for path, text in files.items())), Worktree(str(root)), notes)
     assert "a.go" in {f.path for f in findings} and not {"a_plan9.go", "gen.go"} & {f.path for f in findings}
-    assert notes == ["Not read by go vet beyond the build constraints that leave them out on this machine: `a_plan9.go`, `gen.go`"]
+    assert notes == ["Code not read by go vet, since build constraints leave it out on this machine: `a_plan9.go`, `gen.go`"]
     # Nothing is said of a file that is built.
     notes = []
     go_vet.check(parse_diff(new_file("a.go", GO_FILE)), Worktree(str(root)), notes)

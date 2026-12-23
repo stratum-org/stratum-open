@@ -122,8 +122,8 @@ def run_module(worktree: str, root: str, paths: list[str], seconds: float, notes
     issues, problem = vet(worktree, folder, packages, seconds)
     excluded = left_out(worktree, folder, packages, seconds - (time.monotonic() - started))
     if unread := [path for path in paths if path in excluded]:
-        notes.append(f"Not read by go vet beyond the build constraints that leave {'it' if len(unread) == 1 else 'them'} out on this machine: "
-                     f"{tools.listed(unread)}")
+        # "Code": of such a file, go vet does check the `//go:` comments (its buildtag and directive analyzers).
+        notes.append(f"Code not read by go vet, since build constraints leave it out on this machine: {tools.listed(unread)}")
     left = seconds - (time.monotonic() - started)
     if find_program("staticcheck") is not None and not problem and left > 1:
         found, problem = staticcheck(worktree, folder, packages, left)

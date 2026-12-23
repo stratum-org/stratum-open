@@ -173,6 +173,8 @@ def check(
     # registry_lookup is the consent for any lookup, so OSV needs both keys.
     if lookup is not None and policy.dependencies.registry_lookup and policy.dependencies.known_vulnerabilities:
         findings.extend(_known_vulnerable(files, contents, lookup, published, previous, unanswered))
+    for file in files:
+        findings.extend(_other_encoding(file, contents))
     return findings
 
 
@@ -381,6 +383,26 @@ def _malicious(dep: Dependency, version: str, listed: Advisories, info: PackageI
         f"{suggestion} Where it has already been installed, change the secrets that machine could read.", severity, True,
         1.0,  # above deps/young's: a review shows one finding on a line, the surest of the most severe
     )
+
+
+_CODING = re.compile(r"#.*?coding[:=]\s*(?!(?i:utf[-_]?8|ascii))([-\w.]+)", re.ASCII)
+
+
+def _other_encoding(file: FileDiff, contents: dict[str, str] | None) -> list[Finding]:
+    """pip reads a requirements file in the encoding that one of its first two lines names. What UTF-8 shows as text in a
+    comment can end the line in another encoding, even in Latin-1, and what follows it is then a package."""
+    if manifest_kind(file.path) != "requirements":
+        return []
+    return [Finding(
+        title="pip doesn't read this file as UTF-8",
+        detail=(
+            f"Line {number} makes pip read this file as {in_code(coding[1])}, but a review shows it as UTF-8, and Stratum's checks "
+            "read it as that too. What looks like part of a comment can be a package that pip installs, with no finding about it."
+        ),
+        severity="high", category="security", path=file.path, line_start=number, line_end=number,
+        suggestion="Save the file as UTF-8 and remove this line.", source="check", rule="unicode/hidden",
+        confidence=0.95, needs_human=True,
+    ) for number, text in view(file, contents)[:2] if number <= 2 and (coding := _CODING.match(text))]
 
 
 # ── finding the new ones ─────────────────────────────────────────────────

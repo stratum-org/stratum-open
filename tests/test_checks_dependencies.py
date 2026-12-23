@@ -127,6 +127,29 @@ def test_a_requirements_file_has_the_lines_and_the_backslashes_pip_sees():
         assert new_names(diff("requirements.txt", [f"--trusted-host h.example\\{end}", "made-up==1.0"])) == [("pypi", "made-up", 2, True)]
 
 
+@pytest.mark.parametrize("line,encoding,comment", [
+    ("# -*- coding: utf-7 -*-", "utf-7", "# note+AAo-made-up==1.0"), ("# coding=Latin-1", "Latin-1", "# Thanks to \u00c5made-up==1.0"),
+])
+def test_a_requirements_file_that_pip_reads_in_another_encoding_needs_a_maintainer(line, encoding, comment):
+    assert comment.encode().decode(encoding).splitlines()[1] == "made-up==1.0"
+    for lines, number in (([line, comment], 1), (["# Tools", line, comment], 2)):
+        (finding,) = check(diff("requirements.txt", lines, new=True))
+        assert (finding.rule, finding.severity, finding.line_start, finding.needs_human) == ("unicode/hidden", "high", number, True)
+        assert f"`{encoding}`" in finding.detail
+    # The line was there already: in the diff's context, where a removed line can have made it the second, or in the file's full text.
+    text = "\n".join([line, *["flask==3.0"] * 40, comment])
+    assert rules(check(diff("requirements.txt", [comment], context=[line]))) == ["unicode/hidden"]
+    assert rules(check(diff("requirements.txt", removed=["# Tools"], context=["# Ours", line]))) == ["unicode/hidden"]
+    assert rules(check(diff("requirements.txt", [comment], start=42), contents={"requirements.txt": text})) == ["unicode/hidden"]
+
+
+def test_a_requirements_file_that_pip_reads_as_utf_8_is_fine():
+    for line in ("# -*- coding: utf-8 -*-", "# coding=UTF8", "# vim: set fileencoding=utf_8 :", "# coding: ascii", "#", "x = 'coding: utf-7'"):
+        assert "unicode/hidden" not in rules(check(diff("requirements.txt", [line, "# Tools"], new=True)))
+    assert check(diff("requirements.txt", ["# Tools", "", "# coding: utf-7"], new=True)) == []
+    assert check(diff("tools.py", ["# coding: latin-1"], new=True)) == []
+
+
 @pytest.mark.parametrize("path,kind", [
     ("requirements.txt", "requirements"), ("requirements/dev.in", "requirements"), ("dev-requirements.txt", "requirements"),
     ("requirements_test.txt", "requirements"), ("MANIFEST.in", None), ("docs/notes.txt", None),

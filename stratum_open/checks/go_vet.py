@@ -124,6 +124,11 @@ def run_module(worktree: str, root: str, paths: list[str], seconds: float, notes
     if unread := [path for path in paths if path in excluded]:
         # "Code": of such a file, go vet does check the `//go:` comments (its buildtag and directive analyzers).
         notes.append(f"Code not read by go vet, since build constraints leave it out on this machine: {tools.listed(unread)}")
+    built = [package for package in packages if tools.relative(worktree, os.path.join(folder, package)) not in excluded]
+    if 0 < len(built) < len(packages):
+        # Given one package with no file to build here, go vet stops before it checks any.
+        packages = built
+        issues, problem = vet(worktree, folder, packages, seconds - (time.monotonic() - started))
     left = seconds - (time.monotonic() - started)
     if find_program("staticcheck") is not None and not problem and left > 1:
         found, problem = staticcheck(worktree, folder, packages, left)
@@ -134,15 +139,18 @@ def run_module(worktree: str, root: str, paths: list[str], seconds: float, notes
 def left_out(worktree: str, folder: str, packages: list[str], seconds: float) -> set[str]:
     """The Go files of `packages` that build constraints keep out of the
     build on this machine: a `//go:build` line, a name like `x_windows.go`,
-    or `import "C"` where cgo is off. Empty when go can't say."""
+    or `import "C"` where cgo is off. With them, the folder of a package that
+    has no other Go file. Empty when go can't say."""
     program = find_program("go")
     if program is None:
         return set()
+    others = ("GoFiles", "CgoFiles", "TestGoFiles", "XTestGoFiles")
     # -e: a package that doesn't load doesn't keep go from listing the others.
-    result = tools.run([program, "list", "-e", "-find", "-json=Dir,IgnoredGoFiles", *packages],
+    result = tools.run([program, "list", "-e", "-find", "-json=" + ",".join(["Dir", "IgnoredGoFiles", *others]), *packages],
                        cwd=folder, timeout=seconds, name="go vet", env=tools.build_env())
     return {posixpath.normpath(f"{tools.relative(worktree, package['Dir'])}/{name}")
-            for package in _json_objects(result.stdout) for name in package.get("IgnoredGoFiles") or ()}
+            for package in _json_objects(result.stdout) if (ignored := package.get("IgnoredGoFiles"))
+            for name in (ignored if any(map(package.get, others)) else [*ignored, "."])}
 
 
 def vet(worktree: str, folder: str, packages: list[str], seconds: float) -> tuple[list[tools.Issue], str]:

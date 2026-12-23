@@ -203,6 +203,27 @@ def test_files_go_doesnt_build_here_are_named_not_passed_over(monkeypatch, tmp_p
     assert notes == ["Code not read by go vet, since build constraints leave it out on this machine: `svc/main_windows.go`, `svc/api/h_windows.go`"]
 
 
+def test_a_package_with_no_file_built_here_doesnt_keep_the_others_unread(monkeypatch, tmp_path):
+    installed(monkeypatch, "go", "staticcheck")
+    paths = ["svc/api/h.go", "svc/api/h_windows.go", "svc/win/w_windows.go"]
+    write(tmp_path, {"svc/go.mod": "module example.com/svc\n", **dict.fromkeys(paths, GO_FILE)})
+    api = json.dumps({"Dir": str(tmp_path / "svc" / "api"), "GoFiles": ["h.go"], "IgnoredGoFiles": ["h_windows.go"]})
+    win = json.dumps({"Dir": str(tmp_path / "svc" / "win"), "IgnoredGoFiles": ["w_windows.go"]})
+    stopped = (1, "", "package example.com/svc/win: build constraints exclude all Go files in /svc/win\n")
+    seen, notes = [], []
+    fake_run(monkeypatch, stopped, (0, vet_report(tmp_path, ("printf", "svc/api/h.go", 7, "wrong type")), ""), (0, "", ""), seen=seen, go_list=api + win)
+    findings = go_vet.check(parse_diff("".join(new_file(path, GO_FILE) for path in paths)), Worktree(str(tmp_path)), notes)
+    assert [(f.rule, f.path) for f in findings] == [("go-vet/printf", "svc/api/h.go")]
+    assert [[os.path.basename(run["command"][0]), *(arg for arg in run["command"] if arg.startswith("."))] for run in seen] == [
+        ["go", "./api", "./win"], ["go", "./api"], ["staticcheck", "./api"]]
+    assert notes == ["Code not read by go vet, since build constraints leave it out on this machine: `svc/api/h_windows.go`, `svc/win/w_windows.go`"]
+    # When it's the only package, nothing runs again: with no package named, both would read the module's root.
+    seen, notes = [], []
+    fake_run(monkeypatch, stopped, seen=seen, go_list=win)
+    assert go_vet.check(parse_diff(new_file(paths[2], GO_FILE)), Worktree(str(tmp_path)), notes) == []
+    assert len(seen) == 1 and len(notes) == 2
+
+
 def test_go_vet_needs_a_worktree_it_may_build(monkeypatch, tmp_path):
     installed(monkeypatch, "go")
     fake_run(monkeypatch)  # any run would fail: none may happen
@@ -713,6 +734,18 @@ def test_real_go_vet_names_the_files_build_constraints_leave_out(tmp_path):
     notes = []
     go_vet.check(parse_diff(new_file("a.go", GO_FILE)), Worktree(str(root)), notes)
     assert notes == []
+
+
+@needs_go
+def test_real_go_vet_reads_the_others_beside_a_package_with_no_file_built_here(tmp_path):
+    files = {"a.go": GO_FILE, "a_plan9.go": GO_FILE.replace("F(", "G("), "nine/a_plan9.go": GO_FILE, "bad/a.go": "package bad\n\nvar X = missing\n"}
+    root = write(go_module(tmp_path), files)
+    notes = []
+    findings = go_vet.check(parse_diff("".join(new_file(path, text) for path, text in files.items())), Worktree(str(root)), notes)
+    assert {f.path for f in findings} == {"a.go"}, notes
+    assert notes[0] == "Code not read by go vet, since build constraints leave it out on this machine: `a_plan9.go`, `nine/a_plan9.go`"
+    # The package that really doesn't build is the reason given, not the one that isn't for this machine.
+    assert len(notes) == 2 and "couldn't build every package" in notes[1] and "undefined: missing" in notes[1]
 
 
 @needs_go

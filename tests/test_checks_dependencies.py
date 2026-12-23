@@ -115,6 +115,14 @@ def test_a_requirement_goes_on_after_a_backslash():
     assert new_names(gap) == [("pypi", "flask", 1, True)]
 
 
+def test_a_requirements_file_has_the_lines_and_the_backslashes_pip_sees():
+    for end in "\v\f\x1c\x1d\x1e\r":
+        assert new_names(diff("requirements.txt", [f"flask==3.0  # pinned{end}made-up\\{end}-pkg==1.0"])) == [("pypi", "flask", 1, True), ("pypi", "made-up-pkg", 1, True)]
+    assert new_names(diff("requirements.txt", ["flask==3.0  # pinned\fmade-up==1.0"], removed=["flask==3.0  # pinned\fmade-up==0.9"])) == []
+    for lines in (["\\made-up\\", "\\-pkg==1.0\\", ""], ["\\made-up-pkg==1.0  # pinned\\", "flask"]):
+        assert new_names(diff("requirements.txt", lines))[0] == ("pypi", "made-up-pkg", 1, True)
+
+
 @pytest.mark.parametrize("path,kind", [
     ("requirements.txt", "requirements"), ("requirements/dev.in", "requirements"), ("dev-requirements.txt", "requirements"),
     ("requirements_test.txt", "requirements"), ("MANIFEST.in", None), ("docs/notes.txt", None),

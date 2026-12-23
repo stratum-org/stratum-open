@@ -144,7 +144,8 @@ def test_a_sweep_judges_none_of_the_prs_it_closes():
     landed = listed(number=2, merged=False, closer={"__typename": "Commit"})
     why = triage_labels.sift([other_day, listed(number=3), landed, *closings(triage_labels.SWEEP - 1)], "main")[1]
     assert why == {1: "", 2: "landed by hand", 3: "", **{n: "closed in a sweep" for n in range(20, 19 + triage_labels.SWEEP)}}
-    assert set(triage_labels.sift(closings(triage_labels.SWEEP - 1), "main")[1].values()) == {""}
+    her_own, someone_elses = listed(number=4, merged=False, author=person("maria")), listed(number=5, merged=False, by="omar")
+    assert "closed in a sweep" not in triage_labels.sift([her_own, someone_elses, *closings(triage_labels.SWEEP - 1)], "main")[1].values()
     assert set(triage_labels.sift(closings(triage_labels.SWEEP, by="carol"), "main")[1].values()) == {"closed by its author"}
 
 

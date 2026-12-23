@@ -430,3 +430,21 @@ def test_score_leaves_out_the_invalid_cases_of_the_case_file_a_run_used(tmp_path
     assert "acme/four" not in first_summary  # the other file's cases don't touch this run's summary
     assert "1 real merged PRs" in second_summary and "Left out: acme/four#7. Not a bug: the second set's." in second_summary
     assert "acme/two" not in second_summary
+
+
+def test_score_normalises_verdict_case_and_whitespace(tmp_path):
+    raw = tmp_path / "raw"
+    raw.mkdir(parents=True)
+    planted._write(
+        raw / "reviews.csv",
+        planted.REVIEW_COLUMNS,
+        [{"case": "acme/one#7", "set": "dev", "kind": "bug", "path": "a.py", "line": 1, "model": "fake:7b",
+          "variant": "", "version": "planted", "seconds": 1.0, "shown": "yes", "calls": 1, "failed_calls": 0, "findings": 1, "near": 1, "error": ""}],
+    )
+    planted._write(
+        raw / "findings.csv",
+        planted.FINDING_COLUMNS,
+        [{"case": "acme/one#7", "model": "fake:7b", "variant": "", "version": "planted", "severity": "high",
+          "category": "bug", "path": "a.py", "line": 1, "near": "yes", "title": "t", "detail": "d", "verdict": "Right ", "note": ""}],
+    )
+    assert planted.model_scores(tmp_path)["rows"][0]["found"] == 1

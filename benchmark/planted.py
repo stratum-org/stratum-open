@@ -799,7 +799,11 @@ def _head_contents(repo: str, number: int, files: list[FileDiff]) -> dict[str, s
 
 def _read(path: Path) -> list[dict]:
     with path.open(encoding="utf-8", newline="") as handle:
-        return list(csv.DictReader(handle))
+        rows = list(csv.DictReader(handle))
+    for row in rows:
+        if "verdict" in row and row["verdict"] is not None:
+            row["verdict"] = row["verdict"].strip().lower()
+    return rows
 
 
 if __name__ == "__main__":

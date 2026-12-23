@@ -310,9 +310,8 @@ def _secret_word(name: str) -> str:
 
 # ── strings run as code ──────────────────────────────────────────────────
 
-_PY_EVAL = re.compile(r"(?<![\w.$])(?P<fn>eval|exec)\s*\(")
-_JS_EVAL = re.compile(r"(?<![\w.$])(?P<fn>eval)\s*\(|\bnew\s+(?P<ctor>Function)\s*\(")
-_DEFINES = re.compile(r"\b(?:def|function)\s+$")
+_PY_EVAL = re.compile(r"(?<![\w.$])(?<!\bdef )(?P<fn>eval|exec)\s*\(")
+_JS_EVAL = re.compile(r"(?<![\w.$])(?<!\bfunction )(?P<fn>eval)\s*\(|\bnew\s+(?P<ctor>Function)\s*\(")
 # A call whose first argument is a fixed string: nothing from outside gets in.
 _LITERAL_ARG = re.compile(r"""\(\s*[rRbBuU]?(?P<q>["'`])[^"'`{}%\\]*(?P=q)\s*[,)]""")
 # new Function() takes its code last, so every argument has to be fixed.
@@ -324,7 +323,7 @@ def _eval(path: str, number: int, text: str, ext: str) -> list[Finding]:
     if pattern is None:
         return []
     for match in pattern.finditer(text):
-        if _DEFINES.search(text, 0, match.start()) or not _is_code(text, match.start(), ext):
+        if not _is_code(text, match.start(), ext):
             continue
         fixed = _ALL_LITERAL_ARGS if match.groupdict().get("ctor") else _LITERAL_ARG
         if fixed.match(text, match.end() - 1) or text[match.end():].lstrip().startswith(")"):
@@ -428,46 +427,61 @@ _COMMENT_MARKER = {**dict.fromkeys(PYTHON, "#"), **dict.fromkeys(JAVASCRIPT | {"
 def _is_code(text: str, pos: int, ext: str) -> bool:
     """Whether `pos` is code: not inside a string, and not after the line's
     comment marker (the first one that isn't inside a string)."""
-    if _in_string(text, pos):
+    if _in_string(text, pos, ext):
         return False
     marker = _COMMENT_MARKER.get(ext)
     if marker is None:
         return True
-    code = text.replace("\\/", "  ")  # the `//` at the end of a regex like `/\//` starts no comment
-    start = code.find(marker)
-    for begin, end, _, _ in _strings(text):
+    start = text.find(marker)
+    for begin, end, _, _ in _strings(text, ext):
         if begin < start < end:
-            start = code.find(marker, end)
+            start = text.find(marker, end)
     return not 0 <= start < pos
 
 
-def _in_string(text: str, pos: int) -> bool:
+def _in_string(text: str, pos: int, ext: str) -> bool:
     """Whether `pos` falls inside a string literal opened earlier on the line,
     including one that opens here and closes on a later line."""
-    return any(start < pos < end for start, end, _, _ in _strings(text))
+    return any(start < pos < end for start, end, _, _ in _strings(text, ext))
+
+
+# A regex in JavaScript, whose quotes and `//` open no string and no comment. After a name or a `)`, a `/` divides.
+_REGEX = re.compile(
+    r"(?:(?<=[(,=:\[!&|?{;])|(?<=[(,=:\[!&|?{;>] )|(?<=\breturn ))/(?![/*])(?:[^\\/\[]++|\\.|\[(?:[^\\\]]++|\\.)*+\])++/"
+)
+# What an f-string fills in, which can hold the string's own quote since Python 3.12, or a `{{`, which is only a `{`.
+_FIELD = re.compile(r"""\{\{|\{(?:[^{}"'\\]++|"[^"\\]*+"|'[^'\\]*+')*+\}""")
 
 
 @functools.lru_cache(maxsize=1)  # the checks ask about the same line several times in a row
-def _strings(text: str) -> tuple[tuple[int, int, str, str | None], ...]:
+def _strings(text: str, ext: str) -> tuple[tuple[int, int, str, str | None], ...]:
     """Every string literal on a line as (start, end, quote, body), from one
     left-to-right scan. A regex for this is easy to write and easy to get
     exponentially wrong: `\\.` and "any character" both match a backslash, and
     a minified line with thousands of escapes then backtracks for minutes. A
     quote left open (a docstring or string that continues on the next line)
     runs to the end of the line with a body of None: code after it is inside a
-    string, but there is no complete literal to read."""
+    string, but there is no complete literal to read. A JavaScript regex is
+    listed the same way."""
     found: list[tuple[int, int, str, str | None]] = []
     i, n = 0, len(text)
     while i < n:
         char = text[i]
+        if char == "/" and ext in JAVASCRIPT and (regex := _REGEX.match(text, i)):
+            found.append((i, regex.end(), char, None))
+            i = regex.end()
+            continue
         if char not in "\"'`":
             i += 1
             continue
         quote = text[i:i + 3] if text[i:i + 3] in ('"""', "'''") else char
         j = i + len(quote)
+        fills_in = _F_PREFIX.search(text, i - 2, i)
         while j < n:
             if text[j] == "\\":
                 j += 2
+            elif fills_in and (field := _FIELD.match(text, j)):
+                j = field.end()
             elif text.startswith(quote, j):
                 found.append((i, j + len(quote), quote, text[i + len(quote):j]))
                 i = j + len(quote)
@@ -603,7 +617,7 @@ def _calls_raw(body: str) -> bool:
 
 
 def _sql(path: str, number: int, text: str, ext: str, own_tag: bool = False) -> list[Finding]:
-    for start, end, quote, body in _strings(text):
+    for start, end, quote, body in _strings(text, ext):
         if body is None or not _SQL.search(body) or not (_SQL_UPPER.search(body) or _SQL_SIGNS.search(body)):
             continue
         before, after = text[:start], text[end:]

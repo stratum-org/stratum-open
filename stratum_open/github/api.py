@@ -605,8 +605,11 @@ def _held(run: dict, checks: list[dict], when: str | None) -> bool:
         return True
     if run.get("conclusion") != "failure" or any(f"/actions/runs/{run['id']}/job/" in (check.get("html_url") or "") for check in checks):
         return False
-    ended = run["updated_at"]
-    return bool(when) and ended >= when or datetime.fromisoformat(ended) - datetime.fromisoformat(run["created_at"]) >= timedelta(days=30)
+    lasted = datetime.fromisoformat(run["updated_at"]) - datetime.fromisoformat(run["created_at"])
+    # GitHub moves `updated_at` months later, and a broken file, whose run is named by its path, then seems to have waited too.
+    if lasted > timedelta(days=31) and run.get("name") == run.get("path"):
+        return False
+    return bool(when) and run["updated_at"] >= when or lasted >= timedelta(days=30)
 
 
 def _ci_verdict(runs: list[dict], states: list[str | None], workflows: Callable[[str | None], tuple[bool, dict]]) -> CI:

@@ -536,6 +536,12 @@ def test_ci_nobody_approved_in_30_days_still_hasnt_run(monkeypatch):
     found["check-runs"] = [job("test", 44), job("cla", 43)]
     assert gh.ci_state("a" * 40, ignore=set()) == CI.PASSED
     found["check-runs"] = [job("cla", 43)]
+    # Nor of one whose workflow file was broken (conda/conda#16402): with no name to read, GitHub calls it by its path.
+    path = ".github/workflows/tests.yml"
+    found["runs"] = [{**ended_run(path, "2026-01-02T18:58:45Z", "2026-06-02T09:00:00Z", 44), "path": path}]
+    assert gh.ci_state("a" * 40, ignore=set()) == gh.ci_state_at("a" * 40, "2026-03-10T00:00:00Z", ignore=set()) == CI.PASSED
+    found["runs"][0]["updated_at"] = "2026-02-01T19:02:19Z"
+    assert gh.ci_state("a" * 40, ignore=set()) == CI.HELD  # a workflow that has no name, held for 30 days
     found["runs"] = [ended_run("tests", "2026-01-02T18:58:45Z", "2026-01-02T18:59:36Z", 44)]
     assert gh.ci_state("a" * 40, ignore=set()) == CI.PASSED  # GitHub couldn't start it: no approval was missing
 

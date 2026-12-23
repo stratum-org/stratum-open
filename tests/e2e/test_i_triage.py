@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from types import SimpleNamespace
 
 import pytest
 import requests
@@ -82,7 +83,7 @@ def test_each_line_of_the_queue_says_whose_turn_it_is(fake_github, make_context)
 
 def test_a_conflict_github_hasnt_worked_out_yet_is_asked_about_once_more(fake_github, make_context, monkeypatch):
     waits = []
-    monkeypatch.setattr("stratum_open.github.api.time.sleep", waits.append)
+    monkeypatch.setattr("stratum_open.github.api.time", SimpleNamespace(sleep=waits.append))  # not for the threads other tests left
     for number, says in {1: ["CONFLICTING"], 2: ["UNKNOWN", "CONFLICTING"], 3: ["UNKNOWN", "MERGEABLE"], 4: ["UNKNOWN"], 5: ["MERGEABLE"]}.items():
         fake_github.add_pull(number, diff=DIFF, title="Add a thing")
         fake_github.mergeable[number], fake_github.opinions[number] = says, [approved()]
@@ -108,7 +109,7 @@ def test_the_queue_is_rebuilt_when_github_wont_say_which_prs_conflict(fake_githu
         else:
             monkeypatch.setattr(ctx.gh.session, "request", refuse)
 
-    monkeypatch.setattr("stratum_open.github.api.time.sleep", sleep)
+    monkeypatch.setattr("stratum_open.github.api.time", SimpleNamespace(sleep=sleep))
     fake_github.add_pull(1, diff=DIFF, title="Add a thing")
     fake_github.mergeable[1], fake_github.opinions[1] = ["UNKNOWN", "MERGEABLE"], [approved()]
     ctx.gh.log = (logged := []).append

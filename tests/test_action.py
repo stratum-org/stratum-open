@@ -3,6 +3,7 @@ import json
 import re
 import tomllib
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import yaml
@@ -202,7 +203,7 @@ def run_queue(tmp_path, monkeypatch, payload, gh, event_name="pull_request_targe
     event = tmp_path / "queue-event.json"
     event.write_text(json.dumps(payload))
     monkeypatch.setattr(action, "GitHub", lambda token, repo, api: gh)
-    monkeypatch.setattr(action.time, "sleep", (waits if waits is not None else []).append)
+    monkeypatch.setattr(action, "time", SimpleNamespace(sleep=(waits if waits is not None else []).append))  # not for the threads other tests left
     return action.queue({"GITHUB_EVENT_NAME": event_name, "GITHUB_EVENT_PATH": str(event), "GITHUB_REPOSITORY": "acme/widget",
                          "STRATUM_GITHUB_TOKEN": "t", "STRATUM_BOT_LOGIN": "stratum[bot]", **(extra or {})})
 

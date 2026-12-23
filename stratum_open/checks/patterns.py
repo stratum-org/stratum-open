@@ -352,8 +352,7 @@ _PY_SHELL_CALL = re.compile(
     r"\b(?:os\.(?:system|popen)|subprocess\.(?:getoutput|getstatusoutput)|(?:asyncio\.)?create_subprocess_shell)\s*\("
 )
 _JS_CP_EXEC = re.compile(r"\b(?:child_process|childProcess|cp)\.exec(?:Sync)?\s*\(")
-# In a regex, `exec (` can be followed by `?:`, `\w` or `.*`, which start no argument (`\u0061` can).
-_JS_BARE_EXEC = re.compile(r"(?<![\w.$])exec(?:Sync)?\s*\((?!\?|\\[^u]|\.[*+])")
+_JS_BARE_EXEC = re.compile(r"(?<![\w.$])exec(?:Sync)?\s*\(")
 # Without the option the call still matches, up to the end of the line and with no group `on`, so a line of
 # thousands of calls is read once, not once for each.
 _JS_SHELL_OPTION = re.compile(r"\b(?:spawn|spawnSync|execFile|execFileSync)\s*\((?:.*\bshell\s*:\s*(?P<on>true)\b|.*)")
@@ -445,9 +444,11 @@ def _in_string(text: str, pos: int, ext: str) -> bool:
     return any(start < pos < end for start, end, _, _ in _strings(text, ext))
 
 
-# A regex in JavaScript, whose quotes and `//` open no string and no comment. After a name or a `)`, a `/` divides.
+# A regex in JavaScript, whose quotes and `//` open no string and no comment. After a name or a `)`, a `/` divides, and
+# a line can start with the `/>` that ends a tag.
 _REGEX = re.compile(
-    r"(?:(?<=[(,=:\[!&|?{;])|(?<=[(,=:\[!&|?{;>] )|(?<=\breturn ))/(?![/*])(?:[^\\/\[]++|\\.|\[(?:[^\\\]]++|\\.)*+\])++/"
+    r"(?:^(?!/[>\s])|(?<=[(,=:\[!&|?{;])|(?<=[(,=:\[!&|?{;>] )|(?<=\breturn ))"
+    r"/(?![/*])(?:[^\\/\[]++|\\.|\[(?:[^\\\]]++|\\.)*+\])++/"
 )
 # What an f-string fills in, which can hold the string's own quote since Python 3.12, or a `{{`, which is only a `{`.
 _FIELD = re.compile(r"""\{\{|\{(?:[^{}"'\\]++|"[^"\\]*+"|'[^'\\]*+')*+\}""")

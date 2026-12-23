@@ -510,10 +510,21 @@ def test_other_shell_commands_in_go_are_not_flagged(lines):
     ("app.py", "x = eval(data)  # def eval", {"code/eval"}),
     ("app.py", "def eval(self, x): return eval(x)", {"code/eval"}),
     ("app.js", "eval(data) // function eval", {"code/eval"}),
-    # The slashes that end a regex start no comment.
+    # A regex's own slashes and quotes start no comment and no string.
     ("app.js", r'const s = p.replace(/\//g, "-"); eval(code)', {"code/eval"}),
     ("app.js", r'const s = p.replace(/\//g, "-"); child_process.exec(cmd)', {"code/shell"}),
     ("app.js", r'const s = p.replace(/\//g, "-"); // was eval(code)', set()),
+    ("app.js", """const s = p.replace(/['"]/g, ""); eval(code)""", {"code/eval"}),
+    ("app.js", 'return /[//"]/.test(s) || eval(code)', {"code/eval"}),
+    ("app.js", "names.filter((s) => /^it's/.test(s)); eval(code)", {"code/eval"}),
+    ("app.js", '  /^"/.test(code) && eval(code)', {"code/eval"}),
+    # A division isn't a regex, and neither is the end of a tag.
+    ("app.js", 'const s = (a + b) / 2 + "/"; eval(code)', {"code/eval"}),
+    ("app.jsx", '/> : <A href="a/b" run={() => eval(code)} />', {"code/eval"}),
+    # What an f-string fills in can hold the same quotes, since Python 3.12. A `{{` fills in nothing.
+    ("app.py", 's = f"{d["#"]}"; eval(code)', {"code/eval"}),
+    ("app.py", 's = f"{d["a"]}"  # was eval(code)', set()),
+    ("app.py", 's = f"{{" + eval(code) + "}}"', {"code/eval"}),
 ])
 def test_a_call_in_a_trailing_comment_is_not_flagged(path, line, expected):
     assert set(rules(run(diff(path, [line])))) & {"code/eval", "code/shell"} == expected
@@ -553,6 +564,7 @@ def test_a_long_line_of_comments_is_read_fast(line, expected):
     (r"name = line.match(/^npm exec (?:-- )?/); exec (command);", {"code/shell"}),
     (r"exec(\u0063ommand);", {"code/shell"}),
     ("exec(...args);", {"code/shell"}),
+    ("  /^npm exec (.*)/,", set()),
 ])
 def test_exec_in_a_regex_runs_nothing(line, expected):
     assert set(rules(run(diff("tools/run.js", ["import { exec } from 'node:child_process';", line])))) & {"code/shell"} == expected
@@ -728,6 +740,8 @@ def test_a_secret_in_a_docstring_is_still_found():
     # A tagged query joined to more text is still built from strings.
     ("db.ts", "await db.query(sql`SELECT * FROM users WHERE id = ${id}` + filter)"),
     ("db.go", 'db.Query(fmt.Sprintf("SELECT * FROM users WHERE name = \'%s\'", name))'),
+    ("db.py", 'cur.execute(f"SELECT {", ".join(names)} FROM users WHERE id = 1")'),
+    ("db.ts", "name = name.replace(/'/g, ''); db.query(`SELECT * FROM users WHERE name = '${name}'`)"),
     ("Db.kt", 'db.rawQuery("SELECT * FROM users WHERE id = $id", null)'),
     ("Db.kt", 'db.rawQuery("""SELECT * FROM $TABLE WHERE id = $id""", null)'),
 ])

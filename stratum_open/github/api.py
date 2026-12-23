@@ -547,6 +547,11 @@ class GitHub:
             "name": name, "head_sha": head_sha, "status": "in_progress", "output": {"title": title[:255], "summary": summary[:65000]},
         })
 
+    def has_completed_run(self, sha: str, name: str) -> bool:
+        """Whether the commit has a completed check run with this name."""
+        return any(run.get("name") == name and run.get("status") == "completed"
+                   for run in self.paginate(f"{self._r}/commits/{sha}/check-runs", check_name=name))
+
     def check_run_output(self, run_id: int) -> dict:
         return (self.request("GET", f"{self._r}/check-runs/{run_id}", ok404=True) or {}).get("output") or {}
 

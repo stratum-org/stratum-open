@@ -17,8 +17,10 @@ It runs as its own process with a time limit, so a file that sends Bandit
 into a long parse can't hold up the review.
 
 Bandit skips a file it fails on: one with a very long expression, or syntax
-newer than the Python it runs on. Python can run both, so the review's
-coverage names the file, or its author could keep Bandit out unseen.
+newer than the Python it runs on. On a shorter expression only some of its
+tests crash, which it says in its log alone. Python can run all of these, so
+the review's coverage names the file, or its author could keep Bandit out
+unseen.
 """
 
 from __future__ import annotations
@@ -57,6 +59,8 @@ _LOW = {
 _CONFIDENCE = {"HIGH": 0.7, "MEDIUM": 0.6, "LOW": 0.4}
 # How Bandit spots a `# nosec` comment (bandit.core.manager.NOSEC_COMMENT).
 _NOSEC = re.compile(r"#\s*nosec")
+# How Bandit logs a test that crashed on a file (bandit.core.tester.report_error). Its report doesn't say.
+_CRASHED = re.compile(r"Bandit internal error running: \w+ on file (.+?) at line ")
 
 
 class BanditError(RuntimeError):
@@ -135,16 +139,16 @@ def check(files: list[FileDiff], contents: dict[str, str] | None = None, *, keep
             confidence=_CONFIDENCE.get(issue["confidence"], 0.6),
         ))
     if unread and notes is not None:
-        notes.append(f"Not read by Bandit, which failed on {'it' if len(unread) == 1 else 'them'}: {listed(unread)}")
+        notes.append(f"Not read in full by Bandit, which failed on {'it' if len(unread) == 1 else 'them'}: {listed(unread)}")
     return findings
 
 
 def run_bandit(sources: dict[str, str], *, timeout: float = TIMEOUT_SECONDS) -> list[dict[str, Any]]:
     """Bandit's issues for each file's text, as plain dicts keyed by our
-    path, and `{"path": ..., "unread": True}` for each file it failed on.
-    Files go in a temporary folder, since Bandit reads from disk, and Bandit
-    runs once over all of them in its own process. Raises BanditError when it
-    doesn't finish or can't be read."""
+    path, and `{"path": ..., "unread": True}` for each file that it, or one of
+    its tests, failed on. Files go in a temporary folder, since Bandit reads
+    from disk, and Bandit runs once over all of them in its own process.
+    Raises BanditError when it doesn't finish or can't be read."""
     with tempfile.TemporaryDirectory(prefix="stratum-bandit-") as folder:
         paths: dict[str, str] = {}
         for index, (path, text) in enumerate(sources.items()):
@@ -169,8 +173,8 @@ def run_bandit(sources: dict[str, str], *, timeout: float = TIMEOUT_SECONDS) -> 
             report = json.loads(result.stdout)
         except ValueError:
             raise BanditError(f"Bandit stopped with exit code {result.returncode} and no report.") from None
-    issues = [{"path": paths[name], "unread": True} for error in report.get("errors", [])
-              if (name := os.path.basename(error.get("filename", ""))) in paths]
+    failed = [error.get("filename", "") for error in report.get("errors", [])] + _CRASHED.findall(result.stderr)
+    issues = [{"path": paths[name], "unread": True} for name in dict.fromkeys(map(os.path.basename, failed)) if name in paths]
     for issue in report.get("results", []):
         path = paths.get(os.path.basename(issue.get("filename", "")))
         if path is None:

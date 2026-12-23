@@ -49,6 +49,7 @@ CASES = {
     "fence in the answer": (_FENCE_ANYWHERE.findall, line("", "```\nx")),
     "brackets in the answer": (parse_json, line("", "{", "}", length=LENGTH // 8)),
     "findings in the answer": (salvage, line('"findings":', " ")),
+    "backslashes in the answer": (parse_json, line('{"findings": "', "\\d")),
     "boundary rule": (_FORBID.match, line("a -> b", " ", "!")),
     "comment in a PR body": (description_length, line("", "<!--")),
     "code in a PR body": (description_length, line("", "```` `")),

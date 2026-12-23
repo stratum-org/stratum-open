@@ -526,6 +526,23 @@ def test_a_reply_with_curly_or_full_width_signs_for_jsons_own_is_read(old, writt
     assert parse_json(reply.replace(old, written), "findings") == {"findings": [{"title": "Leaks", "line": 3}]}
 
 
+@pytest.mark.parametrize("code", [r"re.match('\d+', y)", r"re.sub(r'\bid\b\s', '', y)", r"open('C:\users\data')", r"'\frac{1}{\sqrt{2}}'"],
+                         ids=["regex", "word-boundary", "path", "latex"])
+def test_a_backslash_the_model_didnt_escape_doesnt_lose_the_findings(code):
+    found = [{"file": "a.py", "code": quoted, "line": 1, "title": title, "detail": "It fails."} for quoted, title in ((code, "Bad text"), ("z = 2", "Bad number"))]
+    reply = json.dumps({"summary": "s", "findings": found}).replace("\\\\", "\\")
+    files = parse_diff(f"diff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1,3 @@\n x = 1\n+{code}\n+z = 2\n")
+    for text, complete in ((reply, True), (reply[:-2] + ', {"file": "a.', False)):  # and cut off after both
+        result = review(title="t", description="", files=files, policy=parse_policy(None), model=FakeModel(text))
+        assert [f.line_start for f in result.findings] == [2, 3] and result.complete is complete
+
+
+def test_a_backslash_json_reads_stays_what_it_is():
+    assert parse_json(r'{"a": "\d \\ \" \/ \n \t \u00e9 \u{e9} C:\\dir \s", }') == {"a": '\\d \\ " / \n \t \u00e9 \\u{e9} C:\\dir \\s'}
+    assert parse_json(r'{"a": "\bword\b"}') == {"a": "\bword\b"}  # nothing says it isn't a backspace
+    assert parse_json('{"a": "say \\\u201chi\\\u201d"}') == {"a": 'say "hi"'}
+
+
 def test_a_raw_control_character_doesnt_lose_the_findings():
     assert parse_json('{"findings": [{"title": "Prints \x1b[31mred\x1b[0m\x07"}]}', "findings") == {"findings": [{"title": "Prints red"}]}
 

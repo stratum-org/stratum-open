@@ -27,6 +27,9 @@ RETRY_STATUSES = {408, 429, 500, 502, 503, 504}
 REFUSED_STATUSES = {400, 413, 422}
 _FENCE_ANYWHERE = re.compile(r"```[a-zA-Z]*[ \t]*\n(?:(.*?)\n[ \t]*```|.*)", re.DOTALL)  # no group: a fence that never closes
 _TRAILING_COMMA = re.compile(r",\s*([}\]])")
+# An escape of JSON's (the group), or else a backslash the model left as it is in the regex or Windows path it quotes. `\b` and
+# `\f` are taken for the latter: no review means a backspace or a form feed.
+_BACKSLASH = re.compile(r'(\\(?:["\\/nrt]|u[0-9a-fA-F]{4}))|\\')
 
 
 @dataclass
@@ -347,11 +350,16 @@ def repair_text(text: str, *, straighten: bool = False) -> str:
 _FILLED = r'"%s"\s*:\s*+\[?\s*(?=\{)'  # a key that holds an object, in a list or without one
 
 
+def _double_backslashes(text: str) -> str:
+    return _BACKSLASH.sub(lambda match: match[1] or r"\\", text)
+
+
 def _readings(body: str) -> Iterator[str]:
     yield body
     yield _TRAILING_COMMA.sub(r"\1", body)
-    # Curly quotes or full-width signs where JSON's own belong. Last, because inside a string they're the model's text.
+    # Curly quotes or full-width signs where JSON's own belong. After those, because inside a string they're the model's text.
     yield _TRAILING_COMMA.sub(r"\1", repair_text(body, straighten=True))
+    yield _TRAILING_COMMA.sub(r"\1", _double_backslashes(body))  # after the one above, which makes a quote of `\“`
 
 
 def parse_json(text: str, key: str = "") -> Any | None:
@@ -416,7 +424,7 @@ def salvage(text: str) -> dict[str, Any] | None:
     usually because the model ran out of tokens mid-answer: the short text
     fields, and every complete finding before the break. None if there's
     nothing."""
-    text = repair_text(text or "")
+    text = _double_backslashes(repair_text(text or ""))
     out: dict[str, Any] = {}
     for key in ("summary", "matches_description", "mismatch", "change_summary", "why_it_matters"):
         match = re.search(rf'"{key}"\s*:\s*"((?:[^"\\]|\\.)*)"', text)

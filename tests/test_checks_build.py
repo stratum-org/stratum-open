@@ -401,6 +401,23 @@ def test_a_checkout_that_isnt_at_the_prs_head_is_refused(tmp_path):
     assert "not at its head bbbbbbb" in worktree_for(ctx, gh.pull(7)).refused
 
 
+@pytest.mark.parametrize("error", [FileNotFoundError("git"), subprocess.TimeoutExpired("git", 30)])
+def test_a_checkout_git_cant_read_is_refused(tmp_path, monkeypatch, error):
+    def fails(*args, **kwargs):
+        raise error
+
+    head = committed(go_module(tmp_path))
+    gh = FakeGitHub(diff=new_file("a.go", GO_FILE), head=head)
+    pull = gh.pull(7)
+    pull["head"]["repo"] = {"full_name": "acme/widget"}
+    ctx = Context(gh=gh, policy=GO, model=None, bot="stratum[bot]", head_checkout=str(tmp_path))
+    assert worktree_for(ctx, pull) == Worktree(str(tmp_path))
+    monkeypatch.setattr(subprocess, "run", fails)
+    assert f"is at no commit, not at its head {head[:7]}" in worktree_for(ctx, pull).refused
+    pull["head"]["sha"] = ""
+    assert "is at no commit" in worktree_for(ctx, pull).refused
+
+
 def test_only_a_branch_positively_in_this_repo_is_built(tmp_path):
     head = committed(go_module(tmp_path))
     gh = FakeGitHub(diff=new_file("a.go", GO_FILE), head=head)
@@ -428,7 +445,7 @@ def test_a_bots_pr_is_built_only_when_the_policy_allows_it(tmp_path):
     assert "the PR is by a bot (renovate)" in worktree_for(ctx, pull).refused
     # Only a positive match is a person: anything else is refused like a bot.
     for user in (None, {}, {"login": "carol"}, {"login": "acme", "type": "Organization"}, {"login": "Dependabot[BOT]", "type": "bot"},
-                 {"login": "helper[bot]", "type": "User"}):
+                 {"login": "helper[bot]", "type": "User"}, {"login": "helper[BOT]", "type": "User"}):
         pull["user"] = user
         assert worktree_for(ctx, pull).refused.startswith("the PR is by a bot"), user
     pull["user"] = {"login": "carol", "type": "User"}

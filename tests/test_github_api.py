@@ -102,6 +102,13 @@ def test_write_access_follows_the_base_role_github_reports(monkeypatch, base, ro
     assert (gh.permission("mona") in WRITE) == writes
 
 
+@pytest.mark.parametrize("answer", [None, {}, {"permission": None, "role_name": "admin"}])  # None is a 404
+def test_no_permission_in_githubs_answer_is_no_access(monkeypatch, answer):
+    gh = GitHub("t", "acme/widget")
+    monkeypatch.setattr(gh, "request", lambda method, url, **kw: answer)
+    assert gh.permission("ghost") == "none"
+
+
 def test_a_label_with_a_slash_stays_one_path_segment(monkeypatch):
     gh = GitHub("t", "acme/widget")
     urls = []

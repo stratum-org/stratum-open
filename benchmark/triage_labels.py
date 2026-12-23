@@ -139,6 +139,9 @@ SUPERSEDED = re.compile(
     r"|\b(?:merged|going with|went with) (?:\S*#\d+ instead|the other (?:one|PR))\b|\bfixed in another PR\b|#\d+ (?:also |already |will )?(?:address|fix|solv|implement|cover)\w* (?:this|it)\b|\b[0-9a-f]{8,40}\b already\b"
     r"|\bour own (?:fix|implementation|version)\b|\bobsolete\b|\b(?:main|master)\b[`'\"]?(?: is)? (?:already|now)\b"
     r"|\b(?:fixed|covered|implemented|solved) (?:in|on) [`'\"]?(?:main|master)\b"
+    r"|\b(?:is|are|landed)(?: now| all| already)* (?:in|on) [`'\"]?(?:main|master)\b(?!:)|\bdirectly (?:to|on) [`'\"]?(?:main|master)\b"
+    r"|\bin (?:its|their) favou?r\b|\bas part of (?:https?://\S+/pull/|\S*#)\d+|\bcontinues? (?:to|in) (?:https?://\S+/pull/|\S*#)\d+"
+    r"|\bselected instead\b|\byou(?:'re)?(?: \w+)? co-author\b|\bcredited to you\b|\byou(?:'re| are)? credited\b"
     r"|已(?:在|由)[^\n。]{0,25}#\d|新版已实现|替代实现|已过时"
     rf"|\b(?:merged|cherry[- ]?picked) (?:in|into)(?: here)?\W+{PR_OR_COMMIT}|\bvia this PR\W+{PR_OR_COMMIT}"
     rf"|\bduplicate\b(?: \w+){{0,2}} {PR_OR_COMMIT}|\bcontinued (?:it|this) in {PR_OR_COMMIT}", re.I | re.M)

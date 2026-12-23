@@ -601,6 +601,19 @@ def test_a_local_review_says_what_the_model_didnt_read(committed, capsys, monkey
         "Read in part (too big for one call): `big.py`", "Not read by the model (1 file past the review's size limit): `small.py`"]
 
 
+def test_a_local_review_names_the_findings_that_fit_several_files(committed, capsys, monkeypatch):
+    repo, git = committed
+    for folder in ("api", "web"):
+        (repo / folder).mkdir()
+        (repo / folder / "util.py").write_text("def rate(n):\n    return 10 / n\n")
+    git("add", ".")
+    found = [{"file": "util.py", "code": "return 10 / n", "title": f"Bug {n}", "detail": "rate(0) raises."} for n in range(12)]
+    monkeypatch.setattr(cli, "model_from_policy", lambda policy: FakeModel(json.dumps({"summary": "Adds both.", "findings": found})))
+    assert cli.main(["review", "--staged"]) == 0
+    assert ("Left out, because the model's name for the file fits several changed ones: "
+            + "".join(f"Bug {n} (`util.py`); " for n in range(10)) + "and 2 more.") in capsys.readouterr().err.splitlines()
+
+
 def test_a_local_review_says_what_the_per_file_calls_didnt_read():
     from types import SimpleNamespace
 

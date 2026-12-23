@@ -29,7 +29,7 @@ CI finished after Stratum did, or someone edited the description. Set up [`workf
 
 ## The check is neutral, and I see no high finding
 
-The review was incomplete: a model call failed or was cut off, or a file couldn't be read. The summary says which under "Couldn't do everything".
+The review was incomplete: a model call failed or was cut off, a finding could be about any of several files, or a file couldn't be read. The summary says which under "Couldn't do everything".
 
 ## The model failed or didn't finish
 

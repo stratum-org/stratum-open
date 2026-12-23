@@ -53,7 +53,7 @@ The model picks its own severities, so they're less consistent. Its findings bel
 | Neutral | There's a high finding, **or the review is incomplete** |
 | Passed | Neither |
 
-An incomplete review is one where a model call failed or was cut off, or where a file couldn't be read. So a neutral check with no high finding means "I didn't see everything", and the summary says what's missing.
+An incomplete review is one where a model call failed or was cut off, where a finding could be about any of several files, or where a file couldn't be read. So a neutral check with no high finding means "I didn't see everything", and the summary says what's missing.
 
 ### Judge by score instead
 

@@ -360,7 +360,7 @@ def _model_notes(result) -> list[str]:
     alone = set(large.reviewed) if large else set()
     lines = lost_replies(sum(part.failed_calls for part in parts) if review.ran or result.unread - alone else 0,
                          sum(call.get("pass") != "synthesis" for part in parts for call in part.calls),
-                         sum(part.salvaged_calls for part in parts),
+                         sum(part.salvaged_calls for part in parts), review.unplaced,
                          covered=not review.failed_calls and not (large and large.unread & result.unread))
     omitted = review.packed.omitted if review.packed else []  # None after a bug of ours
     lines += not_sent(read_in_part(review, large), [p for p in omitted if p not in alone])

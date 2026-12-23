@@ -22,6 +22,7 @@ from stratum_open.diff import FileDiff, Packed
 from stratum_open.findings import CATEGORIES, SEVERITIES, Finding, line_number
 from stratum_open.model import Model, Reply, is_model_failure, parse_json, salvage
 from stratum_open.policy import Policy
+from stratum_open.util import in_code
 
 OUTPUT_RESERVE_TOKENS = 2048
 MAX_FINDINGS_PER_CALL = 8
@@ -223,7 +224,8 @@ class ReviewResult:
     failed_calls: int = 0
     salvaged_calls: int = 0  # replies that weren't the JSON asked for, read in part
     dropped: int = 0  # findings the model returned that couldn't be used
-    unread: set[str] = field(default_factory=set)  # paths in a chunk whose call failed or was cut off
+    unplaced: list[str] = field(default_factory=list)  # of those, the ones on a file name that fits several files, to name in the summary
+    unread: set[str] = field(default_factory=set)  # paths in a chunk whose call failed or was cut off, or that an unplaced finding fits
     # Of those, the paths in a chunk whose call is likely to fail again for the same input: the model
     # answered, but cut off or not in the JSON asked for, or the call timed out or was refused
     # (`Reply.repeats`). Not a model that couldn't be reached.
@@ -233,8 +235,9 @@ class ReviewResult:
     def complete(self) -> bool:
         """Every chunk was reviewed and its reply read in full. A salvaged
         reply leaves the review incomplete: whatever came after the break
-        was never received, so it mustn't pass for a clean result."""
-        return self.failed_calls == 0 and self.salvaged_calls == 0
+        was never received, so it mustn't pass for a clean result. So does a
+        finding that couldn't be placed."""
+        return self.failed_calls == 0 and self.salvaged_calls == 0 and not self.unplaced
 
     @property
     def ran(self) -> bool:
@@ -443,9 +446,17 @@ def _kept(raw_findings: Any, by_path: dict[str, FileDiff], policy: Policy, resul
     """One answer's findings that can be used; the rest are counted in `result.dropped`."""
     kept = []
     for raw in raw_findings if isinstance(raw_findings, list) else []:
-        finding = _to_finding(raw, by_path)
+        paths = _match_path(_text(raw.get("file"), 300), by_path) if isinstance(raw, dict) else []
+        if len(paths) > 1:  # the code it quotes can tell which
+            paths = [path for path in paths if _locate(_text(raw.get("code"), 2000), by_path[path], near=None)] or paths
+        finding = _to_finding(raw, by_path[paths[0]]) if paths else None
         # "Update query has no WHERE clause" starts like narration too, and a missed critical one costs the most.
         if finding is not None and (_NARRATION.match(finding.title) and finding.severity != "critical" or not shown(finding, policy)):
+            finding = None
+        if finding is not None and len(paths) > 1:  # a guess could blame the wrong file
+            result.unplaced.append(f"{finding.title} ({in_code(_text(raw['file'], 300))})")
+            result.unread.update(paths)
+            result.unusable.update(paths)
             finding = None
         if finding is None:
             result.dropped += 1
@@ -696,16 +707,12 @@ def _worse(answer: str, current: str) -> bool:
     return order[answer] > order.get(current, 0)
 
 
-def _to_finding(raw: Any, by_path: dict[str, FileDiff]) -> Finding | None:
-    if not isinstance(raw, dict):
-        return None
+def _to_finding(raw: dict[str, Any], file: FileDiff) -> Finding | None:
     # A path or a detail is written after it on one line, and a backtick left open here would open the code there.
     title = demention(close_code(_text(raw.get("title"), 120)))
     detail = demention(_text(raw.get("detail"), 1200))
-    path = _match_path(_text(raw.get("file"), 300), by_path)
-    if not title or not detail or path is None:
+    if not title or not detail:
         return None
-    file = by_path[path]
     start = line_number(raw.get("line"))
     end = line_number(raw.get("end_line")) or start
     # Small models miscount even printed line numbers, so the quoted code
@@ -738,7 +745,7 @@ def _to_finding(raw: Any, by_path: dict[str, FileDiff]) -> Finding | None:
         detail=detail,
         severity=severity if severity in SEVERITIES else "medium",
         category=category if category in CATEGORIES else _CATEGORY_ALIASES.get(category, "bug"),
-        path=path,
+        path=file.path,
         line_start=start,
         line_end=end if start is not None else None,
         suggestion=demention(_text(raw.get("fix"), 600)),
@@ -825,15 +832,15 @@ def _matches(wanted: list[str], side: list[tuple[int, str]], file: FileDiff, nea
     return matches
 
 
-def _match_path(name: str, by_path: dict[str, FileDiff]) -> str | None:
+def _match_path(name: str, by_path: dict[str, FileDiff]) -> list[str]:
+    """The files a model can mean by `name`: several when it shortened a path to what they have in common."""
     name = name.strip().strip("'\"`").removeprefix("## ").lstrip("/")
     # git's prefix in a diff, unless one of the files is in a folder of that name.
     if name.startswith(("a/", "b/")) and not any(f"/{path}".endswith(f"/{name}") for path in by_path):
         name = name[2:]
     if name in by_path:
-        return name
-    candidates = [path for path in by_path if path.endswith("/" + name) or name.endswith("/" + path)]
-    return candidates[0] if len(candidates) == 1 else None
+        return [name]
+    return [path for path in by_path if path.endswith("/" + name) or name.endswith("/" + path)]
 
 
 # An @name, as GitHub would link it. GitHub links any @name that doesn't

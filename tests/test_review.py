@@ -181,10 +181,10 @@ def test_bad_parts_of_a_reply_are_dropped_not_passed_on():
     assert result.dropped == 3
 
 
-def named(file, paths, code="y = x / 0"):
-    """A review of a PR that adds `y = x / 0` to each of `paths`, with a finding whose file the model wrote as `file`."""
-    diff = "".join(f"diff --git a/{p} b/{p}\n--- a/{p}\n+++ b/{p}\n@@ -1 +1,2 @@\n x = 1\n+y = x / 0\n" for p in paths)
-    found = {"file": file, "code": code, "line": 2, "severity": "high", "category": "bug", "title": "Division by zero", "detail": "Always fails."}
+def named(file, added, **said):
+    """A review of a PR that adds a line to each file of `added`, with a finding whose file the model wrote as `file`."""
+    diff = "".join(f"diff --git a/{p} b/{p}\n--- a/{p}\n+++ b/{p}\n@@ -1 +1,2 @@\n x = 1\n+{line}\n" for p, line in added.items())
+    found = {"file": file, "code": "y = x / 0", "line": 2, "severity": "high", "category": "bug", "title": "Division by zero", "detail": "Always fails.", **said}
     return review(title="t", description="", files=parse_diff(diff), policy=parse_policy(None), model=FakeModel(answer(findings=[found])))
 
 
@@ -196,7 +196,23 @@ def named(file, paths, code="y = x / 0"):
     ("b/src/util.py", ("src/util.py", "util.py"), "src/util.py"),
 ], ids=["dropped", "on-another-file", "shortened", "gits-prefix-before-it", "gits-prefix"])
 def test_a_folder_called_a_or_b_isnt_taken_for_the_prefix_git_writes(file, paths, meant):
-    assert [f.path for f in named(file, paths).findings] == [meant]
+    assert [f.path for f in named(file, dict.fromkeys(paths, "y = x / 0")).findings] == [meant]
+
+
+def test_the_quoted_code_tells_which_file_a_shortened_path_is():
+    result = named("util.py", {"api/util.py": "w = 1", "web/util.py": "y = x / 0"})
+    assert [f.path for f in result.findings] == ["web/util.py"] and result.complete
+
+
+@pytest.mark.parametrize("code", ["y = x / 0", "y = x / zero", ""], ids=["in-both", "in-neither", "none"])
+def test_a_finding_that_fits_several_files_is_named_and_leaves_the_review_incomplete(code):
+    added = {"api/util.py": "y = x / 0", "web/util.py": "y = x / 0", "app.py": "z = 2"}
+    result = named("util.py", added, code=code)
+    assert (result.findings, result.unplaced, result.complete) == ([], ["Division by zero (`util.py`)"], False)
+    assert result.unread == result.unusable == {"api/util.py", "web/util.py"}
+    # One the project wouldn't show wherever it was isn't missing.
+    result = named("util.py", added, code=code, severity="low")
+    assert (result.findings, result.unplaced, result.complete) == ([], [], True)
 
 
 def test_a_reply_that_isnt_json_counts_as_a_failed_call():

@@ -1232,7 +1232,7 @@ def test_a_file_whose_answer_is_never_json_is_sent_twice_on_one_commit(gh):
 
 
 STOPPED = ("Stopped sending `{}` to the model on this commit: 2 reviews of it had a call with no usable answer (cut off, not the JSON "
-           "asked for, timed out, or refused by the model server). Push a commit, or comment `/stratum review`, to try again.")
+           "asked for, unclear about which file it meant, timed out, or refused by the model server). Push a commit, or comment `/stratum review`, to try again.")
 CLEAN = ("diff --git a/app/util.py b/app/util.py\n--- a/app/util.py\n+++ b/app/util.py\n@@ -1,2 +1,3 @@\n def double(x):\n"
          "+    x = int(x)\n     return x * 2\n")
 
@@ -2217,6 +2217,23 @@ def test_a_cut_off_reply_never_passes_the_check(gh):
     assert outcome.review.salvaged_calls == 1
     assert gh.checks[-1]["conclusion"] != "success"
     assert "were cut off; anything it found after the cut is missing" in gh.issue_comments_[7][0]["body"]
+
+
+def test_a_finding_that_fits_several_files_is_named_until_it_can_be_placed():
+    def adds(path, line):
+        return f"diff --git a/{path} b/{path}\n--- a/{path}\n+++ b/{path}\n@@ -1 +1,2 @@\n x = 1\n+{line}\n"
+
+    gh = FakeGitHub(diff=adds("api/util.py", "y = x / 0") + adds("web/util.py", "y = x / 0") + adds("app.py", "z = 2"))
+    reply = model_answer([{"file": "util.py", "code": "y = x / 0", "line": 2, "severity": "high", "category": "bug",
+                           "title": "Division by zero", "detail": "It always fails."}] * 2)
+    line = "- Left out, because the model's name for the file fits several changed ones: Division by zero (`util.py`)."
+    review_pull(context(gh, FakeModel(reply)), 7)
+    assert line in gh.issue_comments_[7][0]["body"].split("\n") and gh.checks[-1]["conclusion"] == "neutral"
+    # A push that changes only the other file doesn't make them read.
+    gh.compare[("a" * 40, "b" * 40)] = ["app.py"]
+    gh.move_head(7, "b" * 40)
+    review_pull(context(gh, FakeModel(reply)), 7)
+    assert line in gh.issue_comments_[7][0]["body"].split("\n") and gh.checks[-1]["conclusion"] == "neutral"
 
 
 def test_only_findings_that_will_be_kept_are_named_to_the_model(gh):

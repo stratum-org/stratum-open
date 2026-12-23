@@ -354,7 +354,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         if result.calls and not result.ran:  # no calls: nothing it was given could be sent
             problems.extend(model_problems(sorted({c["error"] for c in result.calls if c.get("error")}), per_file=engine.answered))
         else:
-            problems.extend(lost_replies(result.failed_calls, len(result.calls), result.salvaged_calls))
+            problems.extend(lost_replies(result.failed_calls, len(result.calls), result.salvaged_calls, result.unplaced))
     elif ctx.model is None and not endpoint_off(ctx.policy.review.endpoint):  # off is the maintainers' choice, not a problem: the details say it
         problems.append("No model is configured, so this review has only the checks.")
     if engine.unanswered:
@@ -412,7 +412,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     if stopped:
         named = ", ".join(in_code(p) for p in stopped[:10]) + (f" and {len(stopped) - 10} more" if len(stopped) > 10 else "")
         problems.append(f"Stopped sending {named} to the model on this commit: {MAX_UNUSABLE_TRIES} reviews of it had a call with no "
-                        "usable answer (cut off, not the JSON asked for, timed out, or refused by the model server). "
+                        "usable answer (cut off, not the JSON asked for, unclear about which file it meant, timed out, or refused by the model server). "
                         f"Push a commit{publish.RETRY_COMMAND} to try again.")
     no_diff = _no_diff(gh, files, contents or {}, policy, state)
     problems += no_diff
@@ -1287,15 +1287,19 @@ def _files(n: int) -> str:
     return count(n, "file")
 
 
-def lost_replies(failed: int, calls: int, in_part: int, covered: bool = False) -> list[str]:
+def lost_replies(failed: int, calls: int, in_part: int, unplaced: list[str], covered: bool = False) -> list[str]:
     """The lines for the model calls that failed (`covered`: only per-file
-    ones, on files the chunked review read) and the replies read in part."""
+    ones, on files the chunked review read), the replies read in part and the
+    findings that fit several files."""
     lines = []
     if failed:
         lines.append(f"{failed} of {calls} model calls failed; "
                      + ("the chunked review still covered those files." if covered else "some files weren't reviewed."))
     if in_part:
         lines.append(f"{in_part} of the model's replies weren't the JSON asked for or were cut off; anything it found after the cut is missing.")
+    if unplaced := list(dict.fromkeys(unplaced)):
+        lines.append("Left out, because the model's name for the file fits several changed ones: " + "; ".join(unplaced[:10])
+                     + (f"; and {len(unplaced) - 10} more." if len(unplaced) > 10 else "."))
     return lines
 
 

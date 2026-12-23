@@ -61,6 +61,7 @@ Small models make mistakes that are easy to catch, so nothing they say is used a
 | --- | --- |
 | Gives a wrong line number | Finds the code the model quoted, and uses the line that's on |
 | Names a file that isn't in the PR | Drops the finding |
+| Shortens a path to a name that several files have | Uses the file that has the quoted code. If that doesn't tell, names the finding in the summary and marks the review incomplete |
 | Suggests a fix without showing which lines it replaces | Leaves the suggestion out |
 | Describes the change instead of a problem ("Added a function") | Drops it, unless the model calls it critical |
 | Says the same thing again and again in one file | Keeps one, and names the other lines |

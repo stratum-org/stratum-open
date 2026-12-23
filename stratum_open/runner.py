@@ -329,7 +329,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         title=pull.get("title") or "", description=pull.get("body") or "", files=files, policy=review_policy, model=ctx.model,
         contents=contents, lookup=ctx.lookup, only_paths=changed if retry else set(), first=retried, worktree=worktree_for(ctx, pull),
         previous=state.findings,
-        notes=notes, hotspots=hotspots, guidance=guidance, file_notes=file_notes, extra_findings=boundary,
+        notes=notes, hotspots=hotspots, guidance=guidance, file_notes=file_notes, **boundary,
         exclude_fingerprints=ignored, exclude_rules=ignored_rules,
         log=(lambda prompt, reply: ctx.storage.record_job(gh.repo, number, "prompt", "logged", prompt_log=f"{prompt}\n\n---\n\n{reply}")),
     )
@@ -793,7 +793,7 @@ def post_early(ctx: Context, number: int) -> Outcome:
     contents = _contents(ctx, files, head)
     engine = analyze(
         title=pull.get("title") or "", description=pull.get("body") or "", files=files, policy=ctx.policy, model=None,
-        contents=contents, lookup=ctx.lookup, extra_findings=_repo_findings(ctx, files), worktree=worktree_for(ctx, pull),
+        contents=contents, lookup=ctx.lookup, **_repo_findings(ctx, files), worktree=worktree_for(ctx, pull),
         previous=[f for f in state.findings if f.get("source") == "check"],
         exclude_fingerprints=set(state.ignored) | set(learned.fingerprints if learned else ()),
         exclude_rules=set(state.ignored_rules) | set(muted) | set(learned.rules if learned else ()),
@@ -968,7 +968,7 @@ def read_contents(fetch: list[FileDiff], moved: list[FileDiff], read: Callable[[
     return contents
 
 
-def _history(ctx: Context, files: list[FileDiff], pull: dict) -> tuple[list[str], set[str], list[Finding], dict[str, str]]:
+def _history(ctx: Context, files: list[FileDiff], pull: dict) -> tuple[list[str], set[str], dict[str, Any], dict[str, str]]:
     """Notes, hotspot paths, boundary findings and per-file notes from the
     default branch's checkout. Without one (the CLI on a PR URL), boundaries
     still work from the diff alone."""
@@ -1016,21 +1016,28 @@ def _history(ctx: Context, files: list[FileDiff], pull: dict) -> tuple[list[str]
     return notes, hot, _repo_findings(ctx, files), file_notes
 
 
-def _repo_findings(ctx: Context, files: list[FileDiff]) -> list[Finding]:
+def _repo_findings(ctx: Context, files: list[FileDiff]) -> dict[str, Any]:
     """The checks that read the default branch's checkout, or the diff alone
-    without one: module boundaries, unknown names, removed names."""
-    from stratum_open.repo.boundaries import boundary_findings
-    from stratum_open.repo.removed_names import removed_name_findings
-    from stratum_open.repo.unknown_names import _failed, unknown_name_findings
+    without one: module boundaries, unknown names, removed names. As
+    `analyze` takes them: `extra_findings`, and `unchecked`."""
+    from stratum_open.repo import boundaries, removed_names, unknown_names
 
     try:
-        boundary = boundary_findings(files, ctx.policy, ctx.checkout)
+        boundary = boundaries.boundary_findings(files, ctx.policy, ctx.checkout)
     except Exception as exc:
         ctx.log(f"boundaries: {type(exc).__name__}: {exc}")
-        boundary = [_failed("module boundaries", exc)]
-    boundary += unknown_name_findings(files, ctx.policy, ctx.checkout)
-    boundary += removed_name_findings(files, ctx.policy, ctx.checkout)
-    return boundary
+        boundary = [unknown_names._failed("module boundaries", exc)]
+    on, everything = ctx.policy.checks, {f.path for f in files}
+    raised = any(f.rule == "checks/error" for f in boundary)
+    unchecked: dict[str, set[str] | None] = {
+        boundaries.RULE: everything if raised else set(),
+        boundaries.NEW_EDGE_RULE: None if ctx.policy.boundaries.new_edges == "off" else everything if raised or not ctx.checkout else set(),
+        unknown_names.RULE: set() if on.unknown_names else None,
+        removed_names.RULE: set() if on.removed_names else None,
+    }
+    found = (boundary + unknown_names.unknown_name_findings(files, ctx.policy, ctx.checkout, failed=unchecked[unknown_names.RULE])
+             + removed_names.removed_name_findings(files, ctx.policy, ctx.checkout, failed=unchecked[removed_names.RULE]))
+    return {"extra_findings": found, "unchecked": unchecked}
 
 
 def check_pull(ctx: Context, pull: dict, files: list[FileDiff]) -> EngineResult:
@@ -1040,7 +1047,7 @@ def check_pull(ctx: Context, pull: dict, files: list[FileDiff]) -> EngineResult:
     boundary = _history(ctx, files, pull)[2]
     return analyze(
         title=pull.get("title") or "", description=pull.get("body") or "", files=files, policy=ctx.policy, model=None,
-        contents=_contents(ctx, files, pull["head"]["sha"]), lookup=ctx.lookup, extra_findings=boundary, worktree=worktree_for(ctx, pull),
+        contents=_contents(ctx, files, pull["head"]["sha"]), lookup=ctx.lookup, **boundary, worktree=worktree_for(ctx, pull),
     )
 
 

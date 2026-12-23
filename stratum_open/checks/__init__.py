@@ -108,7 +108,7 @@ def run_checks(
     checks: list[tuple[str, tuple[str, ...], bool, Callable[[], list[Finding]]]] = [
         ("protected paths", ("paths/",), True, lambda: paths.check(files, policy)),
         ("risky code patterns", ("code/secret", "code/eval", "code/shell", "code/sql", "code/cors-any", "heuristic/go-shell"), True,
-         lambda: patterns.check(files, contents, go_shell=on.heuristics)),
+         lambda: patterns.check(files, contents, go_shell=on.heuristics, failed=unchecked["code/shell"])),
         ("missing await", (awaits.RULE,), True, lambda: awaits.check(files, contents, unchecked[awaits.RULE])),
         ("await on a plain file", (awaits.SYNC_FILE_RULE,), True, lambda: awaits.check_sync_files(files, contents, unchecked[awaits.SYNC_FILE_RULE])),
         ("workflow", ("workflow/",), True, lambda: workflows.check(files, contents)),
@@ -118,8 +118,8 @@ def run_checks(
          lambda: dependencies.check(files, policy, lookup=registry, contents=contents, previous=previous, unanswered=unanswered)),
         ("Bandit", ("bandit/",), on.bandit, lambda: bandit.check(files, contents, keep_low=on.bandit_low, notes=notes, failed=unchecked["bandit/"])),
         ("Ruff", ("ruff/",), on.ruff, lambda: ruff.check(files, contents, unchecked["ruff/"])),
-        ("ShellCheck", ("shellcheck/",), on.shellcheck, lambda: shellcheck.check(files, contents)),
-        ("actionlint", ("actionlint/",), on.actionlint, lambda: actionlint.check(files, contents)),
+        ("ShellCheck", ("shellcheck/",), on.shellcheck, lambda: shellcheck.check(files, contents, unchecked["shellcheck/"])),
+        ("actionlint", ("actionlint/",), on.actionlint, lambda: actionlint.check(files, contents, unchecked["actionlint/"])),
         ("go vet", ("go-vet/", "staticcheck/"), on.go_vet, lambda: go_vet.check(files, worktree, notes, unchecked)),
         ("Clippy", ("clippy/",), on.clippy, lambda: clippy.check(files, worktree, notes, unchecked)),
         ("floating promise", (promises.RULE,), on.floating_promises, lambda: promises.check(files, contents, unchecked[promises.RULE])),
@@ -138,8 +138,11 @@ def run_checks(
             if tool := planned.get(name):
                 read, left_out = tool.plan(files, contents)
                 unchecked[rules[0]].update(left_out if tool.available() else read + left_out)
-            elif name in ("workflow", "dependency"):  # what they go by, a trigger or a section, can be outside the diff's hunks
-                unchecked[rules[0]].update(file.path for file in files if file.status not in ("added", "deleted") and file.path not in contents)
+            elif name in ("risky code patterns", "workflow", "dependency", "install-time code"):
+                # What they go by can be outside the diff's hunks: a trigger, a section, an import, any line of a file that moved in.
+                whole = {file.path for file in files if file.path not in contents and (moved_in(file) or file.status not in ("added", "deleted")
+                         and (name in ("workflow", "dependency") or common.basename(file.path) == "setup.py"))}
+                unchecked.update({rule: unchecked[rule] | whole for rule in rules})
         except Exception as exc:  # one broken check mustn't cost the review the others
             unchecked.update({rule: {file.path for file in files} for rule in rules})
             message = f"{type(exc).__name__}: {exc}"[:200]

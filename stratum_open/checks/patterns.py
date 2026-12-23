@@ -63,9 +63,12 @@ def scope(path: str) -> frozenset[str]:
     return frozenset(rules)
 
 
-def check(files: list[FileDiff], contents: dict[str, str] | None = None, *, go_shell: bool = False) -> list[Finding]:
+def check(files: list[FileDiff], contents: dict[str, str] | None = None, *, go_shell: bool = False,
+          failed: set[str] | None = None) -> list[Finding]:
     """`go_shell`: read Go for shell commands too. Off by default: about two in
-    three of those it finds in public code are true, but nothing to act on."""
+    three of those it finds in public code are true, but nothing to act on.
+    `failed` gets the JavaScript files with an `exec()` that may be
+    child_process's, when the diff doesn't show and there's no text to say."""
     findings: list[Finding] = []
     for file in files:
         added = checked_lines(file, contents, scope)
@@ -93,7 +96,9 @@ def check(files: list[FileDiff], contents: dict[str, str] | None = None, *, go_s
             if not test:
                 findings.extend(_eval(file.path, number, text, ext))
                 if go_shell or ext != ".go":
-                    findings.extend(_shell(file.path, number, text, ext, code_lines, child_process))
+                    findings.extend(shell := _shell(file.path, number, text, ext, code_lines, child_process))
+                    if failed is not None and ext in JAVASCRIPT and not whole and not shell and _shell(file.path, number, text, ext, code_lines, True):
+                        failed.add(file.path)
                 if ext in SQL_HOSTS:
                     findings.extend(_sql(file.path, number, text, ext, own_sql_tag))
             if ext not in DOCS and not test:

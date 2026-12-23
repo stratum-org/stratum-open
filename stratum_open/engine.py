@@ -93,6 +93,7 @@ def analyze(
     conclusion: Callable[[list[Finding], int, bool], str] | None = None,
     log: Callable[[str, str], None] | None = None,
     worktree: Any | None = None,
+    unchecked: dict[str, set[str] | None] | None = None,
 ) -> EngineResult:
     """Review a diff.
 
@@ -114,6 +115,7 @@ def analyze(
       own docs and examples). `file_notes`: notes for one file's own call in
       the per-file passes, by path.
     - `extra_findings`: the caller's own findings, merged before de-duplication.
+      `unchecked`: what its checks didn't read, as in `EngineResult`.
     - `worktree`: a `stratum_open.checks.Worktree`, the PR's head checked out
       on disk, for the checks that build the code (`checks.go_vet`,
       `checks.clippy`). Building runs the PR's code: pass one only where that's
@@ -128,14 +130,9 @@ def analyze(
     registry = lookup if policy.dependencies.registry_lookup else None
     check_notes: list[str] = []
     unanswered: list[str] = []
-    unchecked: dict[str, set[str] | None] = {}
+    unchecked = dict(unchecked or {})
     checks = run_checks(files, policy, lookup=registry, contents=contents, pr_text=f"{title}\n{description or ''}",
                         worktree=worktree, notes=check_notes, previous=previous or [], unanswered=unanswered, unchecked=unchecked)
-    # The caller runs these three; one that raised is a finding too.
-    raised = {f.title for f in extra_findings if f.rule == "checks/error"}
-    for name, rule, on in (("module boundaries", "boundaries/", True), ("unknown names", "code/unknown-name", policy.checks.unknown_names),
-                           ("removed names", "code/removed-name", policy.checks.removed_names)):
-        unchecked[rule] = None if not on else {f.path for f in files} if f"The {name} check didn't run" in raised else set()
 
     result: ReviewResult | None = None
     large: LargeReview | None = None

@@ -1988,6 +1988,50 @@ def test_a_finding_that_takes_more_than_the_diff_stays_while_the_file_cant_be_re
     assert rule not in pr.review()[0] and FIXED in [closed for _, closed in pr.threads()]
 
 
+MOVED = "diff --git a/tests/a.py b/app/a.py\nsimilarity index 100%\nrename from tests/a.py\nrename to app/a.py\n"
+
+
+@pytest.mark.parametrize("path, first_line, last, rule, moved", [
+    ("app/a.py", "import subprocess", SHELL[1], "code/shell", True),
+    ("setup.py", "import subprocess as sp", '    sp.run(["make"])', "install/build-hook", False),
+    ("app/a.js", 'const { exec } = require("child_process");', '  exec("tar xf " + name);', "code/shell", False),
+], ids=["moved in", "setup.py", "child_process"])
+def test_a_finding_that_takes_a_line_the_diff_leaves_out_stays_without_the_files_text(path, first_line, last, rule, moved):
+    def diff(*lines):
+        return MOVED if moved else f"diff --git a/{path} b/{path}\n--- a/{path}\n+++ b/{path}\n@@ -9 +9,{len(lines) + 1} @@\n x9\n" + "".join(f"+{line}\n" for line in lines)
+
+    pr = PR(diff(last), "checks: {bandit: false, install_time: true, floating_promises: true}\n")
+    pr.gh.files[path, "a" * 40] = "\n".join([first_line, *(f"x{n}" for n in range(2, 10)), last]) + "\n"
+    rules, *verdict = pr.review()
+    assert rules == [rule]
+    pr.push(diff(last) + new_file("b.txt", "b"), "b.txt")
+    now, *same = pr.review()
+    assert now == [rule, *["checks/moved-unread"] * moved] and same == verdict and not any(closed for _, closed in pr.threads())
+    pr.push(diff("x = 1") + new_file("b.txt", "b"), path)
+    pr.gh.files[path, pr.gh.pulls[7]["head"]["sha"]] = "x = 1\n"
+    assert pr.review()[0] == [] and all(closed for _, closed in pr.threads())
+
+
+@pytest.mark.parametrize("tool, path, found, cant", [
+    ("shellcheck", "run.sh", {"code": 2069, "level": "warning", "message": "2>&1 must be last.", "end_line": 1},
+     {"code": 1072, "level": "error", "message": "Expected 'fi'. Fix any mentioned problems and try again.", "end_line": 2}),
+    ("actionlint", ".github/workflows/ci.yml", {"kind": "job-needs", "message": 'job "a" needs job "b" which does not exist in this workflow'},
+     {"kind": "syntax-check", "message": "could not parse as YAML: did not find expected key"}),
+])
+def test_a_finding_stays_while_its_tool_cant_parse_the_file(monkeypatch, tool, path, found, cant):
+    monkeypatch.setattr(f"stratum_open.checks.{tool}.available", lambda: True)
+    monkeypatch.setattr(f"stratum_open.checks.{tool}.run_{tool}", lambda sources: [{"path": path, "line": n, **issue} for n, issue in reports])
+    pr, reports = PR("", f"checks: {{{tool}: true}}\n"), [(1, found)]
+    put(pr, path, "one")
+    [rule] = [rule for rule in pr.review()[0] if rule.startswith(tool)]
+    reports = [(2, cant)]
+    put(pr, path, "one", "if")
+    assert rule in pr.review()[0] and pr.threads()[0][1] == "" and f"`{rule} in {path}`" in pr.gh.issue_comments(7)[-1]["body"]
+    reports = []
+    put(pr, path, "one", "fi")
+    assert rule not in pr.review()[0] and pr.threads()[0][1] == FIXED
+
+
 @pytest.mark.parametrize("tool, rule, lines", [("bandit", "bandit/B301", PICKLE), ("ruff", "ruff/F821", UNKNOWN)])
 def test_a_finding_stays_when_its_tool_is_gone_or_reads_no_more_files(monkeypatch, tool, rule, lines):
     pr, first = looked("app/a.py", *lines)
@@ -2080,6 +2124,85 @@ def test_a_finding_stays_while_the_check_that_reads_the_repository_doesnt_run(mo
     assert pr.review()[0] == [] and all(closed == FIXED for _, closed in pr.threads())
 
 
+def importing(where, *lines):
+    """`lines` added under the first line of this file of the checkout, which is `import os`."""
+    return f"diff --git a/{where} b/{where}\n--- a/{where}\n+++ b/{where}\n@@ -1 +1,{len(lines) + 1} @@\n import os\n" + "".join(f"+{line}\n" for line in lines)
+
+
+REMOVED = "diff --git a/app/db.py b/app/db.py\n--- a/app/db.py\n+++ b/app/db.py\n@@ -1,2 +1%s @@\n store = 1\n-old = 2\n%s"
+
+
+NOTHING = "from app.db import nothing"
+
+
+@pytest.mark.parametrize("rule, path, diff, why", [
+    ("code/unknown-name", "app/api/a.py", importing("app/api/a.py", NOTHING), "no checkout"),
+    ("code/unknown-name", "app/api/a.py", importing("app/api/a.py", NOTHING), "main moved on"),
+    ("code/unknown-name", "app/api/a.py", importing("app/api/a.py", NOTHING), importing("app/api/a.py", NOTHING, "def (")),
+    ("code/removed-name", "app/db.py", REMOVED % ("", ""), "no checkout"),
+    ("code/removed-name", "app/db.py", REMOVED % ("", ""), "main moved on"),
+    ("code/removed-name", "app/db.py", REMOVED % ("", ""), REMOVED % (",2", "+def (\n")),
+    ("boundaries/new-edge", "app/api/a.py", importing("app/api/a.py", "from app.db import store"), "no checkout"),
+], ids=["unknown name, no checkout", "unknown name, main moved on", "unknown name, syntax", "removed name, no checkout", "removed name, main moved on",
+        "removed name, syntax", "new edge, no checkout"])
+def test_a_finding_stays_while_the_repository_cant_be_read_for_it(tmp_path, rule, path, diff, why):
+    texts = {"__init__.py": "", "api/__init__.py": "", "api/a.py": "import os\n", "db.py": "store = 1\nold = 2\n", "main.py": "from app.db import old\n"}
+
+    def main(**changed):
+        for file, text in {**texts, **changed}.items():
+            (tmp_path / "app" / file).parent.mkdir(parents=True, exist_ok=True)
+            (tmp_path / "app" / file).write_text(text, encoding="utf-8")
+
+    main()
+    boundaries = 'boundaries: {modules: {api: ["app/api/**"], db: ["app/db.py"]}, new_edges: fail}\n'
+    pr = PR(diff, boundaries if rule == "boundaries/new-edge" else "checks: {unknown_names: true, removed_names: true}\n", checkout=str(tmp_path))
+    first = pr.review()
+    assert first[0] == [rule]
+    if why == "no checkout":
+        pr.context["checkout"] = None
+    elif why == "main moved on":  # so the diff no longer applies to it
+        main(**{path.removeprefix("app/"): "import sys\n" * 9})
+    pr.push((why if "def (" in why else diff) + new_file("b.txt", "b"), path, "b.txt")
+    assert pr.review() == first and not any(closed for _, closed in pr.threads())
+    assert f"`{rule} in {path}`" in pr.gh.issue_comments(7)[-1]["body"]
+    main()
+    pr.context["checkout"] = str(tmp_path)
+    pr.push(new_file("b.txt", "b"), path)
+    assert pr.review()[0] == [] and [closed for _, closed in pr.threads()] == [FIXED]
+
+
+@pytest.mark.parametrize("path, before, after", [
+    ("app/api/a.py", importing("app/api/a.py", NOTHING), importing("app/api/a.py", NOTHING) + importing("app/db.py", "nothing = 3")),
+    ("app/db.py", REMOVED % ("", ""), "diff --git a/app/db.py b/app/db.py\n--- a/app/db.py\n+++ b/app/db.py\n@@ -1,2 +1,3 @@\n store = 1\n old = 2\n+new = 3\n"),
+    ("app/api/a.py", importing("app/api/a.py", NOTHING), f"diff --git a/app/api/a.py b/app/api/a.py\n--- a/app/api/a.py\n+++ b/app/api/a.py\n@@ -1,2 +1 @@\n-import os\n {NOTHING}\n"),
+    ("app/db.py", REMOVED % ("", ""), REMOVED % ("", "") + "diff --git a/app/main.py b/app/main.py\n--- a/app/main.py\n+++ b/app/main.py\n@@ -1 +1 @@\n-from app.db import old\n+import app.db\n"),
+], ids=["defined in its module", "put back", "on main by now", "no longer used"])
+def test_a_finding_about_a_name_goes_though_its_line_is_the_same(tmp_path, path, before, after):
+    for file, text in {"__init__.py": "", "api/__init__.py": "", "api/a.py": "import os\n", "db.py": "store = 1\nold = 2\n", "main.py": "from app.db import old\n"}.items():
+        (tmp_path / "app" / file).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / "app" / file).write_text(text.replace("store = 1", "import os") if path == "app/api/a.py" else text, encoding="utf-8")
+    pr = PR(before, "checks: {unknown_names: true, removed_names: true}\n", checkout=str(tmp_path))
+    assert len(pr.review()[0]) == 1
+    pr.push(after, path, "app/db.py", "app/main.py")
+    assert pr.review()[0] == [] and [closed for _, closed in pr.threads()] == [FIXED]
+
+
+def test_a_forbidden_import_goes_with_its_rule_where_theres_never_a_checkout():
+    policy = 'boundaries: {modules: {api: ["app/api/**"], db: ["app/db.py"]}, forbid: ["%s"]}\n'
+    pr = PR(new_file("app/api/a.py", "from app.db import store") + new_file("app/db.py", "store = 1"), policy % "api -> db")
+    assert pr.review()[0] == ["boundaries/forbidden"]
+    pr.context["policy"] = parse_policy(policy % "db -> api")
+    assert pr.review()[0] == [] and [closed for _, closed in pr.threads()] == [FIXED]
+
+
+def test_a_new_edge_isnt_called_fixed_when_the_policy_no_longer_asks_for_them(tmp_path):
+    (tmp_path / "db.py").write_text("store = 1\n", encoding="utf-8")
+    pr = PR(new_file("api/a.py", "from db import store"), 'boundaries: {modules: {api: ["api/**"], db: ["db.py"]}, new_edges: warn}\n', checkout=str(tmp_path))
+    assert pr.review()[0] == ["boundaries/new-edge"]
+    pr.context["policy"] = parse_policy("")
+    assert pr.review()[0] == [] and [closed for _, closed in pr.threads()] == [OFF]
+
+
 def test_a_check_that_reads_the_repository_and_didnt_run_keeps_no_other_checks_findings(monkeypatch, tmp_path):
     (tmp_path / "db.py").write_text("store = 1\n", encoding="utf-8")
     boundaries = 'boundaries: {modules: {api: ["api/**"], db: ["db.py"]}, forbid: ["api -> db"]}\n'
@@ -2116,6 +2239,7 @@ def test_every_rule_of_the_checks_belongs_to_one_that_can_say_it_didnt_look():
     rules = set(re.findall(r"^\| `([a-z]+/[a-z-]+)` \|", page, re.M))
     rules = {rule for rule in rules if not rule.startswith("checks/")}
     on = parse_policy("checks: {ruff: true, shellcheck: true, actionlint: true, go_vet: true, clippy: true, floating_promises: true, "
-                      "heuristics: true, weakened_tests: true, install_time: true, unknown_names: true, removed_names: true}")
-    unchecked = analyze(title="", description="", files=[], policy=on, model=None).unchecked
+                      "heuristics: true, weakened_tests: true, install_time: true, unknown_names: true, removed_names: true}\nboundaries: {new_edges: warn}")
+    callers = runner._repo_findings(Context(gh=None, policy=on, model=None, bot=BOT), [])
+    unchecked = analyze(title="", description="", files=[], policy=on, model=None, **callers).unchecked
     assert len(rules) > 30 and not {rule for rule in rules if not any(map(rule.startswith, unchecked))} and None not in unchecked.values()

@@ -134,7 +134,8 @@ def plan(files: list[FileDiff], contents: dict[str, str] | None) -> tuple[list[s
     return read, [file.path for file in candidates if file.path not in read]
 
 
-def check(files: list[FileDiff], contents: dict[str, str] | None = None) -> list[Finding]:
+def check(files: list[FileDiff], contents: dict[str, str] | None = None, failed: set[str] | None = None) -> list[Finding]:
+    """`failed` gets the scripts ShellCheck can't parse."""
     if not contents or not available():
         return []
     targets, _ = plan(files, contents)
@@ -147,6 +148,8 @@ def check(files: list[FileDiff], contents: dict[str, str] | None = None) -> list
         sources[path], disabled[path] = without_disables(contents[path], set(added[path]))
     findings = []
     for issue in run_shellcheck(sources):
+        if issue["code"] == 1072 and failed is not None:  # with it, ShellCheck reports nothing past the syntax
+            failed.add(issue["path"])
         mine = added.get(issue["path"], {})
         on_added = [n for n in range(issue["line"], issue["end_line"] + 1) if n in mine]
         why = kept(issue["code"], issue["level"])

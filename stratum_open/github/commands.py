@@ -13,6 +13,7 @@ The policy's `commands` changes who may run each, and `/stratum help` says so.
 
 from __future__ import annotations
 
+import random
 import re
 import time
 from datetime import datetime, timedelta, timezone
@@ -267,6 +268,10 @@ def _created(comment: dict) -> datetime:
 
 def _ignore(ctx: Context, number: int, rule: str, thread_root: int | None, reply) -> str:
     gh = ctx.gh
+    existing = publish.find_summary(gh.issue_comments(number), ctx.bot)
+    if existing is None:
+        reply("Stratum hasn't reviewed this PR yet, so there's nothing to ignore.")
+        return "ignore"
     fp = None
     if thread_root is not None:
         root = gh.review_comment(thread_root) or {}
@@ -282,50 +287,38 @@ def _ignore(ctx: Context, number: int, rule: str, thread_root: int | None, reply
         if _finding(ctx, number, fp) is None:
             reply(_no_such_finding(fp))
             return "ignore"
-    if _record_ignore(gh, number, ctx.bot, fingerprint=fp, rule=None if fp else rule) is None:
-        reply("Stratum hasn't reviewed this PR yet, so there's nothing to ignore.")
-        return "ignore"
-    for _ in range(IGNORE_ATTEMPTS):
-        # Resolves the thread and redraws the summary, with no model call.
-        drawn = publish.State.decode(review_pull(ctx, number, retry=False).summary)
-        if fp and fp not in drawn.ignored + [f.get("fingerprint") for f in drawn.findings]:
-            break  # its file has moved, so it's ignored under another fingerprint now, or nothing was drawn
-        _pause(IGNORE_RECHECK_SECONDS)
-        if not _record_ignore(gh, number, ctx.bot, fingerprint=fp, rule=None if fp else rule):
-            break
+    _record_ignore(gh, number, ctx.bot, fingerprint=fp, rule=None if fp else rule)
+    review_pull(ctx, number, retry=False)  # resolves the thread and redraws the summary, with no model call
     return "ignore"
 
 
 # Commands run alongside each other, and editing a comment is last-writer-
 # wins: two ignores at once could each write the state without the other's.
 # So an ignore is read back a moment after it's written, and written again
-# if another edit replaced it. Both read and write within moments, so the
-# second read always sees an overlapping write. A redraw doesn't: it closes
-# comments between the two, so it can put back a state from before an ignore
-# that was there when read back. So an ignore is looked for once more after its
-# own redraw, and one that's gone is written and drawn again.
+# if another edit replaced it. Both read and write within moments, and so does
+# `review_pull` with what's ignored, so the second read sees an
+# overlapping write. Each wait may be longer than the last, by chance, or many
+# at once would go on replacing each other in step.
 IGNORE_RECHECK_SECONDS = 3
-IGNORE_ATTEMPTS = 3
+IGNORE_ATTEMPTS = 10
 _pause = time.sleep
 
 
-def _record_ignore(gh, number: int, bot: str, *, fingerprint: str | None, rule: str | None) -> bool | None:
+def _record_ignore(gh, number: int, bot: str, *, fingerprint: str | None, rule: str | None) -> None:
     """Adds a fingerprint or a rule to the summary's ignored state, until a
-    read shows it there (or IGNORE_ATTEMPTS writes). Returns whether it had to
-    be written; None when there's no summary."""
+    read shows it there (or IGNORE_ATTEMPTS writes)."""
     for written in range(IGNORE_ATTEMPTS):
         existing, state = publish.current_state(gh.issue_comments(number), bot)
         if existing is None:
-            return None
+            return
         if (fingerprint is None or fingerprint in state.ignored) and (rule is None or rule in state.ignored_rules):
-            return written > 0
+            return
         if fingerprint is not None and fingerprint not in state.ignored:
             state.ignored.append(fingerprint)
         if rule is not None and rule not in state.ignored_rules:
             state.ignored_rules.append(rule)
         gh.edit_comment(existing["id"], publish.replace_state(existing["body"], state))
-        _pause(IGNORE_RECHECK_SECONDS)
-    return True
+        _pause(IGNORE_RECHECK_SECONDS * random.uniform(1, 1 + written))
 
 
 def _finding(ctx: Context, number: int, fp: str) -> tuple[dict | None, dict] | None:

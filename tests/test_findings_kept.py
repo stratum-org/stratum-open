@@ -1382,15 +1382,39 @@ def test_the_checks_posted_early_keep_what_they_found_in_a_file_nobody_can_read(
     assert pr.threads() == [("Command run through a shell", "")]
 
 
-@pytest.mark.parametrize("reply_to", ["Division by zero", ""])
-def test_an_ignore_on_a_file_that_moved_before_its_review_counts_once(reply_to):
-    """The redraw gives it the fingerprint the finding has where its file is now, so it isn't gone for want of the old one."""
+@pytest.mark.parametrize("review", [{"full": True}, {"retry": False}], ids=["a review", "a redraw"])
+def test_an_ignore_made_while_a_review_posts_its_comments_stays(review):
+    """That can take longer than an ignore waits before it reads back what it wrote. The file has moved, too."""
     pr = PR(new_file("app/a.py", *TOTAL))
     pr.review(DIVISION)
     [fp] = ids(pr)[0]
     pr.push(new_file("app/b.py", *TOTAL), "app/a.py", "app/b.py")
-    pr.comment("/stratum ignore" if reply_to else f"/stratum ignore {fp}", reply_to)
-    assert pr.threads() == [("Division by zero", "Ignored on this PR.")] and len(pr.state().ignored) == 1
+    threads = pr.gh.review_threads
+
+    def ignored_meanwhile(number):
+        for ignored in ({"fingerprint": fp, "rule": None}, {"fingerprint": None, "rule": "code/sql"}):
+            commands._record_ignore(pr.gh, 7, BOT, **ignored)
+        return threads(number)
+
+    pr.gh.review_threads = ignored_meanwhile
+    pr.review(DIVISION, **review)
+    pr.gh.review_threads = threads
+    [moved] = ids(pr)[0]
+    assert moved != fp and (pr.state().ignored, pr.state().ignored_rules) == ([moved], ["code/sql"])
+    assert pr.review(retry=False)[0] == [] and pr.threads() == [("Division by zero", "Ignored on this PR.")]
+
+
+def test_a_review_that_cant_read_its_summary_again_is_still_posted():
+    pr = PR(new_file("app/a.py", *TOTAL))
+    threads = pr.gh.review_threads
+
+    def then_fail(number):
+        fail_once(pr.gh, "issue_comments")
+        return threads(number)
+
+    pr.gh.review_threads = then_fail
+    assert pr.review(DIVISION) == (["model:division-by-zero"], "triage: needs work", "failure")
+    assert len(pr.state().findings) == 1
 
 
 def test_a_finding_kept_for_a_file_nobody_can_read_can_be_ignored():

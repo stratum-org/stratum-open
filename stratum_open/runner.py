@@ -647,6 +647,14 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         problems.append(f"Couldn't post inline comments ({getattr(gh, 'platform', 'GitHub')} answered {exc.status}), so every finding is listed here instead.")
     on_lines = {publish.thread_fingerprint(t, ctx.bot) for t in threads if publish.is_open(t, ctx.bot)}
     summary.inline = (on_lines | set(posted)) & {f.fingerprint for f in findings}
+    # The comments can take longer than an ignore waits before it reads back what it wrote (`_record_ignore`), so
+    # what's ignored is read once more. Its finding is still listed here: the next redraw, as a rule its own, takes it out.
+    try:
+        _, fresh = publish.current_state(gh.issue_comments(number), ctx.bot)
+    except GitHubError as exc:
+        ctx.log(f"couldn't read the summary again: {exc}")
+    new_state.ignored = list(dict.fromkeys(new_state.ignored + [moved.get(fp, fp) for fp in fresh.ignored]))
+    new_state.ignored_rules = list(dict.fromkeys(new_state.ignored_rules + fresh.ignored_rules))
     body = publish.render_summary(summary, new_state)
     try:
         publish.upsert_summary(gh, number, existing, body)

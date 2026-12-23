@@ -625,6 +625,24 @@ def test_a_redraw_that_started_before_the_early_post_leaves_no_check_run_waiting
         ("completed", "failure"), ("completed", "neutral"), ("completed", "failure")]
 
 
+def test_the_newest_check_run_is_posted_when_github_refuses_to_complete_the_early_one():
+    gh = GitHub(diff=CLEAN)
+    ctx = context(gh, FakeModel(model_answer(findings=[{**CRITICAL, "file": "app/util.py"}])))
+    ctx.early = post_early(ctx, 7).early
+    for _ in range(2):
+        review_pull(context(gh, FakeModel()), 7, retry=False)
+    post = gh.check_run
+
+    def refused(*args, run_id=None):
+        if run_id:
+            raise GitHubError(502, "Bad Gateway")
+        return post(*args)
+
+    gh.check_run = refused
+    review_pull(ctx, 7)
+    assert [run["conclusion"] for run in gh.checks] == ["neutral", "neutral", "failure"]
+
+
 def test_a_redraw_posts_no_second_check_run_when_the_review_stops_beside_it():
     """The stopped review takes the early run out of the summary too, but posts nothing newer than it."""
     gh = GitHub(diff=CLEAN)

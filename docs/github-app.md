@@ -70,7 +70,7 @@ If you push again while a review waits its turn, the new push takes its place. `
 
 **The queue is in memory.** Reviews that are waiting when you restart the server are lost. Comment `/stratum review` on those PRs. For the same reason, if you use another WSGI server with `stratum_open.app:application`, run it with one process.
 
-*(after 0.3.0)* The server hangs up on a request that hasn't arrived in full after 10 seconds, which is when GitHub gives up on a delivery. Another WSGI server needs a limit of its own.
+*(after 0.3.0)* The server hangs up on a request that hasn't arrived in full after 30 seconds. GitHub waits no longer than that for an answer. Another WSGI server needs a limit of its own.
 
 ## See or delete what's stored
 

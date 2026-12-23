@@ -276,6 +276,42 @@ def test_a_dotted_key_or_an_inline_table_lists_dependencies_as_its_table_would(l
     assert [(name, version) for _, name, version, _ in pins(diff("pyproject.toml", lines, new=True))] == [("thing", "1.0")]
 
 
+@pytest.mark.parametrize("header,key", [
+    ("[tool.hatch.envs.test]", "dependencies"), ("[tool.hatch.envs.test]", "extra-dependencies"), ("[tool.hatch]", "envs.test.dependencies"),
+    ("[tool.hatch.build.hooks.custom]", "dependencies"), ("[tool.hatch.build.targets.wheel]", "dependencies"),
+    ("[tool.hatch.build.targets.wheel.hooks.mypyc]", "dependencies"), ("[tool.uv.extra-build-dependencies]", "flask"),
+    ("[tool.uv]", "dev-dependencies"), ("[tool.rye]", "dev-dependencies"), ("[tool.pdm]", "plugins"),
+])
+def test_the_tables_where_each_tool_lists_packages_are_read(header, key):
+    for lines in ([f'{key} = ["pytest", "thing==1.0"]'], [f"{key} = [", '    "pytest",', '    "thing==1.0",', "]"]):
+        text = diff("pyproject.toml", [header, *lines, "[tool.ruff]", 'select = ["E"]'], new=True)
+        assert [(name, registry) for _, name, _, registry in new_names(text)] == [("pytest", True), ("thing", True)]
+        assert [(name, version) for _, name, version, _ in pins(text)] == [("thing", "1.0")]
+
+
+@pytest.mark.parametrize("lines", [
+    ["[tool.hatch.envs]", 'test = {features = ["a"], dependencies = ["thing"]}'],
+    ["[tool.hatch]", 'build = {targets = {wheel = {hooks = {mypyc = {dependencies = ["thing"]}}}}}'],
+    ["[tool.poetry]", 'requires-plugins = {thing = ">=1.0"}'],
+    ["[tool.poetry.requires-plugins]", 'thing = ">=1.0"'],
+    ["", 'extra-dependencies = ["thing"]'],
+])
+def test_a_tools_packages_are_found_in_an_inline_table_a_table_of_names_or_a_hidden_one(lines):
+    text = diff("pyproject.toml", lines[1:], context=lines[:1], start=1 if lines[0] else 30)
+    assert [(name, registry) for _, name, _, registry in new_names(text)] == [("thing", True)]
+
+
+def test_what_else_a_hatch_environment_has_is_not_a_dependency():
+    lines = [
+        "[tool.hatch.envs.test]", 'template = "docs"', 'features = ["async"]', 'dependency-groups = ["test"]', "dependencies = [",
+        '    "acme-core @ {root:uri}/../core",', '    "{matrix:framework}",', "]", 'scripts = {dependencies = ["pip list"]}',
+        "[[tool.hatch.envs.test.matrix]]", 'python = ["3.12"]', 'framework = ["old"]',
+        "[tool.hatch.envs.test.overrides]", 'matrix.python.dependencies = [{value = "x", if = ["3.12"]}]',
+        "[tool.hatch.build.targets.sdist]", 'include = ["/src"]',
+    ]
+    assert new_names(diff("pyproject.toml", lines, new=True)) == []
+
+
 @pytest.mark.parametrize("lines,registry", [
     (['thing = [{version = "1.0", python = "<3.12"}, {version = "2.0", python = ">=3.12"}]'], True),
     (["thing = [", '    {version = "1.0", python = "<3.12"},', '    {version = "2.0", python = ">=3.12"},', "]"], True),
@@ -951,7 +987,40 @@ replace github.com/old/thing => github.com/new/thing v1.0.0
 
 def test_go_requirements_are_found_and_indirect_ones_left_out():
     found = new_names(diff("go.mod", GO_MOD.splitlines(), new=True))
-    assert [(name, line) for _, name, line, _ in found] == [("github.com/spf13/cobra", 5), ("golang.org/x/sync", 8)]
+    assert [(name, line) for _, name, line, _ in found] == [("github.com/spf13/cobra", 5), ("golang.org/x/sync", 8), ("github.com/old/thing", 12)]
+
+
+GO_REQUIRES = ["module example.com/demo", "require (", "\tgithub.com/a/b v1.0.0", "\tgithub.com/c/d v1.0.0 // indirect", ")"]
+
+
+@pytest.mark.parametrize("context,line", [
+    ([], "replace github.com/a/b => github.com/evil/b v1.0.0"),
+    ([], "replace github.com/a/b v1.0.0 => github.com/evil/b v1.0.1 // a fix"),
+    ([], 'replace "github.com/a/b" =>`github.com/evil/b` v1.0.0'),
+    (["replace ("], "\tgithub.com/a/b => github.com/evil/b v0.0.0-20261031204108-354976c37b37"),
+    (["replace (", "\tgithub.com/x/y => ../y"], "\tgithub.com/c/d v1.0.0 => github.com/evil/d main"),
+])
+def test_a_go_module_replaced_by_another_has_a_new_source(context, line):
+    context = GO_REQUIRES + context
+    name = "github.com/c/d" if "c/d" in line else "github.com/a/b"
+    local = line.partition("=>")[0] + "=> ../b"
+    for text in (diff("go.mod", [line], context=context), diff("go.mod", [line], removed=[local], context=context), diff("go.mod", [line], start=40)):
+        (finding,) = check(text)
+        assert (finding.rule, finding.title, finding.severity) == ("deps/new", f"New source for `{name}`", "low")
+        assert "from another module" in finding.detail and "git" not in finding.detail.replace(name, "") and finding.needs_human
+    # A replacement that was there already only changes its version, or its place.
+    assert check(diff("go.mod", [line], removed=[f"replace {name} => github.com/evil/b v0.9.0"], context=context)) == []
+
+
+@pytest.mark.parametrize("line", [
+    "replace github.com/a/b => ../b", "replace github.com/a/b => ../b // was v1", "replace github.com/a/b v1.0.0 => /src/b",
+    "replace github.com/a/b => github.com/a/b v1.1.0", "replace github.com/a/b v1.0.0 => github.com/a/b/v2 v2.0.0",
+    "// replace github.com/a/b => github.com/evil/b v1.0.0", "// github.com/a/b => github.com/evil/b v1.0.0",
+    "exclude github.com/a/b v1.0.0",
+])
+def test_a_go_module_from_a_folder_or_at_another_version_has_no_new_source(line):
+    assert check(diff("go.mod", [line], context=GO_REQUIRES)) == []
+    assert check(diff("go.mod", [line], start=40)) == []
 
 
 @pytest.mark.parametrize("end", [")", ") // keep", "\t)//"])
@@ -1072,6 +1141,9 @@ def test_an_escape_that_would_end_its_string_stays_one():
 
 @pytest.mark.parametrize("path,lines", [
     ("go.mod", ["require (", "." * 20_000, "example.com/thing v1.0.0"]),
+    ("go.mod", ["a" * 40_000 + " " * 40_000 + "b" * 40_000, "a =>" + " " * 40_000 + "b" * 40_000 + " " * 40_000, "require example.com/thing v1.0.0"]),
+    ("pyproject.toml", ["[tool.hatch.envs." + "a" * 50_000 + "]", *["x = [1]"] * 2_000, "[project]", 'dependencies = ["thing"]']),
+    ("pyproject.toml", ["tool.hatch = {" + "a = {" * 8_000, "}" * 8_001, "[project]", 'dependencies = ["thing"]']),
     ("Cargo.toml", ["[dependencies]", "[a" + " " * 50_000 + "b", 'thing = "1.0"']),
     ("Cargo.toml", ["[target.a" + " " * 50_000 + "b.dependencies]", 'thing = "1.0"']),
     ("Cargo.toml", ["[dependencies]", "x = [" + " " * 60_000 + "1]", 'thing = "1.0"']),

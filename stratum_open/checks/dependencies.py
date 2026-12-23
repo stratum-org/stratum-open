@@ -4,7 +4,8 @@ A dependency is new when its name is on an added line of a manifest, and on
 no removed line of any manifest of the same ecosystem nor on another line of
 the same file. So bumping a version, or moving a package between sections or
 files, doesn't count. One that came from a registry or a path and now comes
-from git or a URL does, on the line that says so.
+from git or a URL does, on the line that says so, and so does a Go module that
+a `replace` now takes from another module.
 
 Packages from a local path or a workspace aren't third-party and aren't
 reported; that includes a `file:` URL, a package `[tool.uv.sources]` takes
@@ -255,7 +256,7 @@ def _finding(dep: Dependency, rule: str, title: str, detail: str, suggestion: st
 
 
 def _new(dep: Dependency, policy: Policy) -> Finding:
-    where = REGISTRY_NAMES[dep.ecosystem] if dep.from_registry else "a git repository or URL, or another registry"
+    where = REGISTRY_NAMES[dep.ecosystem] if dep.from_registry else "another module" if dep.ecosystem == "go" else "a git repository or URL, or another registry"
     title = f"New dependency: `{dep.name}`"
     detail = (
         f"This PR adds `{dep.name}` (from {where}) as a dependency. Every new package is someone else's "
@@ -264,7 +265,7 @@ def _new(dep: Dependency, policy: Policy) -> Finding:
     if dep.moved:
         title = f"New source for `{dep.name}`"
         detail = f"This PR takes `{dep.name}` from {where}, and it didn't come from one before. What's installed under that name can now be someone else's code."
-    if not dep.from_registry:
+    if not dep.from_registry and dep.ecosystem != "go":  # Go gets the other module as it gets any, with a checksum
         detail += " Code from git or a URL isn't checked by any registry and can change without a new version."
     return _finding(
         dep, "deps/new", title, detail,
@@ -561,8 +562,8 @@ def _requirement(text: str, strict: bool = False) -> tuple[str, str] | None:
     if strict and not (rest or match.group(2)):
         return None
     if rest.startswith("@"):
-        # A file: URL is a path on this machine (PDM writes one for a local package), not a download.
-        return match.group(1), "local" if re.match(r"@\s*file:", rest, re.IGNORECASE) else "remote"
+        # A file: URL is a path on this machine (PDM writes one for a local package), not a download. So is Hatch's `{root:uri}`.
+        return match.group(1), "local" if re.match(r"@\s*(?:file:|\{root:)", rest, re.IGNORECASE) else "remote"
     return match.group(1), "registry"
 
 
@@ -650,7 +651,8 @@ _INLINE_MARK = re.compile(r"[\[\]{},]|" + _COMMENT_OR_STRING.pattern)
 # pyproject.toml the ones around the dependencies.
 _CARGO_INLINE = re.compile(r"[^.]++(?:\.[^.]++){0,3}")
 _PYPROJECT_INLINE = re.compile(
-    r"project|build-system|tool(?:\.(?:pdm|uv(?:\.sources)?|poetry(?:\.(?:(?:dev-)?dependencies|group(?:\.[^.]++(?:\.dependencies)?)?))?))?"
+    r"project|build-system|tool(?:\.(?:pdm|rye|uv(?:\.sources)?|hatch(?:\.[^.]++){0,5}"
+    r"|poetry(?:\.(?:(?:dev-)?dependencies|requires-plugins|group(?:\.[^.]++(?:\.dependencies)?)?))?))?"
 )
 
 
@@ -743,11 +745,13 @@ def _toml_lines(lines: list[tuple[int, str]], inline: re.Pattern):
 
 # TOML can split a key between the table's header and the line at any dot, so they're read as one.
 _DEPS_KEY = re.compile(
-    r"(?:project\.(?:optional-)?dependencies|dependency-groups|build-system\.requires|tool\.(?:pdm|uv)\.dev-dependencies)(?:\.|$)"
+    r"(?:project\.(?:optional-)?dependencies|dependency-groups|build-system\.requires"
+    r"|tool\.(?:(?:pdm|rye|uv)\.dev-dependencies|pdm\.plugins|uv\.extra-build-dependencies"
+    r"|hatch\.(?:envs\.[^.]++\.(?:extra-)?|build\.(?:targets\.[^.]++\.)?(?:hooks\.[^.]++\.)?)dependencies))(?:\.|$)"
 )
-_HIDDEN_DEPS_KEY = re.compile(r"(?:dev-)?dependencies|requires|optional-dependencies\.[^.]+")
+_HIDDEN_DEPS_KEY = re.compile(r"(?:dev-|extra-)?dependencies|requires|optional-dependencies\.[^.]+")
 # The package's name can have dots: `"ruamel.yaml"`.
-_POETRY_PACKAGE = re.compile(r"tool\.poetry\.(?:dependencies|dev-dependencies|group\.[^.]+\.dependencies)\.(.+)")
+_POETRY_PACKAGE = re.compile(r"tool\.poetry\.(?:dependencies|dev-dependencies|requires-plugins|group\.[^.]+\.dependencies)\.(.+)")
 _REMOTE_KEY = re.compile(r"(?:^|[,{])\s*(?:git|url)\s*=")
 
 
@@ -1002,6 +1006,8 @@ _GO_BLOCK = re.compile(r"^\s*(?P<keyword>require|replace|exclude|retract|tool|go
 _GO_REQUIRE = re.compile(r"^\s*require\s+(?P<path>\S+)\s+(?P<version>v\S+)(?P<rest>.*)$")
 # The host is split at its first dot only: any other would do as well, and a line of dots has thousands.
 _GO_ENTRY = re.compile(r"^\s*(?P<path>[^\s/()][^\s/().]*\.[^\s/()]+(?:/\S*)?)\s+(?P<version>v\d\S*)(?P<rest>.*)$")
+# Only a module has a version after it: a folder can't.
+_GO_REPLACE = re.compile(r"""^\s*(?:replace\s+)?["`]?(?P<path>[^\s"`]+)["`]?(?:\s+\S+)?\s+=>\s*["`]?(?P<by>[^\s"`]+)["`]?\s+\S""")
 
 
 def _scan_go_mod(lines: list[tuple[int, str]]) -> list[Entry]:
@@ -1019,6 +1025,9 @@ def _scan_go_mod(lines: list[tuple[int, str]]) -> list[Entry]:
         if opened:
             block = opened.group("keyword")
             continue
+        replaced = _GO_REPLACE.match(text.partition("//")[0])
+        if replaced and _GO_MAJOR.sub("", replaced["path"]) != _GO_MAJOR.sub("", replaced["by"]):
+            entries.append((number, replaced["path"], "origin", number, ""))
         match = _GO_REQUIRE.match(text) if block in (None, _HIDDEN) else None
         if match is None and block in ("require", _HIDDEN):
             match = _GO_ENTRY.match(text)

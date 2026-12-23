@@ -49,8 +49,8 @@ _LABEL = re.compile(r"(?:[-*+]\s++)?+(?:(\*\*|__)(.+?)\1|([^:]*):)(.*)")
 # An answer on such a line that `_words` leaves out: "Testing: (by hand)", "Testing: ✅", "Testing: <https://...>".
 _ASIDE = re.compile(r":[*_\s]*+(?:\([^()]*\w|<\w+:|:\w|[\u2190-\U0010ffff])")
 _BOLD_LINE = re.compile(r"(\*\*|__)(?:(?!\1).)+\1[\s:]*")
-# An unticked box, with the indented lines its text wraps onto.
-_UNTICKED = re.compile(r"^[^\S\n]*+(?:[-*+]|\d+[.)])[^\S\n]*+\[[^\S\n]*+\].*+(?:\n[^\S\n]++(?!(?:[-*+]|\d+[.)])\s|$).*+)*+", re.MULTILINE)
+# An unticked box, with the lines its text wraps onto: those indented more than the box.
+_UNTICKED = re.compile(r"^([^\S\n]*+)(?:[-*+]|\d+[.)])[^\S\n]*+\[[^\S\n]*+\].*+(?:\n\1[^\S\n]++(?!(?:[-*+]|\d+[.)]|#+)\s|$).*+)*+", re.MULTILINE)
 # A line that answers nothing: a blank one, an empty list item, a rule.
 _UNANSWERED = re.compile(r"[-*+]|\d+[.)]|[-*_\s]*+")
 # A line that checks something, in most languages' tests. A PR that only takes other lines out of a test file (a skip

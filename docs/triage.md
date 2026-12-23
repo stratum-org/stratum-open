@@ -96,7 +96,7 @@ A PR whose description lacks one of these headings, or has no answer under it, i
 
 Name each section as your template does. The heading's level, case, emoji and punctuation don't matter, nor does anything in parentheses: `### 🤖 AI Disclosure (required)` counts, and so does a line such as `**AI disclosure:** none`.
 
-Blank lines, `<!-- comments -->` and boxes nobody ticked aren't an answer. An indented line right under a box is part of its text. So in your template:
+Blank lines, `<!-- comments -->` and boxes nobody ticked aren't an answer. Text indented right under a box is part of that box. So in your template:
 
 - Keep the instructions in comments. As plain text, they'd count as an answer.
 - Give "no" a box of its own, such as "No AI was used".

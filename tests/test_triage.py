@@ -289,7 +289,7 @@ def test_a_required_section_is_found_however_its_heading_is_written(heading):
 
 @pytest.mark.parametrize("answer", [
     "None.", "N/A", "- [x] No AI was used\n- [ ] AI was used", "- [x] AI was used\n  for the tests",
-    "- [ ] AI was used\nNone.", "- [ ] AI was used\n\n  None.", "- [ ] AI was used\n  - Claude, for the tests", "- [ ] AI was used\n  1. Claude",
+    "- [ ] AI was used\nNone.", "- [ ] AI was used\n\n  None.", "- [ ] AI was used\n  - Claude, for the tests", "- [ ] AI was used\n  1. Claude", "  - [ ] AI was used\n  None.",
     "* [X] No AI was used", "- Claude, for the tests", "1. Claude", "> none", "```\n# all of it\npytest\n```",
     "![the output](https://example.com/a.png)", "**None used**", "### Tools\nClaude", "| Tool | For |\n| --- | --- |\n| Claude | tests |", "✅",
 ])
@@ -321,6 +321,8 @@ def test_a_required_section_ends_where_the_next_one_starts():
     assert unfilled_sections("<summary>Testing</summary>\n\n**By hand**\n- [x] Clicked it", ("Testing",)) == []
     # A box in a list isn't a heading, and other headings that hold the words aren't this one.
     assert unfilled_sections("## Checklist\n- [ ] Testing\n- [x] Docs\n## Testing the summary\npytest", wanted) == [("Summary", False), ("Testing", False)]
+    # In a description that's indented, as a whole or in part, what's under a box isn't always the box's text.
+    assert unfilled_sections("  - [ ] Linted\n  **Summary:** x\n- [ ] Linted\n  ## Testing\n  pytest", wanted) == []
     # The same heading twice: one answer will do.
     assert unfilled_sections("## Testing\n\n## Summary\nx\n\n## Testing\npytest", wanted) == []
 

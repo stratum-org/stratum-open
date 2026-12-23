@@ -1484,6 +1484,24 @@ def test_a_redraw_that_started_over_keeps_what_a_review_posts_then(step):
     assert (state.reviewed, state.unread) == (pr.gh.pulls[7]["head"]["sha"], []) and pr.threads() == OPEN[:1]
 
 
+def test_a_redraw_of_a_damaged_summary_doesnt_start_over_forever():
+    """With one finding in it twice, rated otherwise, it has something new each time it's read."""
+    pr = PR(new_file("app/a.py", *TOTAL))
+    pr.review(DIVISION)
+    summary, state, reads, comments = pr.gh.issue_comments(7)[-1], pr.state(), [], pr.gh.issue_comments
+    state.findings.append({**state.findings[0], "severity": "low"})
+    pr.gh.edit_comment(summary["id"], publish.replace_state(summary["body"], state))
+
+    def counted(number):
+        reads.append(number)
+        assert len(reads) < 10
+        return comments(number)
+
+    pr.gh.issue_comments = counted
+    assert pr.review(retry=False) == (["model:division-by-zero"], "triage: needs work", "failure")
+    assert len(pr.state().findings) == 1
+
+
 @pytest.mark.parametrize("times", [1, 3])
 def test_a_review_whose_summary_a_redraw_replaces_writes_it_again(times):
     """The redraw read the summary just before the review wrote it, and wrote its own just after."""

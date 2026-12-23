@@ -658,7 +658,8 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         latest, fresh = publish.current_state(gh.issue_comments(number), ctx.bot)
     except GitHubError as exc:
         ctx.log(f"couldn't read the summary again: {exc}")
-    if result is None and not restore and _meanwhile(fresh, state, moved)[1]:  # a review wrote it while this went through the comments
+    # A review wrote it while this went through the comments. Not when starting over left the state as it was: a damaged one can look new to itself.
+    if result is None and state != again and _meanwhile(fresh, state, moved)[1]:
         return review_pull(given, number, full=full, retry=retry, at=at, edited=edited, again=state)
     runs = [early.check_run if early else 0]
     # Once another run has replaced the early post, the ones after it post check runs newer than the early one, and a neutral
@@ -704,9 +705,9 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         ctx.storage.record_review(gh.repo, number, head, score, summary.model_summary, findings)  # the summary as posted
     except Exception as exc:  # the review is on GitHub already; a broken database loses only the App's copy
         ctx.log(redact(f"couldn't store the review: {type(exc).__name__}: {exc}"))
-    # An ignore or a redraw that read the summary right before this review wrote it puts its older one there, by now or a
-    # request later, so this looks twice. Then the review's is drawn again, until it stays, as after an edit: what the
-    # model said stands, and a newer commit is left to its own review. The redraw's check run is newer than the early
+    # An ignore or a redraw that read the summary right before this review wrote it has put its older one there by now, or
+    # does a request later, so this looks twice. The review's is then drawn again, until it stays, as after an edit: what
+    # the model said stands, and a newer commit is left to its own review. The redraw's check run is newer than the early
     # one. (With a wrong `bot`, no summary is ever found.)
     if written and (result or 0 < restore < 3):
         try:

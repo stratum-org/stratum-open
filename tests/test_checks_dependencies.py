@@ -127,6 +127,28 @@ def test_a_requirements_file_has_the_lines_and_the_backslashes_pip_sees():
         assert new_names(diff("requirements.txt", [f"--trusted-host h.example\\{end}", "made-up==1.0"])) == [("pypi", "made-up", 2, True)]
 
 
+@pytest.mark.parametrize("line", [
+    "-e g\\it+https://github.com/me/made-up", "-\\e 'g'it+https\\://github.com/me/made-up", '--edita\\ble "git"+https://github.com/me/made-up',
+    "--pre '-e' git+https://github.com/me/made-up", "-i -e -e git+https://github.com/me/made-up", "--trusted-host 'x -e .' -e git+https://github.com/me/made-up",
+    # None of these is a comment to pip.
+    "-i https://pypi.example/ \\#x -e git+https://github.com/me/made-up", "--pre '#' -e git+https://github.com/me/made-up", "--pre \\x23 -e git+https://github.com/me/made-up",
+])
+def test_an_option_is_read_without_its_quotes_and_backslashes(line):
+    assert new_names(diff("requirements.txt", [line])) == [("pypi", "made-up", 1, False)]
+    # On the line that has the URL, when the one before it was there already.
+    for url in ("https:\\//github.com", "https:/'/github.com'"):
+        assert new_names(diff("requirements.txt", [f"-e git+{url}/me/made-up"], context=["--pre \\"])) == [("pypi", "made-up", 2, False)]
+
+
+def test_a_requirement_ends_where_any_option_starts():
+    for option in ("-\\-hash=sha256:abcd", "-\\C a=b", "-i https://pypi.example/simple", "--pre", "- a comment to pip"):
+        assert new_names(diff("requirements.txt", [f"made-up {option}"])) == [("pypi", "made-up", 1, True)]
+
+
+def test_a_requirements_file_has_no_characters_given_by_number():
+    assert new_names(diff("requirements.txt", ["\\u0066lask\\", ""], context=["flask==3.0"])) == [("pypi", "u0066lask", 2, True)]
+
+
 @pytest.mark.parametrize("line,encoding,comment", [
     ("# -*- coding: utf-7 -*-", "utf-7", "# note+AAo-made-up==1.0"), ("# coding=Latin-1", "Latin-1", "# Thanks to \u00c5made-up==1.0"),
 ])

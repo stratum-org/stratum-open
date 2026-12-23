@@ -162,7 +162,7 @@ def unfilled_sections(body: str, wanted: tuple[str, ...]) -> list[tuple[str, boo
         if (key := _words(title)) in names:
             section, depth, line, item = key, level, rest.strip(" *_:"), bullet and bullet[0]
             answered.setdefault(key, False)
-        elif bullet and bullet[0] == item and label and not rest.startswith("//"):
+        elif bullet and bullet[0] == item and re.match(r"[^:[]*:[*_]*(?:\s|$)", line):  # not a box, `a::b` or a link
             section = ""
         elif marks or depth == 7 and _BOLD_LINE.fullmatch(line):
             section, line = section if level > depth else "", ""

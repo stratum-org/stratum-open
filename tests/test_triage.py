@@ -329,7 +329,8 @@ def test_a_label_in_a_list_ends_where_the_lists_next_label_starts(label):
     for after in (f"{bullet}**Dependencies:** none", f"{bullet}Dependencies: none\nSee the issue.", f"{bullet}Dependencies:"):
         assert unfilled_sections(f"{label}\n{after}", ("AI disclosure",)) == [("AI disclosure", True)]
     # What's under the label is its answer, and so is an item that isn't a label.
-    for answer in (f"  {bullet}**Claude:** the tests", f"{bullet}Claude", f"{bullet}https://example.com/chat", "    none"):
+    for answer in (f"  {bullet}**Claude:** the tests", f"{bullet}Claude", f"{bullet}https://example.com/chat", "    none",
+                   f"{bullet}[x] Tools: Claude", f"{bullet}ran `tests::ai`", f"{bullet}**Claude** wrote the tests", f"{bullet}**None**"):
         assert unfilled_sections(f"{label}\n{answer}\n{bullet}**Dependencies:** none", ("AI disclosure",)) == []
 
 

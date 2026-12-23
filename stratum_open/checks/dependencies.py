@@ -571,11 +571,12 @@ def _scan_requirements(lines: list[tuple[int, str]]) -> list[Entry]:
     entries: list[Entry] = []
     parts: list[tuple[int, str]] = []  # the lines of one requirement: a backslash ends all but the last
     # To pip a form feed ends a line too, so what looks like the rest of a comment can be a requirement.
-    lines = [(number, line) for number, text in lines for line in text.splitlines()]
+    # At the end of a line it leaves an empty one.
+    lines = [(number, line) for number, text in lines for line in f"{text}\n".splitlines()]
     for (number, text), (following, _) in pairwise([*lines, (0, "")]):
-        goes_on = text.rstrip().endswith("\\")
+        goes_on = text.endswith("\\")
         if goes_on:
-            text = text.rstrip().strip("\\")  # pip takes them off the start as well
+            text = text.strip("\\")  # pip takes them off the start as well
         parts.append((number, f" {text}" if text.startswith("#") else text))  # pip too keeps a comment apart from the name before it
         # A comment ends with its line, whatever is in it.
         if goes_on and following - number in (0, 1) and not re.search(r"(?:^|\s)#", text):

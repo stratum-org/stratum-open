@@ -122,6 +122,9 @@ def test_a_requirements_file_has_the_lines_and_the_backslashes_pip_sees():
     assert new_names(diff("requirements.txt", ["flask==3.0  # pinned\fmade-up==1.0"], removed=["flask==3.0  # pinned\fmade-up==0.9"])) == []
     for lines in (["\\made-up\\", "\\-pkg==1.0\\", ""], ["\\made-up-pkg==1.0  # pinned\\", "flask"]):
         assert new_names(diff("requirements.txt", lines))[0] == ("pypi", "made-up-pkg", 1, True)
+    # A form feed at the end of a line leaves an empty one after it, and a backslash before a space joins nothing.
+    for end in ("\f", " "):
+        assert new_names(diff("requirements.txt", [f"--trusted-host h.example\\{end}", "made-up==1.0"])) == [("pypi", "made-up", 2, True)]
 
 
 @pytest.mark.parametrize("path,kind", [

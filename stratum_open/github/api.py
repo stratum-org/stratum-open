@@ -18,6 +18,7 @@ import requests
 
 from stratum_open.diff import WITHHELD, quote_path
 from stratum_open.platform import CI
+from stratum_open.triage import OLD_READY
 from stratum_open.util import retry_after
 
 API = "https://api.github.com"
@@ -567,12 +568,16 @@ class GitHub:
         return (self.request("GET", f"{self._r}/check-runs/{run_id}", ok404=True) or {}).get("output") or {}
 
     def ensure_label(self, name: str, color: str, description: str) -> None:
-        if self.request("GET", f"{self._r}/labels/{requests.utils.quote(name, safe='')}", ok404=True) is None:
-            try:
+        url = f"{self._r}/labels/{requests.utils.quote(name, safe='')}"
+        label = self.request("GET", url, ok404=True)
+        try:
+            if label is None:
                 self.request("POST", f"{self._r}/labels", json={"name": name, "color": color, "description": description[:100]})
-            except GitHubError as exc:
-                if exc.status != 422 or "already_exists" not in str(exc):  # two runs created it at once
-                    raise
+            elif label.get("description") == OLD_READY:
+                self.request("PATCH", url, json={"description": description[:100]})
+        except GitHubError as exc:
+            if label is None and (exc.status != 422 or "already_exists" not in str(exc)):  # two runs created it at once
+                raise
 
     def add_labels(self, number: int, labels: list[str]) -> None:
         if labels:

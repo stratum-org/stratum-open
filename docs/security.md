@@ -32,7 +32,7 @@ There's one exception, which you have to turn on yourself. `checks.go_vet` and `
 - miss a problem, or claim one that isn't there;
 - say the change matches its description when it doesn't.
 
-It can't approve or merge a PR, run a command, or talk a check out of a finding. Mentions of people and `/stratum` commands in its text are made harmless before they're posted.
+It can't approve or merge a PR, run a command, or talk a check out of a finding. Mentions of people, HTML and `/stratum` commands in its text are made harmless before they're posted.
 
 So don't treat a clean review as proof that a PR from a stranger is safe. The checks can't be persuaded, but they only know the patterns they know.
 

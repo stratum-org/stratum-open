@@ -14,8 +14,8 @@ from __future__ import annotations
 import json
 import re
 import traceback
-from dataclasses import dataclass, field
-from typing import Any, Callable, Collection
+from dataclasses import dataclass, field, replace
+from typing import Any, Callable, Mapping
 
 from stratum_open import diff as diffs
 from stratum_open.diff import FileDiff, Packed
@@ -284,8 +284,9 @@ def review(
     longest = max(system, logic_system, key=diffs.approx_tokens)
     budget = policy.review.context_tokens - diffs.approx_tokens(longest + skeleton) - OUTPUT_RESERVE_TOKENS - 450
     room = max(1000, budget)
+    wide = [widened(f, contents, policy, room - 1) for f in in_scope]  # `pack` counts one more a file
     packed = diffs.pack(
-        [widened(f, contents, policy, room - 1) for f in in_scope], room, policy.review.max_chunks,  # `pack` counts one more a file
+        wide, room, policy.review.max_chunks,
         skip=policy.ignored,
         priority=lambda f: (f.path in first) * 10**9 + (f.path in (hotspots or set())) * 1000 + f.additions + f.deletions,
         style=policy.review.diff_format, large=policy.review.large_patch,
@@ -327,7 +328,8 @@ def review(
         if logic_system:
             # An extra, like the verify pass: a failed call here leaves the chunk read.
             read.append(_ask(model, logic_system, user, policy, log, result.calls, "logic")[0] or {})
-        batches += [_kept(each.get("findings"), by_path, policy, result, packed.chunk_paths[index]) for each in read]
+        asked = {f.path: f for f in wide if f.path in packed.chunk_paths[index]}
+        batches += [_kept(each.get("findings"), by_path, policy, result, asked) for each in read]
     result.findings = _agreed(batches) if logic_system else [f for batch in batches for f in batch]
     result.findings = _fewer(result.findings)
     if policy.review.quiet:  # before the verify pass, so one claim costs one call
@@ -442,9 +444,9 @@ def read_reply(reply: Reply, call: dict[str, Any], system: str, user: str, polic
     return data, whole
 
 
-def _kept(raw_findings: Any, by_path: dict[str, FileDiff], policy: Policy, result: Any, asked: Collection[str] = ()) -> list[Finding]:
+def _kept(raw_findings: Any, by_path: dict[str, FileDiff], policy: Policy, result: Any, asked: Mapping[str, FileDiff] = {}) -> list[Finding]:
     """One answer's findings that can be used; the rest are counted in
-    `result.dropped`. `asked`: the paths in the chunk it's the answer to."""
+    `result.dropped`. `asked`: the files in the chunk it's the answer to, by path, as the model was shown them."""
     kept = []
     for raw in raw_findings if isinstance(raw_findings, list) else []:
         paths = _match_path(_text(raw.get("file"), 300), by_path, asked, _text(raw.get("code"), 2000)) if isinstance(raw, dict) else []
@@ -831,7 +833,7 @@ def _matches(wanted: list[str], side: list[tuple[int, str]], file: FileDiff, nea
     return matches
 
 
-def _match_path(name: str, by_path: dict[str, FileDiff], asked: Collection[str] = (), code: str = "") -> list[str]:
+def _match_path(name: str, by_path: dict[str, FileDiff], asked: Mapping[str, FileDiff] = {}, code: str = "") -> list[str]:
     """The files a model can mean by `name`: several when it shortened a path to what they have in common, and neither
     the chunk it was shown (`asked`) nor the `code` it quotes tells which. Then a file with that whole path is the one."""
     name = name.strip().strip("'\"`").removeprefix("## ").lstrip("/")
@@ -842,9 +844,12 @@ def _match_path(name: str, by_path: dict[str, FileDiff], asked: Collection[str] 
     paths = [path for path in by_path if path.endswith("/" + name) or path == whole]
     if len(paths) > 1:
         paths = [path for path in paths if path in asked] or paths
-        # A line that moved from util.py to web/util.py is in both.
-        paths = [path for path in paths if _locate(code, by_path[path], near=None)
-                 or path == name and _norm(code) in _norm(" ".join(by_path[path].removed()))] or paths
+        if name in paths:  # the code can be on its removed lines, as when it moved to another, or around the diff
+            file = asked.get(name, by_path[name])
+            before = replace(file, hunks=[replace(hunk, lines=[replace(line, new=line.old) for line in hunk.lines]) for hunk in file.hunks])
+            if _locate(code, before, near=None):
+                return [name]
+        paths = [path for path in paths if _locate(code, by_path[path], near=None)] or paths
     return [name] if name in paths else paths
 
 
@@ -925,13 +930,12 @@ def plain(text: str) -> str:
     """Text from a PR or a model, to post or to put in a report: nobody named
     in it is paged, as in `demention()`, and each `<` outside code is written
     `&lt;`, so GitHub renders no HTML from it: a `<details>` would fold the
-    rest of the page, and a `</table>` would end a table. Backticks on two
-    lines are code only when they're a fence: a new paragraph can come between."""
-    return demention("".join(piece if kind != "text" and ("\n" not in piece or piece.startswith("```")) else piece.replace("<", "&lt;")
-                             for kind, piece in _pieces(text)))
+    rest of the page, and a `</table>` would end a table."""
+    return demention("".join(piece.replace("<", "&lt;") if kind == "text" else piece for kind, piece in _pieces(text)))
 
 
 _TICKS = re.compile(r"`+")
+_BLOCKS = re.compile(r"\n\s*\n|\n(?=[ \t]*(?:(?:[-*+]|\d+[.)]|#+)[ \t]|<))")  # between paragraphs, and before a list item, a heading or a tag
 
 
 def put_in_code(text: str, pattern: re.Pattern) -> str:
@@ -964,7 +968,9 @@ def put_in_code(text: str, pattern: re.Pattern) -> str:
 def _pieces(text: str):
     """`text` as GitHub's Markdown reads it, in order: ("code", a code span),
     ("escape", a backslash and the character it escapes) and ("text", the
-    rest). A run of backticks with no closing run of its length is text."""
+    rest). A run of backticks with no closing run of its length is text. A code
+    span ends with its paragraph or list item, so one or two backticks whose
+    closing run is past that are text too; three can be a fence."""
     start = at = 0
     while at < len(text):
         if text[at] == "\\":
@@ -972,7 +978,7 @@ def _pieces(text: str):
         elif text[at] == "`":
             run = _TICKS.match(text, at).group()
             close = next((tick for tick in _TICKS.finditer(text, at + len(run)) if tick.group() == run), None)
-            if close is None:
+            if close is None or len(run) < 3 and _BLOCKS.search(text, at, close.start()):
                 at += len(run)
                 continue
             kind, end = "code", close.end()

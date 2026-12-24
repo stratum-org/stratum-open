@@ -220,11 +220,15 @@ def test_a_name_that_is_a_whole_path_means_that_file_unless_only_another_has_the
     assert [f.path for f in result.findings] == [meant] and result.complete
 
 
-def test_quoted_code_that_moved_to_a_file_of_the_same_name_stays_with_the_file_named():
-    diff = ("diff --git a/util.py b/util.py\n--- a/util.py\n+++ b/util.py\n@@ -1,3 +1,2 @@\n def save(user):\n-    check(user)\n     write(user)\n"
-            "diff --git a/web/util.py b/web/util.py\n--- a/web/util.py\n+++ b/web/util.py\n@@ -1 +1,2 @@\n def save(user):\n+    check(user)\n")
-    found = {"file": "util.py", "code": "    check(user)", "line": 2, "severity": "high", "category": "security", "title": "Unchecked user", "detail": "The check is gone."}
-    result = review(title="t", description="", files=parse_diff(diff), policy=parse_policy(None), model=FakeModel(answer(findings=[found])))
+@pytest.mark.parametrize("code", ["    check(user)", "def save(user):\n    check(user)", "    f = open(path)"], ids=["removed", "one-of-them-removed", "around-the-diff"])
+def test_code_the_file_named_shows_outside_its_new_lines_stays_with_it(code):
+    """web/util.py adds the same code, as when it moved."""
+    text = "def load(path):\n    f = open(path)\n\ndef save(user):\n    write(user)\n    done()\n"
+    diff = ("diff --git a/util.py b/util.py\n--- a/util.py\n+++ b/util.py\n@@ -4,3 +4,3 @@\n def save(user):\n-    check(user)\n     write(user)\n+    done()\n"
+            "diff --git a/web/util.py b/web/util.py\n--- a/web/util.py\n+++ b/web/util.py\n@@ -1 +1,3 @@\n def save(user):\n+    check(user)\n+    f = open(path)\n")
+    found = {"file": "util.py", "code": code, "line": 5, "severity": "high", "category": "security", "title": "Unchecked user", "detail": "The check is gone."}
+    result = review(title="t", description="", files=parse_diff(diff), policy=parse_policy("review:\n  context_lines: 10\n"), contents={"util.py": text},
+                    model=FakeModel(answer(findings=[found])))
     assert [f.path for f in result.findings] == ["util.py"]
 
 
@@ -782,9 +786,12 @@ def test_demention_escapes_every_mention_github_would_link(text, escaped):
 @pytest.mark.parametrize("text, shown", [
     ("A ` here.\n\n<details> and ` there", "A ` here.\n\n&lt;details> and ` there"),  # a paragraph ends the code
     ("- ` one\n- <details> ` two", "- ` one\n- &lt;details> ` two"),
+    ("A ` here.\n<details> and ` there", "A ` here.\n&lt;details> and ` there"),  # as does a tag that starts a line
+    ("- ` one\n- `List<String>` of @octocat", "- ` one\n- `List<String>` of ``@octocat``"),  # and what's code after it still is
+    ("a `Map<String,\nInteger>`", "a `Map<String,\nInteger>`"),
     ("```java\nList<String> a;\n\nSet<String> b;\n```", "```java\nList<String> a;\n\nSet<String> b;\n```"),
 ])
-def test_html_after_a_stray_backtick_on_another_line_is_escaped(text, shown):
+def test_a_stray_backtick_makes_no_code_of_what_comes_after_its_paragraph(text, shown):
     assert plain(text) == shown
 
 

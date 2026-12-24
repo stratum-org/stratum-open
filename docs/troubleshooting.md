@@ -47,6 +47,10 @@ If you didn't choose a model, you may be on `qwen2.5-coder:7b`, which found 1 of
 
 On 0.3.0 with `gpt-oss:20b`, [two settings need turning on](models.md#on-030-set-two-of-them-yourself).
 
+## The model's finding is on the wrong file
+
+Models sometimes shorten a path, say from `web/util.py` to `util.py`. When a PR changes both, Stratum looks for the code the finding quotes. If both files show that code, or the model quoted none, the finding goes to the file with exactly the path it named.
+
 ## A finding stays after I fixed it
 
 **It's from the model.** It closes when the code it points at changes. If you fixed the problem somewhere else, the finding stays. Hide it with `/stratum ignore`.

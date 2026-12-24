@@ -896,12 +896,14 @@ def _meant(name: str, code: str, by_path: dict[str, FileDiff], asked: Mapping[st
         paths = [path for path in by_path if f"/{path}".endswith(f"/{whole}")]
     if len(paths) > 1:
         paths = [path for path in paths if path in asked] or paths
-        if whole in paths:  # the code can be on its removed lines, as when it moved to another, or around the diff
-            file = asked.get(whole, by_path[whole])
-            before = replace(file, hunks=[replace(hunk, lines=[replace(line, new=line.old) for line in hunk.lines]) for hunk in file.hunks])
-            if _locate(code, before, near=None):
-                return [whole]
-        paths = [path for path in paths if _locate(code, by_path[path], near=None)] or paths
+        before = []  # the code can be on a file's removed lines, as when it moved to another, or around the diff
+        for path in paths:
+            file = asked.get(path, by_path[path])
+            if _locate(code, replace(file, hunks=[replace(hunk, lines=[replace(line, new=line.old) for line in hunk.lines]) for hunk in file.hunks]), near=None):
+                before.append(path)
+        if whole in before:
+            return [whole]
+        paths = [path for path in paths if _locate(code, by_path[path], near=None)] or before or paths
     return [whole] if whole in paths else paths
 
 

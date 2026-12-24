@@ -290,6 +290,18 @@ def test_code_the_file_named_shows_outside_its_new_lines_stays_with_it(code):
     assert [f.path for f in result.findings] == ["util.py"]
 
 
+@pytest.mark.parametrize("code", ["    check(user)", "def save(user):\n    check(user)", "    f = open(path)"], ids=["removed", "one-of-them-removed", "around-the-diff"])
+@pytest.mark.parametrize("other", ["api/util.py", "util.py"])
+def test_code_only_one_file_shows_outside_its_new_lines_tells_which_file_a_shortened_path_is(other, code):
+    text = "def load(path):\n    f = open(path)\n\ndef save(user):\n    write(user)\n    done()\n"
+    diff = (f"diff --git a/{other} b/{other}\n--- a/{other}\n+++ b/{other}\n@@ -1 +1,2 @@\n x = 1\n+y = 2\n"
+            "diff --git a/web/util.py b/web/util.py\n--- a/web/util.py\n+++ b/web/util.py\n@@ -4,3 +4,3 @@\n def save(user):\n-    check(user)\n     write(user)\n+    done()\n")
+    found = {"file": "util.py", "code": code, "line": 5, "severity": "high", "category": "security", "title": "Unchecked user", "detail": "The check is gone."}
+    result = review(title="t", description="", files=parse_diff(diff), policy=parse_policy("review:\n  context_lines: 10\n"), contents={"web/util.py": text},
+                    model=FakeModel(answer(findings=[found])))
+    assert [f.path for f in result.findings] == ["web/util.py"] and result.complete
+
+
 @pytest.mark.parametrize("other", ["api/util.py", "util.py"])
 def test_the_chunk_the_model_was_shown_tells_which_file_a_shortened_path_is(other):
     added = "+y = x / 0\n" * 400

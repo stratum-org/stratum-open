@@ -35,7 +35,7 @@ Uncomment the last two together. `triage-queue: false` without the `queue` job s
 
 **Reviews with `gpt-oss` get slower and better.** They go from about 3.5 to 11.5 minutes. To keep the old behavior, [turn the two settings off](models.md#a-faster-review).
 
-**The output of `replay --json` changes.** `ci` becomes text (`"passed"`, `"failed"`, `"pending"`, `"held"` or `"none"`), and `linked_issues` can hold text such as `"acme/other#5"` as well as numbers.
+**The output of `replay --json` changes.** `ci` becomes text (`"passed"`, `"failed"`, `"pending"`, `"held"` or `"none"`), or `null` when [it isn't known](try-it.md#what-a-replay-cant-tell-you), and `linked_issues` can hold text such as `"acme/other#5"` as well as numbers.
 
 ## To 0.3.0
 

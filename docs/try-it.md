@@ -44,6 +44,7 @@ Some things can't be rebuilt after the fact, so a replay leaves them out rather 
 - the model's review, and so whether the change matched its description;
 - what a package registry said that day about a new dependency;
 - the author's [track record](project-history.md#track-records);
-- the checks that need a copy of your repo, such as module boundaries.
+- the checks that need a copy of your repo, such as module boundaries;
+- the CI of a PR opened more than 120 days ago, when GitHub lists none for it. The project may have had no CI, or GitHub may have dropped the runs: after about four months if nobody approved them, after about 400 days if they ran. The report then says that the CI isn't known, and doesn't count it against the PR. If another check's result is still there, the report shows that one alone and can't tell that a run is missing.
 
 A live review has all of these, so its labels can differ from the replay's.

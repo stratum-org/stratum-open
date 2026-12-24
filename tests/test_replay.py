@@ -170,6 +170,25 @@ def test_a_closed_pr_whose_ci_was_never_approved_is_not_ready(gh):
     assert as_dict(report)["pulls"][-1]["ci"] == "held" and json.loads(json.dumps(as_dict(report)))["pulls"][-1]["ci"] == "held"
 
 
+def test_ci_that_github_may_have_dropped_isnt_no_ci(gh):
+    def opened(days):
+        return {"created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - days * 86400))}
+
+    gh.files[POLICY] = "triage:\n  ready_min_evidence: 3\n"
+    gh.pulls.clear()
+    for number, days, ci in ((14, 500, CI.NONE), (15, 121, CI.NONE), (16, 119, CI.NONE), (17, 500, CI.PASSED)):
+        add(gh, number, **opened(days))
+        gh.ci_of[head_of(number)] = ci
+    report = replay(gh)
+    passed, young, old, oldest = report.rows
+    assert [(row.ci, row.key) for row in (passed, young, old, oldest)] == [
+        (CI.PASSED, "ready"), (CI.NONE, "low_effort"), (None, "ready"), (None, "ready")]
+    for text in (render(report), render_markdown(report), render_html(report).replace("&#x27;", "'")):
+        assert text.count("Changes tests. Its CI isn't known: GitHub lists none, and may have dropped it.") == 2
+        assert "opened more than 120 days ago, the CI isn't known" in text
+    assert [pull["ci"] for pull in json.loads(json.dumps(as_dict(report)))["pulls"]] == ["passed", "none", None, None]
+
+
 def test_replay_never_writes_to_github(gh, command):
     with pytest.raises(AssertionError):
         gh.comment(11, "the fake refuses this")

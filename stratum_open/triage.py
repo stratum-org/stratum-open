@@ -85,7 +85,7 @@ class PRFacts:
     additions: int
     deletions: int
     paths: list[str]
-    ci: CI | None = None  # None = not known: the lookup failed
+    ci: CI | None = None  # None = not known: the lookup failed, or in a replay GitHub may have dropped it
     # None = the lookup failed, so it isn't known whether the PR links one: never read as "no linked issue".
     # One in another repository is text (`owner/repo#5`): its number alone names something else here.
     linked_issues: list[int | str] | None = field(default_factory=list)

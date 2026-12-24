@@ -1047,7 +1047,7 @@ def _repo_findings(ctx: Context, files: list[FileDiff]) -> dict[str, Any]:
     on, everything = ctx.policy.checks, {f.path for f in files}
     raised = any(f.rule == "checks/error" for f in boundary)
     unchecked: dict[str, set[str] | None] = {
-        boundaries.RULE: everything if raised else set(),
+        boundaries.RULE: everything if raised else set() if ctx.policy.boundaries.forbid else None,
         boundaries.NEW_EDGE_RULE: None if ctx.policy.boundaries.new_edges == "off" else everything if raised or not ctx.checkout else set(),
         unknown_names.RULE: set() if on.unknown_names else None,
         removed_names.RULE: set() if on.removed_names else None,

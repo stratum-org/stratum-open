@@ -16,7 +16,7 @@ from stratum_open.checks import (
     shellcheck, tests_weakened, workflows,
 )
 from stratum_open.checks.common import looks_binary
-from stratum_open.checks.dependencies import PackageInfo, PackageLookup
+from stratum_open.checks.dependencies import OSV_RULES, PackageInfo, PackageLookup
 from stratum_open.checks.tools import Worktree
 from stratum_open.diff import FileDiff
 from stratum_open.findings import Finding
@@ -80,6 +80,7 @@ def run_checks(
     previous: Sequence[dict[str, Any]] = (),
     unanswered: list[str] | None = None,
     unchecked: dict[str, set[str] | None] | None = None,
+    hidden: list[Finding] | None = None,
 ) -> list[Finding]:
     """Every check over the PR's files. `lookup` asks package registries
     about new dependencies, and OSV about pinned versions and a new
@@ -95,7 +96,7 @@ def run_checks(
     answered about: what `previous`, the last review's findings, says of
     those is repeated. `unchecked` gets, for each check by how its rules
     start, the files it was to read and didn't, or None when the policy has
-    it off.
+    it off. `hidden` gets what Bandit finds and `checks.bandit_low` leaves out.
 
     One check failing never stops the others: it becomes a low finding
     saying which check didn't run."""
@@ -103,7 +104,11 @@ def run_checks(
     notes = notes if notes is not None else []
     unchecked = unchecked if unchecked is not None else {}
     registry = lookup if policy.dependencies.registry_lookup else None
-    on = policy.checks
+    on, deps = policy.checks, policy.dependencies
+    # The rules of a check that have a key of their own. Those that are off go in first: the first entry that fits a rule counts.
+    parts = {"deps/missing": deps.registry_lookup, "deps/young": deps.registry_lookup and deps.min_package_age_days > 0,
+             **dict.fromkeys(OSV_RULES, deps.registry_lookup and deps.known_vulnerabilities)}
+    unchecked.update({rule: None for rule, wanted in parts.items() if not wanted})
     # Each check's name, how its rules start, whether the policy has it on, and the check.
     checks: list[tuple[str, tuple[str, ...], bool, Callable[[], list[Finding]]]] = [
         ("protected paths", ("paths/",), True, lambda: paths.check(files, policy)),
@@ -118,7 +123,8 @@ def run_checks(
          lambda: agents.check_hidden_unicode(files) + [f for file in files for f in dependencies._other_encoding(file, contents)]),
         ("dependency", ("deps/",), True,
          lambda: dependencies.check(files, policy, lookup=registry, contents=contents, previous=previous, unanswered=unanswered)),
-        ("Bandit", ("bandit/",), on.bandit, lambda: bandit.check(files, contents, keep_low=on.bandit_low, notes=notes, failed=unchecked["bandit/"])),
+        ("Bandit", ("bandit/",), on.bandit,
+         lambda: bandit.check(files, contents, keep_low=on.bandit_low, notes=notes, failed=unchecked["bandit/"], hidden=hidden)),
         ("Ruff", ("ruff/",), on.ruff, lambda: ruff.check(files, contents, unchecked["ruff/"])),
         ("ShellCheck", ("shellcheck/",), on.shellcheck, lambda: shellcheck.check(files, contents, unchecked["shellcheck/"])),
         ("actionlint", ("actionlint/",), on.actionlint, lambda: actionlint.check(files, contents, unchecked["actionlint/"])),

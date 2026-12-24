@@ -130,9 +130,11 @@ def analyze(
     registry = lookup if policy.dependencies.registry_lookup else None
     check_notes: list[str] = []
     unanswered: list[str] = []
+    hidden: list[Finding] = []
     unchecked = dict(unchecked or {})
     checks = run_checks(files, policy, lookup=registry, contents=contents, pr_text=f"{title}\n{description or ''}",
-                        worktree=worktree, notes=check_notes, previous=previous or [], unanswered=unanswered, unchecked=unchecked)
+                        worktree=worktree, notes=check_notes, previous=previous or [], unanswered=unanswered, unchecked=unchecked,
+                        hidden=hidden)
 
     result: ReviewResult | None = None
     large: LargeReview | None = None
@@ -168,6 +170,7 @@ def analyze(
 
     found = anchor_to_diff(checks + list(extra_findings) + (large.findings if large else []) + (result.findings if result else []), files)
     assign_fingerprints(found, files, contents)
+    assign_fingerprints(hidden, files, contents)
 
     # The paths whose model call failed or was cut off: the caller reads them
     # again next time, and their file-level findings can't be called fixed. A
@@ -181,6 +184,7 @@ def analyze(
     reviewed_now |= set(large.reviewed) if large else set()
     reviewed_now -= unread
     carried, gone = carry(previous or [], files, {f.fingerprint for f in found if f.rule not in exclude_rules}, reviewed_now, unchecked)
+    gone.update({f.fingerprint: "Hidden: this project leaves out Bandit's low-severity and low-confidence results." for f in hidden})
     below = [f for f in carried if f.source == "model" and not shown(f, policy)]  # the policy's bar may have risen since
     for finding in below:
         carried.remove(finding)

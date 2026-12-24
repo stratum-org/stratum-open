@@ -9,7 +9,7 @@ import inspect
 import itertools
 import json
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -1984,6 +1984,7 @@ UNKNOWN = ["def load(data):", "    return undefined_name(data)"]
 UNAWAITED = ["async def f(client):", "    await client.send(1)", "    client.send(2)"]
 PROMISE = ["async function f(client) {", "  await client.send(1);", "  client.send(2);", "}"]
 OFF = "Hidden: this project has turned this check off."
+LOW = "Hidden: this project leaves out Bandit's low-severity and low-confidence results."
 
 
 def put(pr, path, *lines, beside=""):
@@ -2399,6 +2400,49 @@ def test_a_go_shell_finding_isnt_called_fixed_when_the_policy_turned_the_heurist
     assert pr.review()[0] == [] and [closed for _, closed in pr.threads()] == [OFF]
 
 
+@pytest.mark.parametrize("off, rule", [
+    ("registry_lookup: false, known_vulnerabilities: true", "deps/missing"),
+    ("registry_lookup: false, known_vulnerabilities: true", "deps/young"),
+    ("min_package_age_days: 0, known_vulnerabilities: true", "deps/young"),
+    ("registry_lookup: false, known_vulnerabilities: true", "deps/vulnerable"),
+    ("known_vulnerabilities: false", "deps/vulnerable"),
+    ("known_vulnerabilities: false", "deps/malicious"),
+])
+def test_a_dependency_finding_isnt_called_fixed_when_the_policy_turned_its_lookup_off(off, rule):
+    class Lookup(Registry):
+        unanswered = ()
+
+        def info(self, ecosystem, name):
+            return PackageInfo(rule != "deps/missing", datetime.now(timezone.utc) - timedelta(days=1) if rule == "deps/young" else None)
+
+        def advisories(self, pins):
+            found = {"deps/vulnerable": (), "deps/malicious": ("MAL-1",)}.get(rule)
+            return {} if found is None else {pin: dependencies.Advisories(("MAL-1",), "high", malicious=found) for pin in pins}
+
+    pr = PR(new_file("requirements.txt", "leftpadx==1.0"), "dependencies: {known_vulnerabilities: true}\n", lookup=Lookup())
+    assert rule in pr.review()[0]
+    pr.context["policy"] = parse_policy(f"triage: {{enabled: true}}\ndependencies: {{{off}}}\n")
+    assert rule not in pr.review()[0] and OFF in [closed for _, closed in pr.threads()] and FIXED not in [closed for _, closed in pr.threads()]
+
+
+def test_a_forbidden_import_isnt_called_fixed_when_the_policy_no_longer_forbids_any():
+    policy = 'boundaries: {modules: {api: ["app/api/**"], db: ["app/db.py"]}, forbid: [%s]}\n'
+    pr = PR(new_file("app/api/a.py", "from app.db import store") + new_file("app/db.py", "store = 1"), policy % '"api -> db"')
+    assert pr.review()[0] == ["boundaries/forbidden"]
+    pr.context["policy"] = parse_policy(policy % "")
+    assert pr.review()[0] == [] and [closed for _, closed in pr.threads()] == [OFF]
+
+
+def test_only_what_bandit_still_finds_is_called_hidden_when_the_policy_turned_its_low_results_off():
+    low = ["def load(path):", "    assert path", "    assert path.name"]
+    pr = PR("", "checks: {bandit_low: true}\n")
+    put(pr, "app/a.py", *low)
+    assert pr.review()[0] == ["bandit/B101"] * 2
+    pr.context["policy"] = parse_policy("triage: {enabled: true}\n")
+    put(pr, "app/a.py", *low[:2])
+    assert pr.review()[0] == [] and [closed for _, closed in pr.threads()] == [LOW, FIXED]
+
+
 def test_a_finding_about_a_files_encoding_doesnt_depend_on_the_dependency_check(monkeypatch):
     lines = ["# coding: utf-7", "# note+AAo-made-up==1.0"]
     pr = PR(new_file("requirements.txt", *lines))
@@ -2413,7 +2457,8 @@ def test_every_rule_of_the_checks_belongs_to_one_that_can_say_it_didnt_look():
     rules = set(re.findall(r"^\| `([a-z]+/[a-z-]+)` \|", page, re.M))
     rules = {rule for rule in rules if not rule.startswith("checks/")}
     on = parse_policy("checks: {ruff: true, shellcheck: true, actionlint: true, go_vet: true, clippy: true, floating_promises: true, "
-                      "heuristics: true, weakened_tests: true, install_time: true, unknown_names: true, removed_names: true}\nboundaries: {new_edges: warn}")
+                      "heuristics: true, weakened_tests: true, install_time: true, unknown_names: true, removed_names: true}\nboundaries: {new_edges: warn, "
+                      "modules: {a: [a/**], b: [b/**]}, forbid: [a -> b]}\ndependencies: {known_vulnerabilities: true}")
     callers = runner._repo_findings(Context(gh=None, policy=on, model=None, bot=BOT), [])
     unchecked = analyze(title="", description="", files=[], policy=on, model=None, **callers).unchecked
     assert len(rules) > 30 and not {rule for rule in rules if not any(map(rule.startswith, unchecked))} and None not in unchecked.values()

@@ -100,22 +100,24 @@ def plan(files: list[FileDiff], contents: dict[str, str] | None) -> tuple[list[s
 
 
 def check(files: list[FileDiff], contents: dict[str, str] | None = None, *, keep_low: bool = False, notes: list[str] | None = None,
-          failed: set[str] | None = None) -> list[Finding]:
-    """`failed` gets the files Bandit failed on, and `notes` a coverage line naming them."""
+          failed: set[str] | None = None, hidden: list[Finding] | None = None) -> list[Finding]:
+    """`failed` gets the files Bandit failed on, and `notes` a coverage line naming them. `hidden` gets what
+    only `keep_low` would keep."""
     if not contents or not available():
         return []
+    hidden = hidden if hidden is not None else []
     targets, _ = plan(files, contents)
     if not targets:
         return []
     # A file moved here from the tests counts every line as added.
     added = {file.path: dict(checked_lines(file, contents, scope)) for file in files if file.path in targets}
-    levels = {**_SEVERITY, **(_LOW if keep_low else {})}
     findings, unread = [], []
     for issue in run_bandit({path: contents[path] for path in targets}):
         if "unread" in issue:
             unread.append(issue["path"])
             continue
-        severity = levels.get((issue["severity"], issue["confidence"]))
+        rated = issue["severity"], issue["confidence"]
+        severity = (_SEVERITY | _LOW).get(rated)
         mine = added.get(issue["path"], {})
         lines = [issue["line"]] + [n for n in issue["lines"] if n != issue["line"]]
         on_added = [n for n in lines if n in mine]
@@ -126,7 +128,7 @@ def check(files: list[FileDiff], contents: dict[str, str] | None = None, *, keep
         detail = f"Bandit flags this line: {in_code(issue['text'].rstrip('.'), 300)}."
         if any(_NOSEC.search(mine[n]) for n in on_added):
             detail += " The PR marks it `# nosec`. Stratum reports it anyway, because the PR's author added that comment."
-        findings.append(Finding(
+        (findings if keep_low or rated in _SEVERITY else hidden).append(Finding(
             title=f"Bandit {test_id}: {name}",
             detail=detail,
             severity=severity,

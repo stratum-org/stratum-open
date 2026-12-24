@@ -378,7 +378,8 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
                                else "the next review reads again the ones the chunked review didn't read in full either." if again
                                else "the chunked review didn't read those files in full either."))
         if large.salvaged_calls:
-            problems.append(f"{large.salvaged_calls} of the per-file replies weren't the JSON asked for or were cut off; anything found after the cut is missing.")
+            verb = "wasn't the JSON asked for or was" if large.salvaged_calls == 1 else "weren't the JSON asked for or were"
+            problems.append(f"{large.salvaged_calls} of the per-file replies {verb} cut off; anything found after the cut is missing.")
 
     # What the model read this time, and what's left for the next review: the
     # files whose call failed or was cut off, and those it was to read again

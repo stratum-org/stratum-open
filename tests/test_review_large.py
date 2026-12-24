@@ -300,7 +300,7 @@ def test_only_the_files_changed_since_the_last_review():
 def test_the_engine_runs_the_passes_then_the_walkthrough():
     code = '    return jwt.decode(token, options={"verify_signature": False})'
     synthesis = json.dumps({"summary": "Adds unverified tokens.", "top_priorities": ["The signature check"],
-                            "executive_summary": "Risky.", "walkthrough": "- session.py: adds check()."})
+                            "executive_summary": "Risky.", "walkthrough": "- session.py: adds check().\\n- a.py: calls it."})  # escaped twice
     model = FakeModel(
         file_answer([finding("app/auth/session.py", code)]), file_answer(), file_answer(),  # per file
         json.dumps({"summary": "Adds checks.", "matches_description": "yes", "findings": []}),  # the chunked review
@@ -310,7 +310,7 @@ def test_the_engine_runs_the_passes_then_the_walkthrough():
                      policy=parse_policy("review:\n  profile: large\n  parallel_calls: 1\n  lens_files: 0\n"), model=model)
     assert result.profile == "large" and len(model.prompts) == 5
     assert "Signature not verified" in {f.title for f in result.findings}
-    assert result.large.synthesized and result.large.walkthrough == "- session.py: adds check()."
+    assert result.large.synthesized and result.large.walkthrough == "- session.py: adds check().\n- a.py: calls it."
     assert result.large.top_priorities == ["The signature check"] and result.complete
     assert "Signature not verified" in model.prompts[-1][1]  # the walkthrough is written from the settled findings
 

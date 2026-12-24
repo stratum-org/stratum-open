@@ -151,6 +151,63 @@ def test_a_replacement_is_only_offered_where_the_quote_matched_blank_lines_and_a
     assert (finding.replacement is not None) == offered
 
 
+def one_finding(lines, start, **fields):
+    text = f"diff --git a/a.x b/a.x\nnew file mode 100644\n--- /dev/null\n+++ b/a.x\n@@ -0,0 +1,{len(lines)} @@\n" + "".join(f"+{line}\n" for line in lines)
+    data = {"file": "a.x", "line": start, "severity": "medium", "category": "bug", "title": "t", "detail": "d", **fields}
+    [finding] = review(title="t", description="d", files=parse_diff(text), policy=parse_policy(None),
+                       model=FakeModel(json.dumps({"summary": "s", "findings": [data]}))).findings
+    return finding
+
+
+@pytest.mark.parametrize("line, replacement, offered", [
+    ("return a / b", r"if not b:\n    return 0\nreturn a / b", "if not b:\n    return 0\nreturn a / b"),
+    ("return a / b", r"return a // b\n", "return a // b\n"),
+    ("\treturn a", r"\tif a {\n\t\treturn b\n\t}", "\tif a {\n\t\treturn b\n\t}"),
+    # Every quote escaped too, so a string's own "\n" came with two backslashes.
+    ("print(x)", r"if x:\n    print(\"a\\n\")", 'if x:\n    print("a\\n")'),
+    ("print(x)", r"print(\"a\", x)", 'print("a", x)'),
+    ("print(x)", r'if x:\n    print("a\n", end="")', 'if x:\n    print("a\\n", end="")'),
+    # The code's own: in a string, a regex, a code span, or where the line has one already.
+    ("print(x)", r'print("a\n    b" + x)', r'print("a\n    b" + x)'),
+    ("print(x)", r"print('\n'.join(x))", r"print('\n'.join(x))"),
+    ("a = x.split()", r"a = x.split(/\r?\n/)", r"a = x.split(/\r?\n/)"),
+    ("Ends a line.", r"Ends a line with `\n`.", r"Ends a line with `\n`."),
+    (r"map (\n -> n + 1) xs", r"map (\n -> n + 2) xs", r"map (\n -> n + 2) xs"),
+    (r"\"$1\" \\", r"\"$2\" \\", r"\"$2\" \\"),
+    # Not clear, so not offered.
+    ("import os", r"import os\nimport sys", None),
+    ("print(x)", r"if x:\n    print('\\n')", None),
+    ("don't(x)", r"a('b,\n    c', d)\n", None),
+])
+def test_a_suggestion_the_model_escaped_twice_is_never_one_long_line(line, replacement, offered):
+    assert one_finding(["first", line, "last"], 2, code=line, replacement=replacement).replacement == offered
+
+
+def test_code_the_model_escaped_twice_is_found_and_says_so_of_its_suggestion():
+    finding = one_finding(["import os", "import re", 'a = "\\n"', "last"], 4, code=r"import re\na = \"\\n\"", replacement=r"import sys\nimport re")
+    assert (finding.line_start, finding.line_end, finding.replacement) == (2, 3, "import sys\nimport re")
+
+
+@pytest.mark.parametrize("words, shown", [
+    (r"It fails here.\n\n- one\n- two", "It fails here.\n\n- one\n- two"),
+    (r"Use this:\n```py\nx = 1\ny = 2\n```", "Use this:\n```py\nx = 1\ny = 2\n```"),
+    (r"Split on `\n` instead.\nIt's shorter.", "Split on `\\n` instead.\nIt's shorter."),
+    (r"Strip the trailing \n, or use '\r\n'.", r"Strip the trailing \n, or use '\r\n'."),
+    (r"It reads C:\new and C:\nightly.", r"It reads C:\new and C:\nightly."),
+])
+def test_line_breaks_the_model_escaped_twice_are_line_breaks_in_its_words(words, shown):
+    finding = one_finding(["first"], 1, detail=words, fix=words)
+    assert (finding.detail, finding.suggestion) == (shown, shown)
+    result = run(FakeModel(answer(summary=words, matches_description="no", mismatch=words)))
+    assert (result.summary, result.mismatch) == (shown, shown)
+
+
+def test_an_answer_full_of_escaped_quotes_takes_no_long_time_to_read():
+    started = time.monotonic()
+    one_finding(["first"], 1, code="first", replacement="'" + "\\'" * 30000 + r"x\n  y")
+    assert time.monotonic() - started < 5
+
+
 def test_a_quote_across_two_hunks_is_not_found():
     from stratum_open.review import _locate
     [file] = parse_diff("""diff --git a/app/a.py b/app/a.py

@@ -32,7 +32,7 @@ from stratum_open.findings import Finding, severity_rank
 from stratum_open.model import Reply, parse_json
 from stratum_open.policy import Policy
 from stratum_open.review import (
-    FINDING_REST, GUIDANCE_CHARS, OUTPUT_RESERVE_TOKENS, _kept, _one_per_claim, _one_per_title, _text,
+    FINDING_REST, GUIDANCE_CHARS, OUTPUT_RESERVE_TOKENS, _kept, _one_per_claim, _one_per_title, _split, _text,
     call_model, demention, described, one_line, prompt_parts, read_reply, widened,
 )
 from stratum_open.util import in_code
@@ -287,10 +287,10 @@ def synthesize(large: LargeReview, findings: list[Finding], *, title: str, descr
     priorities = data.get("top_priorities")
     priorities = [demention(_text(p, 200)) for p in priorities if _text(p, 200)][:3] if isinstance(priorities, list) else []
     mode = _mode(policy)
-    large.summary = demention(_text(data.get("summary"), 800)) or fallback_summary(title, mode, findings, reviewed)
+    large.summary = demention(_split(_text(data.get("summary"), 800))) or fallback_summary(title, mode, findings, reviewed)
     large.top_priorities = priorities or fallback_priorities(findings)
-    large.executive_summary = _text(data.get("executive_summary"), 800) or fallback_executive_summary(mode, findings, reviewed)
-    large.walkthrough = demention(_text(data.get("walkthrough"), 4000)) or fallback_walkthrough(reviewed)
+    large.executive_summary = _split(_text(data.get("executive_summary"), 800)) or fallback_executive_summary(mode, findings, reviewed)
+    large.walkthrough = demention(_split(_text(data.get("walkthrough"), 4000))) or fallback_walkthrough(reviewed)
 
 
 # ── which files, and in what order ──────────────────────────────────────

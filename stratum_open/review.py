@@ -320,11 +320,11 @@ def review(
             continue
         read = [data]
         if index == 0 or not result.summary:
-            result.summary = demention(_text(data.get("summary"), 400))
+            result.summary = demention(_split(_text(data.get("summary"), 400)))
         answer = _text(data.get("matches_description"), 10).lower()
         if answer in ("yes", "partly", "no") and _worse(answer, result.matches_description):
             result.matches_description = answer
-            result.mismatch = demention(_text(data.get("mismatch"), 400)) if answer != "yes" else ""
+            result.mismatch = demention(_split(_text(data.get("mismatch"), 400))) if answer != "yes" else ""
         if logic_system:
             # An extra, like the verify pass: a failed call here leaves the chunk read.
             read.append(_ask(model, logic_system, user, policy, log, result.calls, "logic")[0] or {})
@@ -711,14 +711,15 @@ def _worse(answer: str, current: str) -> bool:
 def _to_finding(raw: dict[str, Any], file: FileDiff) -> Finding | None:
     # A path or a detail is written after it on one line, and a backtick left open here would open the code there.
     title = demention(close_code(_text(raw.get("title"), 120)))
-    detail = demention(_text(raw.get("detail"), 1200))
+    detail = demention(_split(_text(raw.get("detail"), 1200)))
     if not title or not detail:
         return None
     start = line_number(raw.get("line"))
     end = line_number(raw.get("end_line")) or start
     # Small models miscount even printed line numbers, so the quoted code
     # decides where a finding goes; the numbers only break ties.
-    located = _locate(_text(raw.get("code"), 2000), file, near=start)
+    code = _text(raw.get("code"), 2000)
+    located = _locate(code, file, near=start)
     quoted = located is not None
     if quoted:
         start, end, exact = located
@@ -729,6 +730,8 @@ def _to_finding(raw: dict[str, Any], file: FileDiff) -> Finding | None:
             start = end = None
     replacement = raw.get("replacement")
     replacement = replacement if isinstance(replacement, str) and replacement.strip() else None
+    if replacement is not None and quoted:  # code that's on more lines than it came in was escaped twice
+        replacement = _once(replacement, file.snippet(start, end), sure="\n" not in code and end > start)
     # A suggestion replaces the lines it sits on, so it's only offered where
     # the model showed which lines it meant: a quote that left out or added a
     # blank line would have its replacement drop or add one too. Nor is one
@@ -749,7 +752,7 @@ def _to_finding(raw: dict[str, Any], file: FileDiff) -> Finding | None:
         path=file.path,
         line_start=start,
         line_end=end if start is not None else None,
-        suggestion=demention(_text(raw.get("fix"), 600)),
+        suggestion=demention(_split(_text(raw.get("fix"), 600))),
         replacement=replacement,
         source="model",
         confidence=0.6,
@@ -790,13 +793,52 @@ def _reindent(replacement: str, file: FileDiff, start: int, end: int) -> str:
     return "\n".join(lines)
 
 
+# Where a `\n` in an answer is its own: in a string, a regex or a code span. What three quotes or backticks hold has lines.
+_OWN = re.compile(r"""(?:"{3}|'{3}|`{3})|((?<![\w<&\\])[bfruBFRU]{0,2}(["']|`{1,2})(?:\\.|(?!\2)[^\\])*\2|(?<=[(,=:\[!&|?{};])\s*/(?![*/\s])(?:\\.|[^/\\])+/)""")
+# Where it can only be a line break: before an indent, another one or the end, or between the end of a statement or a sentence and the next.
+_BREAK = re.compile(r"""(?<!\\r)(?:(?<=[^\s\\'"/|(\[])\\n(?:\\n|\\t|\s\s|$)|(?<=[(\[])\\n\s\s|(?:(?<=[.;!?,)\]}>`"'])|(?<!\b[A-Za-z]):)\\n(?=[\w`*#@}\])-]))""")
+_TWICE = re.compile(r'\\[n"]')  # what's left outside strings in code that was escaped twice
+
+
+def _bare(text: str) -> str:
+    """`text` with what can hold a `\\n` of its own blanked out."""
+    return _OWN.sub(lambda own: "x" * len(own[0]) if own[1] else own[0], text)
+
+
+def _split(text: str, sure: bool = False) -> str:
+    """`text` in lines, when the model escaped its answer twice, so that each
+    line break came as a backslash and an "n". Nothing changes when none of
+    them can only be a line break, unless the caller is `sure`."""
+    if "\n" in text or not re.search(r'\\[nt"]', text):
+        return text
+    once = re.sub(r'\\(["\\])', r"\1", text) if '\\"' in text and not re.search(r'(?<!\\)"', text) else text
+    if not sure and not _BREAK.search(_bare(once)):
+        return text
+    return re.sub(rf"{_OWN.pattern}|(^|\\n)((?:\\t)*)",
+                  lambda found: found[0] if found[3] is None else found[3].replace("\\n", "\n") + found[4].replace("\\t", "\t"), once)
+
+
+def _once(replacement: str, original: str, sure: bool) -> str | None:
+    """`replacement`, escaped once where the model did it twice, or None where
+    it can't be told whether it did: committed, it would be one wrong line."""
+    if _TWICE.search(_bare(original)):  # it's how the code is written, as in Haskell's `(\\n -> n + 1)`
+        return replacement
+    code = _split(replacement, sure or '\\"' in _bare(replacement) or original.startswith("\t") and replacement.startswith("\\t"))
+    # A string can still hold line breaks that were meant, or backslashes that were doubled.
+    unsure = code != replacement and (re.search(r"\\n(?:\\t|\s\s)", code) or "\\\\" in code and '"' not in code)
+    return None if unsure or _TWICE.search(_bare(code)) else code
+
+
 def _locate(code: str, file: FileDiff, near: int | None) -> tuple[int, int, bool] | None:
     """Where the quoted code sits on the new side of the diff, preferring
     added lines and the match nearest the line number the model gave, and
     whether it matched blank lines included."""
-    lines = code.split("\n")  # as parse_diff does
-    # As it's written first: a line of code can start like the marks the model is shown the diff with (`100 - rate`).
-    return _find(lines, file, near) or _find([_NUMBERED.sub("", line).removeprefix("+") for line in lines], file, near)
+    for text in dict.fromkeys((code, _split(code, sure=True))):  # as it's written first
+        lines = text.split("\n")  # as parse_diff does
+        # As they are first, too: a line of code can start like the marks the model is shown the diff with (`100 - rate`).
+        if found := _find(lines, file, near) or _find([_NUMBERED.sub("", line).removeprefix("+") for line in lines], file, near):
+            return found
+    return None
 
 
 def _find(lines: list[str], file: FileDiff, near: int | None) -> tuple[int, int, bool] | None:

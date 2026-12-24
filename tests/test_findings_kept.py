@@ -650,7 +650,7 @@ POETRY = ["[tool.poetry]", 'name = "x"', "[tool.poetry.dependencies]", 'a = "^1"
     ("pyproject.toml", ["[project]", 'name = "x"', "dependencies = [", '  "a",', '  "b",', '  "newpkg",'], "deps/young", "deps/malicious", "newpkg is listed as malicious"),
     ("hatch.toml", ["[envs.default]", "dependencies = [", '  "a",', '  "b",', '  "newpkg",'], "deps/young", "deps/malicious", "newpkg is listed as malicious"),
 ])
-def test_a_dependency_with_a_finding_is_looked_up_again_though_its_file_cant_be_read(path, lines, first, now, listed):
+def test_a_dependency_with_a_finding_is_looked_up_again_though_its_file_cant_be_read(monkeypatch, path, lines, first, now, listed):
     last = len(lines)
     pr = PR(f"diff --git a/{path} b/{path}\n--- a/{path}\n+++ b/{path}\n@@ -{last - 1} +{last - 1},2 @@\n {lines[-2]}\n+{lines[-1]}\n", OSV_ON)
     internet = Internet()
@@ -660,6 +660,9 @@ def test_a_dependency_with_a_finding_is_looked_up_again_though_its_file_cant_be_
     opened = pr.threads()
     pr.push(pr.gh.diff, path)  # its text can't be read from here on
     assert asked(pr, internet) == before and asked(pr, internet, "pypi", "osv") == before and pr.threads() == opened
+    with monkeypatch.context() as broken:
+        broken.setattr(dependencies, "check", boom)
+        assert sorted(asked(pr, internet)[0]) == sorted([*before[0], "checks/error"]) and pr.threads() == opened
     internet.missing = set()  # it has been published
     if listed:
         internet.malware = {name: ["1.0"] for name in ("nosuchpkg", "newpkg", "plain", "oldpkg")}

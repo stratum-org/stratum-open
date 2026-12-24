@@ -144,20 +144,17 @@ def check(
     now: datetime | None = None,
     previous: Sequence[dict[str, Any]] = (),
     unanswered: list[str] | None = None,
-    rechecked: set[str] | None = None,
 ) -> list[Finding]:
     """`lookup` is a `PackageLookup` (or anything with its `info` method, and
     its `advisories` method for the known-vulnerability findings); None
     means no registry calls. `unanswered` gets the names there was no answer
-    about, whose findings among `previous`, the last review's, are repeated.
-    `rechecked` gets the fingerprints of those that this result replaces in
-    manifests that couldn't be read (see `_told`)."""
+    about, whose findings among `previous`, the last review's, are repeated."""
     unanswered = unanswered if unanswered is not None else []
     now = now or datetime.now(timezone.utc)
     findings: list[Finding] = []
     published: list[tuple[Dependency, PackageInfo | None]] = []  # None when the registry didn't answer
     new, pinned = find_new(files, contents), find_pinned(files, contents)
-    told = _told(files, contents, previous, new, pinned)
+    _told(files, contents, previous, new, pinned)
     # Those with a finding to repeat come first: past the limit, it would stay for good.
     asked = list(dict.fromkeys((dep.ecosystem, dep.key) for dep in sorted(new, key=lambda dep: not _earlier(previous, dep, (*REGISTRY_RULES, "deps/malicious")))
                                if dep.from_registry and dep.ecosystem in LOOKUP_ECOSYSTEMS))[:MAX_LOOKUPS]
@@ -190,10 +187,17 @@ def check(
     # registry_lookup is the consent for any lookup, so OSV needs both keys.
     if lookup is not None and policy.dependencies.registry_lookup and policy.dependencies.known_vulnerabilities:
         findings.extend(_known_vulnerable(files, pinned, lookup, published, previous, unanswered))
-    if rechecked is not None:
-        worse = {(f.path, f.line_start) for f in findings if f.rule == "deps/malicious"}  # what takes an advisory's place says so
-        rechecked.update(fp for fp, (rule, *place) in told.items() if rule != "deps/vulnerable" or tuple(place) not in worse)
     return findings
+
+
+def rechecked(files: list[FileDiff], contents: dict[str, str] | None, previous: Sequence[dict[str, Any]], findings: Sequence[Finding]) -> set[str]:
+    """The fingerprints of the findings of `previous` that `findings`, this review's, replace in manifests that couldn't be
+    read (see `_told`). Empty when the check crashed."""
+    if any(f.rule == "checks/error" and "dependency" in f.title for f in findings):
+        return set()
+    worse = {(f.path, f.line_start) for f in findings if f.rule == "deps/malicious"}  # what takes an advisory's place says so
+    told = _told(files, contents, previous, [], [])
+    return {fp for fp, (rule, *place) in told.items() if rule != "deps/vulnerable" or tuple(place) not in worse}
 
 
 def _told(files: list[FileDiff], contents: dict[str, str] | None, previous: Sequence[dict[str, Any]],

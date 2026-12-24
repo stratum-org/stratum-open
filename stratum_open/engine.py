@@ -124,7 +124,7 @@ def analyze(
     - `weigh(findings) -> (findings, risk_bonus)`, `score(findings, risk_bonus)`,
       `conclusion(findings, score, complete)`: replace the defaults.
     """
-    from stratum_open.checks import run_checks, unreadable
+    from stratum_open.checks import dependencies, run_checks, unreadable
     from stratum_open.checks.tools import listed
 
     policy, profile, profile_why, model_settings = _effective_policy(policy, model)
@@ -132,9 +132,8 @@ def analyze(
     check_notes: list[str] = []
     unanswered: list[str] = []
     unchecked = dict(unchecked or {})
-    rechecked: set[str] = set()
     checks = run_checks(files, policy, lookup=registry, contents=contents, pr_text=f"{title}\n{description or ''}",
-                        worktree=worktree, notes=check_notes, previous=previous or [], unanswered=unanswered, unchecked=unchecked, rechecked=rechecked)
+                        worktree=worktree, notes=check_notes, previous=previous or [], unanswered=unanswered, unchecked=unchecked)
 
     result: ReviewResult | None = None
     large: LargeReview | None = None
@@ -182,8 +181,7 @@ def analyze(
     reviewed_now = set(result.packed.reviewed + result.packed.clipped) if result and result.packed and result.ran else set()
     reviewed_now |= set(large.reviewed) if large else set()
     reviewed_now -= unread
-    carried, gone = carry(previous or [], files, {f.fingerprint for f in found if f.rule not in exclude_rules}, reviewed_now, unchecked,
-                          rechecked - {f.fingerprint for f in found})
+    carried, gone = carry(previous or [], files, {f.fingerprint for f in found if f.rule not in exclude_rules}, reviewed_now, unchecked)
     below = [f for f in carried if f.source == "model" and not shown(f, policy)]  # the policy's bar may have risen since
     for finding in below:
         carried.remove(finding)
@@ -191,6 +189,10 @@ def analyze(
             gone[finding.fingerprint] = f"Hidden: this project shows the model's findings from {policy.review.min_severity} severity up."
         else:  # `review.quiet` was turned on since
             gone[finding.fingerprint] = "Hidden: this project's reviews leave out comments like this one, which don't name a defect."
+    again = dependencies.rechecked(files, contents, previous or [], checks) - {f.fingerprint for f in found}
+    for finding in [f for f in carried if f.fingerprint in again]:
+        carried.remove(finding)
+        gone[finding.fingerprint] = FIXED
     # A check's go first: what they took a line from in the last review doesn't take it from them now.
     found = [f for f in carried if f.source == "check"] + found + [f for f in carried if f.source != "check"]
     kept, excluded = settle(found, exclude_fingerprints, exclude_rules, reported(previous or []))
@@ -319,11 +321,10 @@ def skipped_by(rule: str, unchecked: dict[str, set[str] | None] | None) -> set[s
 
 
 def carry(prior: list[dict], files: list[FileDiff], current: set[str], reviewed_now: set[str],
-          unchecked: dict[str, set[str] | None] | None = None, rechecked: Collection[str] = ()) -> tuple[list[Finding], dict[str, str]]:
+          unchecked: dict[str, set[str] | None] | None = None) -> tuple[list[Finding], dict[str, str]]:
     """Prior model findings whose code is still there (re-anchored to where it
     is now), and the fingerprints of those whose code changed; the same for a
-    check's on a file it didn't read (`unchecked`), but for those it looked
-    at again and no longer finds (`rechecked`). All those on a
+    check's on a file it didn't read (`unchecked`). All those on a
     file with no diff to read stay as they were, and so do the checks', but
     for those about its path alone: even if it moved to where they read all of
     its text, some read only the diff."""
@@ -340,9 +341,6 @@ def carry(prior: list[dict], files: list[FileDiff], current: set[str], reviewed_
             continue
         if file is None:
             gone[fp] = "Resolved: this file is no longer changed by the PR."
-            continue
-        if fp in rechecked:
-            gone[fp] = FIXED
             continue
         try:
             finding = Finding.from_dict(data)

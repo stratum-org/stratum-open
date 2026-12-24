@@ -36,6 +36,7 @@ from stratum_open.review_large import LargeReview, review_files, synthesize
 
 MAX_SNIPPET = 300  # characters of the code a finding is on that are saved with it
 COVERED = "Covered by another finding on the same lines."  # why a finding left out for another is no longer reported
+FIXED = "Fixed: the check no longer finds this."
 # The checks' rules about a file's path alone: when one no longer finds anything, that holds whether or not the file could be read.
 PATH_RULES = ("paths/always-human", "agents/instructions", "heuristic/auth-path", "heuristic/migration", "heuristic/workflow-changed")
 
@@ -131,8 +132,9 @@ def analyze(
     check_notes: list[str] = []
     unanswered: list[str] = []
     unchecked = dict(unchecked or {})
+    rechecked: set[str] = set()
     checks = run_checks(files, policy, lookup=registry, contents=contents, pr_text=f"{title}\n{description or ''}",
-                        worktree=worktree, notes=check_notes, previous=previous or [], unanswered=unanswered, unchecked=unchecked)
+                        worktree=worktree, notes=check_notes, previous=previous or [], unanswered=unanswered, unchecked=unchecked, rechecked=rechecked)
 
     result: ReviewResult | None = None
     large: LargeReview | None = None
@@ -180,7 +182,8 @@ def analyze(
     reviewed_now = set(result.packed.reviewed + result.packed.clipped) if result and result.packed and result.ran else set()
     reviewed_now |= set(large.reviewed) if large else set()
     reviewed_now -= unread
-    carried, gone = carry(previous or [], files, {f.fingerprint for f in found if f.rule not in exclude_rules}, reviewed_now, unchecked)
+    carried, gone = carry(previous or [], files, {f.fingerprint for f in found if f.rule not in exclude_rules}, reviewed_now, unchecked,
+                          rechecked - {f.fingerprint for f in found})
     below = [f for f in carried if f.source == "model" and not shown(f, policy)]  # the policy's bar may have risen since
     for finding in below:
         carried.remove(finding)
@@ -316,10 +319,11 @@ def skipped_by(rule: str, unchecked: dict[str, set[str] | None] | None) -> set[s
 
 
 def carry(prior: list[dict], files: list[FileDiff], current: set[str], reviewed_now: set[str],
-          unchecked: dict[str, set[str] | None] | None = None) -> tuple[list[Finding], dict[str, str]]:
+          unchecked: dict[str, set[str] | None] | None = None, rechecked: Collection[str] = ()) -> tuple[list[Finding], dict[str, str]]:
     """Prior model findings whose code is still there (re-anchored to where it
     is now), and the fingerprints of those whose code changed; the same for a
-    check's on a file it didn't read (`unchecked`). All those on a
+    check's on a file it didn't read (`unchecked`), but for those it looked
+    at again and no longer finds (`rechecked`). All those on a
     file with no diff to read stay as they were, and so do the checks', but
     for those about its path alone: even if it moved to where they read all of
     its text, some read only the diff."""
@@ -336,6 +340,9 @@ def carry(prior: list[dict], files: list[FileDiff], current: set[str], reviewed_
             continue
         if file is None:
             gone[fp] = "Resolved: this file is no longer changed by the PR."
+            continue
+        if fp in rechecked:
+            gone[fp] = FIXED
             continue
         try:
             finding = Finding.from_dict(data)

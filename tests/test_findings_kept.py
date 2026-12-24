@@ -618,6 +618,42 @@ def test_a_manifest_with_a_finding_is_read_before_those_past_the_limit():
     assert ("nosuchpkg isn't on PyPI", FIXED) in pr.threads()
 
 
+POETRY = ["[tool.poetry]", 'name = "x"', "[tool.poetry.dependencies]", 'a = "^1"', 'b = "^1"']
+
+
+@pytest.mark.parametrize("path, lines, first, now, listed", [
+    ("pyproject.toml", [*POETRY, 'nosuchpkg = "^1"'], "deps/missing", "deps/new", None),
+    ("pyproject.toml", [*POETRY, 'nosuchpkg = "^1"'], "deps/missing", "deps/malicious", "nosuchpkg is listed as malicious"),
+    ("pyproject.toml", [*POETRY, 'newpkg = "^1"'], "deps/young", "deps/malicious", "newpkg is listed as malicious"),
+    ("pyproject.toml", [*POETRY, 'plain = "^1"'], "deps/new", "deps/malicious", "plain is listed as malicious"),
+    ("pyproject.toml", [*POETRY, 'plain = "1.0"'], "deps/new", "deps/malicious", "plain 1.0 is listed as malicious"),
+    ("pyproject.toml", [*POETRY, 'oldpkg = "1.0"'], "deps/vulnerable", "deps/malicious", "oldpkg 1.0 is listed as malicious"),
+    ("pyproject.toml", ["[tool.poetry.dependencies.oldpkg]", 'python = "^3"', "optional = true", 'version = "1.0"'], "deps/vulnerable", "deps/malicious", "oldpkg 1.0 is listed as malicious"),
+    ("pyproject.toml", ["[tool.poetry]", 'name = "x"', 'version = "1"', 'dependencies.nosuchpkg = "^1"'], "deps/missing", "deps/malicious", "nosuchpkg is listed as malicious"),
+    ("pyproject.toml", ["[project]", 'name = "x"', "dependencies = [", '  "a",', '  "b",', '  "newpkg",'], "deps/young", "deps/malicious", "newpkg is listed as malicious"),
+    ("hatch.toml", ["[envs.default]", "dependencies = [", '  "a",', '  "b",', '  "newpkg",'], "deps/young", "deps/malicious", "newpkg is listed as malicious"),
+])
+def test_a_dependency_with_a_finding_is_looked_up_again_though_its_file_cant_be_read(path, lines, first, now, listed):
+    last = len(lines)
+    pr = PR(f"diff --git a/{path} b/{path}\n--- a/{path}\n+++ b/{path}\n@@ -{last - 1} +{last - 1},2 @@\n {lines[-2]}\n+{lines[-1]}\n", OSV_ON)
+    internet = Internet()
+    pr.gh.files[path, "a" * 40] = "\n".join(lines) + "\n"
+    before = asked(pr, internet)
+    assert first in before[0]
+    opened = pr.threads()
+    pr.push(pr.gh.diff, path)  # its text can't be read from here on
+    assert asked(pr, internet) == before and asked(pr, internet, "pypi", "osv") == before and pr.threads() == opened
+    internet.missing = set()  # it has been published
+    if listed:
+        internet.malware = {name: ["1.0"] for name in ("nosuchpkg", "newpkg", "plain", "oldpkg")}
+    rules, _, conclusion = asked(pr, internet)
+    assert rules == [now] and conclusion == ("failure" if listed else "success")
+    open_now = [title for title, closed in pr.threads() if not closed]
+    assert open_now == [listed or "New dependency: nosuchpkg"]
+    assert all(closed == (FIXED if "isn't on PyPI" in title else COVERED) for title, closed in pr.threads() if closed)
+    assert "Kept from an earlier review" not in pr.gh.issue_comments(7)[-1]["body"]
+
+
 def test_a_finding_to_repeat_doesnt_take_the_place_of_a_malware_record(monkeypatch):
     monkeypatch.setattr(dependencies, "MAX_VULNERABLE", 1)
     pr, internet = PR(new_file("requirements.txt", "oldpkg==1.0"), OSV_ON), Internet()

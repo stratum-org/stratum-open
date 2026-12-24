@@ -24,7 +24,7 @@ from stratum_open.checks.common import BINARY_EXTENSIONS, extension
 from stratum_open.checks.dependencies import OSV_RULES, REGISTRY_RULES
 from stratum_open.checks.tools import Worktree
 from stratum_open.diff import FileDiff, parse_diff, sendable
-from stratum_open.engine import COVERED, EngineResult, analyze, carry, default_conclusion, effective_policy, follow, reported, settle, skipped_by, snippet_of  # noqa: F401  (effective_policy: re-exported)
+from stratum_open.engine import COVERED, FIXED, EngineResult, analyze, carry, default_conclusion, effective_policy, follow, reported, settle, skipped_by, snippet_of  # noqa: F401  (effective_policy: re-exported)
 from stratum_open.findings import Finding, placeable, rank, risk_score
 from stratum_open.github import feedback, publish
 from stratum_open.github.api import GitHub, GitHubError
@@ -638,7 +638,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
                 worse = marker[1] == "deps/vulnerable" and any(  # OSV now lists that same version as malicious
                     f.rule == "deps/malicious" and f.path == thread["path"]
                     and f.title.removesuffix("is listed as malicious") in thread["comments"][0]["body"] for f in findings)
-                gone.setdefault(marker[0], COVERED if worse else "Fixed: the check no longer finds this." if unread_by is not None
+                gone.setdefault(marker[0], COVERED if worse else FIXED if unread_by is not None
                                 else "Hidden: this project has turned this check off.")
             elif (marker and (retry or marker[0] in ignored) and marker[0] not in saved_before | current and state.lost is False
                     and thread["path"] not in unread):

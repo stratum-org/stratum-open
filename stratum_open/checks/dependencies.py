@@ -39,7 +39,8 @@ a dependency:
   look the same, so the second can be taken for a dependency.
 - `pnpm-workspace.yaml`: the same, taken for an entry of `overrides`.
 - `pyproject.toml`, `hatch.toml`, `uv.toml`: a quoted requirement with a version, extras or marker,
-  such as `"httpx>=0.27"`. A bare `"httpx"` isn't told apart from a keyword.
+  such as `"httpx>=0.27"`, even one in uv's `constraint-dependencies`. A bare
+  `"httpx"` isn't told apart from a keyword.
   Poetry tables are read only when their header is shown.
 - `Cargo.toml`: `name = "1.2"` or `name = { version = ... }`.
 - `go.mod`, `go.work`: a module path and version.
@@ -77,7 +78,7 @@ from collections import Counter
 from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
-from functools import partial
+from functools import cache, partial
 from itertools import pairwise
 from typing import Any
 from urllib.parse import quote, unquote
@@ -143,16 +144,20 @@ def check(
     now: datetime | None = None,
     previous: Sequence[dict[str, Any]] = (),
     unanswered: list[str] | None = None,
+    rechecked: set[str] | None = None,
 ) -> list[Finding]:
     """`lookup` is a `PackageLookup` (or anything with its `info` method, and
     its `advisories` method for the known-vulnerability findings); None
     means no registry calls. `unanswered` gets the names there was no answer
-    about, whose findings among `previous`, the last review's, are repeated."""
+    about, whose findings among `previous`, the last review's, are repeated.
+    `rechecked` gets the fingerprints of those that this result replaces in
+    manifests that couldn't be read (see `_told`)."""
     unanswered = unanswered if unanswered is not None else []
     now = now or datetime.now(timezone.utc)
     findings: list[Finding] = []
     published: list[tuple[Dependency, PackageInfo | None]] = []  # None when the registry didn't answer
-    new = find_new(files, contents)
+    new, pinned = find_new(files, contents), find_pinned(files, contents)
+    told = _told(files, contents, previous, new, pinned)
     # Those with a finding to repeat come first: past the limit, it would stay for good.
     asked = list(dict.fromkeys((dep.ecosystem, dep.key) for dep in sorted(new, key=lambda dep: not _earlier(previous, dep, (*REGISTRY_RULES, "deps/malicious")))
                                if dep.from_registry and dep.ecosystem in LOOKUP_ECOSYSTEMS))[:MAX_LOOKUPS]
@@ -184,8 +189,67 @@ def check(
                 findings.append(_young(dep, days))
     # registry_lookup is the consent for any lookup, so OSV needs both keys.
     if lookup is not None and policy.dependencies.registry_lookup and policy.dependencies.known_vulnerabilities:
-        findings.extend(_known_vulnerable(files, contents, lookup, published, previous, unanswered))
+        findings.extend(_known_vulnerable(files, pinned, lookup, published, previous, unanswered))
+    if rechecked is not None:
+        worse = {(f.path, f.line_start) for f in findings if f.rule == "deps/malicious"}  # what takes an advisory's place says so
+        rechecked.update(fp for fp, (rule, *place) in told.items() if rule != "deps/vulnerable" or tuple(place) not in worse)
     return findings
+
+
+def _told(files: list[FileDiff], contents: dict[str, str] | None, previous: Sequence[dict[str, Any]],
+          new: list[Dependency], pinned: list[tuple[Dependency, str]]) -> dict[str, tuple[str, str, int]]:
+    """When a manifest's text can't be read, the diff may not show what section a line is in. The last review knew: a
+    package from a registry that it has a finding about, on a line that's still as it was, goes in `new` or `pinned` if
+    it isn't there yet. Returns the rule, the path and the line of each such finding, by its fingerprint."""
+    # Imported here, since the engine imports the checks.
+    from stratum_open.engine import _where_now
+
+    unread = {file.path: file for file in files if file.path not in (contents or {}) and file.status not in ("added", "deleted")}
+
+    @cache
+    def entries(path: str, kind: str) -> list[Entry]:
+        """Those the file has if what comes before each hunk is any of the headers."""
+        found: list[Entry] = []
+        for header in _HIDDEN_SECTIONS.get(kind, ()):
+            lines: list[tuple[int, str]] = []
+            for number, text in view(unread[path], contents):
+                if number > 1 and (not lines or number > lines[-1][0] + 1):
+                    lines.append((number - 1, header))
+                lines.append((number, _unescaped(text, kind)))
+            found += _SCANNERS[kind](lines)
+        return found
+
+    told: dict[str, tuple[str, str, int]] = {}
+    for data in previous:
+        file, snippet = unread.get(data.get("path", "")), data.get("snippet") or ""
+        kind = manifest_kind(file.path) if file else None
+        if not kind or not str(data.get("rule")).startswith("deps/") or not snippet.strip():
+            continue
+        try:
+            finding = Finding.from_dict(data)
+        except (TypeError, ValueError):  # as in `engine.carry`
+            continue
+        ecosystem, title = _ECOSYSTEM[kind], re.search(r"(`.*?`)(?: (\S+) (?:has|is listed) )?", finding.title)
+        if not title or finding.rule == "deps/new" and f"(from {REGISTRY_NAMES[ecosystem]})" not in finding.detail:
+            continue
+        added = {number for number, _ in checked_lines(file, contents, scope)}
+        located = _where_now(finding, snippet, file)
+        if located is None or located[0] not in added:
+            continue
+        dep, about = Dependency(title[1][1:-1], ecosystem, file.path, located[0]), normalise(title[1], ecosystem)
+        told[finding.fingerprint] = finding.rule, dep.path, dep.line
+        if any((known.path, known.line) == (dep.path, dep.line) and normalise(in_code(known.name), ecosystem) == about
+               for known in ([pin[0] for pin in pinned] if title[2] else new)):
+            continue
+        if title[2]:  # about this one version
+            pinned.append((dep, title[2]))
+            continue
+        new.append(dep)
+        for number, name, _, at, text in entries(file.path, kind):
+            if number == dep.line and at in added and normalise(in_code(name), ecosystem) == about and (version := _exact_version(kind, text)):
+                pinned.append((replace(dep, line=at), version))
+                break
+    return told
 
 
 def _earlier(previous: Sequence[dict[str, Any]], dep: Dependency, rules: tuple[str, ...], version: str | None = None,
@@ -212,12 +276,11 @@ def _earlier(previous: Sequence[dict[str, Any]], dep: Dependency, rules: tuple[s
                     path=dep.path, line_start=dep.line, line_end=dep.line) for data in here or found]
 
 
-def _known_vulnerable(files: list[FileDiff], contents: dict[str, str] | None, lookup: Any, published: list[tuple[Dependency, PackageInfo | None]],
+def _known_vulnerable(files: list[FileDiff], pinned: list[tuple[Dependency, str]], lookup: Any, published: list[tuple[Dependency, PackageInfo | None]],
                       previous: Sequence[dict[str, Any]], unanswered: list[str]) -> list[Finding]:
     ask = getattr(lookup, "advisories", None)  # a lookup written before this check has no such method
     if ask is None:
         return []
-    pinned = find_pinned(files, contents)
     exact = {(dep.path, dep.key) for dep, _ in pinned}
     unpinned = [(dep, info) for dep, info in published if (dep.path, dep.key) not in exact]
     first = sorted(pinned, key=lambda pin: not _earlier(previous, pin[0], OSV_RULES, pin[1]))  # as in `check`
@@ -464,8 +527,10 @@ def scope(path: str) -> frozenset[str]:
 _GO_MAJOR = re.compile(r"[/.]v\d+$")
 
 
-# The sections where a line can take a package from git or a URL. In Cargo.toml `name = { git = ... }` is clear without one.
-_HIDDEN_SECTIONS = {"npm": ['"dependencies": {', '"overrides": {'], "pnpm": ["overrides:"], "pyproject": ["[tool.poetry.dependencies]", "[tool.uv.sources]"]}
+# The sections that a line of a dependency can be in when the diff doesn't show which, but for those of Cargo.toml and go.mod,
+# where the line is clear without one.
+_HIDDEN_SECTIONS = {"npm": ['"dependencies": {', '"overrides": {'], "pnpm": ["overrides:"], "hatch": ["dependencies = ["], "uv": ["dependencies = ["],
+                    "pyproject": ["[tool.poetry.dependencies]", "[tool.uv.sources]", "dependencies = ["]}
 
 
 def _old_view(file: FileDiff, contents: dict[str, str] | None) -> list[tuple[int, str]]:

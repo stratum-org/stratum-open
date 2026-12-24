@@ -283,9 +283,10 @@ against a label were settled before any of them was replayed: see
 it, and two others read a sample of the PRs. No maintainer approved it or read
 that sample.
 
-On 1,097 PRs of 16 projects, `ready` PRs were merged 89% of the time against 81%
-for all, but so were 89% of those whose CI passed. `low effort` was on 14 PRs,
-too few to say ([results](results/2026-12-23-triage-labels/summary.md)).
+On 1,097 PRs of 16 projects, `ready` PRs were merged 89% of the time (95% interval
+85% to 93%) against 81% for all (76% to 86%), but so were 89% (84% to 94%) of those
+whose CI passed. `low effort` was on 14 PRs, too few to say
+([results](results/2026-12-23-triage-labels/summary.md)).
 
 ```sh
 python benchmark/triage_labels.py run --out benchmark/results/2026-12-23-triage-labels     # start it again to go on

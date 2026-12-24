@@ -51,7 +51,7 @@ flowchart TD
 
 ## How often the labels are right
 
-Measured on 1,097 closed PRs of 16 busy projects that Stratum was never tuned on, with the default policy and no model:
+Measured on 1,097 closed PRs of 16 busy projects that Stratum was never tuned on, with the default policy and no model. Each PR was judged as it was when it was closed, not when it was opened:
 
 - **`ready`:** 89% were merged (95% interval 85% to 93%), against 81% of all PRs there. **But PRs whose CI passed did just as well.** If your project has CI, a green check tells you as much.
 - **`low effort`:** too rare to say. 14 PRs had it, and 7 of those were merged, so look at the PR before you close it.

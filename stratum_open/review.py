@@ -449,7 +449,7 @@ def _kept(raw_findings: Any, by_path: dict[str, FileDiff], policy: Policy, resul
     `result.dropped`. `asked`: the files in the chunk it's the answer to, by path, as the model was shown them."""
     kept = []
     for raw in raw_findings if isinstance(raw_findings, list) else []:
-        paths = _match_path(_text(raw.get("file"), 300), by_path, asked, _text(raw.get("code"), 2000)) if isinstance(raw, dict) else []
+        paths = _meant(_text(raw.get("file"), 300), _text(raw.get("code"), 2000), by_path, asked) if isinstance(raw, dict) else []
         finding = _to_finding(raw, by_path[paths[0]]) if paths else None
         # "Update query has no WHERE clause" starts like narration too, and a missed critical one costs the most.
         if finding is not None and (_NARRATION.match(finding.title) and finding.severity != "critical" or not shown(finding, policy)):
@@ -833,24 +833,34 @@ def _matches(wanted: list[str], side: list[tuple[int, str]], file: FileDiff, nea
     return matches
 
 
-def _match_path(name: str, by_path: dict[str, FileDiff], asked: Mapping[str, FileDiff] = {}, code: str = "") -> list[str]:
-    """The files a model can mean by `name`: several when it shortened a path to what they have in common, and neither
-    the chunk it was shown (`asked`) nor the `code` it quotes tells which. Then a file with that whole path is the one."""
+def _match_path(name: str, by_path: dict[str, FileDiff]) -> list[str]:
+    """The files a model can mean by `name`: several when it shortened a path to what they have in common."""
     name = name.strip().strip("'\"`").removeprefix("## ").lstrip("/")
     # git's prefix in a diff, unless one of the files is in a folder of that name.
     if name.startswith(("a/", "b/")) and not any(f"/{path}".endswith(f"/{name}") for path in by_path):
         name = name[2:]
-    whole = max((path for path in by_path if f"/{name}".endswith(f"/{path}")), key=len, default="")  # `./api/util.py` doesn't mean util.py
-    paths = [path for path in by_path if path.endswith("/" + name) or path == whole]
+    if name in by_path:
+        return [name]
+    whole = max((path for path in by_path if name.endswith("/" + path)), key=len, default="")  # `./api/util.py` doesn't mean util.py
+    return [path for path in by_path if path.endswith("/" + name) or path == whole]
+
+
+def _meant(name: str, code: str, by_path: dict[str, FileDiff], asked: Mapping[str, FileDiff]) -> list[str]:
+    """The files a finding can be about: several when the model shortened a path to what they have in common, and neither
+    the chunk it was shown (`asked`) nor the `code` it quotes tells which. Then a file with that whole path is the one."""
+    paths = _match_path(name, by_path)
+    whole = paths[0] if len(paths) == 1 else ""
+    if whole:  # other paths can end with it
+        paths = [path for path in by_path if f"/{path}".endswith(f"/{whole}")]
     if len(paths) > 1:
         paths = [path for path in paths if path in asked] or paths
-        if name in paths:  # the code can be on its removed lines, as when it moved to another, or around the diff
-            file = asked.get(name, by_path[name])
+        if whole in paths:  # the code can be on its removed lines, as when it moved to another, or around the diff
+            file = asked.get(whole, by_path[whole])
             before = replace(file, hunks=[replace(hunk, lines=[replace(line, new=line.old) for line in hunk.lines]) for hunk in file.hunks])
             if _locate(code, before, near=None):
-                return [name]
+                return [whole]
         paths = [path for path in paths if _locate(code, by_path[path], near=None)] or paths
-    return [name] if name in paths else paths
+    return [whole] if whole in paths else paths
 
 
 # An @name, as GitHub would link it. GitHub links any @name that doesn't

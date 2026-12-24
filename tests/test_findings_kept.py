@@ -600,6 +600,24 @@ def test_an_unpinned_dependency_with_a_finding_is_asked_about_before_the_pins(mo
     assert "deps/malicious" not in asked(pr, internet)[0] and ("allbad is listed as malicious", FIXED) in pr.threads()
 
 
+def test_a_manifest_with_a_finding_is_read_before_those_past_the_limit():
+    lines = ["[tool.poetry]", 'name = "x"', "[tool.poetry.dependencies]", 'a = "^1"', 'nosuchpkg = "^1"']  # the diff doesn't show the table's name
+    own = f"diff --git a/z/pyproject.toml b/z/pyproject.toml\n--- a/z/pyproject.toml\n+++ b/z/pyproject.toml\n@@ -4 +4,2 @@\n {lines[3]}\n+{lines[4]}\n"
+    pr, internet, read = PR(own), Internet(), []
+    file_text = pr.gh.file_text
+    pr.gh.file_text = lambda path, ref, **how: "\n".join(lines) if read.append(path) or path == "z/pyproject.toml" else file_text(path, ref, **how)
+    assert "deps/missing" in asked(pr, internet)[0]
+    bump = "".join(f"diff --git a/a{n}/requirements.txt b/a{n}/requirements.txt\n--- a/a{n}/requirements.txt\n+++ b/a{n}/requirements.txt\n@@ -1 +1 @@\n-a==1.0\n+a==1.1\n" for n in range(25))
+    new = "".join(new_file(f"b{n}/requirements.txt", f"b{n}") for n in range(25))
+    for others in (bump, new, new + "\n"):  # by the last one, each of the new files has a finding too
+        read.clear()
+        pr.push(others + own, "b.txt")
+        assert "deps/missing" in asked(pr, internet)[0] and "z/pyproject.toml" in read and len(read) == 20
+    internet.missing = set()  # it has been published
+    asked(pr, internet)
+    assert ("nosuchpkg isn't on PyPI", FIXED) in pr.threads()
+
+
 def test_a_finding_to_repeat_doesnt_take_the_place_of_a_malware_record(monkeypatch):
     monkeypatch.setattr(dependencies, "MAX_VULNERABLE", 1)
     pr, internet = PR(new_file("requirements.txt", "oldpkg==1.0"), OSV_ON), Internet()

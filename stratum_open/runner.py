@@ -12,6 +12,7 @@ import hashlib
 import json
 import posixpath
 import subprocess
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any, Callable
 
@@ -313,7 +314,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
                if ctx.policy.review.learn_from_history else None)
     # Whether the profile shows code around each hunk, so the files' text is worth fetching.
     around = ctx.model is not None and effective_policy(ctx.policy, ctx.model)[0].review.context_lines > 0
-    contents = _contents(ctx, files, head, around=around)
+    contents = _contents(ctx, files, head, around=around, saved=state.findings)
     guidance, instructions = "", ""
     if ctx.policy.review.instruction_files and reads and any(changed is None or f.path in changed for f in sent):
         try:
@@ -807,7 +808,7 @@ def post_early(ctx: Context, number: int) -> Outcome:
     # What the full review will leave out, so nothing goes up here only to be taken down.
     learned = (feedback.learn(gh, ctx.bot, lookback=ctx.policy.review.learn_lookback, resets=ctx.storage.vote_resets(gh.repo))
                if ctx.policy.review.learn_from_history else None)
-    contents = _contents(ctx, files, head)
+    contents = _contents(ctx, files, head, saved=state.findings)
     engine = analyze(
         title=pull.get("title") or "", description=pull.get("body") or "", files=files, policy=ctx.policy, model=None,
         contents=contents, lookup=ctx.lookup, **_repo_findings(ctx, files), worktree=worktree_for(ctx, pull),
@@ -884,9 +885,9 @@ def stop_early(gh: GitHub, number: int, head: str, *, bot: str, name: str, run_i
     return body is not None
 
 
-def _contents(ctx: Context, files: list[FileDiff], head: str, *, around: bool = False) -> dict[str, str] | None:
+def _contents(ctx: Context, files: list[FileDiff], head: str, *, around: bool = False, saved: Sequence[dict[str, Any]] = ()) -> dict[str, str] | None:
     """The full new text of the files where the checks need context (see
-    `to_read`), fetched from GitHub."""
+    `to_read`), fetched from GitHub. `saved` is the last review's findings."""
 
     def read(file: FileDiff, max_bytes: int | None) -> str | None:
         try:
@@ -894,16 +895,18 @@ def _contents(ctx: Context, files: list[FileDiff], head: str, *, around: bool = 
         except GitHubError:
             return None
 
-    fetch, moved = to_read(ctx.policy, files, around=around)
+    fetch, moved = to_read(ctx.policy, files, around=around, first={f.get("path") for f in saved if f.get("source") == "check"})
     return read_contents(fetch, moved, read) or None
 
 
-def to_read(policy: Policy, files: list[FileDiff], *, around: bool = False) -> tuple[list[FileDiff], list[FileDiff]]:
+def to_read(policy: Policy, files: list[FileDiff], *, around: bool = False, first: Collection[str | None] = ()) -> tuple[list[FileDiff], list[FileDiff]]:
     """The files whose full new text the checks need, in the order to read
     them, and the files moved to where a check does more than where they
     were, beyond those, to read after them (see `read_contents`).
 
-    The first list: workflows and manifests always (they're small), Python
+    The first list: workflows and manifests always (they're small; past the
+    limit, those with a finding of a check's, whose paths are `first`, go
+    before the rest, and new files last, since the diff has all their text), Python
     files for Bandit when it's installed, unless `checks.bandit` is off (and
     for Ruff, when `checks.ruff` is on), and otherwise the Python files whose
     change touches async code, for the missing-await check, and with
@@ -929,7 +932,7 @@ def to_read(policy: Policy, files: list[FileDiff], *, around: bool = False) -> t
         return workflow or manifest_kind(path) is not None
 
     live = [f for f in files if f.status != "deleted" and not f.binary]
-    fetch = [f for f in live if wanted(f)][:MAX_CONTEXT_FILES]
+    fetch = sorted((f for f in live if wanted(f)), key=lambda f: (f.status == "added", f.path not in first))[:MAX_CONTEXT_FILES]
     # The files Bandit reads first, in bandit.plan's order: what the PR edits, then what it moved here.
     # A PR full of edited tests, or of files moved with edits, mustn't push the code out.
     python = sorted((f for f in live if f.path.endswith(".py")),

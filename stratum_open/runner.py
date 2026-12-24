@@ -627,6 +627,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     # run is always posted after the comments so it reports whatever got through.
     threads: list[dict] = []
     posted: list[str] = []
+    dropped = dict(gone)  # not what's closed below for having only a comment: a review beside this one may have just posted it
     try:
         threads = publish.drop_doubles(gh, gh.review_threads(number), ctx.bot)
         # The early post's threads are left out, so what's chosen below is what it would be without them.
@@ -746,7 +747,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
                 if latest is not None and _meanwhile(mine, fresh, {})[1]:
                     # What this review never knew of, it hasn't dropped: another review found it.
                     mine.findings += _meanwhile(fresh, state, moved)[0]
-                    review_pull(replace(given, early=None), number, edited=True, again=mine, restore=restore + 1, dropped=gone)
+                    review_pull(replace(given, early=None), number, edited=True, again=mine, restore=restore + 1, dropped=dropped)
                     break
         # When this run asked no model, a review may have written its summary since. This run's check run and label can then
         # be newer than the review's, so they're drawn again from its summary.

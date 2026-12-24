@@ -1759,6 +1759,29 @@ def test_what_another_review_wrote_while_this_one_posted_its_comments_stays():
     assert (pr.gh.labels[7], pr.gh.checks[-1]["conclusion"]) == (["triage: needs work"], "failure")
 
 
+def test_a_review_that_writes_its_summary_again_keeps_what_it_knew_only_from_another_ones_comment():
+    """The other's summary came after its comment, which this one had closed as nothing it knew of."""
+    pr = PR(new_file("app/a.py", *TOTAL))
+    pr.review()
+    [summary] = pr.gh.issue_comments(7)
+    older = summary["body"]
+
+    def comment():
+        pr.review(DIVISION, full=True)
+        newer, summary["body"] = summary["body"], older
+
+        def replaced():
+            summary["body"] = older
+            pr.midway(lambda: summary.update(body=newer))
+
+        after_the_summary(pr, replaced)
+
+    before(pr, "review_threads", comment)
+    pr.review(WHOLE_FILE, full=True)
+    assert {f["title"] for f in pr.state().findings} == {"No tests for this", "Division by zero"}
+    assert ("Division by zero", "") in pr.threads()
+
+
 def test_the_label_is_the_last_summarys_when_one_review_drops_what_another_keeps():
     pr, found = PR(new_file("app/a.py", *TOTAL)), {**WHOLE_FILE, "severity": "critical"}
     for call in ("pull", "issue_comments"):  # answers, which a later change doesn't reach

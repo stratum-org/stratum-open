@@ -597,7 +597,7 @@ def test_a_local_review_says_what_the_model_didnt_read(committed, capsys, monkey
     out, err = capsys.readouterr()
     assert out == "What this changes: Adds both.\n\n" + ("" if how == ["--staged"] else "No findings.\n")
     assert err.splitlines()[-3:] == [
-        "1 of the model's reply wasn't the JSON asked for or was cut off; anything it found after the cut is missing.",
+        "1 of the model's replies wasn't the JSON asked for or was cut off; anything it found after the cut is missing.",
         "Read in part (too big for one call): `big.py`", "Not read by the model (1 file past the review's size limit): `small.py`"]
 
 

@@ -1302,10 +1302,6 @@ def _files(n: int) -> str:
     return count(n, "file")
 
 
-def _replies(n: int) -> str:
-    return "reply" if n == 1 else "replies"
-
-
 def lost_replies(failed: int, calls: int, in_part: int, unplaced: list[str], covered: bool = False) -> list[str]:
     """The lines for the model calls that failed (`covered`: only per-file
     ones, on files the chunked review read), the replies read in part and the
@@ -1315,12 +1311,12 @@ def lost_replies(failed: int, calls: int, in_part: int, unplaced: list[str], cov
         lines.append(f"{failed} of {calls} model calls failed; "
                      + ("the chunked review still covered those files." if covered else "some files weren't reviewed."))
     if in_part:
-        # "1 of the model's reply wasn't ... or was cut off"; "2 of the model's replies weren't ... or were cut off"
+        # "1 of the model's replies wasn't ... or was cut off"; "2 of the model's replies weren't ... or were cut off"
         if in_part == 1:
             verb, pronoun = "wasn't the JSON asked for or was", "it"
         else:
             verb, pronoun = "weren't the JSON asked for or were", "they"
-        lines.append(f"{in_part} of the model's {_replies(in_part)} {verb} cut off; anything {pronoun} found after the cut is missing.")
+        lines.append(f"{in_part} of the model's replies {verb} cut off; anything {pronoun} found after the cut is missing.")
     if unplaced := list(dict.fromkeys(unplaced)):
         lines.append("Left out, because the model's name for the file fits several changed ones: " + "; ".join(unplaced[:10])
                      + (f"; and {len(unplaced) - 10} more." if len(unplaced) > 10 else "."))

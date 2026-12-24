@@ -443,7 +443,7 @@ def test_review_local_says_when_a_reply_was_read_in_part(repo, monkeypatch, poli
     model = FakeModel(*[json.dumps(dict(json.loads(model_answer()), findings=found)) for found in replies])
     monkeypatch.setattr("stratum_open.mcp_server.model_from_policy", lambda policy: model)
     notes = call("review_local", {"base": "main"}).structured_content["notes"]
-    assert "1 of the model's reply wasn't the JSON asked for or was cut off; anything it found after the cut is missing." in notes
+    assert "1 of the model's replies wasn't the JSON asked for or was cut off; anything it found after the cut is missing." in notes
 
 
 PER_FILE = "profile: large\n  walkthrough: false\n  lens_files: 0\n  parallel_calls: 1\n  max_chunks: 1"  # big.py's call, app.py's, then the chunks'

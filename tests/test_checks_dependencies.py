@@ -1258,12 +1258,20 @@ def test_a_pnpm_workspace_is_read_as_the_yaml_it_is(lines, context, start, new, 
 
 
 @pytest.mark.parametrize("spec,name,version", [
-    ("npm:^1.0.0", "a", None), ("npm:1.0.0", "a", "1.0.0"), ("npm:>=1 <2", "a", None), ("npm:1.0.0-rc.1", "a", "1.0.0-rc.1"), ("npm:7zip@1.0.0", "7zip", "1.0.0"), ("npm:1.evil", "1.evil", None),
+    ("npm:^1.0.0", "a", None), ("npm:>=1 <2", "a", None), ("npm:=1.0.0", "a", "1.0.0"), ("npm:7zip@1.0.0", "7zip", "1.0.0"), ("npm:1.evil", "1.evil", None),
     ("patch:b@npm%3A1.0.0#./b.patch", "b", None), ("patch:a@npm%3Aevil@1.0.0#./a.patch", "evil", None),
 ])
-def test_after_yarns_npm_a_version_is_of_the_same_package(spec, name, version):
+def test_after_yarns_npm_a_range_is_of_the_same_package(spec, name, version):
     text = diff("package.json", [f'"a": "{spec}"'], context=["{", '"dependencies": {'])
     assert new_names(text) == [("npm", name, 3, True)] and [pin[1:3] for pin in pins(text)] == [(name, version)] * bool(version)
+
+
+@pytest.mark.parametrize("version", ["1", "1.0.0", "1.0.0-rc.1", "1.x"])
+def test_a_version_after_npm_is_of_the_same_package_only_where_yarn_reads_it(version):
+    line = f'"a": "npm:{version}"'
+    assert new_names(diff("package.json", [line], context=["{", '"resolutions": {'])) == []
+    for section in ("dependencies", "overrides"):
+        assert new_names(diff("package.json", [line], removed=['"a": "^1.0.0"'], context=["{", f'"{section}": {{'])) == [("npm", version, 3, True)]
 
 
 def test_a_replaced_crate_is_named_without_its_version_when_the_diff_doesnt_show_its_table():

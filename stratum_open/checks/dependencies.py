@@ -1087,7 +1087,7 @@ def _npm_entries(stack: list[str], key: tuple[str, int], value: tuple[str, int])
         selected = _NPM_SELECTED.search(stack[-1] if key[0] == "." else key[0])
         if not selected:
             return []
-        name, source = _npm_entry(selected[1], value[0])
+        name, source = _npm_entry(selected[1], value[0], yarn=within == ["resolutions"])
         if source == "remote":
             return [(value[1], name, "origin", value[1], "")]
         return [(value[1], name, "version" if source == "registry" and name == selected[1] else source, *value[::-1])]
@@ -1168,16 +1168,17 @@ _NPM_REMOTE = re.compile(
 )
 
 
-# After Yarn's `npm:`, a version or a range of the same package.
-_NPM_RANGE = re.compile(r"[\^~<>=*]|v?\d+(?:\.(?:\d+|[xX*])){0,2}(?:\s.*)?$|v?\d+\.\d+\.\d+[-+]")
+# After Yarn's `npm:`, a range of the same package, or a version of it. To npm `npm:1.0.0` is the package called `1.0.0`.
+_NPM_RANGE = re.compile(r"[\^~<>=*]")
+_YARN_VERSION = re.compile(r"v?\d+(?:\.(?:\d+|[xX*])){0,2}(?:\s.*)?$|v?\d+\.\d+\.\d+[-+]")
 # Yarn's `patch:name@npm%3A1.0.0#a.patch` is what comes after the `@`, with changes to it.
 _NPM_PATCH = re.compile(r"patch:(@?[^@]+)@([^#]*)")
 
 
-def _npm_entry(key: str, spec: str) -> tuple[str, str]:
+def _npm_entry(key: str, spec: str, yarn: bool = False) -> tuple[str, str]:
     if patched := _NPM_PATCH.match(spec):
-        key, spec = patched[1], unquote(patched[2])
-    if spec[:4].lower() == "npm:" and not _NPM_RANGE.match(spec, 4):  # an alias: "lodash4": "npm:lodash@^4"
+        key, spec, yarn = patched[1], unquote(patched[2]), True
+    if spec[:4].lower() == "npm:" and not (_NPM_RANGE.match(spec, 4) or yarn and _YARN_VERSION.match(spec, 4)):  # an alias: "lodash4": "npm:lodash@^4"
         target = spec[4:]
         return (target.rsplit("@", 1)[0] if "@" in target.lstrip("@") else target), "registry"
     # npm reads a spec that starts with a dot, `~/` or `/` as a path.

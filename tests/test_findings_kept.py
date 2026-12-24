@@ -1655,6 +1655,16 @@ def test_a_run_that_reads_nothing_leaves_the_label_and_the_check_run_of_a_review
     assert (pr.gh.labels[7], pr.gh.checks[-1]["conclusion"]) == (["triage: needs work"], "failure")
 
 
+@pytest.mark.parametrize("beside", [PR.midway, after_the_summary])
+def test_what_a_review_dropped_stays_gone_when_the_run_beside_it_reads_nothing(beside):
+    """The review says the same of the PR as the one before it, so the finding is all that's gone."""
+    pr = PR(new_file("app/a.py", *TOTAL))
+    pr.review({**WHOLE_FILE, "severity": "critical"})
+    beside(pr, lambda: pr.review(full=True))
+    pr.review()
+    assert (pr.state().findings, pr.gh.labels[7], pr.gh.checks[-1]["conclusion"]) == ([], [READY], "success")
+
+
 def test_an_older_copy_doesnt_undo_a_review_without_a_model():
     """CI finishing and an edit sort only a commit that's been reviewed."""
     pr = PR(new_file("app/a.py", *SHELL), "review:\n  endpoint: off\n")

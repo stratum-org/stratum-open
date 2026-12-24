@@ -720,7 +720,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
             mine = publish.State.decode(body)
             for _ in range(2):
                 latest, fresh = publish.current_state(gh.issue_comments(number), ctx.bot)
-                if latest is not None and (_meanwhile(mine, fresh, {})[1] or _meanwhile(fresh, mine, {})[1]):
+                if latest is not None and _meanwhile(mine, fresh, {})[1]:
                     # What this review never knew of, it hasn't dropped: another review found it.
                     mine.findings += _meanwhile(fresh, state, moved)[0]
                     review_pull(replace(given, early=None), number, edited=True, again=mine, restore=restore + 1)
@@ -739,14 +739,17 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
 def _meanwhile(fresh: publish.State, state: publish.State, moved: dict[str, str]) -> tuple[list[dict], bool]:
     """What another run found that isn't in `state`, or rates otherwise, and
     whether its summary (`fresh`) has anything new at all, since it may also
-    have read what's unread here. What it found stands as what the last review
-    found does (`settle` keeps the most severe copy). Not what it says of a
-    registry's or OSV's answer, since this run asked too. What was ignored
-    isn't news: of many ignores at once, each would start over for another."""
+    have dropped a finding or read what's unread here. What it found stands
+    as what the last review found does (`settle` keeps the most severe copy).
+    Not what it says of a registry's or OSV's answer, since this run asked
+    too. What was ignored isn't news: of many ignores at once, each would
+    start over for another."""
     known = {f.get("fingerprint"): f.get("severity") for f in state.findings}
     late = [f for f in fresh.findings if known.get(moved.get(f.get("fingerprint"), f.get("fingerprint"))) != f.get("severity") and f.get("rule") not in LOOKUP_RULES]
+    there = {moved.get(f.get("fingerprint"), f.get("fingerprint")) for f in fresh.findings}
+    dropped = any(f.get("fingerprint") not in there and f.get("rule") not in {*LOOKUP_RULES, *fresh.ignored_rules} for f in state.findings)
     aside = {"findings": [], "ignored": [], "ignored_rules": [], "triage": {}}
-    return late, bool(late) or replace(fresh, **aside) != replace(state, **aside)
+    return late, bool(late) or dropped or replace(fresh, **aside) != replace(state, **aside)
 
 
 def _follow(ctx: Context, state: publish.State, files: list[FileDiff], since: set[str] | None) -> dict[str, str]:

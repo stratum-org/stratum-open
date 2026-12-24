@@ -397,7 +397,7 @@ def _other_encoding(file: FileDiff, contents: dict[str, str] | None) -> list[Fin
         return []
     reader, hidden = ("Python", "code can be code that runs") if python else ("pip", "a package can be one that pip installs")
     named = [(number, coding[1] or "UTF-16") for number, text in view(file, contents)[:2]
-             if number <= 2 and (coding := _CODING.match(text.lstrip(" \t\f") if python else text))]
+             if number <= 2 and (coding := _CODING.match(text.lstrip(" \t\f") if python else text)) and (coding[1] or not python)]
     return [Finding(
         title=f"{reader} doesn't read this file as UTF-8",
         detail=(
@@ -411,10 +411,10 @@ def _other_encoding(file: FileDiff, contents: dict[str, str] | None) -> list[Fin
 
 
 def _changes_ascii(encoding: str) -> bool:
-    """Whether text in plain ASCII can be other text in this encoding, as in UTF-7 and in those that read escapes."""
-    text = "+AAo-\\u000a~~"
+    """Whether text in plain ASCII can be other text in this encoding, as in UTF-7, ISO-2022-JP and those that read escapes."""
+    text = "+AAo-\\u000a~~\x1b"
     try:
-        return len(encoding) > 40 or text.encode().decode(encoding) != text  # not looked up when longer, as in `patterns._utf8`
+        return len(encoding) > 40 or text.encode().decode(encoding, "replace") != text  # not looked up when longer, as in `patterns._utf8`
     except (LookupError, ValueError):  # Python can't read the file either
         return False
 

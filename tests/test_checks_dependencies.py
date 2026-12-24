@@ -191,6 +191,7 @@ def test_a_requirements_file_that_pip_reads_as_utf_8_is_fine():
 @pytest.mark.parametrize("encoding, comment", [
     ("utf-7", "# note+AAo-ran = True"), ("utf" + "-" * 40 + "7", "# note+AAo-ran = True"),
     ("unicode_escape", "# note\\nran = True"), ("raw_unicode_escape", "# note\\u000aran = True"),
+    ("iso2022_jp", "\x1b$B#A\x1b(B = ran = True"), ("iso2022_kr", "\x1b$)C\x0e#A\x0f = ran = True"),
 ])
 def test_a_python_file_whose_comment_can_be_code_in_its_encoding_needs_a_maintainer(encoding, comment):
     ran = {}
@@ -205,7 +206,8 @@ def test_a_python_file_whose_comment_can_be_code_in_its_encoding_needs_a_maintai
 def test_a_python_file_in_an_encoding_that_reads_ascii_as_it_is_is_fine():
     for encoding in ("utf-8", "ascii", "latin-1", "cp1252", "koi8-r", "euc-jp", "shift_jis", "gbk", "big5", "utf-8-sig", "no-such-encoding", "rot13"):
         assert run_checks(parse_diff(diff("tools.py", [f"# coding: {encoding}", "x = 1"], new=True)), Policy()) == [], encoding
-    assert run_checks(parse_diff(diff("tools.py", ["x = 1", "", "# coding: utf-7"], new=True)), Policy()) == []
+    for lines in (["x = 1", "", "# coding: utf-7"], ['"""', "\ufffd\ufffd, in Latin-1", '"""']):
+        assert run_checks(parse_diff(diff("tools.py", lines, new=True)), Policy()) == []
 
 
 @pytest.mark.parametrize("path,kind", [

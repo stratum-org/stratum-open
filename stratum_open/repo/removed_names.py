@@ -174,9 +174,8 @@ def _decide(files: list[FileDiff], repo_dir: str, contents: dict[str, str], appl
             for use in _missing_on(repo, path, lines, names):
                 if (use.module, use.name) in wanted:
                     wanted[(use.module, use.name)].uses.append(use)
-        # A changed file that can't be read, or parsed, may still use a name that no other file does.
-        if any(repo.text(path) is None or path in readers and path not in repo.read for path in repo.changed.keys() & repo.python):
-            failed.update(item.module for item in wanted.values() if not item.uses)
+        # A changed file that has one of the names and can't be read, or parsed, may still use it.
+        unread = any(path in repo.changed and path not in repo.read for path in readers)
         # Only now is the whole checkout read again: something else may set the name from outside.
         patched = repo.set_from_outside({key for key, item in wanted.items() if item.uses})
         for key, item in wanted.items():
@@ -184,6 +183,8 @@ def _decide(files: list[FileDiff], repo_dir: str, contents: dict[str, str], appl
                 item.outcome = SET_ELSEWHERE if key in patched else REPORTED
                 item.moved = _new_home(repo, item) if item.outcome == REPORTED else ""
             elif key in mentioned:
+                if unread:
+                    failed.add(item.module)
                 item.outcome = UNREAD if cut else UNPROVEN  # a guard, an import that can't be pinned to one file, another module's name
     tally.update("name: " + item.outcome for item in removed)
     return removed, tally
@@ -312,11 +313,19 @@ def _mentions(repo: _Repo, wanted: set[tuple[str, str]]) -> tuple[list[str], set
     readers: list[str] = []
     mentioned: set[tuple[str, str]] = set()
     paths = sorted(repo.python)
+
+    def text_of(path: str) -> str | None:
+        file = repo.changed.get(path)
+        if file is None:
+            return _read(repo.repo_dir, path)  # not through repo.text, which would keep every file's text
+        text = repo.text(path)
+        # One that can't be followed can have what it had before, and has what the diff shows.
+        return text if text is not None else "\n".join([_read(repo.repo_dir, file.old_path or path) or "", *file.new_side().values()])
+
     with ThreadPoolExecutor(max_workers=8) as pool:
         for at in range(0, len(paths), 256):
             batch = paths[at:at + 256]
-            # Not all through repo.text, which would keep every file's text.
-            for path, text in zip(batch, pool.map(lambda p: repo.text(p) if p in repo.changed else _read(repo.repo_dir, p), batch)):
+            for path, text in zip(batch, pool.map(text_of, batch)):
                 if text is None or _minified(text):
                     continue
                 found: set[str] = set()

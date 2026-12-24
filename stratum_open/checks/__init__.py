@@ -108,7 +108,7 @@ def run_checks(
     checks: list[tuple[str, tuple[str, ...], bool, Callable[[], list[Finding]]]] = [
         ("protected paths", ("paths/",), True, lambda: paths.check(files, policy)),
         ("risky code patterns", ("code/secret", "code/eval", "code/shell", "code/sql", "code/cors-any",
-                                   *(["heuristic/go-shell"] if on.heuristics else [])), True,
+                                 *(["heuristic/go-shell"] if on.heuristics else [])), True,
          lambda: patterns.check(files, contents, go_shell=on.heuristics, failed=unchecked["code/shell"])),
         ("missing await", (awaits.RULE,), True, lambda: awaits.check(files, contents, unchecked[awaits.RULE])),
         ("await on a plain file", (awaits.SYNC_FILE_RULE,), True, lambda: awaits.check_sync_files(files, contents, unchecked[awaits.SYNC_FILE_RULE])),

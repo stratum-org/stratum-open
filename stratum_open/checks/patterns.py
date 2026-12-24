@@ -361,7 +361,7 @@ _PY_SHELL_CALL = re.compile(
 _JS_CP_EXEC = re.compile(r"\b(?:child_process|childProcess|cp)\.exec(?:Sync)?\s*\(")
 _JS_BARE_EXEC = re.compile(r"(?<![\w.$])exec(?:Sync)?\s*\(")
 # An import of `exec`, over several lines too. In a file with no `child_process`, it's from another module.
-_JS_OTHER_EXEC = re.compile(r"""\bexec(?:Sync)?\b[^;"'`()]{0,200}\b(?:from|(?:require|import)\s*\()\s*["'`]""")
+_JS_OTHER_EXEC = re.compile(r"""\bexec(?:Sync)?\b(?!\s*(?:as\b|:))[^;"'`()]{0,200}\b(?:from|(?:require|import)\s*\()\s*["'`]""")
 # Without the option the call still matches, up to the end of the line and with no group `on`, so a line of
 # thousands of calls is read once, not once for each.
 _JS_SHELL_OPTION = re.compile(r"\b(?:spawn|spawnSync|execFile|execFileSync)\s*\((?:.*\bshell\s*:\s*(?P<on>true)\b|.*)")

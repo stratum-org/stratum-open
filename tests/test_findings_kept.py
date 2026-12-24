@@ -2077,6 +2077,7 @@ def test_a_finding_that_takes_a_line_the_diff_leaves_out_stays_without_the_files
     ('const { exec } = require("@actions/exec");', True), ('import { exec as run, exec } from "./run";', True),
     ('import {\n+  exec,\n+  which,\n+} from "./run";', True), ('const { exec } = await import("./run");', True),
     ('import { which } from "./run";', False), ('const run = exec("ls"); import "./run";', False),
+    ('import { exec as other } from "./run";', False), ('const { exec: other } = require("./run");', False),
 ])
 def test_a_shell_command_is_fixed_when_the_diff_shows_its_exec_is_another_modules(line, fixed):
     def diff(first):
@@ -2258,9 +2259,10 @@ PACKAGE = "diff --git a/app/__init__.py b/app/__init__.py\n--- a/app/__init__.py
     ("app/api/a.py", importing("app/api/a.py", "import app.db", "app.db.nothing()"), DB, "db.py"),
     ("app/api/a.py", importing("app/api/a.py", "from app import db", "db.nothing()"), PACKAGE, "__init__.py"),
     ("app/db.py", REMOVED % ("", ""), MAIN, "main.py"),
-], ids=["imported name", "attribute", "attribute of a package's module", "removed name"])
+    ("app/db.py", REMOVED % ("", ""), MAIN.replace("@@ -1 +1,2 @@\n from app.db import old", "@@ -2 +2,2 @@\n x = 1"), "main.py"),
+], ids=["imported name", "attribute", "attribute of a package's module", "removed name", "removed name, its use not in the diff"])
 def test_a_finding_about_a_name_stays_while_the_other_file_it_rests_on_cant_be_read(tmp_path, path, diff, other, where, syntax):
-    texts = {"__init__.py": "import os\n", "api/__init__.py": "", "api/a.py": "import os\n", "db.py": "store = 1\nold = 2\n", "main.py": "from app.db import old\n"}
+    texts = {"__init__.py": "import os\n", "api/__init__.py": "", "api/a.py": "import os\n", "db.py": "store = 1\nold = 2\n", "main.py": "from app.db import old\nx = 1\n"}
     for file, text in texts.items():
         (tmp_path / "app" / file).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / "app" / file).write_text(text, encoding="utf-8")
@@ -2268,7 +2270,7 @@ def test_a_finding_about_a_name_stays_while_the_other_file_it_rests_on_cant_be_r
     first = pr.review()
     assert len(first[0]) == 1
     if not syntax:  # so the other file's diff no longer applies to it
-        (tmp_path / "app" / where).write_text("import sys\n" * 9, encoding="utf-8")
+        (tmp_path / "app" / where).write_text("import sys\n" + texts[where], encoding="utf-8")
     pr.push(diff + other % ("def (" if syntax else "new = 3") + new_file("b.txt", "b"), f"app/{where}", "b.txt")
     assert pr.review() == first and not any(closed for _, closed in pr.threads())
     assert f"`{first[0][0]} in {path}`" in pr.gh.issue_comments(7)[-1]["body"]
@@ -2282,7 +2284,9 @@ def test_a_finding_about_a_name_stays_while_the_other_file_it_rests_on_cant_be_r
     ("app/db.py", REMOVED % ("", ""), "diff --git a/app/db.py b/app/db.py\n--- a/app/db.py\n+++ b/app/db.py\n@@ -1,2 +1,3 @@\n store = 1\n old = 2\n+new = 3\n"),
     ("app/api/a.py", importing("app/api/a.py", NOTHING), f"diff --git a/app/api/a.py b/app/api/a.py\n--- a/app/api/a.py\n+++ b/app/api/a.py\n@@ -1,2 +1 @@\n-import os\n {NOTHING}\n"),
     ("app/db.py", REMOVED % ("", ""), REMOVED % ("", "") + "diff --git a/app/main.py b/app/main.py\n--- a/app/main.py\n+++ b/app/main.py\n@@ -1 +1 @@\n-from app.db import old\n+import app.db\n"),
-], ids=["defined in its module", "put back", "on main by now", "no longer used"])
+    ("app/db.py", REMOVED % ("", ""), REMOVED % ("", "") + "diff --git a/app/main.py b/app/main.py\n--- a/app/main.py\n+++ b/app/main.py\n@@ -1 +1 @@\n-from app.db import old\n+import app.db\n"
+     + importing("app/api/a.py", "x = 1").replace("import os", "import json")),
+], ids=["defined in its module", "put back", "on main by now", "no longer used", "no longer used, beside a file without the name that can't be read"])
 def test_a_finding_about_a_name_goes_though_its_line_is_the_same(tmp_path, path, before, after):
     for file, text in {"__init__.py": "", "api/__init__.py": "", "api/a.py": "import os\n", "db.py": "store = 1\nold = 2\n", "main.py": "from app.db import old\n"}.items():
         (tmp_path / "app" / file).parent.mkdir(parents=True, exist_ok=True)

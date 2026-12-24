@@ -63,6 +63,7 @@ Small models make mistakes that are easy to catch, so nothing they say is used a
 | Names a file that isn't in the PR | Drops the finding |
 | Shortens a path to a name that several files have | Uses the one it was shown, or the one that has the quoted code. If that doesn't tell, uses a file with exactly that path, or else names the finding in the summary and marks the review incomplete |
 | Suggests a fix without showing which lines it replaces | Leaves the suggestion out |
+| Writes the line breaks of its answer as `\n` | Reads them as line breaks. Leaves a suggested fix out if it can't tell them from the code's own `\n` |
 | Describes the change instead of a problem ("Added a function") | Drops it, unless the model calls it critical |
 | Says the same thing again and again in one file | Keeps one, and names the other lines |
 | Reports the same kind of problem a check found on the same line | Keeps the more serious of the two |

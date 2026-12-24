@@ -174,10 +174,13 @@ def one_finding(lines, start, **fields):
     ("Ends a line.", r"Ends a line with `\n`.", r"Ends a line with `\n`."),
     (r"map (\n -> n + 1) xs", r"map (\n -> n + 2) xs", r"map (\n -> n + 2) xs"),
     (r"\"$1\" \\", r"\"$2\" \\", r"\"$2\" \\"),
+    ("a = x", r"return /\n/.test(x)", r"return /\n/.test(x)"),
+    ("print(x)", "# Stops before the \\n\nprint(x, end='')", "# Stops before the \\n\nprint(x, end='')"),  # it has lines of its own
     # Not clear, so not offered.
     ("import os", r"import os\nimport sys", None),
     ("print(x)", r"if x:\n    print('\\n')", None),
     ("don't(x)", r"a('b,\n    c', d)\n", None),
+    ('usage(b)"', "{name}\\n       \\", None),
 ])
 def test_a_suggestion_the_model_escaped_twice_is_never_one_long_line(line, replacement, offered):
     assert one_finding(["first", line, "last"], 2, code=line, replacement=replacement).replacement == offered

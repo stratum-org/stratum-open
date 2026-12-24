@@ -794,7 +794,7 @@ def _reindent(replacement: str, file: FileDiff, start: int, end: int) -> str:
 
 
 # Where a `\n` in an answer is its own: in a string, a regex or a code span. What three quotes or backticks hold has lines.
-_OWN = re.compile(r"""(?:"{3}|'{3}|`{3})|((?<![\w<&\\])[bfruBFRU]{0,2}(["']|`{1,2})(?:\\.|(?!\2)[^\\])*\2|(?<=[(,=:\[!&|?{};])\s*/(?![*/\s])(?:\\.|[^/\\])+/)""")
+_OWN = re.compile(r"""(?:"{3}|'{3}|`{3})|((?<![\w<&\\])[bfruBFRU]{0,2}(["']|`{1,2})(?:\\.|(?!\2)[^\\])*\2|(?:(?<=[(,=:\[!&|?{};])|(?<==~)|(?<=\breturn))\s*/(?![*/\s])(?:\\.|[^/\\])+/)""")
 # Where it can only be a line break: before an indent, another one or the end, or between the end of a statement or a sentence and the next.
 _BREAK = re.compile(r"""(?<!\\r)(?:(?<=[^\s\\'"/|(\[])\\n(?:\\n|\\t|\s\s|$)|(?<=[(\[])\\n\s\s|(?:(?<=[.;!?,)\]}>`"'])|(?<!\b[A-Za-z]):)\\n(?=[\w`*#@}\])-]))""")
 _TWICE = re.compile(r'\\[n"]')  # what's left outside strings in code that was escaped twice
@@ -821,11 +821,11 @@ def _split(text: str, sure: bool = False) -> str:
 def _once(replacement: str, original: str, sure: bool) -> str | None:
     """`replacement`, escaped once where the model did it twice, or None where
     it can't be told whether it did: committed, it would be one wrong line."""
-    if _TWICE.search(_bare(original)):  # it's how the code is written, as in Haskell's `(\\n -> n + 1)`
+    if "\n" in replacement.strip() or _TWICE.search(_bare(original)):  # it has lines, or it's how the code is written, as in Haskell's `(\\n -> n + 1)`
         return replacement
     code = _split(replacement, sure or '\\"' in _bare(replacement) or original.startswith("\t") and replacement.startswith("\\t"))
-    # A string can still hold line breaks that were meant, or backslashes that were doubled.
-    unsure = code != replacement and (re.search(r"\\n(?:\\t|\s\s)", code) or "\\\\" in code and '"' not in code)
+    # A string can still hold line breaks that were meant, or backslashes that were doubled, and one at the end can be a string's that goes on.
+    unsure = code != replacement and (re.search(r"\\n(?:\\t|\s\s)", code) or "\\\\" in code and '"' not in code or code.endswith("\\"))
     return None if unsure or _TWICE.search(_bare(code)) else code
 
 

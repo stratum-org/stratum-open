@@ -78,6 +78,7 @@ def check(files: list[FileDiff], contents: dict[str, str] | None = None, *, go_s
         test = is_test_path(file.path)
         lines = dict(view(file, contents))
         child_process = ext in JAVASCRIPT and any("child_process" in line for line in lines.values())
+        other_exec = ext in JAVASCRIPT and _JS_OTHER_EXEC.search("\n".join(lines.values()))
         own_sql_tag = ext in JAVASCRIPT and any(_OWN_SQL_TAG.search(line) for line in lines.values())
         # Inside a docstring the secret scan still reads every word, but the other rules see only
         # the code after the string closes: a docstring that warns against `eval(` runs nothing.
@@ -97,7 +98,8 @@ def check(files: list[FileDiff], contents: dict[str, str] | None = None, *, go_s
                 findings.extend(_eval(file.path, number, text, ext))
                 if go_shell or ext != ".go":
                     findings.extend(shell := _shell(file.path, number, text, ext, code_lines, child_process))
-                    if failed is not None and ext in JAVASCRIPT and not whole and not shell and _shell(file.path, number, text, ext, code_lines, True):
+                    if (failed is not None and ext in JAVASCRIPT and not (whole or other_exec or shell)
+                            and _shell(file.path, number, text, ext, code_lines, True)):
                         failed.add(file.path)
                 if ext in SQL_HOSTS:
                     findings.extend(_sql(file.path, number, text, ext, own_sql_tag))
@@ -358,6 +360,8 @@ _PY_SHELL_CALL = re.compile(
 )
 _JS_CP_EXEC = re.compile(r"\b(?:child_process|childProcess|cp)\.exec(?:Sync)?\s*\(")
 _JS_BARE_EXEC = re.compile(r"(?<![\w.$])exec(?:Sync)?\s*\(")
+# An import of `exec`, over several lines too. In a file with no `child_process`, it's from another module.
+_JS_OTHER_EXEC = re.compile(r"""\bexec(?:Sync)?\b[^;"'`()]{0,200}\b(?:from|(?:require|import)\s*\()\s*["'`]""")
 # Without the option the call still matches, up to the end of the line and with no group `on`, so a line of
 # thousands of calls is read once, not once for each.
 _JS_SHELL_OPTION = re.compile(r"\b(?:spawn|spawnSync|execFile|execFileSync)\s*\((?:.*\bshell\s*:\s*(?P<on>true)\b|.*)")

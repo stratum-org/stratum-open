@@ -2073,6 +2073,21 @@ def test_a_finding_that_takes_a_line_the_diff_leaves_out_stays_without_the_files
     assert pr.review()[0] == [] and all(closed for _, closed in pr.threads())
 
 
+@pytest.mark.parametrize("line, fixed", [
+    ('const { exec } = require("@actions/exec");', True), ('import { exec as run, exec } from "./run";', True),
+    ('import {\n+  exec,\n+  which,\n+} from "./run";', True), ('const { exec } = await import("./run");', True),
+    ('import { which } from "./run";', False), ('const run = exec("ls"); import "./run";', False),
+])
+def test_a_shell_command_is_fixed_when_the_diff_shows_its_exec_is_another_modules(line, fixed):
+    def diff(first):
+        return f'--- a/app/a.js\n+++ b/app/a.js\n@@ -1 +1,{first.count(chr(10)) + 1} @@\n-"use strict";\n+{first}\n@@ -9 +19,2 @@\n x9\n+exec("tar xf " + name);\n'
+
+    pr = PR("diff --git a/app/a.js b/app/a.js\n" + diff('const { exec } = require("child_process");'))
+    assert pr.review()[0] == ["code/shell"]
+    pr.push("diff --git a/app/a.js b/app/a.js\n" + diff(line), "app/a.js")
+    assert pr.review()[0] == ["code/shell"] * (not fixed) and [closed for _, closed in pr.threads()] == [FIXED if fixed else ""]
+
+
 @pytest.mark.parametrize("tool, path, found, cant", [
     ("shellcheck", "run.sh", {"code": 2069, "level": "warning", "message": "2>&1 must be last.", "end_line": 1},
      {"code": 1072, "level": "error", "message": "Expected 'fi'. Fix any mentioned problems and try again.", "end_line": 2}),
@@ -2232,6 +2247,36 @@ def test_a_finding_stays_while_the_repository_cant_be_read_for_it(tmp_path, rule
     assert pr.review()[0] == [] and [closed for _, closed in pr.threads()] == [FIXED]
 
 
+DB = "diff --git a/app/db.py b/app/db.py\n--- a/app/db.py\n+++ b/app/db.py\n@@ -1,2 +1,3 @@\n store = 1\n old = 2\n+%s\n"
+MAIN = "diff --git a/app/main.py b/app/main.py\n--- a/app/main.py\n+++ b/app/main.py\n@@ -1 +1,2 @@\n from app.db import old\n+%s\n"
+PACKAGE = "diff --git a/app/__init__.py b/app/__init__.py\n--- a/app/__init__.py\n+++ b/app/__init__.py\n@@ -1 +1,2 @@\n import os\n+%s\n"
+
+
+@pytest.mark.parametrize("syntax", [True, False], ids=["syntax", "main moved on"])
+@pytest.mark.parametrize("path, diff, other, where", [
+    ("app/api/a.py", importing("app/api/a.py", NOTHING), DB, "db.py"),
+    ("app/api/a.py", importing("app/api/a.py", "import app.db", "app.db.nothing()"), DB, "db.py"),
+    ("app/api/a.py", importing("app/api/a.py", "from app import db", "db.nothing()"), PACKAGE, "__init__.py"),
+    ("app/db.py", REMOVED % ("", ""), MAIN, "main.py"),
+], ids=["imported name", "attribute", "attribute of a package's module", "removed name"])
+def test_a_finding_about_a_name_stays_while_the_other_file_it_rests_on_cant_be_read(tmp_path, path, diff, other, where, syntax):
+    texts = {"__init__.py": "import os\n", "api/__init__.py": "", "api/a.py": "import os\n", "db.py": "store = 1\nold = 2\n", "main.py": "from app.db import old\n"}
+    for file, text in texts.items():
+        (tmp_path / "app" / file).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / "app" / file).write_text(text, encoding="utf-8")
+    pr = PR(diff + other % "new = 3", "checks: {unknown_names: true, removed_names: true}\n", checkout=str(tmp_path))
+    first = pr.review()
+    assert len(first[0]) == 1
+    if not syntax:  # so the other file's diff no longer applies to it
+        (tmp_path / "app" / where).write_text("import sys\n" * 9, encoding="utf-8")
+    pr.push(diff + other % ("def (" if syntax else "new = 3") + new_file("b.txt", "b"), f"app/{where}", "b.txt")
+    assert pr.review() == first and not any(closed for _, closed in pr.threads())
+    assert f"`{first[0][0]} in {path}`" in pr.gh.issue_comments(7)[-1]["body"]
+    (tmp_path / "app" / where).write_text(texts[where], encoding="utf-8")
+    pr.push(new_file("b.txt", "b"), path, f"app/{where}")
+    assert pr.review()[0] == [] and [closed for _, closed in pr.threads()] == [FIXED]
+
+
 @pytest.mark.parametrize("path, before, after", [
     ("app/api/a.py", importing("app/api/a.py", NOTHING), importing("app/api/a.py", NOTHING) + importing("app/db.py", "nothing = 3")),
     ("app/db.py", REMOVED % ("", ""), "diff --git a/app/db.py b/app/db.py\n--- a/app/db.py\n+++ b/app/db.py\n@@ -1,2 +1,3 @@\n store = 1\n old = 2\n+new = 3\n"),
@@ -2293,6 +2338,23 @@ def test_a_finding_isnt_called_fixed_when_the_policy_turned_its_check_off():
     assert pr.review() == ([], READY, "success") and pr.threads() == [("Bandit B301: blacklist", OFF)]
     pr.context["policy"] = parse_policy("triage:\n  enabled: true\n")
     assert pr.review() == first and pr.threads()[-1] == ("Bandit B301: blacklist", "")
+
+
+def test_a_go_shell_finding_isnt_called_fixed_when_the_policy_turned_the_heuristics_off():
+    go = ["package a", 'import "os/exec"', "func F(n string) error {", '\treturn exec.Command("sh", "-c", "tar xf "+n).Run()', "}"]
+    pr, (rules, *_) = looked("app/a.go", *go)
+    assert rules == ["heuristic/go-shell"]
+    pr.context["policy"] = parse_policy("checks: {heuristics: false}\n")
+    assert pr.review()[0] == [] and [closed for _, closed in pr.threads()] == [OFF]
+
+
+def test_a_finding_about_a_files_encoding_doesnt_depend_on_the_dependency_check(monkeypatch):
+    lines = ["# coding: utf-7", "# note+AAo-made-up==1.0"]
+    pr = PR(new_file("requirements.txt", *lines))
+    assert pr.review()[0] == ["unicode/hidden"]
+    monkeypatch.setattr("stratum_open.checks.dependencies.check", boom)
+    put(pr, "requirements.txt", *lines, beside=new_file("b.txt", "b"))
+    assert sorted(pr.review()[0]) == ["checks/error", "unicode/hidden"] and not any(closed for _, closed in pr.threads())
 
 
 def test_every_rule_of_the_checks_belongs_to_one_that_can_say_it_didnt_look():

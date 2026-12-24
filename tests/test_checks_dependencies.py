@@ -154,6 +154,9 @@ def test_a_requirements_file_has_no_characters_given_by_number():
     ("# -*- coding: utf-7 -*-", "utf-7", "# note+AAo-made-up==1.0"), ("# coding=Latin-1", "Latin-1", "# Thanks to \u00c5made-up==1.0"),
 ])
 def test_a_requirements_file_that_pip_reads_in_another_encoding_needs_a_maintainer(line, encoding, comment):
+    def check(text, contents=None):
+        return run_checks(parse_diff(text), Policy(), contents=contents)
+
     assert comment.encode().decode(encoding).splitlines()[1] == "made-up==1.0"
     for lines, number in (([line, comment], 1), (["# Tools", line, comment], 2), ([line, "# coding: utf-8", comment], 1)):
         (finding,) = check(diff("requirements.txt", lines, new=True))
@@ -170,16 +173,39 @@ def test_a_utf_16_requirements_file_needs_a_maintainer():
     # git takes a file for text when its first 8,000 bytes have no NUL.
     file = b"\xff\xfe" + ("\u2003" * 4000 + "\u2028made-up==1.0").encode("utf-16-le")
     assert b"\0" not in file[:8000]
-    (finding,) = check(diff("requirements.txt", file.decode("utf-8", "replace").split("\n"), new=True))
+    (finding,) = run_checks(parse_diff(diff("requirements.txt", file.decode("utf-8", "replace").split("\n"), new=True)), Policy())
     assert (finding.rule, finding.line_start) == ("unicode/hidden", 1) and "`UTF-16`" in finding.detail
 
 
 def test_a_requirements_file_that_pip_reads_as_utf_8_is_fine():
+    def check(text):
+        return run_checks(parse_diff(text), Policy())
+
     for line in ("# -*- coding: utf-8 -*-", "# coding=UTF8", "# vim: set fileencoding=utf_8 :", "# coding: us-ascii", "#", "x = 'coding: utf-7'"):
         assert "unicode/hidden" not in rules(check(diff("requirements.txt", [line, "# Tools"], new=True)))
     for lines in (["# Tools", "", "# coding: utf-7"], ["# coding: utf-8", "# coding: utf-7"], ["# coding: ascii, not coding: utf-7"]):
         assert check(diff("requirements.txt", lines, new=True)) == []
     assert check(diff("tools.py", ["# coding: latin-1"], new=True)) == []
+
+
+@pytest.mark.parametrize("encoding, comment", [
+    ("utf-7", "# note+AAo-ran = True"), ("utf" + "-" * 40 + "7", "# note+AAo-ran = True"),
+    ("unicode_escape", "# note\\nran = True"), ("raw_unicode_escape", "# note\\u000aran = True"),
+])
+def test_a_python_file_whose_comment_can_be_code_in_its_encoding_needs_a_maintainer(encoding, comment):
+    ran = {}
+    exec(f"# -*- coding: {encoding} -*-\n{comment}\n".encode(), ran)
+    assert ran["ran"]
+    for lines, number in (([f"# coding: {encoding}", comment], 1), (["#!/usr/bin/env python", f" \t# coding={encoding}", comment], 2)):
+        (finding,) = run_checks(parse_diff(diff("tools.py", lines, new=True)), Policy())
+        assert (finding.rule, finding.severity, finding.line_start, finding.needs_human) == ("unicode/hidden", "high", number, True)
+        assert finding.title.startswith("Python doesn't read") and f"`{encoding}`" in finding.detail and "pip" not in finding.detail
+
+
+def test_a_python_file_in_an_encoding_that_reads_ascii_as_it_is_is_fine():
+    for encoding in ("utf-8", "ascii", "latin-1", "cp1252", "koi8-r", "euc-jp", "shift_jis", "gbk", "big5", "utf-8-sig", "no-such-encoding", "rot13"):
+        assert run_checks(parse_diff(diff("tools.py", [f"# coding: {encoding}", "x = 1"], new=True)), Policy()) == [], encoding
+    assert run_checks(parse_diff(diff("tools.py", ["x = 1", "", "# coding: utf-7"], new=True)), Policy()) == []
 
 
 @pytest.mark.parametrize("path,kind", [
@@ -990,6 +1016,16 @@ replace github.com/old/thing => github.com/new/thing v1.0.0
 def test_go_requirements_are_found_and_indirect_ones_left_out():
     found = new_names(diff("go.mod", GO_MOD.splitlines(), new=True))
     assert [(name, line) for _, name, line, _ in found] == [("github.com/spf13/cobra", 5), ("golang.org/x/sync", 8), ("github.com/old/thing", 12)]
+
+
+@pytest.mark.parametrize("line", ['github.com/evil/pkg "v1.0.0"', '"github.com/evil/pkg" "v1.0.0"', '"github.com/evil/pkg""v1.0.0"', r'github.com/evil/pkg "\x761.0.0"'])
+def test_a_go_requirement_can_have_quotes(line):
+    for lines in ([f"require {line}"], ["require (", f"\t{line}", ")"]):
+        text = diff("go.mod", ["module x", *lines], new=True)
+        assert [name for _, name, *_ in new_names(text)] == ["github.com/evil/pkg"]
+        assert [(name, version) for _, name, version, _ in pins(text)] == [("github.com/evil/pkg", "1.0.0")]
+    assert new_names(diff("go.mod", [f"require {line}"], removed=["require github.com/evil/pkg v0.9.0"])) == []
+    assert new_names(diff("go.mod", [f"require {line} // indirect"])) == []
 
 
 GO_REQUIRES = ["module example.com/demo", "require (", "\tgithub.com/a/b v1.0.0", "\tgithub.com/c/d v1.0.0 // indirect", ")"]

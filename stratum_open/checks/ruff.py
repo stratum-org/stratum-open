@@ -54,7 +54,7 @@ TIMEOUT_SECONDS = 15
 MIN_VERSION = "0.16"  # the first release with every rule below
 # The Python Ruff takes the code to be for. From 3.14 an annotation may name a class defined further down,
 # which was an error before; with the newest version, code written for it isn't reported for that.
-TARGET = "py314"
+TARGET = "py315"
 
 _SYNTAX = "Python rejects the whole file with `SyntaxError`, so the module can't be imported."
 _LOGGING = "Formatting fails when the record is written: `logging` prints a traceback to stderr and the message is lost."

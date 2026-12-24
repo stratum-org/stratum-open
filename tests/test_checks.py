@@ -674,7 +674,9 @@ def test_a_lone_carriage_return_skips_the_parse():
 def test_a_file_in_another_encoding_is_read_as_code_throughout(coding, flagged):
     head = coding.split("\n")
     lines = [*head, 'x = """', "+ACIAIgAi-", "eval(code)", '"""', "z = 1 #+ACIAIgAi-"]
-    assert found(lines) == ([("code/eval", len(head) + 3)] if flagged else [])
+    # UTF-7 can hide code outside a string too, and so may a name that isn't looked up, so that line is reported itself.
+    hides = "utf-7" in coding or "x" * 100 in coding
+    assert found(lines) == [("code/eval", len(head) + 3)] * flagged + [("unicode/hidden", len(head))] * hides
 
 
 def test_a_name_too_long_to_be_a_codec_is_not_looked_up(monkeypatch):
@@ -682,7 +684,7 @@ def test_a_name_too_long_to_be_a_codec_is_not_looked_up(monkeypatch):
     the process: in the App, a stream of long names would add up."""
     looked_up = []
     monkeypatch.setattr(patterns, "codecs", SimpleNamespace(lookup=lambda name: looked_up.append(name)))
-    assert found(["# coding: " + "x" * 100, 'x = """', "eval(code)", '"""']) == [("code/eval", 3)]
+    assert found(["# coding: " + "x" * 100, 'x = """', "eval(code)", '"""']) == [("code/eval", 3), ("unicode/hidden", 1)]
     assert looked_up == []
 
 

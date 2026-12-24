@@ -107,13 +107,15 @@ def run_checks(
     # Each check's name, how its rules start, whether the policy has it on, and the check.
     checks: list[tuple[str, tuple[str, ...], bool, Callable[[], list[Finding]]]] = [
         ("protected paths", ("paths/",), True, lambda: paths.check(files, policy)),
-        ("risky code patterns", ("code/secret", "code/eval", "code/shell", "code/sql", "code/cors-any", "heuristic/go-shell"), True,
+        ("risky code patterns", ("code/secret", "code/eval", "code/shell", "code/sql", "code/cors-any",
+                                   *(["heuristic/go-shell"] if on.heuristics else [])), True,
          lambda: patterns.check(files, contents, go_shell=on.heuristics, failed=unchecked["code/shell"])),
         ("missing await", (awaits.RULE,), True, lambda: awaits.check(files, contents, unchecked[awaits.RULE])),
         ("await on a plain file", (awaits.SYNC_FILE_RULE,), True, lambda: awaits.check_sync_files(files, contents, unchecked[awaits.SYNC_FILE_RULE])),
         ("workflow", ("workflow/",), True, lambda: workflows.check(files, contents)),
         ("coding-agent files", ("agents/",), True, lambda: agents.check_instruction_files(files)),
-        ("hidden Unicode", ("unicode/",), True, lambda: agents.check_hidden_unicode(files)),
+        ("hidden Unicode", ("unicode/",), True,
+         lambda: agents.check_hidden_unicode(files) + [f for file in files for f in dependencies._other_encoding(file, contents)]),
         ("dependency", ("deps/",), True,
          lambda: dependencies.check(files, policy, lookup=registry, contents=contents, previous=previous, unanswered=unanswered)),
         ("Bandit", ("bandit/",), on.bandit, lambda: bandit.check(files, contents, keep_low=on.bandit_low, notes=notes, failed=unchecked["bandit/"])),

@@ -404,7 +404,7 @@ class _Repo:
         self._providers: dict[str, set[str]] | None = None
         self._ceiling: int | None = None
         self.tally: Counter[str] = Counter()  # how each name looked for came out, for the benchmark
-        self.read: set[str] = set()  # the changed files looked through, whose text could be had and parsed
+        self.read: set[str] = set()  # the changed files looked through, whose text could be had and parsed, as could that of the changed modules they use
 
     def _walk(self) -> bool:
         seen = 0
@@ -751,7 +751,7 @@ def _missing_on(repo: _Repo, path: str, added: set[int], only: set[str] | None =
         else:
             target = repo.resolve(path, node.level, module)
             where = ("repo", target) if target and target != path else None
-        answer, _, (kind, target), names = _lookup(repo, where, [(alias.name, alias.lineno)]) if where else ("outside", 0, ("", ""), set())
+        answer, _, (kind, target), names = _lookup(repo, path, where, [(alias.name, alias.lineno)]) if where else ("outside", 0, ("", ""), set())
         if answer == "missing" and kind == "stdlib" and (versioned or versioned_file):
             answer = "unknown"
         repo.tally[_outcome("import", kind, answer)] += 1
@@ -773,7 +773,7 @@ def _missing_on(repo: _Repo, path: str, added: set[int], only: set[str] | None =
             if where is None or where[1] == path or own_dynamic:
                 repo.tally[_outcome("attribute", where[0] if where else "", "unknown" if where else "outside")] += 1
                 continue
-            answer, index, (kind, target), names = _lookup(repo, where, attrs)
+            answer, index, (kind, target), names = _lookup(repo, path, where, attrs)
             name, line = attrs[index]
             if line not in added:
                 continue  # the part the answer is about isn't this PR's
@@ -968,18 +968,20 @@ def _module_of(repo: _Repo, importer: str, binding: tuple) -> tuple[str, str] | 
     # `from pkg import mod` is the submodule only when the package's own text doesn't bind that name to something else.
     package = repo.resolve(importer, level, module)
     summary = repo.module(package) if package and _is_init(package) else None
+    if summary is None and package in repo.changed and _is_init(package):
+        repo.read.discard(importer)  # as in `_lookup`
     if summary is None or summary.open or name in summary.names:
         return None
     target = repo.file_in(package.rpartition("/")[0], [name])
     return ("repo", target) if target else None
 
 
-def _lookup(repo: _Repo, where: tuple[str, str], attrs: list[tuple[str, int]]) -> tuple[str, int, tuple[str, str], set[str]]:
-    """Follow `module.a.b.c` from module to submodule until a part settles
-    it. Returns (answer, which part, the module it was looked for in, that
-    module's names). The answer is "missing" only when that's certain;
-    otherwise "defined", "unknown" (the module's names can't be listed) or
-    "outside" (not a module that's read)."""
+def _lookup(repo: _Repo, path: str, where: tuple[str, str], attrs: list[tuple[str, int]]) -> tuple[str, int, tuple[str, str], set[str]]:
+    """For the file at `path`, follow `module.a.b.c` from module to submodule
+    until a part settles it. Returns (answer, which part, the module it was
+    looked for in, that module's names). The answer is "missing" only when
+    that's certain; otherwise "defined", "unknown" (the module's names can't
+    be listed) or "outside" (not a module that's read)."""
     index = 0
     for index, (attr, _) in enumerate(attrs):
         if _dunder(attr):
@@ -998,6 +1000,8 @@ def _lookup(repo: _Repo, where: tuple[str, str], attrs: list[tuple[str, int]]) -
                 return "unknown", index, where, set()  # a constant: a build may lack it, another package may add it
             return "missing", index, where, set(STDLIB[module])
         summary = repo.module(module)
+        if summary is None and module in repo.changed:
+            repo.read.discard(path)  # its own text isn't enough to say that the name is there now
         if summary is None or summary.open:
             return "unknown", index, where, set()
         if attr in summary.names:

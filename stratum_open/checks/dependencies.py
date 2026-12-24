@@ -174,8 +174,6 @@ def check(
     # registry_lookup is the consent for any lookup, so OSV needs both keys.
     if lookup is not None and policy.dependencies.registry_lookup and policy.dependencies.known_vulnerabilities:
         findings.extend(_known_vulnerable(files, contents, lookup, published, previous, unanswered))
-    for file in files:
-        findings.extend(_other_encoding(file, contents))
     return findings
 
 
@@ -392,20 +390,33 @@ _CODING = re.compile(r"#.*?coding[:=]\s*([-\w.]+)|\ufffd\ufffd", re.ASCII)
 
 def _other_encoding(file: FileDiff, contents: dict[str, str] | None) -> list[Finding]:
     """pip reads a requirements file in the encoding that its first line names, or else its second. What UTF-8 shows as text in
-    a comment can end the line in another encoding, even in Latin-1, and what follows it is then a package."""
-    if manifest_kind(file.path) != "requirements":
+    a comment can end the line in another encoding, even in Latin-1, and what follows it is then a package. Python reads its
+    files the same way. Old ones are often in Latin-1, where the same code runs, so only an encoding that changes ASCII counts."""
+    python = file.path.endswith(".py")
+    if not python and manifest_kind(file.path) != "requirements":
         return []
-    named = [(number, coding[1] or "UTF-16") for number, text in view(file, contents)[:2] if number <= 2 and (coding := _CODING.match(text))]
+    reader, hidden = ("Python", "code can be code that runs") if python else ("pip", "a package can be one that pip installs")
+    named = [(number, coding[1] or "UTF-16") for number, text in view(file, contents)[:2]
+             if number <= 2 and (coding := _CODING.match(text.lstrip(" \t\f") if python else text))]
     return [Finding(
-        title="pip doesn't read this file as UTF-8",
+        title=f"{reader} doesn't read this file as UTF-8",
         detail=(
-            f"Line {number} makes pip read this file as {in_code(encoding)}, but a review shows it as UTF-8, and Stratum's checks "
-            "read it as that too. What doesn't look like a package can be one that pip installs, with no finding about it."
+            f"Line {number} makes {reader} read this file as {in_code(encoding)}, but a review shows it as UTF-8, and Stratum's checks "
+            f"read it as that too. What doesn't look like {hidden}, with no finding about it."
         ),
         severity="high", category="security", path=file.path, line_start=number, line_end=number,
         suggestion="Save the file as UTF-8, with no line that names another encoding.", source="check", rule="unicode/hidden",
         confidence=0.95, needs_human=True,
-    ) for number, encoding in named[:1] if not re.match(r"utf[-_]?8|(?:us-)?ascii", encoding, re.IGNORECASE)]
+    ) for number, encoding in named[:1] if (_changes_ascii(encoding) if python else not re.match(r"utf[-_]?8|(?:us-)?ascii", encoding, re.IGNORECASE))]
+
+
+def _changes_ascii(encoding: str) -> bool:
+    """Whether text in plain ASCII can be other text in this encoding, as in UTF-7 and in those that read escapes."""
+    text = "+AAo-\\u000a~~"
+    try:
+        return len(encoding) > 40 or text.encode().decode(encoding) != text  # not looked up when longer, as in `patterns._utf8`
+    except (LookupError, ValueError):  # Python can't read the file either
+        return False
 
 
 # ── finding the new ones ─────────────────────────────────────────────────
@@ -540,12 +551,14 @@ _ESCAPE = re.compile(r"\\(?:x([0-9A-Fa-f]{2})|u([0-9A-Fa-f]{4})|U([0-9A-Fa-f]{8}
 def _unescaped(text: str, kind: str) -> str:
     """The line with each such character written out, if a name or a version can have it: `"\\u0065vil"` is `"evil"`,
     and JSON's `"evil\\/pkg"` is `"evil/pkg"`. A requirements file has no such escapes. A byte order mark at the start of
-    the file goes: package managers skip it."""
+    the file goes: package managers skip it. In go.mod the quotes go too: they can stand around a path or a version."""
     def written(match: re.Match) -> str:
         number = int(match[1] or match[2] or match[3] or "0", 16)
         return chr(number) if 32 <= number < 127 and chr(number) not in "\"'\\" else "/" if match[0] == "\\/" else match[0]
 
     text = text.lstrip("\ufeff")
+    if kind == "go":
+        text = text.replace('"', " ")  # Go needs no space next to a quote
     return text if kind == "requirements" else _ESCAPE.sub(written, text)
 
 
@@ -1029,7 +1042,7 @@ def _scan_go_mod(lines: list[tuple[int, str]]) -> list[Entry]:
         if opened:
             block = opened.group("keyword")
             continue
-        replaced = _GO_REPLACE.match(text.partition("//")[0].replace('"', " "))  # Go needs no space next to a quote
+        replaced = _GO_REPLACE.match(text.partition("//")[0])
         # A module of the same account isn't someone else's: `github.com/org/x => github.com/org/all/x`. GitHub ignores case.
         if replaced and len({tuple(_GO_MAJOR.sub("", path).lower().split("/")[:2]) for path in replaced.groups()}) > 1:
             entries.append((number, replaced["path"], "origin", number, ""))

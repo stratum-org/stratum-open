@@ -235,7 +235,7 @@ def test_ruff_is_started_where_the_pr_cant_steer_it(monkeypatch, tmp_path):
     [(command, kwargs, written)] = calls
     assert command[:5] == [sys.executable, "-P", "-m", "ruff", "check"]  # -P: no `ruff.py` from the folder it starts in
     assert {"--isolated", "--no-cache", "--no-fix", "--ignore-noqa"} <= set(command) and "--fix" not in command
-    assert command[command.index("--select") + 1] == ",".join(ruff.RULES) and command[command.index("--target-version") + 1] == "py314"
+    assert command[command.index("--select") + 1] == ",".join(ruff.RULES) and command[command.index("--target-version") + 1] == "py315"
     # The files are written under names of ours, outside the folder the review runs from, and Ruff starts there.
     assert written == ["0/__init__.py", "1/module.py", "2/module.py"]
     assert [Path(arg).as_posix() for arg in command[-3:]] == written
@@ -378,6 +378,15 @@ def test_real_ruff_lets_an_annotation_name_a_class_defined_further_down():
              "def area(shape: Shap) -> int:", "    return 0"]
     findings = ruff.check(parse_diff(diff("app/shapes.py", added)), {"app/shapes.py": "\n".join(added) + "\n"})
     assert [(f.title, f.line_start) for f in findings] == [("Undefined name: `Shap`", 6)]
+
+
+@needs_ruff
+def test_real_ruff_reads_code_for_python_3_15():
+    # Its new syntax and new built-in names, which Ruff reports when it's told of an older Python.
+    added = ["lazy import json", "FLAT = frozendict({1: [*row for row in ([1], [2])]})", "print(json, totl)"]
+    failed = set()
+    findings = ruff.check(parse_diff(diff("app/new.py", added)), {"app/new.py": "\n".join(added) + "\n"}, failed)
+    assert [(f.title, f.line_start) for f in findings] == [("Undefined name: `totl`", 3)] and not failed
 
 
 @needs_ruff

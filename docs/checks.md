@@ -62,7 +62,7 @@ A version bump isn't a new dependency. `always_human.new_dependencies: false` st
 | Rule | Severity | Looks for |
 | --- | --- | --- |
 | `agents/instructions` | High, needs a maintainer | A change to a file that steers coding agents: `AGENTS.md`, `CLAUDE.md`, `.cursor/rules/`, `.github/copilot-instructions.md`, `.vscode/mcp.json` and others |
-| `unicode/hidden` | High, needs a maintainer | Characters that don't show on screen, or that make code read in a different order than it runs. Also a requirements file that tells pip to read it in an encoding other than UTF-8 |
+| `unicode/hidden` | High, needs a maintainer | Characters that don't show on screen, or that make code read in a different order than it runs. Also a requirements file that tells pip to read it in an encoding other than UTF-8, and a Python file in an encoding where plain ASCII can be other text, such as UTF-7 |
 
 ### Your own rules
 

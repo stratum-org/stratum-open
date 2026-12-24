@@ -174,6 +174,9 @@ def _decide(files: list[FileDiff], repo_dir: str, contents: dict[str, str], appl
             for use in _missing_on(repo, path, lines, names):
                 if (use.module, use.name) in wanted:
                     wanted[(use.module, use.name)].uses.append(use)
+        # A changed file that can't be read, or parsed, may still use a name that no other file does.
+        if any(repo.text(path) is None or path in readers and path not in repo.read for path in repo.changed.keys() & repo.python):
+            failed.update(item.module for item in wanted.values() if not item.uses)
         # Only now is the whole checkout read again: something else may set the name from outside.
         patched = repo.set_from_outside({key for key, item in wanted.items() if item.uses})
         for key, item in wanted.items():

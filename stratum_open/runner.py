@@ -619,7 +619,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     threads: list[dict] = []
     posted: list[str] = []
     try:
-        threads = gh.review_threads(number)
+        threads = publish.drop_doubles(gh, gh.review_threads(number), ctx.bot)
         # The early post's threads are left out, so what's chosen below is what it would be without them.
         posted_early = _early_threads(threads, early, ctx.bot) if early else {}
         # One someone replied to is never deleted, so once its finding isn't reported it's closed as any other is.
@@ -669,6 +669,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         latest, fresh = publish.current_state(gh.issue_comments(number), ctx.bot)
     except GitHubError as exc:
         ctx.log(f"couldn't read the summary again: {exc}")
+    existing = latest or existing
     # A review wrote it while this went through the comments. Not when starting over left the state as it was: a damaged one can look new to itself.
     if result is None and state != again and _meanwhile(fresh, state, moved)[1]:
         return review_pull(given, number, full=full, retry=retry, at=at, edited=edited, again=state)
@@ -724,7 +725,8 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         if written and (result or 0 < restore < 3):
             mine = publish.State.decode(body)
             for _ in range(2):
-                latest, fresh = publish.current_state(gh.issue_comments(number), ctx.bot)
+                comments = gh.issue_comments(number)
+                latest, fresh = publish.current_state(comments, ctx.bot)
                 if latest is not None and _meanwhile(mine, fresh, {})[1]:
                     # What this review never knew of, it hasn't dropped: another review found it.
                     mine.findings += _meanwhile(fresh, state, moved)[0]
@@ -733,9 +735,13 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         # When this run asked no model, a review may have written its summary since. This run's check run and label can then
         # be newer than the review's, so they're drawn again from its summary.
         elif written and not restore and state != again:
-            latest, fresh = publish.current_state(gh.issue_comments(number), ctx.bot)
+            comments = gh.issue_comments(number)
+            latest, fresh = publish.current_state(comments, ctx.bot)
             if latest is not None and _meanwhile(fresh, publish.State.decode(body), {})[1]:
                 review_pull(replace(given, early=None), number, retry=retry, at=head, edited=edited, again=state)
+        publish.retire_summaries(gh, comments, ctx.bot)
+        if posted:
+            publish.drop_doubles(gh, gh.review_threads(number), ctx.bot)
     except (GitHubError, requests.RequestException) as exc:  # the review itself is posted
         ctx.log(redact(f"couldn't check that the summary stayed: {type(exc).__name__}: {exc}"))
     return Outcome(number, "published", findings, sorted_pr, result, body, early=early, head=head)

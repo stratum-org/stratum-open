@@ -55,8 +55,7 @@ class GitHub(FakeGitHub):
 
     def delete_review_comment(self, comment_id):
         self.deleted.append(comment_id)
-        self.review_comments_ = [c for c in self.review_comments_ if c["id"] != comment_id]
-        self.threads = [t for t in self.threads if t["comments"][0]["id"] != comment_id]
+        super().delete_review_comment(comment_id)
 
 
 def context(gh, model, policy_text=EARLY):

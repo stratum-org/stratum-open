@@ -154,6 +154,10 @@ class FakeGitHub:
                 thread["comments"][0]["body"] = body
         self.edited.append((comment_id, body))
 
+    def delete_review_comment(self, comment_id):
+        self.review_comments_ = [c for c in self.review_comments_ if c["id"] != comment_id]
+        self.threads = [t for t in self.threads if t["comments"][0]["id"] != comment_id]
+
     def reply(self, number, comment_id, body):
         self.replies.append((number, comment_id, body))
         reply_id = next(_ids)

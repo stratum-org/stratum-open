@@ -1412,6 +1412,7 @@ def test_a_review_that_cant_read_its_summary_again_is_still_posted():
     threads = pr.gh.review_threads
 
     def then_fail(number):
+        pr.gh.review_threads = threads
         fail_once(pr.gh, "issue_comments")
         return threads(number)
 
@@ -1688,6 +1689,65 @@ def test_two_reviews_of_a_commit_that_end_together_keep_what_the_second_found(su
     pr.review(full=True)
     assert [f["title"] for f in pr.state().findings] == ["No tests for this"]
     assert (pr.gh.labels[7], pr.gh.checks[-1]["conclusion"]) == (["triage: needs work"], "failure")
+
+
+def before(pr, call, run):
+    """Calls `run` once the next `call` is on its way, before it's done."""
+    method = getattr(pr.gh, call)
+
+    def then(*args, **kwargs):
+        setattr(pr.gh, call, method)
+        run()
+        return method(*args, **kwargs)
+
+    setattr(pr.gh, call, then)
+
+
+@pytest.mark.parametrize("model", [True, False])
+@pytest.mark.parametrize("replied, left", [([], [0]), ([1], [1]), ([0, 1], [0, 1])])
+def test_two_reviews_that_end_together_leave_one_comment_on_a_finding(model, replied, left):
+    """Neither saw the other's, as both had listed the comments before either posted. One that's been answered stays."""
+    ids, diff, policy = [], *((TOTAL, "") if model else (SHELL, "review:\n  endpoint: off\n"))
+    pr = PR(new_file("app/a.py", *diff), policy)
+
+    def review():
+        ctx = pr.ctx(DIVISION)
+        review_pull(ctx if model else dataclasses.replace(ctx, model=None), 7, full=True)
+
+    create = pr.gh.create_review
+
+    def create_review(*args):
+        create(*args)
+        ids.append(pr.gh.threads[-1]["id"])
+        if len(ids) - 1 in replied:
+            pr.gh.threads[-1]["comments"].append({"id": 0, "body": "It can't be 0.", "author": "mona"})
+
+    pr.gh.create_review = create_review
+    before(pr, "create_review", review)
+    review()
+    assert len(ids) == 2 and [t["id"] for t in pr.gh.threads] == [ids[n] for n in left]
+    assert len(pr.gh.issue_comments(7)) == 1 and not any(why for _, why in pr.threads())
+
+
+def test_a_comment_posted_twice_that_couldnt_be_deleted_goes_with_the_next_review():
+    pr = PR(new_file("app/a.py", *TOTAL))
+    before(pr, "create_review", lambda: pr.review(DIVISION, full=True))
+    fail_once(pr.gh, "delete_review_comment")
+    pr.review(DIVISION, full=True)
+    assert pr.threads() == OPEN[:1] * 2
+    pr.review()
+    assert pr.threads() == OPEN[:1]
+
+
+@pytest.mark.parametrize("call", ["review_threads", "comment"])  # it's looked at the summary once, or for the last time
+def test_two_first_reviews_that_end_together_leave_one_summary(call):
+    pr = PR(new_file("app/a.py", *TOTAL))
+    before(pr, call, lambda: pr.review(WHOLE_FILE, full=True))
+    pr.review(DIVISION, full=True)
+    *older, last = pr.gh.issue_comments(7)
+    assert [c["body"] for c in older] == [publish.OLDER_SUMMARY] * (call == "comment") and last["body"].startswith(publish.SUMMARY_MARKER)
+    pr.review()
+    assert len(pr.gh.issue_comments(7)) == 1 + len(older)
 
 
 def test_a_comment_the_summary_doesnt_know_is_closed_when_its_ignored():

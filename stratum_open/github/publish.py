@@ -25,6 +25,7 @@ from stratum_open.util import count, in_code
 
 CHECK_NAME = "Stratum"
 SUMMARY_MARKER = "<!-- stratum:summary -->"
+OLDER_SUMMARY = "Two of Stratum's reviews ended at the same moment. Its summary of this PR is in a later comment."
 RESOLVED_MARKER = "<!-- stratum:resolved -->"
 # The last one in a comment: Stratum writes its own after the text it quotes.
 _STATE = re.compile(r"<!-- stratum:state ([A-Za-z0-9+/=]+) -->(?![\s\S]*<!-- stratum:state )")
@@ -225,9 +226,18 @@ def find_summary(comments: list[dict], bot: str) -> dict | None:
     never trusted, even if they copy the marker. With the Action, other
     workflows post under the same login and may quote a PR's title, so the
     marker counts only where Stratum writes it: first, on a line of its own."""
+    return next(reversed(_summaries(comments, bot)), None)
+
+
+def _summaries(comments: list[dict], bot: str) -> list[dict]:
     first = (SUMMARY_MARKER + "\n", SUMMARY_MARKER + "\r\n")  # \r\n once someone has edited the comment on GitHub
-    mine = [c for c in comments if _is_bot(c, bot) and (c.get("body") or "").startswith(first)]
-    return mine[-1] if mine else None
+    return [c for c in comments if _is_bot(c, bot) and (c.get("body") or "").startswith(first)]
+
+
+def retire_summaries(gh: GitHub, comments: list[dict], bot: str) -> None:
+    """Two first reviews that end together each post a summary. Only the last is read and kept up to date."""
+    for older in _summaries(comments, bot)[:-1]:
+        gh.edit_comment(older["id"], OLDER_SUMMARY)
 
 
 def unmarked(text: str) -> str:
@@ -356,6 +366,24 @@ def publish_inline(gh: GitHub, number: int, head_sha: str, findings: list[Findin
             if exc.status != 422:
                 raise
     return posted
+
+
+def drop_doubles(gh: GitHub, threads: list[dict], bot: str) -> list[dict]:
+    """Two reviews that end together each post what they found, before either can see the other's comments. Of two open
+    ones on the same finding the later goes, unless someone has replied to it. Returns the threads that are left."""
+    seen, doubles = set(), []
+    for thread in sorted(threads, key=lambda t: len(t["comments"]) == 1):  # those with a reply first
+        fp = thread_fingerprint(thread, bot)
+        if not fp or not is_open(thread, bot):
+            continue
+        if fp in seen and len(thread["comments"]) == 1:
+            try:
+                gh.delete_review_comment(thread["comments"][0]["id"])
+                doubles.append(thread)
+            except GitHubError:  # the other review has just deleted it, or GitHub won't
+                pass
+        seen.add(fp)
+    return [t for t in threads if not any(t is d for d in doubles)]
 
 
 def _settle_early(gh: GitHub, early: dict[str, dict], chosen: list[Finding], feedback: bool, by_fingerprint: bool = False) -> list[str]:

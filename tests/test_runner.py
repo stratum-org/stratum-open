@@ -1551,6 +1551,8 @@ def test_a_review_the_model_gives_no_verdict_in_doesnt_count_as_one_that_read_th
         handle(context(gh, FakeModel()), *comment_event("/stratum ignore model:dead-code", login="mona"))
         assert len(model.prompts) == asked and gh.labels[7] == [label] and said(gh)[2][1] == verdict
         assert (EDITED in gh.issue_comments_[7][0]["body"]) == (verdict == "no")
+    review_pull(context(gh, FakeModel(DOWN_REPLY)), 7, full=True)
+    assert gh.labels[7] == [label] and said(gh)[2][1] == verdict
     review_pull(context(gh, FakeModel(YES)), 7, full=True)
     assert said(gh) == SAID_YES and EDITED not in gh.issue_comments_[7][0]["body"]
 
@@ -1578,13 +1580,38 @@ def test_with_no_model_any_more_a_review_drops_a_no_about_the_old_text_as_the_su
     for how in ({"edited": True}, {"retry": False}, {"at": "a" * 40}):
         review_pull(ctx, 7, **how)
         body = gh.issue_comments_[7][0]["body"]
-        assert said(gh) == SAID_NO and "Push a commit, or comment `/stratum review`, to drop that, as no model is on to look again." in body
+        assert said(gh) == SAID_NO and "Push a commit, or comment `/stratum review`, to drop that, as no model is asked about this PR any more." in body
         assert "Push a commit to drop that," in gitlab_body(body)
     handle(ctx, *review)
     assert said(gh) == SAID_NOTHING and EDITED not in gh.issue_comments_[7][0]["body"]
     model = FakeModel(YES)
     review_pull(context(gh, model), 7, at="a" * 40)  # and on again
     assert said(gh) == SAID_YES and len(model.prompts) == 1
+
+
+def test_a_push_asks_for_the_verdict_the_model_didnt_give_on_the_new_text():
+    """It had read every file and only left the verdict out, so nothing but that is due."""
+    gh = FakeGitHub(diff=CLEAN)
+    review_pull(context(gh, FakeModel(NO)), 7)
+    gh.pulls[7]["body"] = "Something else entirely, in more than forty characters."
+    model = FakeModel(json.dumps({"summary": "Converts.", "findings": []}))
+    for _ in range(2):
+        review_pull(context(gh, model), 7, at="a" * 40)
+        assert said(gh)[2][1] == "no" and len(model.prompts) == 1
+    gh.compare[("a" * 40, "b" * 40)] = []
+    gh.move_head(7, "b" * 40)  # the same diff
+    review_pull(context(gh, FakeModel(NO)), 7)
+    assert said(gh) == SAID_NO and EDITED not in gh.issue_comments_[7][0]["body"]
+
+
+def test_a_review_drops_an_old_no_when_the_model_isnt_sent_the_file_any_more():
+    gh = FakeGitHub(diff=CLEAN, permissions={"mona": "write"})
+    review_pull(context(gh, FakeModel(NO)), 7)
+    ctx = context(gh, FakeModel(), parse_policy("review:\n  ignore_paths: ['app/**']\ntriage:\n  enabled: true\n"))
+    review_pull(ctx, 7, at="a" * 40)
+    assert said(gh) == SAID_NO and "to drop that, as no model is asked about this PR any more." in gh.issue_comments_[7][0]["body"]
+    handle(ctx, *comment_event("/stratum review", login="mona"))
+    assert said(gh) == SAID_NOTHING and EDITED not in gh.issue_comments_[7][0]["body"]
 
 
 def test_a_no_outlasts_an_edit_when_the_unread_files_are_too_many_to_list(monkeypatch):

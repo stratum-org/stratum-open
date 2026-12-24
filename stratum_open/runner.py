@@ -301,7 +301,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         changed = changed | retried
         # An edited description, say: what the model said is about the old one, and no file is due that would have
         # it asked again. It reads them all, and is told what it already found, so it doesn't say it twice.
-        if state.said_of.rstrip("?") != said_of and not any(f.path in changed for f in sent):
+        if state.said_of.rstrip("?" if state.reviewed == head else "") != said_of and not any(f.path in changed for f in sent):
             changed, incremental = set(paths), False
 
     notes, hotspots, boundary, file_notes = _history(ctx, files, pull)
@@ -497,11 +497,11 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     # another run meanwhile (`fresh`) too. A run that reads only some of the files replaces it with something
     # worse, never better (as between the calls of one review); one that reads them all replaces it.
     # After an edit it stands too, until the model gives its verdict on the new text (`stale`), or any edit, and any
-    # review the model doesn't answer, would clear a "no". Not a "yes", which was to the old text. With no model to ask
-    # any more, `/stratum review` does clear it, or only a push could.
+    # review the model doesn't answer, would clear a "no". Not a "yes", which was to the old text. With nothing sent to a
+    # model any more, `/stratum review` does clear it, or only a push could.
     answered = result is not None and bool(result.matches_description)
     kept = next((s for s in sorted((fresh, state), key=lambda s: s.said_of != said_of) if edited or s.said_of == said_of
-                 or not answered and head in (s.head, s.reviewed) and s.base in ("", base) and (ctx.model or not full)), publish.State())
+                 or not answered and head in (s.head, s.reviewed) and s.base in ("", base) and (not full or result and result.calls)), publish.State())
     edited_since = (facts.title, facts.body) != (pull.get("title") or "", pull.get("body") or "")
     stale = edited_since or not answered and kept.said_of != said_of
     partial = not reads or incremental and any(f.path not in changed for f in sent)
@@ -518,7 +518,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     elif stale and matches:
         problems.append("The title or description was edited after the model read it, or the diff it's sent has changed, so what it says of the "
                         "description may be out of date. "
-                        f"Push a commit{publish.RETRY_COMMAND} to " + ("have it look again." if ctx.model is not None else "drop that, as no model is on to look again."))
+                        f"Push a commit{publish.RETRY_COMMAND} to " + ("have it look again." if ctx.model is not None and sent else "drop that, as no model is asked about this PR any more."))
     sorted_pr = triage(
         facts, findings, policy, matches_description=matches, mismatch=mismatch,
         record=record, agent=agent,

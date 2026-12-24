@@ -1,0 +1,33 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36682,
+ "head": "b7d197decf4a6be6d0f8e6bbd7cdb31c793c809e",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 36682,
+  "title": "Metrics: check slot energy against sampled power",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-12-03T14:43:36Z",
+  "head": "b7d197decf4a6be6d0f8e6bbd7cdb31c793c809e",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -4.36,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 458,
+  "deletions": 25,
+  "files": 8,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36682"
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,37 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36583,
+ "head": "50f254e53ac357e5a8315062c634e36071e1aa19",
+ "stratum": "declined",
+ "weight": 1.5667,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 36583,
+  "title": "wallet: fix migration of watch-only wallets with transactions",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-04T19:38:35Z",
+  "head": "50f254e53ac357e5a8315062c634e36071e1aa19",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #36483.",
+   "Changes tests."
+  ],
+  "score": -0.29,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   36483
+  ],
+  "additions": 64,
+  "deletions": 3,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36583"
+ },
+ "requests": 7,
+ "log": []
+}

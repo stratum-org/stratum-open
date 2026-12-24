@@ -1,0 +1,34 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6833,
+ "head": "290a5e742c5450c62c509a80460e5be32c26bb29",
+ "stratum": "merged, other",
+ "weight": 5.0,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 6833,
+  "title": "fix(traffic): re-enable quota-disabled clients on inbound and reset-all resets",
+  "outcome": "merged",
+  "closed_at": "2026-10-24T02:21:11Z",
+  "head": "290a5e742c5450c62c509a80460e5be32c26bb29",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.55,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 145,
+  "deletions": 23,
+  "files": 7,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6833"
+ },
+ "requests": 6,
+ "log": []
+}

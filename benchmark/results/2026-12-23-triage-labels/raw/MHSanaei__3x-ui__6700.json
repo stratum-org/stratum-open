@@ -1,0 +1,33 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6700,
+ "head": "a800553e21adfc2dc9e83ecd22e0a9bd56c03533",
+ "stratum": "merged, other",
+ "weight": 5.0,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 6700,
+  "title": "fix(api-token): keep a token's scope when -getApiToken regenerates it, add -tokenScope",
+  "outcome": "merged",
+  "closed_at": "2026-10-02T17:05:28Z",
+  "head": "a800553e21adfc2dc9e83ecd22e0a9bd56c03533",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -3.68,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 229,
+  "deletions": 19,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6700"
+ },
+ "requests": 6,
+ "log": []
+}

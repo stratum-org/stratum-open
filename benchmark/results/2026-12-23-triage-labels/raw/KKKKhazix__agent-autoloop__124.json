@@ -1,0 +1,35 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 124,
+ "head": "53efb1dd23eaed039fd3dee5a92f8e796abf9dc2",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 124,
+  "title": "feat(channel): \u63a5\u5165 iMessage\u3001\u5fae\u4fe1\u4e0e Telegram\u2014\u2014\u7ecf\u7531\u5df2\u914d\u597d\u7684 hermes send",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-06T02:19:05Z",
+  "head": "53efb1dd23eaed039fd3dee5a92f8e796abf9dc2",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -8.05,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 2616,
+  "deletions": 67,
+  "files": 27,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/124"
+ },
+ "requests": 5,
+ "log": []
+}

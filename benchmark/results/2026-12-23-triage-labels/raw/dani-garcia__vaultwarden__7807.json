@@ -1,0 +1,36 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7807,
+ "head": "9836946e70faa91817721a829d4a5d0dcfd1f3b8",
+ "stratum": "merged, first",
+ "weight": 1.2,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 7807,
+  "title": "Close WebSocket connections that stop responding",
+  "outcome": "merged",
+  "closed_at": "2026-10-06T17:10:50Z",
+  "head": "9836946e70faa91817721a829d4a5d0dcfd1f3b8",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #7805."
+  ],
+  "score": -1.19,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   7805
+  ],
+  "additions": 33,
+  "deletions": 5,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7807"
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,35 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 398,
+ "head": "7ffe5df0b1334d5ee0f7bf1b03fdc88cde9a8ab3",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 398,
+  "title": "Add Windows deploy script for wireless ADB",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-30T16:38:52Z",
+  "head": "7ffe5df0b1334d5ee0f7bf1b03fdc88cde9a8ab3",
+  "key": "needs_work",
+  "reasons": [
+   "1 serious finding to fix: Possible secret in the code."
+  ],
+  "evidence": [],
+  "score": -10.44,
+  "findings": {
+   "code/secret": 1
+  },
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 2191,
+  "deletions": 880,
+  "files": 43,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/398"
+ },
+ "requests": 6,
+ "log": []
+}

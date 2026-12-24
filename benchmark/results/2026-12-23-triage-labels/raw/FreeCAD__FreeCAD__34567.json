@@ -1,0 +1,35 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34567,
+ "head": "7c01f3625e7d30ed6265b5e02600bef143dac072",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 34567,
+  "title": "BIM: Fix ArchRebar CustomSpacing bar rotation on rotated host",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-23T08:27:31Z",
+  "head": "7c01f3625e7d30ed6265b5e02600bef143dac072",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #33459."
+  ],
+  "score": -3.19,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   33459
+  ],
+  "additions": 143,
+  "deletions": 1,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34567"
+ },
+ "requests": 8,
+ "log": []
+}

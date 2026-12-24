@@ -1,0 +1,37 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 9893,
+ "head": "ebe71b77a56844770de3f01ab8a3edcde65b90d2",
+ "stratum": "merged, other",
+ "weight": 1.0,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 9893,
+  "title": "Accept GTC extended-hours limit orders in the Alpaca brokerage model",
+  "outcome": "merged",
+  "closed_at": "2026-10-30T21:06:16Z",
+  "head": "ebe71b77a56844770de3f01ab8a3edcde65b90d2",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [
+   "Linked to #9892."
+  ],
+  "score": -2.88,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [
+   9892
+  ],
+  "additions": 6,
+  "deletions": 4,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/9893"
+ },
+ "requests": 5,
+ "log": []
+}

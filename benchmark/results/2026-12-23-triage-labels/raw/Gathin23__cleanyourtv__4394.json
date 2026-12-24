@@ -1,0 +1,34 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4394,
+ "head": "d98e3d12d6e6efd87a0121c4cdd45a05c2751fe1",
+ "stratum": "declined",
+ "weight": 1.5,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4394,
+  "title": "tools: manage.py names the keycode the launcher reads for a Double above the int range",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-24T10:09:11Z",
+  "head": "d98e3d12d6e6efd87a0121c4cdd45a05c2751fe1",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -0.8,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 17,
+  "deletions": 3,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4394"
+ },
+ "requests": 8,
+ "log": []
+}

@@ -1,0 +1,34 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36642,
+ "head": "5861dd29a73a9f0a21851a83adfa21d4637282b5",
+ "stratum": "merged, other",
+ "weight": 7.3,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36642,
+  "title": "rpc: parse each batch element into its own request",
+  "outcome": "merged",
+  "closed_at": "2026-11-10T14:24:54Z",
+  "head": "5861dd29a73a9f0a21851a83adfa21d4637282b5",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.12,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 27,
+  "deletions": 5,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36642"
+ },
+ "requests": 7,
+ "log": []
+}

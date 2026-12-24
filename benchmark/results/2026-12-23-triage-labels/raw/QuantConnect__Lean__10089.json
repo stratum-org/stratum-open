@@ -1,0 +1,33 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 10089,
+ "head": "3016fdadb15c30a27b695fff15d8b13f03c330cf",
+ "stratum": "merged, other",
+ "weight": 1.0,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 10089,
+  "title": "feature: financial advisor properties on the ib fix order properties",
+  "outcome": "merged",
+  "closed_at": "2026-11-12T12:50:27Z",
+  "head": "3016fdadb15c30a27b695fff15d8b13f03c330cf",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.0,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 50,
+  "deletions": 5,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/10089"
+ },
+ "requests": 6,
+ "log": []
+}

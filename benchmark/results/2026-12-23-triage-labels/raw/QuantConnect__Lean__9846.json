@@ -1,0 +1,31 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 9846,
+ "head": "830e292498d5dfe6db6af5b0765f0a28b44ed14a",
+ "stratum": "merged, other",
+ "weight": 1.0,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 9846,
+  "title": "Fix KnowSureThing class summary",
+  "outcome": "merged",
+  "closed_at": "2026-09-29T21:07:31Z",
+  "head": "830e292498d5dfe6db6af5b0765f0a28b44ed14a",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -2.21,
+  "findings": {},
+  "ci": "pending",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/9846"
+ },
+ "requests": 6,
+ "log": []
+}

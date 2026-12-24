@@ -1,0 +1,31 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36581,
+ "head": "cf30d0a4123bb4237495f04e723ce9f706c2edf2",
+ "stratum": "merged, other",
+ "weight": 7.3,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36581,
+  "title": "subprocess: fix command line memory leak on Windows",
+  "outcome": "merged",
+  "closed_at": "2026-10-22T15:34:36Z",
+  "head": "cf30d0a4123bb4237495f04e723ce9f706c2edf2",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -2.34,
+  "findings": {},
+  "ci": "pending",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 4,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36581"
+ },
+ "requests": 6,
+ "log": []
+}

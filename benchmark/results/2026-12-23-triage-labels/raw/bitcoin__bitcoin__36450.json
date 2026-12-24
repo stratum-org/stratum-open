@@ -1,0 +1,34 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36450,
+ "head": "fa845f76d5c6d9c4aba46e03eb9b77a6e1f5ddce",
+ "stratum": "merged, other",
+ "weight": 7.3,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 36450,
+  "title": "test: Use timeout_factor for drain timeout in check_slow_read_throttle",
+  "outcome": "merged",
+  "closed_at": "2026-10-08T15:24:55Z",
+  "head": "fa845f76d5c6d9c4aba46e03eb9b77a6e1f5ddce",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": 0.29,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36450"
+ },
+ "requests": 7,
+ "log": []
+}

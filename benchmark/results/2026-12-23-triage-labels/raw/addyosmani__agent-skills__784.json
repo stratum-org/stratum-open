@@ -1,0 +1,33 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 784,
+ "head": "d5401a8afad1f8bbf643faa7fe0b60ff076b6930",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 784,
+  "title": "Add 4 security skills, a skill validator, and a skills index",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-14T04:28:11Z",
+  "head": "d5401a8afad1f8bbf643faa7fe0b60ff076b6930",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -6.45,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 1172,
+  "deletions": 0,
+  "files": 7,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/784"
+ },
+ "requests": 7,
+ "log": []
+}

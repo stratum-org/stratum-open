@@ -1,0 +1,33 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35435,
+ "head": "25f481cdaeb589fede6f81d7321694dc3250ecd5",
+ "stratum": "merged, other",
+ "weight": 5.2333,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 35435,
+  "title": "Morph: Fix instanced meshes with absolute morph targets.",
+  "outcome": "merged",
+  "closed_at": "2026-11-10T10:53:33Z",
+  "head": "25f481cdaeb589fede6f81d7321694dc3250ecd5",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.43,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 18,
+  "deletions": 8,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35435"
+ },
+ "requests": 6,
+ "log": []
+}

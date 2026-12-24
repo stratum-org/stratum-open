@@ -1,0 +1,37 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27654,
+ "head": "a2fa94de280a5737b7c6853996bf7b0caea4e67f",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 27654,
+  "title": "[JENKINS-71089] Fix f:hetero-list hasHeader regression",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-07T02:26:07Z",
+  "head": "a2fa94de280a5737b7c6853996bf7b0caea4e67f",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #18604.",
+   "Changes tests."
+  ],
+  "score": -0.45,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   18604
+  ],
+  "additions": 78,
+  "deletions": 11,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27654"
+ },
+ "requests": 7,
+ "log": []
+}

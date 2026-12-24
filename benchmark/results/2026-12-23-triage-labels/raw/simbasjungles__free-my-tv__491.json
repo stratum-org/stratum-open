@@ -1,0 +1,33 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 491,
+ "head": "142a79d40c8c27d674d51861744dc8bc79c57a96",
+ "stratum": "merged, other",
+ "weight": 2.4667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 491,
+  "title": "Drawing paths: the cheaper ones on every TV short on memory, Android 13 and later included",
+  "outcome": "merged",
+  "closed_at": "2026-11-11T04:19:11Z",
+  "head": "142a79d40c8c27d674d51861744dc8bc79c57a96",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.78,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 5,
+  "deletions": 5,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/491"
+ },
+ "requests": 6,
+ "log": []
+}

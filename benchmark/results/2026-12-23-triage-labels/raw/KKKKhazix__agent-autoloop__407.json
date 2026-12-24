@@ -1,0 +1,34 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 407,
+ "head": "30ebabe0b1cf93ecf022608a6258949f17e52f2d",
+ "stratum": "merged, other",
+ "weight": 2.4,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 407,
+  "title": "kernel: a receipt event whose id is already taken is dropped without a trace \u2014 put it in `rejected`",
+  "outcome": "merged",
+  "closed_at": "2026-11-25T01:21:50Z",
+  "head": "30ebabe0b1cf93ecf022608a6258949f17e52f2d",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.09,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 115,
+  "deletions": 1,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/407"
+ },
+ "requests": 6,
+ "log": []
+}

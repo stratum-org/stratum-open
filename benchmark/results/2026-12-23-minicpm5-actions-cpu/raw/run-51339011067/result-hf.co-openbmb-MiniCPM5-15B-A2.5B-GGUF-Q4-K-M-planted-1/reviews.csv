@@ -1,0 +1,6 @@
+case,set,kind,path,line,model,variant,version,seconds,shown,calls,failed_calls,findings,near,error
+pallets/flask#5899,dev,negated-condition,src/flask/app.py,1590,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,283.1,yes,2,0,1,1,
+pallets/jinja#2026,dev,flipped-comparison,src/jinja2/runtime.py,998,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,327.6,yes,2,0,1,1,
+pydantic/pydantic#14244,dev,flipped-comparison,pydantic/json_schema.py,2967,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,569.9,yes,2,0,0,0,
+scrapy/scrapy#8431,dev,wrong-boolean,scrapy/downloadermiddlewares/cookies.py,45,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,460.4,yes,2,0,3,2,
+Textualize/rich#4006,dev,off-by-one,rich/cells.py,197,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,532.7,yes,2,0,1,1,

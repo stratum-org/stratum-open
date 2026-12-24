@@ -1,0 +1,40 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 8012,
+ "head": "cfff8b788976b015f0bcadddcdbbe8e377dcd1ff",
+ "stratum": "merged, other",
+ "weight": 1.6667,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 8012,
+  "title": "Update dependencies",
+  "outcome": "merged",
+  "closed_at": "2026-11-30T12:10:40Z",
+  "head": "cfff8b788976b015f0bcadddcdbbe8e377dcd1ff",
+  "key": "needs_human",
+  "reasons": [
+   "Protected path changed (`.github/workflows/trivy.yml`).",
+   "Protected path changed (`.github/workflows/zizmor.yml`).",
+   "New dependency: `totp-lite_` (`Cargo.toml`)."
+  ],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -4.59,
+  "findings": {
+   "deps/new": 3,
+   "paths/always-human": 2
+  },
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 143,
+  "deletions": 213,
+  "files": 7,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/8012"
+ },
+ "requests": 9,
+ "log": []
+}

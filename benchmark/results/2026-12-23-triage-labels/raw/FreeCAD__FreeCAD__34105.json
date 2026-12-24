@@ -1,0 +1,35 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34105,
+ "head": "82ff3ef067617074f1e30ccd68066319c45b56f0",
+ "stratum": "merged, other",
+ "weight": 5.2,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 34105,
+  "title": "Gui: save the export filter name as utf-8",
+  "outcome": "merged",
+  "closed_at": "2026-11-07T17:14:22Z",
+  "head": "82ff3ef067617074f1e30ccd68066319c45b56f0",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #29723."
+  ],
+  "score": -0.34,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   29723
+  ],
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34105"
+ },
+ "requests": 6,
+ "log": []
+}

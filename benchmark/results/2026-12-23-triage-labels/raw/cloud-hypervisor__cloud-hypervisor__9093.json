@@ -1,0 +1,33 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9093,
+ "head": "8b807f84c3f973de51e022a227986bec3fd3d43a",
+ "stratum": "merged, first",
+ "weight": 1.6667,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 9093,
+  "title": "net_util: Warn about an existing tap only when an IP is given",
+  "outcome": "merged",
+  "closed_at": "2026-10-15T09:21:10Z",
+  "head": "8b807f84c3f973de51e022a227986bec3fd3d43a",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -0.84,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9093"
+ },
+ "requests": 6,
+ "log": []
+}

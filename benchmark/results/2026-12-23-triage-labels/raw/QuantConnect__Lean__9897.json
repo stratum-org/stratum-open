@@ -1,0 +1,33 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 9897,
+ "head": "19d226597a9f9f2c5493a8eeb6984316a829dcdb",
+ "stratum": "merged, first",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 9897,
+  "title": "Fix typos 'wich' and 'occured' in XML doc comments",
+  "outcome": "merged",
+  "closed_at": "2026-10-19T19:20:05Z",
+  "head": "19d226597a9f9f2c5493a8eeb6984316a829dcdb",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -2.26,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 2,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/9897"
+ },
+ "requests": 6,
+ "log": []
+}

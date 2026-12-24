@@ -1,0 +1,33 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 792,
+ "head": "840bf536fd21eaff3a7bb9955724fe9ecdf292e5",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 792,
+  "title": "fix(validation): preserve combining marks in reference anchors",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-18T20:03:48Z",
+  "head": "840bf536fd21eaff3a7bb9955724fe9ecdf292e5",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.89,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 10,
+  "deletions": 1,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/792"
+ },
+ "requests": 6,
+ "log": []
+}

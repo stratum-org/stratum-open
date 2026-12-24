@@ -272,6 +272,28 @@ python scripts/popular_packages.py     # before a release: rewrites stratum_open
 python benchmark/popular_lists.py      # the tables above
 ```
 
+## Triage's labels
+
+[triage_labels.py](triage_labels.py) asks how often the labels `ready` and
+`low effort` are right. It replays closed PRs of projects Stratum was never
+tuned on, as `stratum-open replay` does, and compares each label with what
+became of the PR. The list, what counts as right and which result would count
+against a label were settled before any of them was replayed: see
+[the protocol](results/2026-12-23-triage-labels/protocol.md). Coding agents wrote
+it, and two others read a sample of the PRs. No maintainer approved it or read
+that sample.
+
+On 1,097 PRs of 16 projects, `ready` PRs were merged 89% of the time (95% interval
+85% to 93%) against 81% for all (76% to 86%), but so were 89% (84% to 94%) of those
+whose CI passed. `low effort` was on 14 PRs, too few to say
+([results](results/2026-12-23-triage-labels/summary.md)).
+
+```sh
+python benchmark/triage_labels.py run --out benchmark/results/2026-12-23-triage-labels     # start it again to go on
+python benchmark/triage_labels.py sample benchmark/results/2026-12-23-triage-labels --to <a new folder outside the repository>     # the PRs two agents read
+python benchmark/triage_labels.py score benchmark/results/2026-12-23-triage-labels
+```
+
 ## Other reviewers
 
 [others/](others/README.md) runs another open-source reviewer, PR-Agent,
@@ -313,8 +335,10 @@ after adding or marking a run, run `python benchmark/results_page.py`.
 | [2026-12-21-zaya-actions-cpu](results/2026-12-21-zaya-actions-cpu/summary.md) | GitHub runner, 4 CPUs, no GPU | `ZAYA1.5-8B-Diffusion`: 3 of 39 found with `review.reasoning: off`, 50 comments on 39 clean PRs. With its default thinking every call ran out of room ([notes](results/2026-12-21-zaya-actions-cpu/notes.md)) |
 | [2026-12-22-provider-tokens](results/2026-12-22-provider-tokens/notes.md) | Any (no model) | The secret check with 19 more providers' token shapes: 30 of 30 planted secrets caught (10 of them without the new shapes), its control left alone, no false alarms on the lines the merged PRs of six lists add, and none on every line of their 43 projects |
 | [2026-12-22-go-shell](results/2026-12-22-go-shell/notes.md) | Any (no model) | The shell check on Go (`checks.heuristics`, off by default): 3 of 4 planted Go commands caught, its control left alone, nothing on 180 merged PRs. On every line of the 43 projects, 1 finding, true but unwanted. In one hit each from the 47 public projects read with the rule finished, 17 are real and 30 unwanted, so it isn't on by default. Rust, Java and switched-off TLS checks were measured too and left out |
+| [2026-12-23-minicpm5-actions-cpu](results/2026-12-23-minicpm5-actions-cpu/summary.md) | GitHub runner, 4 CPUs, no GPU | `MiniCPM5-15B-A2.5B` on the dev cases, with `review.reasoning: off` and `gpt-oss:20b`'s other settings: 5 of 19 found against 14 for `gpt-oss:20b`, and 9 comments on 19 clean PRs, 8 of them wrong; 8 of 19 found without verify. With its default thinking every call ran out of room ([notes](results/2026-12-23-minicpm5-actions-cpu/notes.md)) |
 
-Two folders hold nothing a scorer counts, so RESULTS.md lists them at the end. [2026-11-13-quiet](results/2026-11-13-quiet/summary.md) tries the patterns `review.quiet` uses
+Three folders hold nothing a scorer counts, so RESULTS.md lists them at the end. [2026-12-23-triage-labels](results/2026-12-23-triage-labels/summary.md)
+compares triage's labels with what became of 1,097 PRs: `ready` ones were merged more often than the rest, but no more often than PRs whose CI passed ([above](#triages-labels)). [2026-11-13-quiet](results/2026-11-13-quiet/summary.md) tries the patterns `review.quiet` uses
 on the findings the runs above left and people marked. They leave out 41 of the 215 marked wrong and none of the 220 marked right
 ([notes](results/2026-11-13-quiet/notes.md)). [2026-12-21-checks-only-actions-cpu](results/2026-12-21-checks-only-actions-cpu/summary.md)
 times a review with the model off on GitHub's free runner: a median of 20 seconds for the whole job and 4 for the review itself, on 19 open PRs.

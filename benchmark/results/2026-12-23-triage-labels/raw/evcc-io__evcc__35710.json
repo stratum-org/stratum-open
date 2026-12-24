@@ -1,0 +1,31 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 35710,
+ "head": "0f8072626cbf7d884febc67457d347690bb54fb4",
+ "stratum": "merged, first",
+ "weight": 1.4667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 35710,
+  "title": "Victron VRM: fetch solar forecast for up to 7 days",
+  "outcome": "merged",
+  "closed_at": "2026-11-02T08:23:28Z",
+  "head": "0f8072626cbf7d884febc67457d347690bb54fb4",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -2.78,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 5,
+  "deletions": 5,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/35710"
+ },
+ "requests": 6,
+ "log": []
+}

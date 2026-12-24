@@ -1,0 +1,33 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13663,
+ "head": "03986d2a43cf67fe5eda517a8e04cacbc78d96c5",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13663,
+  "title": "docs(resources): add DUP Presenter to Tooling",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-12-01T17:34:21Z",
+  "head": "03986d2a43cf67fe5eda517a8e04cacbc78d96c5",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -0.05,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13663"
+ },
+ "requests": 6,
+ "log": []
+}

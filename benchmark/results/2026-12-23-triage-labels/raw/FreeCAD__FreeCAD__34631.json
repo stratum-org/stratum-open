@@ -1,0 +1,37 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34631,
+ "head": "d538e2ab44d4a443f5db1eb7ba6a5b2debb4c036",
+ "stratum": "merged, first",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 34631,
+  "title": "Draft: Fix grid transparency updates",
+  "outcome": "merged",
+  "closed_at": "2026-12-01T09:52:16Z",
+  "head": "d538e2ab44d4a443f5db1eb7ba6a5b2debb4c036",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #30327.",
+   "Changes tests."
+  ],
+  "score": -0.56,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   30327
+  ],
+  "additions": 81,
+  "deletions": 31,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34631"
+ },
+ "requests": 8,
+ "log": []
+}

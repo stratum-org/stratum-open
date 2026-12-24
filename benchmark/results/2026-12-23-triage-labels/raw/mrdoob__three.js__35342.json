@@ -1,0 +1,33 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35342,
+ "head": "1e9b47c64827d1fb2481d43b8d892794d976f6d4",
+ "stratum": "merged, other",
+ "weight": 5.2333,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35342,
+  "title": "MarchingCubes: Keep the vertex count out of `Mesh.count`.",
+  "outcome": "merged",
+  "closed_at": "2026-11-04T20:20:56Z",
+  "head": "1e9b47c64827d1fb2481d43b8d892794d976f6d4",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.09,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 9,
+  "deletions": 7,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35342"
+ },
+ "requests": 6,
+ "log": []
+}

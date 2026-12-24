@@ -46,7 +46,7 @@ class CI(StrEnum):
     FAILED = "failed"  # one failed
     PENDING = "pending"  # one is still running or queued
     HELD = "held"  # a workflow waits for a maintainer to approve it, so it hasn't run (GitHub, on a first-time contributor's PR)
-    NONE = "none"  # the commit has no CI, or every job in it was skipped (GitHub)
+    NONE = "none"  # the commit has no CI, or no job in it ran: each was skipped or, on GitLab, waits to be started by hand
 
 
 class Platform(Protocol):

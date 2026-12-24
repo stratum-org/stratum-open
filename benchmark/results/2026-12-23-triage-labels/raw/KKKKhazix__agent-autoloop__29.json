@@ -1,0 +1,34 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 29,
+ "head": "6c30111a261f768ff6da7ec840ccee070ec1ceb4",
+ "stratum": "merged, first",
+ "weight": 3.7333,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 29,
+  "title": "feat(plugins): add GitLab event source",
+  "outcome": "merged",
+  "closed_at": "2026-11-04T11:51:23Z",
+  "head": "6c30111a261f768ff6da7ec840ccee070ec1ceb4",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.03,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 96,
+  "deletions": 4,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/29"
+ },
+ "requests": 6,
+ "log": []
+}

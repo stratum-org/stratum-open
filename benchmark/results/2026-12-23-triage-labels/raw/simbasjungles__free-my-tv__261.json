@@ -1,0 +1,37 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 261,
+ "head": "91fcf1bc1d0b85707dde195d45661d880b4077cc",
+ "stratum": "merged, first",
+ "weight": 13.8,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 261,
+  "title": "fix(tv): widen Samsung internal-app filter for Tizen 9",
+  "outcome": "merged",
+  "closed_at": "2026-10-25T17:18:06Z",
+  "head": "91fcf1bc1d0b85707dde195d45661d880b4077cc",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Linked to #260."
+  ],
+  "score": -1.28,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [
+   260
+  ],
+  "additions": 7,
+  "deletions": 3,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/261"
+ },
+ "requests": 6,
+ "log": []
+}

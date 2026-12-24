@@ -1,0 +1,31 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 88,
+ "head": "43e7b3dbc4546fc8d7744df1ada62fb2d1c88c4e",
+ "stratum": "merged, first",
+ "weight": 13.8,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 88,
+  "title": "Skyworth TVs (VEON): store demos and promo channels off, system pieces protected",
+  "outcome": "merged",
+  "closed_at": "2026-10-21T22:35:47Z",
+  "head": "43e7b3dbc4546fc8d7744df1ada62fb2d1c88c4e",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -3.1,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 13,
+  "deletions": 2,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/88"
+ },
+ "requests": 6,
+ "log": []
+}

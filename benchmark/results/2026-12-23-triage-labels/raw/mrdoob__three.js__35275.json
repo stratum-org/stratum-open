@@ -1,0 +1,33 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35275,
+ "head": "1dd2e13f784a7ef01a65dadd17ecef4655436833",
+ "stratum": "merged, other",
+ "weight": 5.2333,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 35275,
+  "title": "BitonicSort: Dispatch a complete sort in one compute pass.",
+  "outcome": "merged",
+  "closed_at": "2026-10-30T04:18:21Z",
+  "head": "1dd2e13f784a7ef01a65dadd17ecef4655436833",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.63,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 28,
+  "deletions": 7,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35275"
+ },
+ "requests": 6,
+ "log": []
+}

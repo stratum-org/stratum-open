@@ -1,0 +1,34 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36712,
+ "head": "f442fa20d437f02518c327736206185bd6f6a1a1",
+ "stratum": "merged, other",
+ "weight": 7.3,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 36712,
+  "title": "fees: prevent divide by zero in CFeeRate",
+  "outcome": "merged",
+  "closed_at": "2026-11-02T15:41:01Z",
+  "head": "f442fa20d437f02518c327736206185bd6f6a1a1",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -0.65,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 14,
+  "deletions": 1,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36712"
+ },
+ "requests": 6,
+ "log": []
+}

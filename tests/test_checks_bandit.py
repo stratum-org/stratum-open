@@ -1,3 +1,5 @@
+import subprocess
+
 import pytest
 
 from stratum_open.checks import bandit, run_checks
@@ -94,6 +96,37 @@ def test_real_bandit_finds_issues_on_added_lines_only():
     text = diff("tools/run.py", ["    subprocess.call(cmd, shell=True)"], context=["import subprocess", "import hashlib", "", "", "def run(cmd):"])
     findings = bandit.check(parse_diff(text), {"tools/run.py": source})
     assert [(f.rule, f.severity, f.line_start) for f in findings] == [("bandit/B602", "high", 6)]
+
+
+def test_a_file_real_bandit_fails_on_is_named():
+    pytest.importorskip("bandit")
+    shell = "import subprocess\nsubprocess.call(cmd, shell=True)\n"
+    # Python runs the first. The second stands for syntax newer than the Python Bandit runs on.
+    contents = {"app/long.py": "x = " + " + ".join(["1"] * 3000) + "\n" + shell, "app/new.py": "def f(:\n" + shell, "app/run.py": shell}
+    files, notes = parse_diff("".join(diff(path, text.splitlines()) for path, text in contents.items())), []
+    findings = run_checks(files, Policy(), contents=contents, notes=notes)
+    assert [f.path for f in findings if f.rule.startswith("bandit/")] == ["app/run.py"]
+    assert notes == ["Not read in full by Bandit, which failed on them: `app/long.py`, `app/new.py`"]
+    assert not [f for f in findings if f.rule == "checks/error"]
+
+
+def test_a_file_one_of_real_bandits_tests_crashes_on_is_named():
+    pytest.importorskip("bandit")
+    # Too long for Bandit's SQL test, which crashes on it many times, and not for the rest of Bandit.
+    lines = ["import subprocess", "subprocess.call(cmd, shell=True)", "db.execute('SELECT * FROM t WHERE a=' + x" + " + ''" * 600 + ")"]
+    notes = []
+    findings = run_checks(parse_diff(diff("app/sql.py", lines)), Policy(), contents={"app/sql.py": "\n".join(lines) + "\n"}, notes=notes)
+    assert [f.rule for f in findings if f.rule.startswith("bandit/")] == ["bandit/B602"]
+    assert notes == ["Not read in full by Bandit, which failed on it: `app/sql.py`"]
+
+
+@pytest.mark.parametrize("code,stdout", [(1, ""), (-9, ""), (0, "not json")])
+def test_a_bandit_with_no_report_is_an_error_not_a_clean_result(monkeypatch, code, stdout):
+    monkeypatch.setattr(bandit, "available", lambda: True)
+    monkeypatch.setattr(bandit.subprocess, "run", lambda command, **kwargs: subprocess.CompletedProcess(command, code, stdout=stdout, stderr="boom"))
+    [error] = run_checks(parse_diff(diff("app.py", ["x = 1"])), Policy(), contents={"app.py": "x = 1\n"})
+    assert error.rule == "checks/error" and error.title == "The Bandit check didn't run"
+    assert f"Bandit stopped with exit code {code} and no report." in error.detail
 
 
 def test_a_bandit_py_in_the_working_folder_is_never_run(tmp_path, monkeypatch):

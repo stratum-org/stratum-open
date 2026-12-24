@@ -1,0 +1,33 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36644,
+ "head": "005723fc7820836cb129e62fe969f83d4b37fdd2",
+ "stratum": "declined",
+ "weight": 1.5667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36644,
+  "title": "doc: describe REST browser risk as DNS rebinding",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-25T20:35:18Z",
+  "head": "005723fc7820836cb129e62fe969f83d4b37fdd2",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -0.34,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36644"
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,36 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6745,
+ "head": "eeb2d8bc65411190d930c186aed4ef78feb37e6e",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 6745,
+  "title": "fix(sub): emit Host TLS overrides at the top level of JSON tlsSettings",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-07T08:52:30Z",
+  "head": "eeb2d8bc65411190d930c186aed4ef78feb37e6e",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #6743.",
+   "Changes tests."
+  ],
+  "score": -1.26,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   6743
+  ],
+  "additions": 79,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6745"
+ },
+ "requests": 6,
+ "log": []
+}

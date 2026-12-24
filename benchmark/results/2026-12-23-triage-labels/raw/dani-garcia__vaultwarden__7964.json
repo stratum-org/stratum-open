@@ -1,0 +1,33 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7964,
+ "head": "9354c42e15446bb2211e1c5b04c16f136f7b6fe3",
+ "stratum": "merged, other",
+ "weight": 1.6667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 7964,
+  "title": "[PR 6] Add organization data access permissions for Custom Roles",
+  "outcome": "merged",
+  "closed_at": "2026-11-15T10:41:04Z",
+  "head": "9354c42e15446bb2211e1c5b04c16f136f7b6fe3",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -4.39,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 209,
+  "deletions": 61,
+  "files": 7,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7964"
+ },
+ "requests": 6,
+ "log": []
+}

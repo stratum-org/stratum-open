@@ -1,0 +1,38 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 657,
+ "head": "76d776d781fb914535bc11a0a40266db67054d13",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 657,
+  "title": "docs(review): phrase the five-axis skill pointers as invocations",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-31T06:38:00Z",
+  "head": "76d776d781fb914535bc11a0a40266db67054d13",
+  "key": "needs_human",
+  "reasons": [
+   "Coding-agent instructions changed (`.claude/commands/review.md`).",
+   "Coding-agent instructions changed (`.gemini/commands/review.toml`)."
+  ],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.37,
+  "findings": {
+   "agents/instructions": 2
+  },
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 9,
+  "deletions": 9,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/657"
+ },
+ "requests": 6,
+ "log": []
+}

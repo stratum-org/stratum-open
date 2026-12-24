@@ -1,0 +1,36 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36333,
+ "head": "499ed0af8bff5c4b09f98a2259a98681eeae4161",
+ "stratum": "merged, first",
+ "weight": 1.4667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36333,
+  "title": "EU Data Act: follow portal move to eu-data-act.vwgroup-datahub.com",
+  "outcome": "merged",
+  "closed_at": "2026-11-17T10:05:48Z",
+  "head": "499ed0af8bff5c4b09f98a2259a98681eeae4161",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #36329.",
+   "Changes tests."
+  ],
+  "score": -2.01,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   36329
+  ],
+  "additions": 68,
+  "deletions": 36,
+  "files": 13,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36333"
+ },
+ "requests": 6,
+ "log": []
+}

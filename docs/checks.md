@@ -22,6 +22,14 @@ A quiet run doesn't prove much. Each rule reports only shapes it's sure of, so i
 
 In test files, only the secrets with a known shape are reported. Values in files named like `config.example` are left alone.
 
+*(after 0.3.0)* In a `.env` file or a Dockerfile, the value needs no quotes: `API_KEY=...`, `ENV API_KEY=...`, `ENV API_KEY ...` and `ARG API_KEY=...` count too. There it also has to look generated, with 12 or more letters and digits in a row and no order to them. So a password you'd set for a local database (`postgres`, `password123`) isn't reported, and neither is a real one that's short or made of words.
+
+A value without quotes is left alone:
+
+- in files for examples, templates, docs, tests, CI or development, by their name or folder: `.env.dev`, `Dockerfile.test`, `examples/.env`
+- under a name whose value a frontend's build publishes: `NEXT_PUBLIC_...`, `VITE_...`, `REACT_APP_...`
+- in docker-compose files, whose passwords are mostly for a local setup
+
 ### Workflows
 
 These read GitHub Actions workflows and actions.
@@ -42,7 +50,7 @@ These read `requirements*.txt`, `pyproject.toml`, `package.json`, `Cargo.toml` a
 
 | Rule | Severity | Looks for |
 | --- | --- | --- |
-| `deps/new` | Low, needs a maintainer | Any new dependency, or one that now comes from git or a URL |
+| `deps/new` | Low, needs a maintainer | Any new dependency, or one that now comes from git or a URL, or from another owner's module through a `replace` in `go.mod` |
 | `deps/missing` | High, needs a maintainer | A package that doesn't exist: a typo, or a name an AI made up that someone could register |
 | `deps/lookalike` | High, needs a maintainer | A name one typo away from a popular package |
 | `deps/young` | High, needs a maintainer | A package first published less than 30 days ago |
@@ -54,7 +62,7 @@ A version bump isn't a new dependency. `always_human.new_dependencies: false` st
 | Rule | Severity | Looks for |
 | --- | --- | --- |
 | `agents/instructions` | High, needs a maintainer | A change to a file that steers coding agents: `AGENTS.md`, `CLAUDE.md`, `.cursor/rules/`, `.github/copilot-instructions.md`, `.vscode/mcp.json` and others |
-| `unicode/hidden` | High, needs a maintainer | Characters that don't show on screen, or that make code read in a different order than it runs |
+| `unicode/hidden` | High, needs a maintainer | Characters that don't show on screen, or that make code read in a different order than it runs. Also a requirements file that tells pip to read it in an encoding other than UTF-8 |
 
 ### Your own rules
 
@@ -67,7 +75,7 @@ A version bump isn't a new dependency. `always_human.new_dependencies: false` st
 
 `bandit/<id>` findings come from [Bandit](https://bandit.readthedocs.io), a security linter for Python. After 0.3.0 the Action installs it. On 0.3.0 and everywhere else, install the extra: `pip install "stratum-open[bandit]"`. `checks.bandit: false` *(after 0.3.0)* turns it off.
 
-It reads up to 20 files a PR. A `# nosec` comment on a line the PR adds doesn't silence it, because the PR's author wrote that comment.
+It reads up to 20 files a PR. The summary names a file it fails on, such as one with syntax newer than the Python it runs on. A `# nosec` comment on a line the PR adds doesn't silence it, because the PR's author wrote that comment.
 
 ## Off by default
 

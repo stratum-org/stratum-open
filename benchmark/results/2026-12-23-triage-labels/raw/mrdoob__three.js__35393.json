@@ -1,0 +1,37 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35393,
+ "head": "5728dfa0afbfd001d5338ea5299419de6ba98314",
+ "stratum": "declined",
+ "weight": 2.1,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35393,
+  "title": "BufferGeometry: Fix bounds for relative morph targets",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-08T14:38:32Z",
+  "head": "5728dfa0afbfd001d5338ea5299419de6ba98314",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #35390.",
+   "Changes tests."
+  ],
+  "score": 0.5,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   35390
+  ],
+  "additions": 23,
+  "deletions": 4,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35393"
+ },
+ "requests": 6,
+ "log": []
+}

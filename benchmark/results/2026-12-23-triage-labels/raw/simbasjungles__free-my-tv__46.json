@@ -1,0 +1,31 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 46,
+ "head": "053f0788838971de9593fb470de5a1fb493fd9fd",
+ "stratum": "merged, first",
+ "weight": 13.8,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 46,
+  "title": "Add Russian localization for Android and web TV UI",
+  "outcome": "merged",
+  "closed_at": "2026-10-20T19:44:39Z",
+  "head": "053f0788838971de9593fb470de5a1fb493fd9fd",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -6.02,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 328,
+  "deletions": 41,
+  "files": 15,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/46"
+ },
+ "requests": 6,
+ "log": []
+}

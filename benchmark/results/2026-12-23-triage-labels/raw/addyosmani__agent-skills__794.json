@@ -1,0 +1,33 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 794,
+ "head": "8bbefb4800563286e31cfb8f0c6bb03a8a46ecb7",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 794,
+  "title": "fix(validation): match complete artifact filenames",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-18T20:03:42Z",
+  "head": "8bbefb4800563286e31cfb8f0c6bb03a8a46ecb7",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.5,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 26,
+  "deletions": 1,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/794"
+ },
+ "requests": 6,
+ "log": []
+}

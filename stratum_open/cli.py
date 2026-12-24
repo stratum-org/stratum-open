@@ -24,7 +24,14 @@ import requests
 
 from stratum_open import __version__
 from stratum_open.diff import parse_diff, sendable
-from stratum_open.findings import SEVERITIES, Finding, severity_rank
+from stratum_open.findings import (
+    SEVERITIES,
+    Finding,
+    assign_fingerprints,
+    dedupe,
+    rank,
+    severity_rank,
+)
 from stratum_open.github.api import API, GitHubError
 from stratum_open.model import model_from_policy, with_env_off
 from stratum_open.policy import POLICY_PATH, Policy, parse_policy
@@ -58,6 +65,9 @@ def main(argv: list[str] | None = None) -> int:
     review.add_argument("--no-model", action="store_true", help="run the checks only")
     review.add_argument("--json", metavar="FILE", help="also write the findings to FILE as JSON")
     review.add_argument("--sarif", metavar="FILE", help="also write the findings to FILE as SARIF 2.1.0, for code scanning and other tools")
+    review.add_argument("--read-sarif", metavar="FILE", action="append", default=[],
+                        help="with --local or --staged: also report what another linter found on the lines you add, from its SARIF 2.1.0 file; "
+                             "repeat it for more files")
 
     record = sub.add_parser("record", help="a contributor's track record, from git history")
     record.add_argument("login", help="a GitHub login or a commit email")
@@ -165,6 +175,8 @@ def _review(args) -> int:
         sys.exit("--staged reviews what's staged against HEAD, so it takes neither --local nor a PR.")
     if args.local is not None or args.staged or not args.target:
         return _review_local(args, "HEAD" if args.staged else args.local or "origin/HEAD")
+    if args.read_sarif:
+        sys.exit("--read-sarif adds a linter's findings to a review of this checkout, so it goes with --local or --staged, not a PR.")
     match = _PR.match(args.target)
     if not match:
         sys.exit(f"Not a PR: {args.target}. Use https://github.com/owner/repo/pull/12 or owner/repo#12.")
@@ -198,7 +210,7 @@ def _review_local(args, base: str) -> int:
     """Review `git diff BASE...HEAD` here, with the policy as it is on BASE,
     through the same engine call as a review on GitHub; with `--staged`, what's
     staged (see `local_review`), one line per finding."""
-    local = local_review(base, make_model=None if args.no_model else model_from_policy, staged=args.staged)
+    local = local_review(base, make_model=None if args.no_model else model_from_policy, staged=args.staged, linters=args.read_sarif)
     if local is None:
         print("Nothing is staged." if args.staged else f"No changes between {base} and HEAD.")
         _write_sarif(args.sarif, [])  # so that an earlier run's findings don't stay in the files
@@ -210,7 +222,8 @@ def _review_local(args, base: str) -> int:
         if result.model_settings:
             print(model_settings_line(model.name, result.model_settings), file=sys.stderr)
         if result.review is not None and result.review.calls and not result.review.ran:
-            print("The model didn't answer: " + "; ".join(sorted({c['error'] for c in result.review.calls if c.get('error')})), file=sys.stderr)
+            print(f"The model didn't answer{' the chunked review' if result.answered else ''}: "
+                  + "; ".join(sorted({c['error'] for c in result.review.calls if c.get('error')})), file=sys.stderr)
         elif result.review is not None and result.review.summary:
             print(f"What this changes: {result.review.summary}\n")
     (_print_short if args.staged else _print_findings)(result.findings)
@@ -221,7 +234,7 @@ def _review_local(args, base: str) -> int:
     return 1 if any(severity_rank(f.severity) >= severity_rank(args.fail_on) for f in result.findings) else 0
 
 
-def local_review(base: str, *, make_model=model_from_policy, no_build: str = "", staged: bool = False):
+def local_review(base: str, *, make_model=model_from_policy, no_build: str = "", staged: bool = False, linters: Collection[str] = ()):
     """`review --local`'s review of this checkout, which `stratum-open mcp`
     runs too: (the engine's result, the files, the text read of them, the
     model), or None when nothing changed. `make_model(policy)` makes the
@@ -237,7 +250,10 @@ def local_review(base: str, *, make_model=model_from_policy, no_build: str = "",
     `git diff --cached`, with the files as the index holds them and no commit
     message yet, so a pre-commit hook sees what the commit will hold. Its
     registry lookups share STAGED_LOOKUP_SECONDS and nothing is built; the
-    result's `check_notes` say what that left out."""
+    result's `check_notes` say what that left out.
+
+    `linters` (`--read-sarif`): SARIF files of other tools, whose findings on
+    the added lines join the result's. One that can't be used ends the run."""
     from stratum_open.checks.common import looks_binary
     from stratum_open.checks.dependencies import PackageLookup
     from stratum_open.checks.tools import Worktree
@@ -252,6 +268,7 @@ def local_review(base: str, *, make_model=model_from_policy, no_build: str = "",
         read_instructions,
         to_read,
     )
+    from stratum_open.sarif import read as read_sarif
 
     try:
         # The flags keep out what the user's git config can change: an external
@@ -302,6 +319,14 @@ def local_review(base: str, *, make_model=model_from_policy, no_build: str = "",
         # On BASE, like the policy that names them: nothing under review is there.
         guidance, line = read_instructions(policy, lambda path: _git_or_none(".", "cat-file", "blob", f"{base}:{path}"), base)
         notes.append(line)
+    from_linters: list[Finding] = []
+    for name in linters:  # before the model, which can take minutes
+        try:
+            found, line = read_sarif(name, files, top)
+        except (OSError, ValueError) as exc:
+            sys.exit(f"Couldn't use {name}: {exc}")
+        from_linters += found
+        notes.append(line)
     result = analyze(
         worktree=Worktree(top, no_build) if no_build else _local_worktree(policy, files, top, staged=staged),
         title="" if staged else _git(".", "log", "-1", "--no-show-signature", "--format=%s").strip(),
@@ -315,27 +340,30 @@ def local_review(base: str, *, make_model=model_from_policy, no_build: str = "",
     )
     result.check_notes += not_read("Git shows", files, contents, policy) + notes + (lookup.notes() if isinstance(lookup, _LookupBudget) else [])
     result.check_notes += _model_notes(result)
+    if from_linters:  # not `extra_findings`, which can be put to the model: this text comes from anywhere
+        assign_fingerprints(from_linters, files, contents)
+        result.findings = rank(dedupe(result.findings + from_linters))
     return result, files, contents, model
 
 
 def _model_notes(result) -> list[str]:
     """What the model didn't read of a local review, so "No findings" isn't
-    taken for all of it. That no call was answered is the caller's to say."""
-    from stratum_open.runner import lost_replies, not_sent
+    taken for all of it. That no call, or no chunked one, was answered is the
+    caller's to say."""
+    from stratum_open.runner import lost_replies, not_sent, read_in_part
 
     review, large = result.review, result.large
-    if review is None:
+    if review is None or review.calls and not result.answered:
         return []
     parts = [review, large] if large else [review]
-    lines = lost_replies(sum(part.failed_calls for part in parts) if review.ran else 0,
+    # A file read in a call of its own was read, or at least the part that fits in one.
+    alone = set(large.reviewed) if large else set()
+    lines = lost_replies(sum(part.failed_calls for part in parts) if review.ran or result.unread - alone else 0,
                          sum(call.get("pass") != "synthesis" for part in parts for call in part.calls),
-                         sum(part.salvaged_calls for part in parts),
+                         sum(part.salvaged_calls for part in parts), review.unplaced,
                          covered=not review.failed_calls and not (large and large.unread & result.unread))
-    if review.ran or not review.calls:  # no calls: all of it was past the size limit, or there was nothing to send
-        clipped, omitted = review.packed.clipped, review.packed.omitted
-        # A file read in a call of its own was read, or at least the part that fits in one.
-        alone = {f.path: f.clipped for f in large.files if f.status == "reviewed"} if large else {}
-        lines += not_sent([p for p in clipped + omitted if alone.get(p, p in clipped)], [p for p in omitted if p not in alone])
+    omitted = review.packed.omitted if review.packed else []  # None after a bug of ours
+    lines += not_sent(read_in_part(review, large), [p for p in omitted if p not in alone])
     return lines
 
 
@@ -629,13 +657,32 @@ def _data(args) -> int:
 
 
 def _serve(args) -> int:
+    import socket
     from socketserver import ThreadingMixIn
     from wsgiref.simple_server import WSGIServer, make_server
 
-    from stratum_open.app import from_env
+    from stratum_open.app import REQUEST_LIMIT, from_env
 
     class Threaded(ThreadingMixIn, WSGIServer):
         daemon_threads = True
+
+        def finish_request(self, request, client_address):
+            # Not the handler's `timeout`: every byte starts that again, and it ends in a traceback.
+            # This ends the request as if the client had hung up.
+            def hang_up():
+                try:
+                    request.shutdown(socket.SHUT_RD)
+                except OSError:  # the client already has
+                    pass
+
+            timer = threading.Timer(REQUEST_LIMIT, hang_up)
+            timer.start()
+            try:
+                super().finish_request(request, client_address)
+            except ConnectionError:  # the client is gone; no traceback for that either
+                pass
+            finally:
+                timer.cancel()
 
     server = make_server(args.host, args.port, from_env(), server_class=Threaded)
     print(f"Stratum App listening on http://{args.host}:{args.port}/webhook")

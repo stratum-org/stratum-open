@@ -1,0 +1,34 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4343,
+ "head": "feb51ec8b4cd108ab91379a972dba4c6fceba5b7",
+ "stratum": "merged, other",
+ "weight": 7.0667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4343,
+  "title": "tests: test_example_pictures_linked names pictures with / on Windows too",
+  "outcome": "merged",
+  "closed_at": "2026-11-22T16:26:04Z",
+  "head": "feb51ec8b4cd108ab91379a972dba4c6fceba5b7",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": 0.05,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 3,
+  "deletions": 3,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4343"
+ },
+ "requests": 7,
+ "log": []
+}

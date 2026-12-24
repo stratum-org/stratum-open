@@ -1,0 +1,33 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9088,
+ "head": "1acfd639c8c7eb0eddcdd56522fb579e2ef825fd",
+ "stratum": "merged, first",
+ "weight": 1.6667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 9088,
+  "title": "virtio-devices: fix VirtioPciCfgCap window offset and boundary access",
+  "outcome": "merged",
+  "closed_at": "2026-10-23T11:46:15Z",
+  "head": "1acfd639c8c7eb0eddcdd56522fb579e2ef825fd",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.59,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 114,
+  "deletions": 20,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9088"
+ },
+ "requests": 6,
+ "log": []
+}

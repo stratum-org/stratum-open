@@ -1,0 +1,34 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36800,
+ "head": "53e997e41f888ba211bda5d3a9168da3aad58bc0",
+ "stratum": "merged, first",
+ "weight": 1.2,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36800,
+  "title": "net: parse NAT-PMP result code as 16-bit BE in PCP fallback",
+  "outcome": "merged",
+  "closed_at": "2026-12-06T12:50:43Z",
+  "head": "53e997e41f888ba211bda5d3a9168da3aad58bc0",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.08,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 29,
+  "deletions": 1,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36800"
+ },
+ "requests": 6,
+ "log": []
+}

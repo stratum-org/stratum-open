@@ -1,0 +1,34 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13533,
+ "head": "6fe306e4f840a427a4cfc8b53c2856abe4d143f5",
+ "stratum": "merged, other",
+ "weight": 2.3667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13533,
+  "title": "Internal: Await streamed Lambda test handler cleanup",
+  "outcome": "merged",
+  "closed_at": "2026-11-23T08:16:58Z",
+  "head": "6fe306e4f840a427a4cfc8b53c2856abe4d143f5",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.82,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 76,
+  "deletions": 4,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13533"
+ },
+ "requests": 6,
+ "log": []
+}

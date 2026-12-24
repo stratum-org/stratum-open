@@ -1,0 +1,34 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13428,
+ "head": "7b21dcc7310549a4a75255ed8a86ed7c3495f5e9",
+ "stratum": "merged, other",
+ "weight": 2.3667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13428,
+  "title": "`@remotion/studio`: Preserve invalid JSON drafts across unchanged prop refreshes",
+  "outcome": "merged",
+  "closed_at": "2026-11-16T07:22:18Z",
+  "head": "7b21dcc7310549a4a75255ed8a86ed7c3495f5e9",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.42,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 182,
+  "deletions": 4,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13428"
+ },
+ "requests": 6,
+ "log": []
+}

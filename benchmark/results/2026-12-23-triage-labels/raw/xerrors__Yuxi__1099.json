@@ -1,0 +1,35 @@
+{
+ "repo": "xerrors/Yuxi",
+ "pr": 1099,
+ "head": "b3cfbe282d5af8677e4768e7bc554d2b78b37129",
+ "stratum": "declined",
+ "weight": 1.0667,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 1099,
+  "title": "feat: \u652f\u6301 Excel \u9884\u89c8\u5e76\u4f18\u5316 Office \u6587\u4ef6\u7f13\u5b58\u4e0e\u52a0\u8f7d",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-10T11:56:58Z",
+  "head": "b3cfbe282d5af8677e4768e7bc554d2b78b37129",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -6.37,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 1396,
+  "deletions": 94,
+  "files": 32,
+  "note": "",
+  "url": "https://github.com/xerrors/Yuxi/pull/1099"
+ },
+ "requests": 26,
+ "log": []
+}

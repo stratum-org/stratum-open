@@ -1,0 +1,35 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36899,
+ "head": "f88ca1afb60458ee25525ad4b9ebb59aba4e3a2b",
+ "stratum": "declined",
+ "weight": 1.5667,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 36899,
+  "title": "test: cover null output validation in raw transactions",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-17T08:55:06Z",
+  "head": "f88ca1afb60458ee25525ad4b9ebb59aba4e3a2b",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -0.05,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36899"
+ },
+ "requests": 7,
+ "log": []
+}

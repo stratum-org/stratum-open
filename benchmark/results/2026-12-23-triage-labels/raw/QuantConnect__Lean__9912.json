@@ -1,0 +1,33 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 9912,
+ "head": "be14f467a87169793a62b313f9f73f4c1ac1e49d",
+ "stratum": "merged, other",
+ "weight": 1.0,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 9912,
+  "title": "Hide FundamentalProperty and the Get methods taking it from the stubs",
+  "outcome": "merged",
+  "closed_at": "2026-10-16T18:27:05Z",
+  "head": "be14f467a87169793a62b313f9f73f4c1ac1e49d",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [],
+  "score": -4.15,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 6,
+  "deletions": 0,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/9912"
+ },
+ "requests": 5,
+ "log": []
+}

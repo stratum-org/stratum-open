@@ -1,0 +1,36 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27832,
+ "head": "63423c3add74b49e51fc05548baf7feb6e5abd6e",
+ "stratum": "merged, first",
+ "weight": 1.8,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 27832,
+  "title": "Fix job name combobox decoration flickering on hover",
+  "outcome": "merged",
+  "closed_at": "2026-11-22T14:11:07Z",
+  "head": "63423c3add74b49e51fc05548baf7feb6e5abd6e",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #27822."
+  ],
+  "score": 0.66,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   27822
+  ],
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27832"
+ },
+ "requests": 6,
+ "log": []
+}

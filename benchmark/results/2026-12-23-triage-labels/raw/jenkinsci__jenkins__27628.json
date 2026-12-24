@@ -1,0 +1,34 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27628,
+ "head": "bd74fd08d12aefddc1ce42bb95cc132d8100d197",
+ "stratum": "merged, other",
+ "weight": 1.7,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 27628,
+  "title": "Use Open Test Reporting for realtime test results",
+  "outcome": "merged",
+  "closed_at": "2026-11-09T12:14:44Z",
+  "head": "bd74fd08d12aefddc1ce42bb95cc132d8100d197",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.15,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 26,
+  "deletions": 1,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27628"
+ },
+ "requests": 6,
+ "log": []
+}

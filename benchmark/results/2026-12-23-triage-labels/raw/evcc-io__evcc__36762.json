@@ -1,0 +1,36 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36762,
+ "head": "cfbeb36017324bf468ba3f9415b82a8465d3e220",
+ "stratum": "merged, other",
+ "weight": 2.9,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 36762,
+  "title": "Energy: stacked bars for consumption, treemap for groups",
+  "outcome": "merged",
+  "closed_at": "2026-11-30T18:55:13Z",
+  "head": "cfbeb36017324bf468ba3f9415b82a8465d3e220",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #36662.",
+   "Changes tests."
+  ],
+  "score": -5.53,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   36662
+  ],
+  "additions": 613,
+  "deletions": 792,
+  "files": 46,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36762"
+ },
+ "requests": 6,
+ "log": []
+}

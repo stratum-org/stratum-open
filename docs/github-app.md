@@ -66,7 +66,11 @@ sequenceDiagram
 
 If you push again while a review waits its turn, the new push takes its place. `STRATUM_WORKERS` (2 by default) sets how many jobs run at once.
 
+*(after 0.3.0)* An edited title or description [updates the label](triage.md#when-someone-edits-the-description), without the model. If a review of the PR is running, that waits until it's done.
+
 **The queue is in memory.** Reviews that are waiting when you restart the server are lost. Comment `/stratum review` on those PRs. For the same reason, if you use another WSGI server with `stratum_open.app:application`, run it with one process.
+
+*(after 0.3.0)* The server hangs up on a request that hasn't arrived in full after 30 seconds. GitHub waits no longer than that for an answer. Another WSGI server needs a limit of its own.
 
 ## See or delete what's stored
 

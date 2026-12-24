@@ -1,0 +1,31 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 35692,
+ "head": "2272c5c8a5db99c2cdbecc510dce17f7fbb33f2a",
+ "stratum": "merged, other",
+ "weight": 2.9,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 35692,
+  "title": "UI: use vehicle limits for charging phase indicators",
+  "outcome": "merged",
+  "closed_at": "2026-11-03T09:11:43Z",
+  "head": "2272c5c8a5db99c2cdbecc510dce17f7fbb33f2a",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -3.7,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 28,
+  "deletions": 1,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/35692"
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,33 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 601,
+ "head": "805fc887b8f9a83821fbb00386156f8fb40f281f",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 601,
+  "title": "Add jsonlogic skill",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-09-26T04:10:23Z",
+  "head": "805fc887b8f9a83821fbb00386156f8fb40f281f",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -4.6,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 127,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/601"
+ },
+ "requests": 6,
+ "log": []
+}

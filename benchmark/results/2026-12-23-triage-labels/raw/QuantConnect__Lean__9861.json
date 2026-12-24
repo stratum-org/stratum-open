@@ -1,0 +1,31 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 9861,
+ "head": "a6216f0ff327c6f540acba6888cbc468aee51e48",
+ "stratum": "merged, other",
+ "weight": 1.0,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 9861,
+  "title": "fix: avoid decimal overflow in portfolio statistics alpha",
+  "outcome": "merged",
+  "closed_at": "2026-10-02T16:17:23Z",
+  "head": "a6216f0ff327c6f540acba6888cbc468aee51e48",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -3.36,
+  "findings": {},
+  "ci": "pending",
+  "linked_issues": [],
+  "additions": 21,
+  "deletions": 1,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/9861"
+ },
+ "requests": 6,
+ "log": []
+}

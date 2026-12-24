@@ -1,0 +1,34 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36613,
+ "head": "64cf455b481d36182957bdcfcae7c411a7879897",
+ "stratum": "merged, first",
+ "weight": 1.2,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 36613,
+  "title": "test: add getblockfilter test coverage for header-only blocks",
+  "outcome": "merged",
+  "closed_at": "2026-11-06T13:27:24Z",
+  "head": "64cf455b481d36182957bdcfcae7c411a7879897",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -0.55,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 15,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36613"
+ },
+ "requests": 7,
+ "log": []
+}

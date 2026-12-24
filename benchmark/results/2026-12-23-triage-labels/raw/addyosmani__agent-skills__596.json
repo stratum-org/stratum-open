@@ -1,0 +1,33 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 596,
+ "head": "be49649df7fc2a5a3083aabc853e10a0eadf2ff3",
+ "stratum": "merged, other",
+ "weight": 3.4333,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 596,
+  "title": "test(evals): pilot claude plugin eval on code-review-and-quality",
+  "outcome": "merged",
+  "closed_at": "2026-09-23T03:58:33Z",
+  "head": "be49649df7fc2a5a3083aabc853e10a0eadf2ff3",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.1,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 84,
+  "deletions": 0,
+  "files": 8,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/596"
+ },
+ "requests": 6,
+ "log": []
+}

@@ -66,6 +66,10 @@ class FakeGitHubServer:
         self.compare: dict[tuple[str, str], list[dict[str, Any]] | None] = {}
         self.commits_by_author: dict[str, list[dict[str, Any]]] = {}
         self.closing_issues: dict[int, list[int]] = {}
+        self.issue_ends: dict[int, tuple[str, str]] = {}  # a closed issue -> its GraphQL stateReason and closedAt
+        self.mergeable: dict[int, list[str]] = {}  # PR -> what GraphQL's `mergeable` says each time it's asked, the last one from then on
+        # PR -> each reviewer's last approval or request for changes: "state", "login", and maybe "at", "commit" (its head) and "writes" (True)
+        self.opinions: dict[int, list[dict[str, Any]]] = {}
         self.closed: list[int] = []
         self.refuse_resolve = False  # what an Actions token gets
         self.installations: list[dict[str, Any]] = [{"id": 1}]
@@ -464,6 +468,7 @@ def _handler(fake: FakeGitHubServer) -> type[BaseHTTPRequestHandler]:
                 return (200, run, {}) if run else None
             if m := re.fullmatch(f"{r}/commits/([^/]+)/check-runs", path):
                 runs = fake.ci_runs.get(m.group(1), []) + [run for run in fake.check_runs if run.get("head_sha") == m.group(1)]
+                runs = [run for run in runs if run["name"] == query.get("check_name", run["name"])]
                 return 200, {"total_count": len(runs), "check_runs": runs}, {}
             if re.fullmatch(f"{r}/actions/runs", path):
                 runs = [run for run in fake.workflow_runs.get(query.get("head_sha", ""), [])
@@ -687,7 +692,7 @@ def _handler(fake: FakeGitHubServer) -> type[BaseHTTPRequestHandler]:
                             "errors": [{"type": "NOT_FOUND", "message": f"Could not resolve to a PullRequest with the number of {number}."}]}
                 nodes = [{"number": n, "repository": {"nameWithOwner": fake.repo}} for n in fake.closing_issues.get(number, [])]
                 return {"data": {"repository": {"pullRequest": {"closingIssuesReferences": {"nodes": nodes}}}}}
-            if "reviewThreads" in query:
+            if "reviewThreads" in query and "pullRequests(" not in query:
                 number = variables.get("number")
                 if number not in fake.pulls:
                     return {"data": {"repository": {"pullRequest": None}},
@@ -723,12 +728,21 @@ def _handler(fake: FakeGitHubServer) -> type[BaseHTTPRequestHandler]:
                 start = int(variables.get("cursor") or 0)
                 has_next = start + first < len(pulls)
                 nodes = [{"number": p["number"], "title": p["title"], "isDraft": p["draft"], "author": self._gql_author(p.get("user")),
+                          "createdAt": p["created_at"], "headRefOid": p["head"]["sha"], "mergeable": self._mergeable(p["number"]),
+                          "reviewThreads": {"nodes": [{"isResolved": t["isResolved"], "isOutdated": False} for t in self._threads(p["number"])[-20:]]},
+                          "latestOpinionatedReviews": {"nodes": [
+                              {"state": o["state"], "submittedAt": o.get("at", "2026-01-02T00:00:00Z"), "author": self._gql_author({"login": o["login"]}),
+                               "commit": {"oid": o.get("commit", p["head"]["sha"])}}
+                              for o in fake.opinions.get(p["number"], []) if o.get("writes", True) or "writersOnly:true" not in query]},
                           "comments": self._gql_comments(p["number"], query, None),
-                          "closingIssuesReferences": {"nodes": [{"number": n, "repository": {"nameWithOwner": fake.repo}}
-                                                                for n in fake.closing_issues.get(p["number"], [])]}}
+                          "closingIssuesReferences": {"nodes": [
+                              dict(zip(("stateReason", "closedAt"), fake.issue_ends.get(n, (None, None))), number=n, repository={"nameWithOwner": fake.repo})
+                              for n in fake.closing_issues.get(p["number"], [])]}}
                          for p in pulls[start:start + first]]
                 return {"data": {"repository": {"pullRequests": {
                     "pageInfo": {"hasNextPage": has_next, "endCursor": str(start + first) if has_next else None}, "nodes": nodes}}}}
+            if again := re.findall(r"p(\d+):pullRequest\(number:\1\)\{mergeable\}", query):  # PRs whose `mergeable` was UNKNOWN
+                return {"data": {"repository": {f"p{n}": {"mergeable": self._mergeable(int(n))} for n in again}}}
             if "pullRequest(" in query and "comments(" in query:  # a later page of one PR's comments
                 number = variables.get("number")
                 if number not in fake.pulls:
@@ -736,6 +750,10 @@ def _handler(fake: FakeGitHubServer) -> type[BaseHTTPRequestHandler]:
                             "errors": [{"type": "NOT_FOUND", "message": f"Could not resolve to a PullRequest with the number of {number}."}]}
                 return {"data": {"repository": {"pullRequest": {"comments": self._gql_comments(number, query, variables.get("cursor"))}}}}
             return {"data": None, "errors": [{"message": "unsupported query in the fake"}]}
+
+        def _mergeable(self, number: int) -> str:
+            says = fake.mergeable.get(number, ["MERGEABLE"])
+            return says.pop(0) if len(says) > 1 else says[0]
 
         def _gql_comments(self, number: int, query: str, cursor: str | None) -> dict[str, Any]:
             first = int(re.search(r"comments\(first:(\d+)", query).group(1))
@@ -756,7 +774,8 @@ def _handler(fake: FakeGitHubServer) -> type[BaseHTTPRequestHandler]:
             return threads
 
         def _gql_comment(self, comment: dict[str, Any]) -> dict[str, Any]:
-            return {"databaseId": comment["id"], "body": comment.get("body") or "", "author": self._gql_author(comment.get("user"))}
+            return {"databaseId": comment["id"], "body": comment.get("body") or "", "createdAt": comment.get("created_at"),
+                    "author": self._gql_author(comment.get("user"))}
 
         def _gql_author(self, user: dict[str, Any] | None) -> dict[str, Any] | None:
             if not user:

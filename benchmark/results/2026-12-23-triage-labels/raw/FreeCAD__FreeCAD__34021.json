@@ -1,0 +1,35 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34021,
+ "head": "4006ae083fbdfffed68e1fa3b767ce0d7eb7654c",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 34021,
+  "title": "Sketcher: do not mark the document modified when merely opening a sketch",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-01T09:01:12Z",
+  "head": "4006ae083fbdfffed68e1fa3b767ce0d7eb7654c",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #34015."
+  ],
+  "score": -3.2,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   34015
+  ],
+  "additions": 127,
+  "deletions": 0,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34021"
+ },
+ "requests": 8,
+ "log": []
+}

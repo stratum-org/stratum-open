@@ -1,0 +1,33 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9431,
+ "head": "644f92117e0b7214dcb1f6e216f8c0e14335d8e9",
+ "stratum": "merged, first",
+ "weight": 1.6667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 9431,
+  "title": "virtio-devices: iommu: Use range lookup for UNMAP",
+  "outcome": "merged",
+  "closed_at": "2026-11-18T21:54:16Z",
+  "head": "644f92117e0b7214dcb1f6e216f8c0e14335d8e9",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -4.34,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 362,
+  "deletions": 21,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9431"
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,37 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 570,
+ "head": "b3306610021def59d28687f75719b729af541955",
+ "stratum": "merged, other",
+ "weight": 2.4667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 570,
+  "title": "Theme: a Schedule option, dark between two times you set",
+  "outcome": "merged",
+  "closed_at": "2026-12-03T06:13:31Z",
+  "head": "b3306610021def59d28687f75719b729af541955",
+  "key": "needs_human",
+  "reasons": [
+   "Coding-agent instructions changed (`CLAUDE.md`)."
+  ],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -5.84,
+  "findings": {
+   "agents/instructions": 1
+  },
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 213,
+  "deletions": 57,
+  "files": 36,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/570"
+ },
+ "requests": 6,
+ "log": []
+}

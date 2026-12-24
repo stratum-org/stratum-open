@@ -1,0 +1,33 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4240,
+ "head": "d4486964d9e320e63e442c00d23846b2aaccce82",
+ "stratum": "merged, first",
+ "weight": 8.6,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4240,
+  "title": "examples: MOOQ0 on Android TV 10 firmware 3487, and its Input button",
+  "outcome": "merged",
+  "closed_at": "2026-11-20T12:45:54Z",
+  "head": "d4486964d9e320e63e442c00d23846b2aaccce82",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.39,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 22,
+  "deletions": 1,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4240"
+ },
+ "requests": 6,
+ "log": []
+}

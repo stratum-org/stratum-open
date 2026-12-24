@@ -16,6 +16,7 @@ from __future__ import annotations
 import ast
 import codecs
 import functools
+import itertools
 import re
 import warnings
 
@@ -27,6 +28,10 @@ PYTHON = {".py"}
 JAVASCRIPT = {".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts"}
 SQL_HOSTS = PYTHON | JAVASCRIPT | {".go", ".java", ".kt", ".scala", ".rb", ".php", ".cs", ".rs"}
 DOCS = {".md", ".markdown", ".rst", ".txt", ".adoc"}
+# The `/* */` comments a line starts with, and the end of one from the line above, in the languages that have them:
+# code can follow, as in `/* istanbul ignore next */ eval(x)`.
+_ENDED_COMMENTS = re.compile(r"\s*+(?:\*/|\*.*?\*/)?+(?:\s*/\*.*?\*/)*+")
+_BLOCK_COMMENTS = SQL_HOSTS - PYTHON - {".rb"}
 # A line longer than this was generated (a minified bundle, a data URI), not written: only the
 # secret scan runs on it. The other rules' findings there are noise, and their cost grows with it.
 MAX_LINE = 5000
@@ -37,13 +42,16 @@ def scope(path: str) -> frozenset[str]:
     The eval and shell rules know Python and JavaScript, and the SQL rule
     reads Ruby and PHP strings its own way, so those are told apart. Go's shell
     rule isn't listed: it's off by default, and here it would have the other
-    rules read the whole of a file renamed to Go from another language."""
+    rules read the whole of a file renamed to Go from another language. Nor is
+    Kotlin's `$name` in SQL, for the same reason: many are converted from Java."""
     ext, test = extension(path), is_test_path(path)
     rules: set[str] = set()
     if not _TEMPLATE_FILE.search(basename(path).lower()):
         rules.add("secret/token")
         if not test:
             rules.add("secret/assigned")
+            if _ENV_FILE.match(path):
+                rules.add("secret/unquoted")
     if not test:
         language = "python" if ext in PYTHON else "javascript" if ext in JAVASCRIPT else None
         if language:
@@ -55,9 +63,12 @@ def scope(path: str) -> frozenset[str]:
     return frozenset(rules)
 
 
-def check(files: list[FileDiff], contents: dict[str, str] | None = None, *, go_shell: bool = False) -> list[Finding]:
+def check(files: list[FileDiff], contents: dict[str, str] | None = None, *, go_shell: bool = False,
+          failed: set[str] | None = None) -> list[Finding]:
     """`go_shell`: read Go for shell commands too. Off by default: about two in
-    three of those it finds in public code are true, but nothing to act on."""
+    three of those it finds in public code are true, but nothing to act on.
+    `failed` gets the JavaScript files with an `exec()` that may be
+    child_process's, when the diff doesn't show and there's no text to say."""
     findings: list[Finding] = []
     for file in files:
         added = checked_lines(file, contents, scope)
@@ -78,12 +89,16 @@ def check(files: list[FileDiff], contents: dict[str, str] | None = None, *, go_s
             # The file's text can be a push behind the diff: trim only a line the two agree on.
             if number in starts and lines.get(number) == text:
                 text = text[starts[number]:]
+            if ext in _BLOCK_COMMENTS:
+                text = _ENDED_COMMENTS.sub("", text, count=1)
             if not text.strip() or is_comment(text) or len(text) > MAX_LINE:
                 continue
             if not test:
                 findings.extend(_eval(file.path, number, text, ext))
                 if go_shell or ext != ".go":
-                    findings.extend(_shell(file.path, number, text, ext, code_lines, child_process))
+                    findings.extend(shell := _shell(file.path, number, text, ext, code_lines, child_process))
+                    if failed is not None and ext in JAVASCRIPT and not whole and not shell and _shell(file.path, number, text, ext, code_lines, True):
+                        failed.add(file.path)
                 if ext in SQL_HOSTS:
                     findings.extend(_sql(file.path, number, text, ext, own_sql_tag))
             if ext not in DOCS and not test:
@@ -144,21 +159,56 @@ _TOKENS = (
 _PRIVATE_KEY = re.compile(r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----")
 _KEY_BODY = re.compile(r"[A-Za-z0-9+/=]{40,}")
 
-# A name ending in api key / token / password / secret, given a quoted value. The run in the type
-# between them is possessive (`*+`): a space fits it and the `\s*` after it, and trying every split
-# of a long run of spaces takes quadratic time.
+# A name ending in api key / token / password / secret, given a quoted value. A type can stand between them, as in Rust
+# (`: &'static str`) and Go (` string`). The run in it is possessive (`*+`): a space fits it and the `\s*` after it, and
+# trying every split of a long run of spaces takes quadratic time. An f-string with a `{` in it, or a `$` in Scala, is
+# filled in when it runs, so it isn't read.
+_NAME = r"(?P<name>[a-z0-9_.-]*?(?:api[_-]?key|secret[_-]?key|access[_-]?key|private[_-]?key|token|passw(?:or)?d|secret))"
 _ASSIGNED = re.compile(
-    r"""(?ix)
+    rf"""(?ix)
     (?<![\w.-])["']?
-    (?P<name>[a-z0-9_.-]*?(?:api[_-]?key|secret[_-]?key|access[_-]?key|private[_-]?key|token|passw(?:or)?d|secret))
+    {_NAME}
     ["']?\]?\s*
-    (?::\s*[a-z_][\w\[\]., |]*+\s*(?==))?
-    (?:=>|:=|=|:)\s*
-    [rbu]?(?P<q>["'])(?P<value>[^"'\s]{8,})(?P=q)
+    (?::\s*&?(?:'\w+\s+)?[a-z_\[][\w\[\]., |]*+\s*(?==)|(?<=\s)string\s*(?==))?
+    (?:=>|:=|=|:)[\s(]*
+    (?!r?fr?["'][^"'\s]*[{{$])[rbuf]{{0,2}}(?P<q>["'`])(?P<value>(?:(?!(?P=q))[^"'\s]){{8,}})(?P=q)
     """
 )
+# The files that need no quotes: a `.env`, and a Dockerfile, whose ENV can have a space for the `=`. In one made for
+# examples, tests or development (`.env.dev`, `examples/`), a password is there to be shared. `.env.local` is read:
+# it's where people keep their own keys, and it isn't meant to be committed.
+_ENV_FILE = re.compile(
+    r"(?i)(?!(?:.*[/._-])?(?:examples?|samples?|templates?|tpl|dist|defaults?|demos?|docs?|mocks?|test(?:s|ing)?|e2e|ci"
+    r"|dev(?:el(?:opment)?|container)?)(?:[/._-]|$))"
+    r"(?:.*/)?(?:[^/]*\.env(?:[._-][^/]*)?|\.envrc|(?:[^/]*\.)?(?:docker|container)file(?:[._-][^/]*)?)$"
+)
+# Left out: the names whose values a frontend's build puts in its pages, the keys that Stripe, Mapbox and PostHog give out
+# for a page to carry, and the key a new Django project starts with.
+# After `TOKEN= SHA=3f7a...` the token is empty: the value is the next name's.
+_UNQUOTED = re.compile(
+    rf"""(?ix)
+    (?:(?P<env>^\s*env\s+)|^\#+|(?<!\S))
+    (?!\w*public_|vite_|react_app_|vue_app_|nuxt_env_|gatsby_|storybook_|mix_)
+    {_NAME}(?:\s*=(?!\s+\w+=[^\s=])\s*|(?(env)\s+["']?|(?!)))
+    (?P<q>)(?P<value>(?!pk[._]|phc_|django-insecure-)[^\s"'`]+)(?(env)["']?)(?!\S)
+    """
+)
+# The words of a password, also with digits for letters (`P@ssw0rd`): they don't make the rest of it any harder to guess.
+_PASSWORD_WORDS = re.compile(r"(?i)p[a4@][s5$]{2}(?:w[o0]rd)?|s[e3]cr[e3]t")
+_SWITCH = re.compile(r"(?<=[a-z])(?=[A-Z\d])|(?<=[A-Z])(?=\d)|(?<=\d)(?=[A-Za-z])")
+# Where backticks hold a string. Elsewhere, and in a comment, they hold a command, a name or a bit of code, and in Go
+# often a field's name (`aws_secret_access_key`), so one that's only words isn't a secret at any length.
+# A line that was generated isn't read for them: finding out for each whether it's code takes quadratic time.
+_BACKTICKS = JAVASCRIPT | {".go"}
 _PLACEHOLDER = re.compile(
     r"(?i)change[_-]?me|example|dummy|test|sample|placeholder|your|fake|redacted|xxx|\*{3}|\.{3}|[<>]|\$\{|\{\{|%\(|%s|^\$"
+    # Made to be committed: a value that SOPS, dotenvx or Jasypt has encrypted, and the name of a secret in AWS.
+    r"|^enc(?:rypted)?[\[(:]|^arn:"
+    # The address of an Ethereum token's contract.
+    r"|^0x[\da-f]{40}$"
+    # Keys for a developer's machine, the same for everybody: the first of the chain that Hardhat and Anvil run, and
+    # those of Azurite, the Supabase CLI and reCAPTCHA's tests.
+    r"|ac0974bec39a17e3|59c6995e998f97a5|5de4111afa1a4b94|^Eby8vdM02xNOcqFl|^sb_secret_N7UND0|^6LeIxAcTAAAAAGG-"
 )
 # What a language fills in when it reads a double-quoted string. A `$` after a backslash or another `$`
 # is only a `$`, and so is one before a digit outside a shell.
@@ -178,9 +228,14 @@ _TEMPLATE_FILE = re.compile(r"\.(?:example|sample|template|tmpl|dist)(?:\.|$)")
 def _secrets(path: str, number: int, text: str, lines: dict[int, str], test: bool) -> list[Finding]:
     if _TEMPLATE_FILE.search(basename(path).lower()):
         return []
-    kind = _token_kind(text) or _private_key(number, text, lines)
-    if kind is None and not test and not _ENV_LOOKUP.search(text):
-        for match in _ASSIGNED.finditer(text):
+    ext, kind = extension(path), _token_kind(text) or _private_key(number, text, lines)
+    if kind is None and not test:
+        for match in itertools.chain(_ASSIGNED.finditer(text), _UNQUOTED.finditer(text) if _ENV_FILE.match(path) else ()):
+            if match.group("q") == "`" and (ext not in _BACKTICKS or len(text) > MAX_LINE or is_comment(text)
+                                            or _WORDY.fullmatch(match.group("value")) or not _is_code(text, match.start("q"), ext)):
+                continue
+            if not match.group("q") and not _generated(match.group("value")):
+                continue
             if _real_value(match.group("value")) and _fixed(match.group("value"), match.group("q"), path):
                 kind = f"a hard-coded {_secret_word(match.group('name'))}"
                 break
@@ -220,11 +275,26 @@ def _private_key(number: int, text: str, lines: dict[int, str]) -> str | None:
 
 
 def _real_value(value: str) -> bool:
-    if _PLACEHOLDER.search(value) or len(set(value)) < 5:
+    if _PLACEHOLDER.search(value) or _ENV_LOOKUP.search(value) or len(set(value)) < 5:
         return False
-    if _WORDY.fullmatch(value) and len(value) < 20:
+    if _WORDY.fullmatch(value.strip("_")) and len(value.strip("_")) < 20:
         return False
     return not (value.startswith(("/", "./", "../", "~/")) or "://" in value)
+
+
+def _generated(value: str) -> bool:
+    """Whether a value without quotes was made by a program, not typed: it has 12 characters or more in a row that keep
+    switching between letters, capitals and digits. Names, paths, dates, a word with a number after it and digits in
+    order (`a1b2c3d4e5f6`) don't, and neither do most passwords people set for a database on their own machine. A file's
+    name can (`my-project-3f7a9c1e5b8d.json`), so a value with an extension is left out."""
+    if re.search(r"\.[a-z][a-z\d]{1,3}$", value):
+        return False
+    for part in re.split(r"[-_.:]", _PASSWORD_WORDS.sub("", value)):
+        digits = re.findall(r"\d+", part)
+        if (len(part) >= 12 and len(digits) > 1 and len(_SWITCH.findall(part)) * 4 >= len(part)
+                and not re.search("1234|4321|010203", "".join(digits))):
+            return True
+    return False
 
 
 def _fixed(value: str, quote: str, path: str) -> bool:
@@ -245,9 +315,8 @@ def _secret_word(name: str) -> str:
 
 # ── strings run as code ──────────────────────────────────────────────────
 
-_PY_EVAL = re.compile(r"(?<![\w.$])(?P<fn>eval|exec)\s*\(")
-_JS_EVAL = re.compile(r"(?<![\w.$])(?P<fn>eval)\s*\(|\bnew\s+(?P<ctor>Function)\s*\(")
-_DEFINES = re.compile(r"\b(?:def|function)\s+(?:eval|exec)\b")
+_PY_EVAL = re.compile(r"(?<![\w.$])(?<!\bdef )(?P<fn>eval|exec)\s*\(")
+_JS_EVAL = re.compile(r"(?<![\w.$])(?<!\bfunction )(?P<fn>eval)\s*\(|\bnew\s+(?P<ctor>Function)\s*\(")
 # A call whose first argument is a fixed string: nothing from outside gets in.
 _LITERAL_ARG = re.compile(r"""\(\s*[rRbBuU]?(?P<q>["'`])[^"'`{}%\\]*(?P=q)\s*[,)]""")
 # new Function() takes its code last, so every argument has to be fixed.
@@ -256,7 +325,7 @@ _ALL_LITERAL_ARGS = re.compile(r"""\((?:\s*(?P<q>["'`])[^"'`{}%\\]*(?P=q)\s*,)*\
 
 def _eval(path: str, number: int, text: str, ext: str) -> list[Finding]:
     pattern = _PY_EVAL if ext in PYTHON else _JS_EVAL if ext in JAVASCRIPT else None
-    if pattern is None or _DEFINES.search(text):
+    if pattern is None:
         return []
     for match in pattern.finditer(text):
         if not _is_code(text, match.start(), ext):
@@ -288,8 +357,7 @@ _PY_SHELL_CALL = re.compile(
     r"\b(?:os\.(?:system|popen)|subprocess\.(?:getoutput|getstatusoutput)|(?:asyncio\.)?create_subprocess_shell)\s*\("
 )
 _JS_CP_EXEC = re.compile(r"\b(?:child_process|childProcess|cp)\.exec(?:Sync)?\s*\(")
-# In a regex, `exec (` can be followed by `?:`, `\w` or `.*`, which start no argument (`\u0061` can).
-_JS_BARE_EXEC = re.compile(r"(?<![\w.$])exec(?:Sync)?\s*\((?!\?|\\[^u]|\.[*+])")
+_JS_BARE_EXEC = re.compile(r"(?<![\w.$])exec(?:Sync)?\s*\(")
 # Without the option the call still matches, up to the end of the line and with no group `on`, so a line of
 # thousands of calls is read once, not once for each.
 _JS_SHELL_OPTION = re.compile(r"\b(?:spawn|spawnSync|execFile|execFileSync)\s*\((?:.*\bshell\s*:\s*(?P<on>true)\b|.*)")
@@ -363,45 +431,63 @@ _COMMENT_MARKER = {**dict.fromkeys(PYTHON, "#"), **dict.fromkeys(JAVASCRIPT | {"
 def _is_code(text: str, pos: int, ext: str) -> bool:
     """Whether `pos` is code: not inside a string, and not after the line's
     comment marker (the first one that isn't inside a string)."""
-    if _in_string(text, pos):
+    if _in_string(text, pos, ext):
         return False
     marker = _COMMENT_MARKER.get(ext)
     if marker is None:
         return True
     start = text.find(marker)
-    for begin, end, _, _ in _strings(text):
+    for begin, end, _, _ in _strings(text, ext):
         if begin < start < end:
             start = text.find(marker, end)
     return not 0 <= start < pos
 
 
-def _in_string(text: str, pos: int) -> bool:
+def _in_string(text: str, pos: int, ext: str) -> bool:
     """Whether `pos` falls inside a string literal opened earlier on the line,
     including one that opens here and closes on a later line."""
-    return any(start < pos < end for start, end, _, _ in _strings(text))
+    return any(start < pos < end for start, end, _, _ in _strings(text, ext))
+
+
+# A regex in JavaScript, whose quotes and `//` open no string and no comment. After a name or a `)`, a `/` divides, and
+# a line can start with the `/>` that ends a tag.
+_REGEX = re.compile(
+    r"(?:^(?!/[>\s])|(?<=[(,=:\[!&|?{;])|(?<=[(,=:\[!&|?{;>] )|(?<=\breturn ))"
+    r"/(?![/*])(?:[^\\/\[]++|\\.|\[(?:[^\\\]]++|\\.)*+\])++/"
+)
+# What an f-string fills in, which can hold the string's own quote since Python 3.12, or a `{{`, which is only a `{`.
+_FIELD = re.compile(r"""\{\{|\{(?:[^{}"'\\]++|"[^"\\]*+"|'[^'\\]*+')*+\}""")
 
 
 @functools.lru_cache(maxsize=1)  # the checks ask about the same line several times in a row
-def _strings(text: str) -> tuple[tuple[int, int, str, str | None], ...]:
+def _strings(text: str, ext: str) -> tuple[tuple[int, int, str, str | None], ...]:
     """Every string literal on a line as (start, end, quote, body), from one
     left-to-right scan. A regex for this is easy to write and easy to get
     exponentially wrong: `\\.` and "any character" both match a backslash, and
     a minified line with thousands of escapes then backtracks for minutes. A
     quote left open (a docstring or string that continues on the next line)
     runs to the end of the line with a body of None: code after it is inside a
-    string, but there is no complete literal to read."""
+    string, but there is no complete literal to read. A JavaScript regex is
+    listed the same way."""
     found: list[tuple[int, int, str, str | None]] = []
     i, n = 0, len(text)
     while i < n:
         char = text[i]
+        if char == "/" and ext in JAVASCRIPT and (regex := _REGEX.match(text, i)):
+            found.append((i, regex.end(), char, None))
+            i = regex.end()
+            continue
         if char not in "\"'`":
             i += 1
             continue
         quote = text[i:i + 3] if text[i:i + 3] in ('"""', "'''") else char
         j = i + len(quote)
+        fills_in = _F_PREFIX.search(text, i - 2, i)
         while j < n:
             if text[j] == "\\":
                 j += 2
+            elif fills_in and (field := _FIELD.match(text, j)):
+                j = field.end()
             elif text.startswith(quote, j):
                 found.append((i, j + len(quote), quote, text[i + len(quote):j]))
                 i = j + len(quote)
@@ -537,7 +623,7 @@ def _calls_raw(body: str) -> bool:
 
 
 def _sql(path: str, number: int, text: str, ext: str, own_tag: bool = False) -> list[Finding]:
-    for start, end, quote, body in _strings(text):
+    for start, end, quote, body in _strings(text, ext):
         if body is None or not _SQL.search(body) or not (_SQL_UPPER.search(body) or _SQL_SIGNS.search(body)):
             continue
         before, after = text[:start], text[end:]
@@ -549,6 +635,8 @@ def _sql(path: str, number: int, text: str, ext: str, own_tag: bool = False) -> 
             )
             or (ext == ".rb" and quote == '"' and "#{" in body)
             or (ext == ".php" and quote == '"' and re.search(r"\$[A-Za-z_]", body))
+            # A name in capitals is a constant in Kotlin, most often a table's, and `\$` is only a `$`.
+            or (ext == ".kt" and quote in ('"', '"""') and re.search(r"(?<!\\)\$[a-z_]", body))
         )
         built = _AFTER.match(after) or _BEFORE.search(before) or (_FORMAT_CALL.search(before) and re.search(r"%[sdv]|\{\d*\}", body))
         if interpolated or built:

@@ -1,0 +1,36 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9140,
+ "head": "8a61771052ef10f46dfeeb58548a676c300ca97b",
+ "stratum": "merged, first",
+ "weight": 1.6667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 9140,
+  "title": "vm-migration: return an error instead of panicking on a bad range tab\u2026",
+  "outcome": "merged",
+  "closed_at": "2026-10-26T19:10:11Z",
+  "head": "8a61771052ef10f46dfeeb58548a676c300ca97b",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #9124."
+  ],
+  "score": -0.78,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   9124
+  ],
+  "additions": 20,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9140"
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,36 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7802,
+ "head": "f60b098eb2d4c8a7b2c8f159d1004c5986ddb12d",
+ "stratum": "merged, first",
+ "weight": 1.2,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 7802,
+  "title": "Add `undetermined-cipher-scenario-logic` feature flag (closes #7801)",
+  "outcome": "merged",
+  "closed_at": "2026-10-03T11:49:37Z",
+  "head": "f60b098eb2d4c8a7b2c8f159d1004c5986ddb12d",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #7801."
+  ],
+  "score": 0.61,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   7801
+  ],
+  "additions": 2,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7802"
+ },
+ "requests": 6,
+ "log": []
+}

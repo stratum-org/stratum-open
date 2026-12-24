@@ -125,18 +125,23 @@ _VERSION_ITEM = re.compile(r"""^\s*+-?\s*+\[?\s*+["']?3\.\d{1,2}(?:-dev)?["']?[\
 
 
 def unknown_name_findings(files: list[FileDiff], policy: Policy, repo_dir: str | None, *, contents: dict[str, str] | None = None,
-                          applied: bool = False) -> list[Finding]:
+                          applied: bool = False, failed: set[str] | None = None) -> list[Finding]:
     """`repo_dir`: the default branch's checkout. `contents`: a changed
     file's full new text, where the caller has it; without it the text is
     the checkout's with the diff applied. `applied`: the checkout already
-    holds the change (a local review of HEAD).
+    holds the change (a local review of HEAD). `failed` gets the files it was
+    to read and didn't.
 
     Off unless `checks.unknown_names` is set. It never raises: an error
     becomes the low finding the other checks give when one of them fails."""
-    if not policy.checks.unknown_names or not repo_dir or len(files) >= MAX_PR_FILES:
+    if not policy.checks.unknown_names:
+        return []
+    failed = failed if failed is not None else set()
+    failed.update(f.path for f in files)  # `_check` takes out the others
+    if not repo_dir or len(files) >= MAX_PR_FILES:
         return []
     try:
-        return _check(files, repo_dir, contents or {}, applied)[0]
+        return _check(files, repo_dir, contents or {}, applied, failed)[0]
     except Exception as exc:  # the review goes on without this check
         return [_failed("unknown names", exc)]
 
@@ -157,10 +162,12 @@ def _failed(name: str, exc: Exception) -> Finding:
     )
 
 
-def _check(files: list[FileDiff], repo_dir: str, contents: dict[str, str], applied: bool) -> tuple[list[Finding], Counter[str]]:
+def _check(files: list[FileDiff], repo_dir: str, contents: dict[str, str], applied: bool, failed: set[str] | None = None) -> tuple[list[Finding], Counter[str]]:
     """The findings, and how each name looked up came out (for the benchmark)."""
     changed = [f for f in files if f.status != "deleted" and not f.binary and f.path.endswith(".py") and f.additions
                and not any(part in SKIP_DIRS or part.startswith(".") for part in f.path.split("/")[:-1])]
+    failed = failed if failed is not None else set()
+    failed.intersection_update(f.path for f in changed)
     if not changed:
         return [], Counter()
     repo = _Repo(repo_dir, files, contents, applied)
@@ -169,6 +176,7 @@ def _check(files: list[FileDiff], repo_dir: str, contents: dict[str, str], appli
     missing: list[_Missing] = []
     for file in sorted(changed, key=lambda f: -f.additions)[:MAX_CHECKED]:
         missing.extend(_file_missing(repo, file))
+    failed -= repo.read
     return _report(repo, missing), repo.tally
 
 
@@ -396,6 +404,7 @@ class _Repo:
         self._providers: dict[str, set[str]] | None = None
         self._ceiling: int | None = None
         self.tally: Counter[str] = Counter()  # how each name looked for came out, for the benchmark
+        self.read: set[str] = set()  # the changed files looked through, whose text could be had and parsed
 
     def _walk(self) -> bool:
         seen = 0
@@ -724,6 +733,7 @@ def _missing_on(repo: _Repo, path: str, added: set[int], only: set[str] | None =
     repo.tally["file: " + ("read" if tree is not None else "doesn't parse" if text is not None else "no text")] += 1
     if tree is None:
         return []
+    repo.read.add(path)
     imports, chains = _uses(tree, added)
     if only is not None:
         imports = [use for use in imports if use[1].name in only]

@@ -1,0 +1,33 @@
+{
+ "repo": "xerrors/Yuxi",
+ "pr": 1012,
+ "head": "7957e7efe54feb6ec700ae5a7d04a6c78e192871",
+ "stratum": "merged, other",
+ "weight": 1.5667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 1012,
+  "title": "perf(agents): MCP \u5de5\u5177\u5e76\u53d1\u52a0\u8f7d\uff0c\u591a MCP server \u542f\u52a8\u8017\u65f6\u4ece sum \u964d\u5230 max",
+  "outcome": "merged",
+  "closed_at": "2026-09-10T16:06:33Z",
+  "head": "7957e7efe54feb6ec700ae5a7d04a6c78e192871",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [],
+  "score": -4.71,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 16,
+  "deletions": 3,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/xerrors/Yuxi/pull/1012"
+ },
+ "requests": 6,
+ "log": []
+}

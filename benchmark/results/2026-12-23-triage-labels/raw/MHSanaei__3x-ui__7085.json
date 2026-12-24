@@ -1,0 +1,31 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 7085,
+ "head": "e15307d43eb0d39dbe713009ea903f552e6fc240",
+ "stratum": "merged, first",
+ "weight": 4.9333,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 7085,
+  "title": "fix(clients): keep the mobile search/filter bar in view while scrolling",
+  "outcome": "merged",
+  "closed_at": "2026-11-24T09:59:48Z",
+  "head": "e15307d43eb0d39dbe713009ea903f552e6fc240",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -2.63,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 7,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/7085"
+ },
+ "requests": 6,
+ "log": []
+}

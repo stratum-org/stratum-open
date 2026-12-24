@@ -1,0 +1,33 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36317,
+ "head": "d9b7e3657971a5f8864d7ded3ce83f25ecb24869",
+ "stratum": "merged, other",
+ "weight": 2.9,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36317,
+  "title": "Monitor: replace first-wait nanosecond hack with a waited flag",
+  "outcome": "merged",
+  "closed_at": "2026-11-19T13:11:40Z",
+  "head": "d9b7e3657971a5f8864d7ded3ce83f25ecb24869",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -2.57,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 53,
+  "deletions": 7,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36317"
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,33 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 594,
+ "head": "6fa76fa090baab4f3c877c84cb00dc923336c1e7",
+ "stratum": "merged, other",
+ "weight": 3.4333,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 594,
+  "title": "fix(validator): reject frontmatter that is not valid YAML",
+  "outcome": "merged",
+  "closed_at": "2026-09-23T04:05:35Z",
+  "head": "6fa76fa090baab4f3c877c84cb00dc923336c1e7",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.82,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 172,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/594"
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,34 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4279,
+ "head": "02bd1f3699aaa6ba68ccd6b8fc67069baf646138",
+ "stratum": "merged, other",
+ "weight": 7.0667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4279,
+  "title": "tools: the logkit note counts the TCL lists that disable it, and a test holds the share",
+  "outcome": "merged",
+  "closed_at": "2026-11-22T16:26:04Z",
+  "head": "02bd1f3699aaa6ba68ccd6b8fc67069baf646138",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.54,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 57,
+  "deletions": 1,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4279"
+ },
+ "requests": 8,
+ "log": []
+}

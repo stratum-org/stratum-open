@@ -138,7 +138,10 @@ class Triage:
     ready_min_evidence: int = 0
     require_linked_issue: bool = False
     close_without_issue: bool = False
+    require_sections: tuple[str, ...] = ()  # headings a description needs, each with an answer under it
+    contributor_note: str = ""  # shown in the summary of a PR that's "needs work" or "low effort", as it's written
     queue: bool = True  # the Action keeps an issue listing every open PR, sorted
+    overlapping_prs: bool = False  # the queue names the open PRs by others that change the same lines
     agent_prs: AgentPRs = field(default_factory=AgentPRs)
 
 

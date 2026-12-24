@@ -1,0 +1,33 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 7143,
+ "head": "3bf220e274f53b0694c73705d660e427ea5b92bb",
+ "stratum": "merged, other",
+ "weight": 5.0,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 7143,
+  "title": "feat(wireguard): support multiple devices per client",
+  "outcome": "merged",
+  "closed_at": "2026-11-24T18:46:16Z",
+  "head": "3bf220e274f53b0694c73705d660e427ea5b92bb",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -9.2,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 4489,
+  "deletions": 196,
+  "files": 72,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/7143"
+ },
+ "requests": 6,
+ "log": []
+}

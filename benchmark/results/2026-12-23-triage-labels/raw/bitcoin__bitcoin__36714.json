@@ -1,0 +1,33 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36714,
+ "head": "7a840e29205e1383af33c4f51693e0dc44c2a9c7",
+ "stratum": "merged, other",
+ "weight": 7.3,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 36714,
+  "title": "net_processing: remove m_wtxid_relay_peers",
+  "outcome": "merged",
+  "closed_at": "2026-10-31T16:59:49Z",
+  "head": "7a840e29205e1383af33c4f51693e0dc44c2a9c7",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.55,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 0,
+  "deletions": 7,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36714"
+ },
+ "requests": 6,
+ "log": []
+}

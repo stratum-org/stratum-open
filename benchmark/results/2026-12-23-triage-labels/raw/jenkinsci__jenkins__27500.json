@@ -1,0 +1,33 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27500,
+ "head": "abc2ebb7d437e4573d824e94576db19bc35d031d",
+ "stratum": "merged, other",
+ "weight": 1.7,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 27500,
+  "title": "Log stack traces for `OldDataMonitor.report` on `Run`",
+  "outcome": "merged",
+  "closed_at": "2026-10-08T03:32:30Z",
+  "head": "abc2ebb7d437e4573d824e94576db19bc35d031d",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.34,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 5,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27500"
+ },
+ "requests": 6,
+ "log": []
+}

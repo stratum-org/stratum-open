@@ -144,6 +144,29 @@ def test_links_to_files_and_headings_lead_somewhere(path):
     assert not broken
 
 
+def site_anchor(heading: str) -> str:
+    """The anchor the docs site gives a heading, which isn't always GitHub's."""
+    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", heading).lower()
+    return re.sub(r"^[-0-9]+|-+$", "", re.sub(r"[^a-z0-9]+", "-", text))
+
+
+LINKING = ["README.md", "CONTRIBUTING.md", "pyproject.toml", "policy.example.yml", ".pre-commit-hooks.yaml", "examples/stratum.yml",
+           "examples/gitlab-ci.yml", "stratum_open/app.py"]
+
+
+@pytest.mark.parametrize("name", LINKING)
+def test_links_to_the_docs_site_lead_to_a_page_and_heading(name):
+    links = re.findall(r"https://stratum-open\.readthedocs\.io/en/latest/(?:([\w-]+)\.html(?:#([\w-]+))?)?", (ROOT / name).read_text(encoding="utf-8"))
+    assert links  # the pattern still finds them
+    broken = []
+    for linked, anchor in links:
+        path = DOCS / f"{linked or 'index'}.md"
+        headings = re.findall(r"^#{1,6} (.+)$", CODE_BLOCK.sub("", path.read_text(encoding="utf-8")), re.M) if path.exists() else []
+        if not path.exists() or (anchor and anchor not in {site_anchor(heading) for heading in headings}):
+            broken.append(f"{linked}#{anchor}")
+    assert not broken
+
+
 def test_every_page_is_in_the_table_of_contents():
     tree = "\n".join(re.findall(r"```\{toctree\}\n(.*?)```", page("index.md"), re.S)).split()
     assert not sorted({path.stem for path in PAGES} - {"index"} - set(tree))

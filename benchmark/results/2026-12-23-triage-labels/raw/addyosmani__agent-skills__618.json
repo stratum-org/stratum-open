@@ -1,0 +1,33 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 618,
+ "head": "28f435ea69a78531ec00779c7f3b78c64ce95896",
+ "stratum": "merged, other",
+ "weight": 3.4333,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 618,
+  "title": "docs(code-review): answer the regression question with a mutation",
+  "outcome": "merged",
+  "closed_at": "2026-10-02T03:12:15Z",
+  "head": "28f435ea69a78531ec00779c7f3b78c64ce95896",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -0.34,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/618"
+ },
+ "requests": 6,
+ "log": []
+}

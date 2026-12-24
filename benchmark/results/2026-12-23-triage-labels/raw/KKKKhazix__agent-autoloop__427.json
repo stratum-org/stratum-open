@@ -1,0 +1,34 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 427,
+ "head": "341d28731473dbc9369942d89560698d27dd9501",
+ "stratum": "merged, other",
+ "weight": 2.4,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 427,
+  "title": "test(schema): pin a link refusing text that isn't ASCII",
+  "outcome": "merged",
+  "closed_at": "2026-11-28T01:06:37Z",
+  "head": "341d28731473dbc9369942d89560698d27dd9501",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": 0.95,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/427"
+ },
+ "requests": 6,
+ "log": []
+}

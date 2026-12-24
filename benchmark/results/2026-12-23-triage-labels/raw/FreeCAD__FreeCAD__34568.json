@@ -1,0 +1,31 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34568,
+ "head": "499a07152c1f3423dd126308532c9e8ff65b885b",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 34568,
+  "title": "Part: Show warnings when converting unsupported objects to solid",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-23T08:26:57Z",
+  "head": "499a07152c1f3423dd126308532c9e8ff65b885b",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -3.4,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 25,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34568"
+ },
+ "requests": 6,
+ "log": []
+}

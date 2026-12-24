@@ -1,0 +1,33 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9329,
+ "head": "ecd0b6efc53ab8acd62dfebaf0b2a5871f7bf2e6",
+ "stratum": "merged, other",
+ "weight": 6.1667,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 9329,
+  "title": "clap: streamline alphabetical sorting + add basic parsing unit test",
+  "outcome": "merged",
+  "closed_at": "2026-11-09T11:24:19Z",
+  "head": "ecd0b6efc53ab8acd62dfebaf0b2a5871f7bf2e6",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -4.45,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 203,
+  "deletions": 112,
+  "files": 6,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9329"
+ },
+ "requests": 6,
+ "log": []
+}

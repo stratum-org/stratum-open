@@ -1,0 +1,33 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35719,
+ "head": "ca070458e55652d71d1bec99f383ecf30e364dd2",
+ "stratum": "merged, other",
+ "weight": 5.2333,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 35719,
+  "title": "Inspector: Clarify Frame Stats with named passes and nested groups",
+  "outcome": "merged",
+  "closed_at": "2026-11-27T17:50:12Z",
+  "head": "ca070458e55652d71d1bec99f383ecf30e364dd2",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -9.01,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 370,
+  "deletions": 268,
+  "files": 87,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35719"
+ },
+ "requests": 6,
+ "log": []
+}

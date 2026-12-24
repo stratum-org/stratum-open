@@ -1,0 +1,39 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13313,
+ "head": "62827769cc880df634af8c19327ef7f52618ef82",
+ "stratum": "merged, other",
+ "weight": 2.3667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13313,
+  "title": "Internal: Retain Browser Studio ruler failure evidence",
+  "outcome": "merged",
+  "closed_at": "2026-11-12T08:29:50Z",
+  "head": "62827769cc880df634af8c19327ef7f52618ef82",
+  "key": "needs_human",
+  "reasons": [
+   "Protected path changed (`.github/workflows/push.yml`)."
+  ],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.35,
+  "findings": {
+   "paths/always-human": 1,
+   "workflow/unpinned-action": 1
+  },
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 169,
+  "deletions": 0,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13313"
+ },
+ "requests": 7,
+ "log": []
+}

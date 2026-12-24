@@ -1,0 +1,37 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 10024,
+ "head": "756346c6c7a3a3a0555a01ea6c3a352906b4f921",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 10024,
+  "title": "Do not leak a GIL state when shutting down Python",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-06T01:16:42Z",
+  "head": "756346c6c7a3a3a0555a01ea6c3a352906b4f921",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Linked to #9708."
+  ],
+  "score": -0.05,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [
+   9708
+  ],
+  "additions": 0,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/10024"
+ },
+ "requests": 6,
+ "log": []
+}

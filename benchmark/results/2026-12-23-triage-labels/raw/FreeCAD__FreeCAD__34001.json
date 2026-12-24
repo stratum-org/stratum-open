@@ -1,0 +1,31 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34001,
+ "head": "1738c9202421ada300a8cf0da12daed883ff03de",
+ "stratum": "merged, other",
+ "weight": 5.2,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 34001,
+  "title": "Gui: narrow `QtCore` header include",
+  "outcome": "merged",
+  "closed_at": "2026-10-31T00:05:35Z",
+  "head": "1738c9202421ada300a8cf0da12daed883ff03de",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -1.84,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34001"
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,39 @@
+{
+ "repo": "xerrors/Yuxi",
+ "pr": 1167,
+ "head": "51b160ef40ccad7300ff0fd6eab6c823294ec35d",
+ "stratum": "declined",
+ "weight": 1.0667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 1167,
+  "title": "feat(knowledge): \u652f\u6301\u6587\u4ef6\u5c5e\u6027\u4e0e\u68c0\u7d22\u8fc7\u6ee4",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-19T02:14:35Z",
+  "head": "51b160ef40ccad7300ff0fd6eab6c823294ec35d",
+  "key": "needs_human",
+  "reasons": [
+   "Protected path changed (`.github/workflows/system-tests.yml`)."
+  ],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -7.62,
+  "findings": {
+   "code/missing-await": 2,
+   "paths/always-human": 1
+  },
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 3043,
+  "deletions": 152,
+  "files": 66,
+  "note": "",
+  "url": "https://github.com/xerrors/Yuxi/pull/1167"
+ },
+ "requests": 27,
+ "log": []
+}

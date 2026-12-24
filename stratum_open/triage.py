@@ -11,12 +11,15 @@ author's track record. It doesn't guess from the code who wrote it. With
 
 from __future__ import annotations
 
+import hashlib
 import math
 import re
 from dataclasses import dataclass, field
+from itertools import combinations
 from typing import TYPE_CHECKING
 
 from stratum_open.areas import TEST_PATH
+from stratum_open.checks.common import BINARY_EXTENSIONS, extension
 from stratum_open.findings import Finding
 from stratum_open.platform import CI
 from stratum_open.policy import Policy
@@ -40,13 +43,29 @@ DESCRIPTIONS = {
 _DOC_PATH = re.compile(r"(\.(md|rst|txt|adoc)$)|(^|/)docs?/|(^|/)((?-i:LICENSE|CHANGELOG|AUTHORS)[^/]*|license|changelog|authors)$", re.IGNORECASE)
 # What to take out of a description, by `sub(r"\1", ...)`: group 1 is what stays. It's a comment that never
 # closes, or blank lines with no checkbox after them, matched so that they're read once and not from every
-# `<!--` or line in them.
-_HTML_COMMENT = re.compile(r"<!--.*?-->|(<!--.*)", re.DOTALL)
+# `<!--` or line in them; or code, where GitHub shows `<!--` as it's written.
+_HTML_COMMENT = re.compile(r"<!--.*?-->|(<!--.*|```.*?```|`[^`\n]*`)", re.DOTALL)
 _CHECKBOX = re.compile(r"^\s*+[-*]\s*\[[ xX]\].*$|^(\s+)", re.MULTILINE)
+# A heading written as text, and what follows it on its line: "**Testing:** pytest", "Testing: pytest".
+_LABEL = re.compile(r"(?:[-*+]\s++)?+(?:(\*\*|__)(.+?)\1|([^:]*):)(.*)")
+# An answer on such a line that `_words` leaves out: "Testing: (by hand)", "Testing: ✅", "Testing: <https://...>".
+_ASIDE = re.compile(r":[*_\s]*+(?:\([^()]*\w|<\w+:|:\w|[\u2190-\U0010ffff])")
+_BOLD_LINE = re.compile(r"(\*\*|__)(?:(?!\1).)+\1[\s:]*")
+# An unticked box, with the lines its text wraps onto: those indented more than the box.
+_UNTICKED = re.compile(r"^([^\S\n]*+)(?:[-*+]|\d+[.)])[^\S\n]*+\[[^\S\n]*+\].*+(?:\n\1[^\S\n]++(?!(?:[-*+]|\d+[.)]|#+)\s|$).*+)*+", re.MULTILINE)
+# A line that answers nothing: a blank one, an empty list item, a rule.
+_UNANSWERED = re.compile(r"[-*+]|\d+[.)]|[-*_\s]*+")
 # A line that checks something, in most languages' tests. A PR that only takes other lines out of a test file (a skip
 # marker, a sleep, an unused import) hasn't deleted a test.
 _ASSERTS = re.compile(r"assert(?!ion)|\bexpect\w*\s*[({.]|\braises\(|\.should\b|\bt\.(?:Error|Fatal)|\brequire\.\w+\(t\b", re.IGNORECASE)
+# One that only brings an assertion's name in: an import, `const assert = require("assert")`, or a line of a longer
+# import, which is a quoted path in Go and a name with a comma elsewhere. `require("assert").equal(a, b)` and C#'s
+# `using (var e = Assert.Throws(f))` check something; `require("chai").should()` doesn't.
+_IMPORT = re.compile(r"""\s*(?:(?:import|from|use)\s|using\s[^(]*$|#\s*include\b|(?:"[^"]*"|\w+,)$"""
+                     r"""|(?:(?:const|let|var)\b[^=]*=\s*)?require\(['"][^'"]*['"]\)(?!(?:\.\w+)*\((?!\))))""")
 MIN_DESCRIPTION_CHARS = 40
+MAX_LINES = 1000  # changed lines kept for the queue: about 11,000 characters of the summary comment
+FAILING = "CI is failing."
 # GitHub holds an outside contributor's `pull_request` workflows until a maintainer approves them
 # (first-time contributors by default; every outside collaborator, if the repo says so).
 HELD = "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
@@ -70,6 +89,9 @@ class PRFacts:
     # One in another repository is text (`owner/repo#5`): its number alone names something else here.
     linked_issues: list[int | str] | None = field(default_factory=list)
     deleted: set[str] = field(default_factory=set)  # of `paths`, the files the PR deletes, or only takes lines out of, an assertion among them
+    turn: str = ""  # for the queue: whose turn it is, "" when that isn't clear
+    done: bool = False  # for the queue: every issue it closes was closed as completed since it was opened
+    lines: set[str] = field(default_factory=set)  # for the queue: `changed_lines`, one by one
 
     @property
     def unlinked(self) -> bool:
@@ -83,7 +105,7 @@ class PRFacts:
             author=(pull.get("user") or {}).get("login", ""), draft=bool(pull.get("draft")),
             additions=pull.get("additions", 0), deletions=pull.get("deletions", 0), paths=[f.path for f in files],
             deleted={f.path for f in files if f.status == "deleted"
-                     or (not f.additions and any(_ASSERTS.search(line) for line in f.removed()))},
+                     or (not f.additions and any(_ASSERTS.search(line) and not _IMPORT.match(line) for line in f.removed()))},
         )
 
 
@@ -116,6 +138,45 @@ def description_length(body: str) -> int:
     return len(_CHECKBOX.sub(r"\1", _HTML_COMMENT.sub(r"\1", body or "")).strip())
 
 
+def _words(heading: str) -> str:
+    """A heading as it's compared: its words, without case, emoji, Markdown,
+    tags, punctuation or anything in parentheses ("(required)", a link)."""
+    return " ".join(re.findall(r"[^\W_]+", re.sub(r"\([^()]*\)|<[^<>]*>|:[\w+-]+:|.\ufe0f", " ", heading).casefold()))
+
+
+def unfilled_sections(body: str, wanted: tuple[str, ...]) -> list[tuple[str, bool]]:
+    """The `wanted` sections a description lacks or leaves empty, each with
+    whether its heading is there. A section goes on through the smaller
+    headings under it, up to one that's wanted too. A label in a list ends at
+    the list's next label; outside a list, labels can be the answer. A
+    template's text outside a comment can't be told from an answer, so it
+    counts as one."""
+    names = {key: name for name in wanted if (key := _words(name))}
+    answered: dict[str, bool] = {}
+    section, depth = "", 0  # the wanted section a line is in, and its heading's level: 7 for a bold line, which the next one ends
+    item = None  # the indented bullet its heading starts with, if it's in a list
+    for raw in _UNTICKED.sub("", _HTML_COMMENT.sub(r"\1", body)).splitlines():
+        line = raw.strip()
+        if _UNANSWERED.fullmatch(line):
+            continue
+        marks = re.match(r"#{1,6}(?=\s|$)", line)
+        level = marks.end() if marks else 7 if "**" in line or "__" in line else 6
+        text = line[level:] if marks else line
+        label = None if _words(text) in names and (marks or not _ASIDE.search(text)) else _LABEL.match(text.strip())
+        title, rest = (label[2] or label[3], label[4]) if label else (text, "")
+        bullet = re.match(r"\s*[-*+]\s", raw)
+        if (key := _words(title)) in names:
+            section, depth, line, item = key, level, rest.strip(" *_:"), bullet and bullet[0]
+            answered.setdefault(key, False)
+        elif bullet and bullet[0] == item and re.match(r"[^:[]*:[*_]*(?:\s|$)", line):  # not a box, `a::b` or a link
+            section = ""
+        elif marks or depth == 7 and _BOLD_LINE.fullmatch(line):
+            section, line = section if level > depth else "", ""
+        if section and line:
+            answered[section] = True
+    return [(name, key in answered) for key, name in names.items() if not answered.get(key)]
+
+
 def triage(
     facts: PRFacts,
     findings: list[Finding],
@@ -134,18 +195,21 @@ def triage(
     agent_rules = policy.triage.agent_prs if agent is not None and agent.likely else None
     if agent_rules and agent_rules.needs_maintainer:
         needs_human.append(AGENT_HUMAN)
-    code_paths = [p for p in facts.paths if not is_doc(p) and not is_test(p)]
+    code_paths = [p for p in facts.paths if not is_doc(p) and not is_test(p) and extension(p) not in BINARY_EXTENSIONS]
     tests = [p for p in facts.paths if is_test(p)]
     tests_changed = any(p not in facts.deleted for p in tests)  # a deleted test checks nothing
 
     needs_work = []
     if facts.ci == CI.FAILED:
-        needs_work.append("CI is failing.")
+        needs_work.append(FAILING)
     blocking = [f for f in findings if f.severity == "critical" or (f.source == "check" and f.blocking and not f.needs_human)]
     if blocking:
         needs_work.append(f"{count(len(blocking), 'serious finding')} to fix: " + close_code("; ".join(sorted({f.title for f in blocking}))[:200]) + ".")
     if policy.triage.require_linked_issue and facts.unlinked:
         needs_work.append("No linked issue, and this project asks for one.")
+    if policy.triage.require_sections and (unfilled := unfilled_sections(facts.body, policy.triage.require_sections)):
+        needs_work.append("The description doesn't have every section this project asks for: "
+                          + ", ".join(f"{'fill in' if there else 'add'} {in_code(name)}" for name, there in unfilled) + ".")
     if matches_description == "no":
         needs_work.append("The code doesn't do what the description says" + (f": {mismatch}" if mismatch else "."))
     if agent_rules and agent_rules.require_tests and code_paths and not tests_changed:
@@ -182,7 +246,7 @@ def triage(
         evidence.append(f"None of the author's last {struck[1]} merged PRs needed a revert or fix.")
 
     if needs_human:
-        key, reasons = "needs_human", ([HELD] if held and not needs_work else []) + needs_human
+        key, reasons = "needs_human", ([HELD] if held else [FAILING] if facts.ci == CI.FAILED else []) + needs_human
     elif needs_work:
         key, reasons = "needs_work", needs_work
     elif policy.triage.label_low_effort and len(low_effort) >= 3:
@@ -234,6 +298,28 @@ def _score(facts: PRFacts, evidence: list[str], needs_work: list[str], low_effor
     return len(evidence) - 1.5 * len(needs_work) - 0.5 * len(low_effort) - cost
 
 
+def whose_turn(pull: dict, result: Triage | None) -> str:
+    """Whose turn it is on an open PR, as far as its page says, or "". `pull` is
+    as `open_pulls_with_comments` gives it, so every review in it is by someone
+    with write access. One of an older commit says nothing of the newest."""
+    reviews = pull.get("reviews") or []
+    asked = [r for r in reviews if r["state"] == "CHANGES_REQUESTED"]
+    last = max((r["submitted_at"] for r in asked if r["on_head"]), default=None)
+    author = (pull.get("user") or {}).get("login")
+    # An answer without a push may be a question, or a reason not to: then it isn't clear.
+    if last is not None and not any(c["user"]["login"] == author and c["created_at"] > last for c in pull["comments"]):
+        return "waiting for the author: changes requested"
+    if pull.get("mergeable") == "CONFLICTING":
+        # Not "waiting for the author": most PRs with a conflict are waiting for a first review.
+        return "merge conflict for the author to resolve"
+    approved = any(r["state"] == "APPROVED" and r["on_head"] and not r["user"]["login"].endswith("[bot]") for r in reviews)
+    if (approved and not asked and pull.get("mergeable") == "MERGEABLE" and pull.get("open_threads") is False
+            and not (result and (result.key == "needs_work" or {HELD, FAILING} & {*result.reasons}))):
+        # Not "waiting for a maintainer": its checks may be failing, or the project may ask for a second approval.
+        return "approved by a maintainer"
+    return ""
+
+
 def render_queue(rows: list[tuple[PRFacts, Triage | None]], policy: Policy) -> str:
     """The triage queue as one Markdown issue body."""
     lines = [
@@ -245,16 +331,26 @@ def render_queue(rows: list[tuple[PRFacts, Triage | None]], policy: Policy) -> s
     reviewed = [(f, t) for f, t in rows if t is not None]
     # Two PRs that close the same issue usually mean one of them won't be merged: worth deciding which before reviewing both.
     same = _same_issue(rows)
+    where = {facts.number: (f"`{label_for(policy, result.key)}`" if result else "not reviewed yet") for facts, result in rows}
     if same:
-        where = {facts.number: (f"`{label_for(policy, result.key)}`" if result else "not reviewed yet") for facts, result in rows}
         lines += [f"### Open PRs for the same issue ({len(same)})", ""]
         lines += [f"- #{issue}: " + ", ".join(f"#{n} ({where[n]})" for n in numbers) for issue, numbers in same.items()]
         lines.append("")
-    also = {}
-    for n in {n for numbers in same.values() for n in numbers}:
-        others = sorted({m for numbers in same.values() if n in numbers for m in numbers} - {n})
-        # Every line naming every other PR could take the issue past GitHub's 65,536 characters.
-        also[n] = " · same issue as " + ", ".join(f"#{m}" for m in others[:5]) + (f" and {len(others) - 5} more" if len(others) > 5 else "")
+    done = [facts for facts, _ in rows if facts.done and facts.linked_issues]
+    if done:
+        lines += [f"### May be done already? ({len(done)})", "", "The issues these PRs close were closed as completed after the PR was opened.", ""]
+        lines += [f"- #{f.number} ({where[f.number]}): " + ", ".join(f"#{issue}" for issue in f.linked_issues) for f in done] + [""]
+    also: dict[int, str] = {}
+    overlapping = _same_lines(rows) if policy.triage.overlapping_prs else []
+    for phrase, groups in (("same issue as", same.values()), ("changes some of the same lines as", overlapping)):
+        for n in {n for numbers in groups for n in numbers}:
+            others = sorted({m for numbers in groups if n in numbers for m in numbers} - {n})
+            # Every line naming every other PR could take the issue past GitHub's 65,536 characters.
+            also[n] = (also.get(n, "") + f" · {phrase} " + ", ".join(f"#{m}" for m in others[:5])
+                       + (f" and {len(others) - 5} more" if len(others) > 5 else ""))
+    for facts, _ in rows:
+        if facts.turn:
+            also[facts.number] = also.get(facts.number, "") + f" · {facts.turn}"
     for key in sorted(order, key=order.get):
         group = sorted((pair for pair in reviewed if pair[1].key == key), key=lambda pair: -pair[1].score)
         if not group:
@@ -279,3 +375,25 @@ def _same_issue(rows: list[tuple[PRFacts, Triage | None]]) -> dict[int, list[int
         for issue in dict.fromkeys(facts.linked_issues or []):
             by_issue.setdefault(issue, []).append(facts.number)
     return {issue: sorted(numbers) for issue, numbers in sorted(by_issue.items()) if len(numbers) > 1}
+
+
+def changed_lines(files: list[FileDiff], base: str, policy: Policy) -> str:
+    """The lines of the base branch that a PR changes or removes, for the queue to tell which PRs change the same ones:
+    eight hex characters each, a hash of the line, its file and the three lines before it. Its number would be another
+    one in a PR that started from another commit. "" when there are more than MAX_LINES."""
+    found = set()
+    for f in files:
+        for hunk in [] if policy.ignored(f.path) else f.hunks:
+            old = [line for line in hunk.lines if line.kind != "+"]
+            for i, line in enumerate(old):
+                if line.kind == "-":
+                    known_by = base, f.old_path or f.path, [before.text for before in old[max(0, i - 3):i]], line.text
+                    found.add(hashlib.sha256(repr(known_by).encode()).hexdigest()[:8])
+    return "".join(sorted(found)) if len(found) <= MAX_LINES else ""
+
+
+def _same_lines(rows: list[tuple[PRFacts, Triage | None]]) -> list[tuple[int, int]]:
+    """The pairs of PRs that share at least a quarter of the changed lines of the one with fewer. One author's are
+    usually a series, which they know of."""
+    return [(a.number, b.number) for a, b in combinations([facts for facts, _ in rows], 2)
+            if a.author != b.author and 4 * len(a.lines & b.lines) >= min(len(a.lines), len(b.lines)) > 0]

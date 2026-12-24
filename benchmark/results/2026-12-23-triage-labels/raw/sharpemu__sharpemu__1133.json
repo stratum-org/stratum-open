@@ -1,0 +1,33 @@
+{
+ "repo": "sharpemu/sharpemu",
+ "pr": 1133,
+ "head": "3e4caf8d4522edf2189f813bf75930eb2da91ed1",
+ "stratum": "merged, other",
+ "weight": 1.9,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 1133,
+  "title": "[GUI] Fill in missing and untranslated strings in language files",
+  "outcome": "merged",
+  "closed_at": "2026-10-31T09:45:43Z",
+  "head": "3e4caf8d4522edf2189f813bf75930eb2da91ed1",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -5.34,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 465,
+  "deletions": 41,
+  "files": 17,
+  "note": "",
+  "url": "https://github.com/sharpemu/sharpemu/pull/1133"
+ },
+ "requests": 6,
+ "log": []
+}

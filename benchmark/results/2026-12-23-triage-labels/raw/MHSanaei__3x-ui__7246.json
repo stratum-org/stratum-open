@@ -1,0 +1,36 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 7246,
+ "head": "5cecaaa6ed32587a02d0100139ef845cb4921c21",
+ "stratum": "merged, other",
+ "weight": 5.0,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 7246,
+  "title": "fix(traffic): count the first managed Xray sample",
+  "outcome": "merged",
+  "closed_at": "2026-11-28T14:13:35Z",
+  "head": "5cecaaa6ed32587a02d0100139ef845cb4921c21",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #7211.",
+   "Changes tests."
+  ],
+  "score": -2.02,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   7211
+  ],
+  "additions": 203,
+  "deletions": 9,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/7246"
+ },
+ "requests": 6,
+ "log": []
+}

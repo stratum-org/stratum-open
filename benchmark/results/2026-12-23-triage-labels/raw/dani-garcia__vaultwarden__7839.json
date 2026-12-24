@@ -1,0 +1,33 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7839,
+ "head": "3498361796e3377d378813f044a3650a1eeef04b",
+ "stratum": "merged, other",
+ "weight": 1.6667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 7839,
+  "title": "Send logout notification when deleting a user",
+  "outcome": "merged",
+  "closed_at": "2026-10-29T22:16:15Z",
+  "head": "3498361796e3377d378813f044a3650a1eeef04b",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.5,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 63,
+  "deletions": 27,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7839"
+ },
+ "requests": 6,
+ "log": []
+}

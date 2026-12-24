@@ -1,0 +1,37 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6691,
+ "head": "e2e3385ff49a499cf48d75329d2147c0086bf733",
+ "stratum": "merged, other",
+ "weight": 5.0,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 6691,
+  "title": "fix(sub): keep serverNames out of a reality host's JSON client config",
+  "outcome": "merged",
+  "closed_at": "2026-10-02T22:32:36Z",
+  "head": "e2e3385ff49a499cf48d75329d2147c0086bf733",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #6690.",
+   "Changes tests."
+  ],
+  "score": -0.08,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   6690
+  ],
+  "additions": 58,
+  "deletions": 3,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6691"
+ },
+ "requests": 6,
+ "log": []
+}

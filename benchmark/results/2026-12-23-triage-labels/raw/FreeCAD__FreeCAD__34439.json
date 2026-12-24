@@ -1,0 +1,35 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34439,
+ "head": "0595ac391dce6214ae33c3bb7a33b4ced874008c",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 34439,
+  "title": "[Sketcher] Remove temporary external geometry on cancel",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-16T09:11:16Z",
+  "head": "0595ac391dce6214ae33c3bb7a33b4ced874008c",
+  "key": "low_effort",
+  "reasons": [
+   "The description is empty or only a few words.",
+   "No linked issue.",
+   "Code changed with no test changes."
+  ],
+  "evidence": [],
+  "score": -4.28,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 39,
+  "deletions": 4,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34439"
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,33 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7753,
+ "head": "5657cb5ae334d3dcbbc25fadb5834e3951f52d9c",
+ "stratum": "merged, other",
+ "weight": 1.6667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 7753,
+  "title": "set user_created bool for each separate invitation",
+  "outcome": "merged",
+  "closed_at": "2026-09-18T18:35:12Z",
+  "head": "5657cb5ae334d3dcbbc25fadb5834e3951f52d9c",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.05,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7753"
+ },
+ "requests": 6,
+ "log": []
+}

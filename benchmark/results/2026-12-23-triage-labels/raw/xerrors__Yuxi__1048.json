@@ -1,0 +1,35 @@
+{
+ "repo": "xerrors/Yuxi",
+ "pr": 1048,
+ "head": "9cee0dbe3cf580c7ef9b386bc21afd762ed11c5b",
+ "stratum": "merged, other",
+ "weight": 1.5667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 1048,
+  "title": "fix: Langfuse trace \u540d\u79f0\u4f7f\u7528\u5b9e\u9645\u667a\u80fd\u4f53\u540d\u66ff\u4ee3\u9ed8\u8ba4 LangGraph",
+  "outcome": "merged",
+  "closed_at": "2026-09-21T03:15:47Z",
+  "head": "9cee0dbe3cf580c7ef9b386bc21afd762ed11c5b",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -4.74,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 120,
+  "deletions": 5,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/xerrors/Yuxi/pull/1048"
+ },
+ "requests": 10,
+ "log": []
+}

@@ -1,0 +1,33 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 672,
+ "head": "43815eb385de1bb0696ecca97d6c802b38d99bf6",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 672,
+  "title": "fix(validation): recognize Setext reference headings",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-13T20:05:59Z",
+  "head": "43815eb385de1bb0696ecca97d6c802b38d99bf6",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.95,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 46,
+  "deletions": 5,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/672"
+ },
+ "requests": 6,
+ "log": []
+}

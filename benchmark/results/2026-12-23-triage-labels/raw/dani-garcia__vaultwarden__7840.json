@@ -1,0 +1,33 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7840,
+ "head": "9e984151ef29852ef7af226705d62160ac5b68e6",
+ "stratum": "merged, first",
+ "weight": 1.2,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 7840,
+  "title": "Bump user revision once for bulk cipher move",
+  "outcome": "merged",
+  "closed_at": "2026-10-29T21:38:39Z",
+  "head": "9e984151ef29852ef7af226705d62160ac5b68e6",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.39,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 21,
+  "deletions": 2,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7840"
+ },
+ "requests": 6,
+ "log": []
+}

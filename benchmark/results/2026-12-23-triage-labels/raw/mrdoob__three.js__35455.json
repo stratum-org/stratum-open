@@ -1,0 +1,33 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35455,
+ "head": "054ce9b45547f49e6a082bed5af1d029f108964e",
+ "stratum": "merged, other",
+ "weight": 5.2333,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35455,
+  "title": "OrbitControls: Fix `reset()` with damping.",
+  "outcome": "merged",
+  "closed_at": "2026-11-11T09:33:59Z",
+  "head": "054ce9b45547f49e6a082bed5af1d029f108964e",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.05,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 3,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35455"
+ },
+ "requests": 6,
+ "log": []
+}

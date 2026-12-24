@@ -1,0 +1,31 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6812,
+ "head": "41ada0f8737be9b1f2160020861dac51e84e9ff9",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 6812,
+  "title": "3X-Ui",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-13T12:32:06Z",
+  "head": "41ada0f8737be9b1f2160020861dac51e84e9ff9",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -7.04,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 2015,
+  "deletions": 2015,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6812"
+ },
+ "requests": 6,
+ "log": []
+}

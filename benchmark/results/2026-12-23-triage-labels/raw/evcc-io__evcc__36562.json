@@ -1,0 +1,36 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36562,
+ "head": "f30ec777eeffafe5bccd33b28dd589961a4e8709",
+ "stratum": "merged, other",
+ "weight": 2.9,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 36562,
+  "title": "Config UI: clearer setup checklist states",
+  "outcome": "merged",
+  "closed_at": "2026-11-24T10:14:24Z",
+  "head": "f30ec777eeffafe5bccd33b28dd589961a4e8709",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #36228.",
+   "Changes tests."
+  ],
+  "score": -2.32,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   36228
+  ],
+  "additions": 183,
+  "deletions": 80,
+  "files": 6,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36562"
+ },
+ "requests": 6,
+ "log": []
+}

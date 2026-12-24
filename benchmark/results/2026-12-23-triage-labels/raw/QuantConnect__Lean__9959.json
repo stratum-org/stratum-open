@@ -1,0 +1,33 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 9959,
+ "head": "448e262d288ecf274190693ac63ae4b62afd0ff5",
+ "stratum": "merged, other",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 9959,
+  "title": "Fix spelling typos in XML doc comments",
+  "outcome": "merged",
+  "closed_at": "2026-10-28T13:22:30Z",
+  "head": "448e262d288ecf274190693ac63ae4b62afd0ff5",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -2.78,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 4,
+  "deletions": 4,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/9959"
+ },
+ "requests": 6,
+ "log": []
+}

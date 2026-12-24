@@ -1,0 +1,34 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36860,
+ "head": "1d11bd83d892d5bdac759e98321899d60f7c84e8",
+ "stratum": "declined",
+ "weight": 1.5667,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 36860,
+  "title": "test: Cover 64-bit flatfile position boundaries",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-14T21:08:55Z",
+  "head": "1d11bd83d892d5bdac759e98321899d60f7c84e8",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.69,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 77,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36860"
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,37 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13250,
+ "head": "9800e616f7e39ea8704b160b33763283b8fab91d",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13250,
+  "title": "Internal: Post the release tag that triggered the changelog workflow",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-13T08:46:51Z",
+  "head": "9800e616f7e39ea8704b160b33763283b8fab91d",
+  "key": "needs_human",
+  "reasons": [
+   "Protected path changed (`.github/workflows/changelog.yml`)."
+  ],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -0.84,
+  "findings": {
+   "paths/always-human": 1
+  },
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13250"
+ },
+ "requests": 7,
+ "log": []
+}

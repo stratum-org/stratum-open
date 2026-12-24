@@ -1,0 +1,37 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 768,
+ "head": "a257fbf870bf0699ac05b34ae327b7784ac207fa",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 768,
+  "title": "fix(build): require action-specific approval for remote operations",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-01T19:24:52Z",
+  "head": "a257fbf870bf0699ac05b34ae327b7784ac207fa",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again.",
+   "Coding-agent instructions changed (`.claude/commands/build.md`).",
+   "Coding-agent instructions changed (`.gemini/commands/build.toml`)."
+  ],
+  "evidence": [],
+  "score": -3.31,
+  "findings": {
+   "agents/instructions": 2
+  },
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 6,
+  "deletions": 3,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/768"
+ },
+ "requests": 6,
+ "log": []
+}

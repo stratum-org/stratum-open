@@ -1,0 +1,31 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36623,
+ "head": "27a4f6651f7e8e093218196fa96f8202e57ee5ed",
+ "stratum": "merged, other",
+ "weight": 2.9,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 36623,
+  "title": "Demo: restart fly machine every 12h",
+  "outcome": "merged",
+  "closed_at": "2026-11-26T16:40:11Z",
+  "head": "27a4f6651f7e8e093218196fa96f8202e57ee5ed",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -2.45,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 5,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36623"
+ },
+ "requests": 6,
+ "log": []
+}

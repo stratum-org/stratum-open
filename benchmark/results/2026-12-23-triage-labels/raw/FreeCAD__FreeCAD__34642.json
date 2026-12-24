@@ -1,0 +1,31 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34642,
+ "head": "8a70334e876af9838568bdab83aa2fdfbae2cda8",
+ "stratum": "merged, first",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 34642,
+  "title": "BIM: Separate Beam and Column presets for StructurePreset",
+  "outcome": "merged",
+  "closed_at": "2026-12-16T16:22:30Z",
+  "head": "8a70334e876af9838568bdab83aa2fdfbae2cda8",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -4.84,
+  "findings": {},
+  "ci": "pending",
+  "linked_issues": [],
+  "additions": 109,
+  "deletions": 57,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34642"
+ },
+ "requests": 9,
+ "log": []
+}

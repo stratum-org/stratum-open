@@ -1,4 +1,4 @@
-# .stratum/policy.yml: every key with its default.
+# .stratum/policy.yml: every key with its default. Explained at https://stratum-open.readthedocs.io/en/latest/policy.html
 # It's read from the default branch, so a PR can't change the rules it's judged by.
 #
 # Copy only the keys you want to change. A key you set is fixed: the profile
@@ -36,7 +36,7 @@ review:
                                #   lenient: for 14B-class models, which can (keeps their real catches, drops ~30% of the wrong ones)
   reasoning: default           # default | low | off: how long a thinking model (gpt-oss, Qwen3) thinks first; on a CPU, `low` leaves room for the answer
                                #   `off` asks for none: `think: false` on Ollama, `enable_thinking: false` for the model's chat template on vLLM and llama-server
-                               #   gpt-oss gets `reasoning: low`, `verify: strict`, `logic_pass: true` and `context_lines: 10` unless this file sets them; ZAYA1.5 gets `reasoning: off`
+                               #   gpt-oss gets `reasoning: low`, `verify: strict`, `logic_pass: true` and `context_lines: 10` unless this file sets them; ZAYA1.5 and MiniCPM5-15B get `reasoning: off`
   logic_pass: false            # true adds one call per chunk that looks only for logic errors (a condition the wrong way round, an off-by-one,
                                #   `and` for `or`), working through the added lines that make a decision one at a time
                                #   With `context_lines: 10`, `gpt-oss:20b` found 27 of 39 planted bugs against 18 without both; a review takes 2-4x as long.
@@ -45,7 +45,7 @@ review:
   rules: []                    # your own review rules in plain words, e.g. "Every SQL query is parameterized."
   instruction_files: []        # up to 5 of your own instruction files, e.g. [AGENTS.md, .github/copilot-instructions.md], given to the model as
                                #   rules to judge a PR by: read from the default branch, never from the PR, in this order, 4,000 characters in all.
-                               #   That takes about 30% of the room for the diff in an 8,192-token window, 11% in a 16,384-token one (see the README)
+                               #   That takes about 30% of the room for the diff in an 8,192-token window, 11% in a 16,384-token one
   ignore_paths: ["**/*.lock", "**/package-lock.json", "**/pnpm-lock.yaml", "**/go.sum",
                  "**/*.min.js", "**/*.min.css", "**/*.map", "**/*.svg", "**/*.snap",
                  "**/vendor/**", "**/node_modules/**", "**/dist/**",
@@ -84,10 +84,11 @@ checks:
   shellcheck: false            # true reports ShellCheck's errors, and the few warnings that name a real bug, on lines a PR adds to a shell script;
                                #   needs `shellcheck` on PATH (GitHub's Ubuntu runners have it)
   actionlint: false            # true reports actionlint's errors on lines a PR adds to a workflow (a key GitHub doesn't know, a `needs:` with no such job);
-                               #   needs `actionlint` on PATH, which GitHub's runners don't have (see the README)
+                               #   needs `actionlint` on PATH, which GitHub's runners don't have: https://stratum-open.readthedocs.io/en/latest/checks.html#actionlint
   # The two below build the PR's code, and building runs it (cgo; build scripts and macros). They need a checkout
   # of the PR's head: `stratum-open review --local`, or the Action's `head-checkout` input, which Stratum refuses
-  # for a PR from a fork. Without one, the review's coverage says they didn't run. See the README first.
+  # for a PR from a fork. Without one, the review's coverage says they didn't run.
+  # Read this first: https://stratum-open.readthedocs.io/en/latest/build-checks.html
   go_vet: false                # true reports go vet's findings (a Printf that doesn't fit its arguments, a lost cancel func, a
                                #   copied lock), and staticcheck's SA checks if it's installed, on lines a PR adds to Go code; needs `go`
   clippy: false                # true reports Clippy's correctness lints (`a == a`, an index past the end) on lines a PR adds to
@@ -122,8 +123,16 @@ triage:
                                #   A docs-only PR has no tests to change, so it has to reach the number with the others
   require_linked_issue: false  # true labels PRs with no linked issue "needs work"
   close_without_issue: false   # true closes them, with a comment saying why
+  require_sections: []         # e.g. ["AI disclosure", "How was it tested"]: a PR whose description lacks one of these headings, or
+                               #   has no answer under it, is "needs work". Name them as your PR template does, and keep the template's
+                               #   instructions in <!-- comments -->: as plain text they'd count as an answer
+  contributor_note: ""         # where to get help, shown in the summary of a PR that's "needs work" or "low effort", e.g.
+                               #   "Stuck? Ask in [Discussions](https://github.com/acme/widget/discussions)." It's posted as you
+                               #   write it, so an @name in it pings that person on every such PR
   queue: true                  # the "Stratum triage queue" issue; false stops rebuilding it (close the issue yourself)
-  agent_prs:                   # PRs a coding agent likely wrote, by the signatures agents leave (README: PRs written by coding agents).
+  overlapping_prs: false       # true has a PR's line in the queue name the open PRs by others that change the same lines, once
+                               #   both have been reviewed with it on. Not on GitLab, which has no queue
+  agent_prs:                   # PRs a coding agent likely wrote, by the signatures agents leave (https://stratum-open.readthedocs.io/en/latest/triage.html#prs-written-by-coding-agents).
                                #   Any key here, or review.agent_prs_logic_pass, adds a line on it to the summary and reads the PR's
                                #   commits (one more API call). Weak signals alone (the branch name, an agent file) change nothing.
     label: false               # true adds labels.agent_written to such a PR (with enabled: true)

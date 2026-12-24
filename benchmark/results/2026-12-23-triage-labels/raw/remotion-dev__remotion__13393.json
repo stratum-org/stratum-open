@@ -1,0 +1,36 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13393,
+ "head": "be7a9204a2c8820cc018cb3913c94196420fb4cc",
+ "stratum": "merged, other",
+ "weight": 2.3667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13393,
+  "title": "`@remotion/renderer`: Fix endless `delayRender()` retries when a frame times out",
+  "outcome": "merged",
+  "closed_at": "2026-11-14T09:12:14Z",
+  "head": "be7a9204a2c8820cc018cb3913c94196420fb4cc",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #13346."
+  ],
+  "score": -1.83,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   13346
+  ],
+  "additions": 38,
+  "deletions": 19,
+  "files": 8,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13393"
+ },
+ "requests": 6,
+ "log": []
+}

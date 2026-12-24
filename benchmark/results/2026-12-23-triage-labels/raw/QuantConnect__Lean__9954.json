@@ -1,0 +1,31 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 9954,
+ "head": "4ce700379ff228a46baae40b55b2ce44e69dba06",
+ "stratum": "merged, first",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 9954,
+  "title": "Override GetOrderFee in Wolverine, RBI and TDAmeritrade fee models",
+  "outcome": "merged",
+  "closed_at": "2026-10-29T13:24:26Z",
+  "head": "4ce700379ff228a46baae40b55b2ce44e69dba06",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -4.45,
+  "findings": {},
+  "ci": "pending",
+  "linked_issues": [],
+  "additions": 80,
+  "deletions": 4,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/9954"
+ },
+ "requests": 6,
+ "log": []
+}

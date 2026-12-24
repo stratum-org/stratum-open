@@ -1,0 +1,33 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35510,
+ "head": "f4b772898dcdd6fd2500f2aa539363b2ad311c56",
+ "stratum": "declined",
+ "weight": 2.1,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35510,
+  "title": "WebGPURenderer: Upload dynamic attributes once per frame.",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-13T10:22:15Z",
+  "head": "f4b772898dcdd6fd2500f2aa539363b2ad311c56",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.34,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 4,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35510"
+ },
+ "requests": 6,
+ "log": []
+}

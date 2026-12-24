@@ -1,0 +1,33 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4308,
+ "head": "1654258ad94f92b1fd85cf95c82ac46e7c100855",
+ "stratum": "declined",
+ "weight": 1.5,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4308,
+  "title": "Launcher: back_opens_screensaver, Back on Home starts the TV's screensaver",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-22T16:33:30Z",
+  "head": "1654258ad94f92b1fd85cf95c82ac46e7c100855",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.59,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 19,
+  "deletions": 4,
+  "files": 6,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4308"
+ },
+ "requests": 6,
+ "log": []
+}

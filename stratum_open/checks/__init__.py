@@ -79,6 +79,7 @@ def run_checks(
     notes: list[str] | None = None,
     previous: Sequence[dict[str, Any]] = (),
     unanswered: list[str] | None = None,
+    unchecked: dict[str, set[str] | None] | None = None,
 ) -> list[Finding]:
     """Every check over the PR's files. `lookup` asks package registries
     about new dependencies, and OSV about pinned versions and a new
@@ -88,51 +89,62 @@ def run_checks(
     lets the checks see past the diff's context. `pr_text` is the PR's title
     and description, for the heuristics. `worktree` is a checkout of the PR's
     head, for the checks that build the code (go vet, Clippy); `notes` gets a
-    coverage line for each of those that couldn't run, or finish.
+    coverage line for each of those that couldn't run, or finish, and for the
+    files Bandit or go vet didn't read.
     `unanswered` gets the names of the dependencies no registry, or OSV,
     answered about: what `previous`, the last review's findings, says of
-    those is repeated.
+    those is repeated. `unchecked` gets, for each check by how its rules
+    start, the files it was to read and didn't, or None when the policy has
+    it off.
 
     One check failing never stops the others: it becomes a low finding
     saying which check didn't run."""
     contents = contents or {}
     notes = notes if notes is not None else []
+    unchecked = unchecked if unchecked is not None else {}
     registry = lookup if policy.dependencies.registry_lookup else None
-    checks: list[tuple[str, Callable[[], list[Finding]]]] = [
-        ("protected paths", lambda: paths.check(files, policy)),
-        ("risky code patterns", lambda: patterns.check(files, contents, go_shell=policy.checks.heuristics)),
-        ("missing await", lambda: awaits.check(files, contents)),
-        ("await on a plain file", lambda: awaits.check_sync_files(files, contents)),
-        ("workflow", lambda: workflows.check(files, contents)),
-        ("coding-agent files", lambda: agents.check_instruction_files(files)),
-        ("hidden Unicode", lambda: agents.check_hidden_unicode(files)),
-        ("dependency", lambda: dependencies.check(files, policy, lookup=registry, contents=contents, previous=previous, unanswered=unanswered)),
+    on = policy.checks
+    # Each check's name, how its rules start, whether the policy has it on, and the check.
+    checks: list[tuple[str, tuple[str, ...], bool, Callable[[], list[Finding]]]] = [
+        ("protected paths", ("paths/",), True, lambda: paths.check(files, policy)),
+        ("risky code patterns", ("code/secret", "code/eval", "code/shell", "code/sql", "code/cors-any", "heuristic/go-shell"), True,
+         lambda: patterns.check(files, contents, go_shell=on.heuristics, failed=unchecked["code/shell"])),
+        ("missing await", (awaits.RULE,), True, lambda: awaits.check(files, contents, unchecked[awaits.RULE])),
+        ("await on a plain file", (awaits.SYNC_FILE_RULE,), True, lambda: awaits.check_sync_files(files, contents, unchecked[awaits.SYNC_FILE_RULE])),
+        ("workflow", ("workflow/",), True, lambda: workflows.check(files, contents)),
+        ("coding-agent files", ("agents/",), True, lambda: agents.check_instruction_files(files)),
+        ("hidden Unicode", ("unicode/",), True, lambda: agents.check_hidden_unicode(files)),
+        ("dependency", ("deps/",), True,
+         lambda: dependencies.check(files, policy, lookup=registry, contents=contents, previous=previous, unanswered=unanswered)),
+        ("Bandit", ("bandit/",), on.bandit, lambda: bandit.check(files, contents, keep_low=on.bandit_low, notes=notes, failed=unchecked["bandit/"])),
+        ("Ruff", ("ruff/",), on.ruff, lambda: ruff.check(files, contents, unchecked["ruff/"])),
+        ("ShellCheck", ("shellcheck/",), on.shellcheck, lambda: shellcheck.check(files, contents, unchecked["shellcheck/"])),
+        ("actionlint", ("actionlint/",), on.actionlint, lambda: actionlint.check(files, contents, unchecked["actionlint/"])),
+        ("go vet", ("go-vet/", "staticcheck/"), on.go_vet, lambda: go_vet.check(files, worktree, notes, unchecked)),
+        ("Clippy", ("clippy/",), on.clippy, lambda: clippy.check(files, worktree, notes, unchecked)),
+        ("floating promise", (promises.RULE,), on.floating_promises, lambda: promises.check(files, contents, unchecked[promises.RULE])),
+        ("heuristics", ("heuristic/",), on.heuristics, lambda: heuristics.check(files, pr_text)),
+        ("weakened tests", ("tests/",), on.weakened_tests, lambda: tests_weakened.check(files)),
+        ("install-time code", ("install/",), on.install_time, lambda: install_time.check(files, contents)),
     ]
-    if policy.checks.bandit:
-        checks.append(("Bandit", lambda: bandit.check(files, contents, keep_low=policy.checks.bandit_low)))
-    if policy.checks.ruff:
-        checks.append(("Ruff", lambda: ruff.check(files, contents)))
-    if policy.checks.shellcheck:
-        checks.append(("ShellCheck", lambda: shellcheck.check(files, contents)))
-    if policy.checks.actionlint:
-        checks.append(("actionlint", lambda: actionlint.check(files, contents)))
-    if policy.checks.go_vet:
-        checks.append(("go vet", lambda: go_vet.check(files, worktree, notes)))
-    if policy.checks.clippy:
-        checks.append(("Clippy", lambda: clippy.check(files, worktree, notes)))
-    if policy.checks.floating_promises:
-        checks.append(("floating promise", lambda: promises.check(files, contents)))
-    if policy.checks.heuristics:
-        checks.append(("heuristics", lambda: heuristics.check(files, pr_text)))
-    if policy.checks.weakened_tests:
-        checks.append(("weakened tests", lambda: tests_weakened.check(files)))
-    if policy.checks.install_time:
-        checks.append(("install-time code", lambda: install_time.check(files, contents)))
+    planned = {"Bandit": bandit, "Ruff": ruff, "ShellCheck": shellcheck, "actionlint": actionlint}
     findings: list[Finding] = []
-    for name, run in checks:
+    for name, rules, wanted, run in checks:
+        unchecked.update({rule: set() if wanted else None for rule in rules})
+        if not wanted:
+            continue
         try:
             findings.extend(run())
+            if tool := planned.get(name):
+                read, left_out = tool.plan(files, contents)
+                unchecked[rules[0]].update(left_out if tool.available() else read + left_out)
+            elif name in ("risky code patterns", "workflow", "dependency", "install-time code"):
+                # What they go by can be outside the diff's hunks: a trigger, a section, an import, any line of a file that moved in.
+                whole = {file.path for file in files if file.path not in contents and (moved_in(file) or file.status not in ("added", "deleted")
+                         and (name in ("workflow", "dependency") or common.basename(file.path) == "setup.py"))}
+                unchecked.update({rule: unchecked[rule] | whole for rule in rules})
         except Exception as exc:  # one broken check mustn't cost the review the others
+            unchecked.update({rule: {file.path for file in files} for rule in rules})
             message = f"{type(exc).__name__}: {exc}"[:200]
             findings.append(Finding(
                 title=f"The {name} check didn't run",

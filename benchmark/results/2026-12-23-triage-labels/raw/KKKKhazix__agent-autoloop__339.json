@@ -1,0 +1,33 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 339,
+ "head": "9484c911ecc07a1ecff9fe7ae71d4b7a98a0cde7",
+ "stratum": "merged, first",
+ "weight": 3.7333,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 339,
+  "title": "\u6587\u6863\uff1a\u8865\u5145 Agentica \u7684 ACP \u63a5\u5165\u65b9\u5f0f",
+  "outcome": "merged",
+  "closed_at": "2026-11-20T01:10:42Z",
+  "head": "9484c911ecc07a1ecff9fe7ae71d4b7a98a0cde7",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.18,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 4,
+  "deletions": 4,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/339"
+ },
+ "requests": 6,
+ "log": []
+}

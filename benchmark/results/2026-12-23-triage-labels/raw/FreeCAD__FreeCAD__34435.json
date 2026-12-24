@@ -1,0 +1,34 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34435,
+ "head": "8f17307453053bda985b593d06054d0e2c138417",
+ "stratum": "merged, other",
+ "weight": 5.2,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 34435,
+  "title": "FEM: Activate & fix all tests",
+  "outcome": "merged",
+  "closed_at": "2026-12-06T22:58:07Z",
+  "head": "8f17307453053bda985b593d06054d0e2c138417",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -4.63,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 1009,
+  "deletions": 839,
+  "files": 14,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34435"
+ },
+ "requests": 17,
+ "log": []
+}

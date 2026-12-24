@@ -1,0 +1,33 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4649,
+ "head": "5c51becaadc9d8dd2d3b0c61799462395b6cfe55",
+ "stratum": "merged, first",
+ "weight": 8.6,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 4649,
+  "title": "Sony BRAVIA 4K UR3: add KJ-48A9S (Japan) and keep com.mediatek.dmagent for USB recording",
+  "outcome": "merged",
+  "closed_at": "2026-12-01T10:39:28Z",
+  "head": "5c51becaadc9d8dd2d3b0c61799462395b6cfe55",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.95,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 49,
+  "deletions": 2,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4649"
+ },
+ "requests": 6,
+ "log": []
+}

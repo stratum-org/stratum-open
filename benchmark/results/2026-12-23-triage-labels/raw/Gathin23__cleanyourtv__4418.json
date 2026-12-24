@@ -1,0 +1,34 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4418,
+ "head": "b9b2f75ad0864d9aa45d15d4906be379a4b3a413",
+ "stratum": "declined",
+ "weight": 1.5,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4418,
+  "title": "Launcher: a Xiaomi stick's Netflix button (keycode 1001) opens its app_keys target",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-24T10:10:12Z",
+  "head": "b9b2f75ad0864d9aa45d15d4906be379a4b3a413",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.37,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 69,
+  "deletions": 11,
+  "files": 14,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4418"
+ },
+ "requests": 13,
+ "log": []
+}

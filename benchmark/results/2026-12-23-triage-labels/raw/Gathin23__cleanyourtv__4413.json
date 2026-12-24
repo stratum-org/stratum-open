@@ -1,0 +1,33 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4413,
+ "head": "44d7a85a00ba0971b338a416ce21a15822fe80ef",
+ "stratum": "merged, other",
+ "weight": 7.0667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4413,
+  "title": "SHOWCASE: add a launcher branch with wallpaper_scrim and wallpaper_watch",
+  "outcome": "merged",
+  "closed_at": "2026-11-24T10:17:53Z",
+  "head": "44d7a85a00ba0971b338a416ce21a15822fe80ef",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.18,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 11,
+  "deletions": 10,
+  "files": 9,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4413"
+ },
+ "requests": 6,
+ "log": []
+}

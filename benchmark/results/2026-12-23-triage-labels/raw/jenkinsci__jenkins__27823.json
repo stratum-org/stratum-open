@@ -1,0 +1,33 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27823,
+ "head": "e20124dfe54746582505dce74e67772524745167",
+ "stratum": "merged, other",
+ "weight": 1.7,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 27823,
+  "title": "chore(pipeline): use default Maven local repo path",
+  "outcome": "merged",
+  "closed_at": "2026-11-21T13:41:11Z",
+  "head": "e20124dfe54746582505dce74e67772524745167",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -0.84,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27823"
+ },
+ "requests": 6,
+ "log": []
+}

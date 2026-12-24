@@ -1,0 +1,35 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 147,
+ "head": "96747391d76c7077a95a3e7c84f21ec321c2f215",
+ "stratum": "merged, other",
+ "weight": 2.4667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 147,
+  "title": "Remote Buttons: the arrows change a button's app, as the hint says",
+  "outcome": "merged",
+  "closed_at": "2026-10-22T00:48:36Z",
+  "head": "96747391d76c7077a95a3e7c84f21ec321c2f215",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #146."
+  ],
+  "score": -0.34,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   146
+  ],
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/147"
+ },
+ "requests": 6,
+ "log": []
+}

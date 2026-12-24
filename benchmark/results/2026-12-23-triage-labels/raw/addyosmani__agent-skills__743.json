@@ -1,0 +1,33 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 743,
+ "head": "2807f145ff5417221a8d696b0e153e06d2de6aa4",
+ "stratum": "merged, other",
+ "weight": 3.4333,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 743,
+  "title": "fix(evals): reject incomplete executor streams before grading",
+  "outcome": "merged",
+  "closed_at": "2026-10-29T04:54:48Z",
+  "head": "2807f145ff5417221a8d696b0e153e06d2de6aa4",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.95,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 163,
+  "deletions": 17,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/743"
+ },
+ "requests": 6,
+ "log": []
+}

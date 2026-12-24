@@ -1,0 +1,31 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 35753,
+ "head": "05debd2d27f84229debc849e4137292b230aadd9",
+ "stratum": "merged, first",
+ "weight": 1.4667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 35753,
+  "title": "Tariffs: add elpriser.org (40 EU zones)",
+  "outcome": "merged",
+  "closed_at": "2026-11-09T10:48:49Z",
+  "head": "05debd2d27f84229debc849e4137292b230aadd9",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -4.62,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 140,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/35753"
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,37 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 33921,
+ "head": "bcb5f2a607013637d93061fa9b8d85823ead370b",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 33921,
+  "title": "Import: encode non-ASCII characters in STEP export",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-27T15:35:00Z",
+  "head": "bcb5f2a607013637d93061fa9b8d85823ead370b",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Linked to #33914."
+  ],
+  "score": -3.58,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [
+   33914
+  ],
+  "additions": 265,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/33921"
+ },
+ "requests": 6,
+ "log": []
+}

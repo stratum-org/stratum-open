@@ -1,0 +1,35 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34050,
+ "head": "7b35a7d0debf489745d2a247ec18da156228dff3",
+ "stratum": "merged, other",
+ "weight": 5.2,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 34050,
+  "title": "ENV VAR: Added environment variable option FREECAD_DESKTOP_FILE for LINUX and BSD platforms",
+  "outcome": "merged",
+  "closed_at": "2026-11-22T19:36:50Z",
+  "head": "7b35a7d0debf489745d2a247ec18da156228dff3",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #29409."
+  ],
+  "score": -0.95,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   29409
+  ],
+  "additions": 6,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34050"
+ },
+ "requests": 6,
+ "log": []
+}

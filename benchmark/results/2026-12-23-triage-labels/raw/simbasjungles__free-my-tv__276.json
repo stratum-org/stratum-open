@@ -1,0 +1,33 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 276,
+ "head": "514f116be40f679566c9cc9e218a0ac0d3374fb2",
+ "stratum": "merged, other",
+ "weight": 2.4667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 276,
+  "title": "Screensaver: OK opens the title on screen in its app (optional, off by default)",
+  "outcome": "merged",
+  "closed_at": "2026-10-25T17:18:06Z",
+  "head": "514f116be40f679566c9cc9e218a0ac0d3374fb2",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -5.4,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 138,
+  "deletions": 18,
+  "files": 35,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/276"
+ },
+ "requests": 6,
+ "log": []
+}

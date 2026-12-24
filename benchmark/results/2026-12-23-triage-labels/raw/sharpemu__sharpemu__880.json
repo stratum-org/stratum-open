@@ -1,0 +1,34 @@
+{
+ "repo": "sharpemu/sharpemu",
+ "pr": 880,
+ "head": "e390a5df92a6112f0e3a20d180d5c841f8f3adca",
+ "stratum": "merged, other",
+ "weight": 1.9,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 880,
+  "title": "fix: improve Direct Execution guest runtime and AGC compatibility",
+  "outcome": "merged",
+  "closed_at": "2026-09-11T10:37:32Z",
+  "head": "e390a5df92a6112f0e3a20d180d5c841f8f3adca",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -3.63,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 365,
+  "deletions": 203,
+  "files": 11,
+  "note": "",
+  "url": "https://github.com/sharpemu/sharpemu/pull/880"
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,33 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6765,
+ "head": "cccf92e326c1ebb9fe0d16c08aed4efea82fa515",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 6765,
+  "title": "feat(mtproto): relay mode - ServerHello splitting (client-mss) for MTProto inbounds",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-14T14:38:58Z",
+  "head": "cccf92e326c1ebb9fe0d16c08aed4efea82fa515",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -7.38,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 4845,
+  "deletions": 52,
+  "files": 35,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6765"
+ },
+ "requests": 7,
+ "log": []
+}

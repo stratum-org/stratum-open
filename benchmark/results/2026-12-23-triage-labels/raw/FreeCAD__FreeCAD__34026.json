@@ -1,0 +1,31 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34026,
+ "head": "435e92df5f2fd32d3f956385070b3d5b95f749cb",
+ "stratum": "merged, other",
+ "weight": 5.2,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 34026,
+  "title": "CAM: Fix Z on simulator helix arcs",
+  "outcome": "merged",
+  "closed_at": "2026-11-05T14:30:46Z",
+  "head": "435e92df5f2fd32d3f956385070b3d5b95f749cb",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -3.28,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 14,
+  "deletions": 7,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34026"
+ },
+ "requests": 6,
+ "log": []
+}

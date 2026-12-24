@@ -1,0 +1,34 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6594,
+ "head": "ebba7ebf02caa371d24f188bd8c4154d8cbc4696",
+ "stratum": "merged, other",
+ "weight": 5.0,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 6594,
+  "title": "test(database): give each package its own schema when tests run on PostgreSQL",
+  "outcome": "merged",
+  "closed_at": "2026-09-26T19:13:42Z",
+  "head": "ebba7ebf02caa371d24f188bd8c4154d8cbc4696",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.98,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 107,
+  "deletions": 1,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6594"
+ },
+ "requests": 6,
+ "log": []
+}

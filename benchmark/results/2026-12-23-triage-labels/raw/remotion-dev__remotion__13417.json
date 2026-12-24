@@ -1,0 +1,33 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13417,
+ "head": "c0459fb4e1be438dcbc7eab01eac69d6a93bfc7b",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13417,
+  "title": "Docs: add Jobbit to Products on the resources page",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-16T10:20:06Z",
+  "head": "c0459fb4e1be438dcbc7eab01eac69d6a93bfc7b",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -0.05,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13417"
+ },
+ "requests": 6,
+ "log": []
+}

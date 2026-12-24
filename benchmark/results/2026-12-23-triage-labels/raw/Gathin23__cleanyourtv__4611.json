@@ -1,0 +1,33 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4611,
+ "head": "6ef8e4074afc62e35b1f4a0bcaf05a9d7b22aaf2",
+ "stratum": "merged, first",
+ "weight": 8.6,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4611,
+  "title": "examples: Philips TPM171E list, fifth unit (55OLED903/12, EU)",
+  "outcome": "merged",
+  "closed_at": "2026-11-29T12:04:06Z",
+  "head": "6ef8e4074afc62e35b1f4a0bcaf05a9d7b22aaf2",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.08,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 54,
+  "deletions": 3,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4611"
+ },
+ "requests": 6,
+ "log": []
+}

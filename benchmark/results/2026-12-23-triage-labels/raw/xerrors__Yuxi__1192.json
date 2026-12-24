@@ -1,0 +1,40 @@
+{
+ "repo": "xerrors/Yuxi",
+ "pr": 1192,
+ "head": "33cf76077b03e89bcdfe525dba364e5b013b63bd",
+ "stratum": "declined",
+ "weight": 1.0667,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 1192,
+  "title": "qms",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-23T09:36:40Z",
+  "head": "33cf76077b03e89bcdfe525dba364e5b013b63bd",
+  "key": "needs_human",
+  "reasons": [
+   "New dependency: `torch` (`backend/pyproject.toml`)."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -35.87,
+  "findings": {
+   "code/sql": 12,
+   "bandit/B615": 2,
+   "deps/new": 2,
+   "bandit/B614": 1
+  },
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 87267,
+  "deletions": 1917,
+  "files": 533,
+  "note": "",
+  "url": "https://github.com/xerrors/Yuxi/pull/1192"
+ },
+ "requests": 33,
+ "log": []
+}

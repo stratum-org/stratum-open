@@ -172,6 +172,8 @@ def test_a_model_built_from_the_policy_has_its_reasoning_level():
     ("", "hf.co/Zyphra/ZAYA1.5-8B-Diffusion-GGUF:Q4_K_M", "off"),
     ("", "Zyphra/ZAYA1.5-8B-Diffusion", "off"),  # vLLM's name for it
     ("review:\n  reasoning: low\n", "Zyphra/ZAYA1.5-8B-Diffusion", "low"),
+    ("", "hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M", "off"),
+    ("", "openbmb/MiniCPM5-15B-A2.5B", "off"),  # vLLM's name for it
     ("", "qwen2.5-coder:7b", "default"),
     ("review:\n  model_name: gpt-oss:20b\n", None, "low"),  # named in the policy rather than by the Action
 ])

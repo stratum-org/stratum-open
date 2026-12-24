@@ -1,0 +1,37 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9212,
+ "head": "97e1c94bbdb60b46257490613ab64d5d957d5b4b",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 9212,
+  "title": "fix: landlock before restart",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-28T18:38:17Z",
+  "head": "97e1c94bbdb60b46257490613ab64d5d957d5b4b",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [
+   "Linked to #9118."
+  ],
+  "score": -4.41,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [
+   9118
+  ],
+  "additions": 39,
+  "deletions": 13,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9212"
+ },
+ "requests": 5,
+ "log": []
+}

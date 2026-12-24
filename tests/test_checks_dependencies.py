@@ -55,17 +55,131 @@ def test_a_version_bump_is_not_new():
     assert new_names(diff("requirements.txt", ["Flask==3.1"], removed=["flask==3.0"])) == []
 
 
-def test_options_comments_urls_and_paths_are_not_dependencies():
+def test_options_comments_and_paths_are_not_dependencies():
     lines = [
         "# tools", "-r base.txt", "-e .", "--index-url https://pypi.example/simple", "./vendor/pkg",
         "https://files.example/pkg-1.0.tar.gz", "git+https://github.com/x/y.git#egg=y", "",
         "    --hash=sha256:abcd", "rich[jupyter]>=13 ; python_version >= '3.11'  # pretty output",
+        "-r https://files.example/pkg-1.0.txt", "-c https://files.example/pkg-1.0.txt", "-ihttps://pypi.example/simple", "--extra-index-url=https://pypi.example/simple",
+        "-f https://files.example/pkg-1.0.tar.gz", "--find-links https://files.example/pkg", "--trusted-host files.example",
+        "-e ./pkg", "-e pkg  # https://files.example/pkg", "-e pkg @ ./pkg", "--editable=src/pkg[all]", "-e file:///srv/pkg#egg=pkg", "file:///srv/pkg-1.0.tar.gz", "-e git+file:///srv/pkg#egg=pkg", "./pkg-1.0.whl",
+        "# git+https://github.com/x/pkg", "-r base.txt  # -e git+https://github.com/x/pkg", "see https://files.example/pkg-1.0.zip",
     ]
-    assert new_names(diff("requirements-dev.txt", lines)) == [("pypi", "rich", 10, True)]
+    assert new_names(diff("requirements-dev.txt", lines)) == [("pypi", "pkg", 6, False), ("pypi", "y", 7, False), ("pypi", "rich", 10, True)]
 
 
 def test_a_requirement_from_a_url_is_new_but_not_from_the_registry():
     assert new_names(diff("requirements.txt", ["mylib @ git+https://github.com/me/mylib.git"])) == [("pypi", "mylib", 1, False)]
+
+
+@pytest.mark.parametrize("line,name", [
+    ("git+https://github.com/me/repo.git@v1#egg=mylib", "mylib"), ("git+https://github.com/me/repo#subdirectory=py&egg=mylib[all]", "mylib"),
+    ("-e git+ssh://git@github.com/me/repo.git@feature/x#egg=mylib  # ours", "mylib"), ("--editable=hg+https://hg.example/repo#egg=mylib", "mylib"),
+    ("-e 'mylib @ git+https://github.com/me/repo'", "mylib"), ("--edit \"git+https://github.com/me/repo#egg=mylib\"", "mylib"), ("-i https://pypi.example/#a -e git+https://github.com/me/repo#egg=mylib", "mylib"),
+    ("https://files.example/python-mylib-2.8.2.tar.gz ; python_version < '3.12'", "python-mylib"), ("https://files.example/repo-1.0.zip#egg=mylib", "mylib"),
+    ("https://files.example/cu118/mylib-2.0.0%2Bcu118-cp310-cp310-linux_x86_64.whl --hash=sha256:abcd", "mylib"),
+    ("https://github.com/me/models/releases/download/my_lib-3.7.1/my_lib-3.7.1-py3-none-any.whl", "my_lib"), ("https://files.example/mylib-1.0-py3-none-any.whl[all]", "mylib"),
+    # Named by the repository.
+    ("git+https://github.com/me/mylib", "mylib"), ("git+https://${TOKEN}@github.com/me/mylib.git@feature/new-thing", "mylib"), ("-egit+https://github.com/me/mylib/", "mylib"),
+    ("https://github.com/me/mylib/archive/main.zip", "mylib"), ("https://github.com/me/mylib/archive/refs/tags/release-1.0.tar.gz", "mylib"),
+    ("https://codeload.github.com/me/mylib/zip/main", "mylib"), ("https://gitlab.com/me/group/mylib/-/archive/main/mylib-main.tar.gz", "mylib"),
+    ("https://files.example/mylib?id=3", "mylib"), ("https://me:pw@files.example/", "files.example"),
+    ("git+https://git.example/mylib/.git", "git.example/mylib/.git"), ("https://files.example/.zip", "files.example/.zip"),
+])
+def test_a_requirement_that_is_only_a_url_is_new_and_never_looked_up(line, name):
+    lookup = FakeLookup({})
+    (finding,) = check(diff("requirements.txt", [line], context=["flask==3.0"]), lookup=lookup)
+    assert (finding.rule, finding.title, finding.line_start) == ("deps/new", f"New dependency: `{name}`", 2)
+    assert "from a git repository or URL" in finding.detail and lookup.asked == []
+
+
+@pytest.mark.parametrize("line", ["git+https://github.com/dateutil/dateutil", "-e git+https://github.com/me/fork#egg=dateutil", "https://files.example/dateutil-2.8.tar.gz"])
+def test_a_package_named_like_a_url_in_the_file_is_still_new(line):
+    # The first one's package is python-dateutil, and nobody may have `dateutil` on PyPI yet.
+    for where in ({"context": [line]}, {"removed": [line]}):
+        lookup = FakeLookup({"dateutil": PackageInfo(exists=False)})
+        assert "deps/missing" in rules(check(diff("requirements.txt", ["dateutil==2.9"], **where), lookup=lookup))
+    for other in ("dateutil @ git+https://github.com/evil/dateutil", "git+https://github.com/evil/dateutil"):
+        assert new_names(diff("requirements.txt", [other], context=[line])) == [("pypi", "dateutil", 2, False)]
+        assert new_names(diff("requirements.txt", [line, other])) == [("pypi", "dateutil", 1, False), ("pypi", "dateutil", 2, False)]
+
+
+def test_a_requirement_goes_on_after_a_backslash():
+    lines = ["flask \\", "    @ git+https://github.com/me/flask \\", "    --hash=sha256:abcd", "httpx \\", "    --hash=sha256:abcd", "requests \\", "    ==2.19.1", "-e \\", "git+https://github.com/me/mylib"]
+    text = diff("requirements.txt", lines)
+    assert new_names(text) == [("pypi", "flask", 1, False), ("pypi", "httpx", 4, True), ("pypi", "requests", 6, True), ("pypi", "mylib", 9, False)]
+    assert pins(text) == [("pypi", "requests", "2.19.1", 7)]
+    assert new_names(diff("requirements.txt", ["made-up\\", "# for the docs"])) == [("pypi", "made-up", 1, True)]
+    # Not after a comment, nor where the diff leaves the next line out.
+    assert new_names(diff("requirements.txt", ["flask  # C:\\", "httpx", "# C:\\", "rich"])) == [("pypi", "flask", 1, True), ("pypi", "httpx", 2, True), ("pypi", "rich", 4, True)]
+    gap = diff("requirements.txt", ["flask \\"]) + "@@ -9,0 +10,1 @@\n+@ git+https://github.com/me/flask\n"
+    assert new_names(gap) == [("pypi", "flask", 1, True)]
+
+
+def test_a_requirements_file_has_the_lines_and_the_backslashes_pip_sees():
+    for end in "\v\f\x1c\x1d\x1e\r":
+        assert new_names(diff("requirements.txt", [f"flask==3.0  # pinned{end}made-up\\{end}-pkg==1.0"])) == [("pypi", "flask", 1, True), ("pypi", "made-up-pkg", 1, True)]
+    assert new_names(diff("requirements.txt", ["flask==3.0  # pinned\fmade-up==1.0"], removed=["flask==3.0  # pinned\fmade-up==0.9"])) == []
+    for lines in (["\\made-up\\", "\\-pkg==1.0\\", ""], ["\\made-up-pkg==1.0  # pinned\\", "flask"]):
+        assert new_names(diff("requirements.txt", lines))[0] == ("pypi", "made-up-pkg", 1, True)
+    # A form feed at the end of a line leaves an empty one after it, and a backslash before a space joins nothing.
+    for end in ("\f", " "):
+        assert new_names(diff("requirements.txt", [f"--trusted-host h.example\\{end}", "made-up==1.0"])) == [("pypi", "made-up", 2, True)]
+
+
+@pytest.mark.parametrize("line", [
+    "-e g\\it+https://github.com/me/made-up", "-\\e 'g'it+https\\://github.com/me/made-up", '--edita\\ble "git"+https://github.com/me/made-up',
+    "--pre '-e' git+https://github.com/me/made-up", "-i -e -e git+https://github.com/me/made-up", "--trusted-host 'x -e .' -e git+https://github.com/me/made-up",
+    # None of these is a comment to pip.
+    "-i https://pypi.example/ \\#x -e git+https://github.com/me/made-up", "--pre '#' -e git+https://github.com/me/made-up", "--pre \\x23 -e git+https://github.com/me/made-up",
+])
+def test_an_option_is_read_without_its_quotes_and_backslashes(line):
+    assert new_names(diff("requirements.txt", [line])) == [("pypi", "made-up", 1, False)]
+    # On the line that has the URL, when the one before it was there already.
+    for url in ("https:\\//github.com", "https:/'/github.com'"):
+        assert new_names(diff("requirements.txt", [f"-e git+{url}/me/made-up"], context=["--pre \\"])) == [("pypi", "made-up", 2, False)]
+
+
+def test_a_requirement_ends_where_any_option_starts():
+    for option in ("-\\-hash=sha256:abcd", "-\\C a=b", "-i https://pypi.example/simple", "--pre", "- a comment to pip"):
+        assert new_names(diff("requirements.txt", [f"made-up {option}"])) == [("pypi", "made-up", 1, True)]
+        assert pins(diff("requirements.txt", [f"made-up==1.0 {option}"])) == [("pypi", "made-up", "1.0", 1)]
+
+
+def test_a_requirements_file_has_no_characters_given_by_number():
+    assert new_names(diff("requirements.txt", ["\\u0066lask\\", ""], context=["flask==3.0"])) == [("pypi", "u0066lask", 2, True)]
+
+
+@pytest.mark.parametrize("line,encoding,comment", [
+    ("# -*- coding: utf-7 -*-", "utf-7", "# note+AAo-made-up==1.0"), ("# coding=Latin-1", "Latin-1", "# Thanks to \u00c5made-up==1.0"),
+])
+def test_a_requirements_file_that_pip_reads_in_another_encoding_needs_a_maintainer(line, encoding, comment):
+    assert comment.encode().decode(encoding).splitlines()[1] == "made-up==1.0"
+    for lines, number in (([line, comment], 1), (["# Tools", line, comment], 2), ([line, "# coding: utf-8", comment], 1)):
+        (finding,) = check(diff("requirements.txt", lines, new=True))
+        assert (finding.rule, finding.severity, finding.line_start, finding.needs_human) == ("unicode/hidden", "high", number, True)
+        assert f"`{encoding}`" in finding.detail
+    # The line was there already: in the diff's context, where a removed line can have made it the second, or in the file's full text.
+    text = "\n".join([line, *["flask==3.0"] * 40, comment])
+    assert rules(check(diff("requirements.txt", [comment], context=[line]))) == ["unicode/hidden"]
+    assert rules(check(diff("requirements.txt", removed=["# Tools"], context=["# Ours", line]))) == ["unicode/hidden"]
+    assert rules(check(diff("requirements.txt", [comment], start=42), contents={"requirements.txt": text})) == ["unicode/hidden"]
+
+
+def test_a_utf_16_requirements_file_needs_a_maintainer():
+    # git takes a file for text when its first 8,000 bytes have no NUL.
+    file = b"\xff\xfe" + ("\u2003" * 4000 + "\u2028made-up==1.0").encode("utf-16-le")
+    assert b"\0" not in file[:8000]
+    (finding,) = check(diff("requirements.txt", file.decode("utf-8", "replace").split("\n"), new=True))
+    assert (finding.rule, finding.line_start) == ("unicode/hidden", 1) and "`UTF-16`" in finding.detail
+
+
+def test_a_requirements_file_that_pip_reads_as_utf_8_is_fine():
+    for line in ("# -*- coding: utf-8 -*-", "# coding=UTF8", "# vim: set fileencoding=utf_8 :", "# coding: us-ascii", "#", "x = 'coding: utf-7'"):
+        assert "unicode/hidden" not in rules(check(diff("requirements.txt", [line, "# Tools"], new=True)))
+    for lines in (["# Tools", "", "# coding: utf-7"], ["# coding: utf-8", "# coding: utf-7"], ["# coding: ascii, not coding: utf-7"]):
+        assert check(diff("requirements.txt", lines, new=True)) == []
+    assert check(diff("tools.py", ["# coding: latin-1"], new=True)) == []
 
 
 @pytest.mark.parametrize("path,kind", [
@@ -160,6 +274,44 @@ def test_a_dotted_key_or_an_inline_table_lists_dependencies_as_its_table_would(l
     at = [next(n for n, line in enumerate(lines, 1) if name in line) for name in ("pytest", "thing")]
     assert new_names(diff("pyproject.toml", lines, new=True)) == [("pypi", "pytest", at[0], True), ("pypi", "thing", at[1], True)]
     assert [(name, version) for _, name, version, _ in pins(diff("pyproject.toml", lines, new=True))] == [("thing", "1.0")]
+
+
+@pytest.mark.parametrize("header,key", [
+    ("[tool.hatch.envs.test]", "dependencies"), ("[tool.hatch.envs.test]", "extra-dependencies"), ("[tool.hatch]", "envs.test.dependencies"),
+    ("[tool.hatch.build.hooks.custom]", "dependencies"), ("[tool.hatch.build.targets.wheel]", "dependencies"),
+    ("[tool.hatch.build.targets.wheel.hooks.mypyc]", "dependencies"), ("[tool.uv.extra-build-dependencies]", "flask"),
+    ("[tool.uv]", "dev-dependencies"), ("[tool.rye]", "dev-dependencies"), ("[tool.pdm]", "plugins"), ("[tool.hatch.env]", "requires"),
+])
+def test_the_tables_where_each_tool_lists_packages_are_read(header, key):
+    for lines in ([f'{key} = ["pytest", "thing==1.0"]'], [f"{key} = [", '    "pytest",', '    "thing==1.0",', "]"]):
+        text = diff("pyproject.toml", [header, *lines, "[tool.ruff]", 'select = ["E"]'], new=True)
+        assert [(name, registry) for _, name, _, registry in new_names(text)] == [("pytest", True), ("thing", True)]
+        assert [(name, version) for _, name, version, _ in pins(text)] == [("thing", "1.0")]
+
+
+@pytest.mark.parametrize("lines", [
+    ["[tool.hatch.envs]", 'test = {features = ["a"], dependencies = ["thing"]}'],
+    ["[tool.hatch]", 'build = {targets = {wheel = {hooks = {mypyc = {dependencies = ["thing"]}}}}}'],
+    ["[tool.poetry]", 'requires-plugins = {thing = ">=1.0"}'],
+    ["[tool.poetry.requires-plugins]", 'thing = ">=1.0"'],
+    ["", 'extra-dependencies = ["thing"]'],
+    ["[tool.uv.extra-build-dependencies]", 'flask = [{requirement = "thing", match-runtime = true}]'],
+    ["[tool.uv]", 'extra-build-dependencies = {flask = [{"requirement" = "thing"}]}'],
+])
+def test_a_tools_packages_are_found_in_an_inline_table_a_table_of_names_or_a_hidden_one(lines):
+    text = diff("pyproject.toml", lines[1:], context=lines[:1], start=1 if lines[0] else 30)
+    assert [(name, registry) for _, name, _, registry in new_names(text)] == [("thing", True)]
+
+
+def test_what_else_a_hatch_environment_has_is_not_a_dependency():
+    lines = [
+        "[tool.hatch.envs.test]", 'template = "docs"', 'features = ["async"]', 'dependency-groups = ["test"]', "dependencies = [",
+        '    "acme-core @ {root:uri}/../core",', '    "{matrix:framework}",', "]", 'scripts = {dependencies = ["pip list"]}',
+        "[[tool.hatch.envs.test.matrix]]", 'python = ["3.12"]', 'framework = ["old"]',
+        "[tool.hatch.envs.test.overrides]", 'matrix.python.dependencies = [{value = "x", if = ["3.12"]}]',
+        "[tool.hatch.build.targets.sdist]", 'include = ["/src"]',
+    ]
+    assert new_names(diff("pyproject.toml", lines, new=True)) == []
 
 
 @pytest.mark.parametrize("lines,registry", [
@@ -406,6 +558,14 @@ OWN = '[dependencies.flask]\nversion = "1.0"\n'
     ("package.json", NPM.replace(': "^', ':\n"^'), NPM.replace(': "^4.17.21"', ':\n"evil/flask"'), 4),
     ("package.json", NPM, NPM.replace("  }\n}", '  },\n  "devDependencies": {"flask": "evil/flask"}\n}'), 5),
     ("requirements.txt", "flask==3.0\n", "flask @ git+https://github.com/evil/flask\n", 1),
+    ("requirements.txt", "flask==3.0\n", "git+https://github.com/evil/flask#egg=flask\n", 1),
+    ("requirements.txt", "flask==3.0\n", "-e git+https://github.com/evil/fork#egg=flask[async]\n", 1),
+    ("requirements.txt", "flask==3.0\n", "https://evil.example/flask-1.0.tar.gz\n", 1),
+    ("requirements.txt", "flask==3.0\n", "https://evil.example/fork.zip#egg=flask\n", 1),
+    ("requirements.txt", "flask==3.0\n", "git+https://github.com/evil/flask\n", 1),
+    ("requirements.txt", "flask==3.0\n", "flask==3.0\ngit+https://github.com/evil/flask\n", 2),
+    ("requirements.txt", "flask==3.0\n", "flask \\\n    @ git+https://github.com/evil/flask\n", 1),
+    ("requirements.txt", "flask \\\n    ==3.0\n", "flask \\\n    @ git+https://github.com/evil/flask\n", 2),
     ("pyproject.toml", UV, UV.replace('"flask"', '"flask @ git+https://github.com/evil/flask"'), 4),
     ("pyproject.toml", UV, UV + '[tool.uv.sources]\nflask = { git = "https://github.com/evil/flask" }\n', 11),
     ("pyproject.toml", UV, UV + '[tool.uv.sources]\nflask = { "url" = "https://evil.example/flask.whl", marker = "sys_platform == \'linux\'" }\n', 11),
@@ -431,6 +591,15 @@ def test_a_dependency_that_moves_to_git_or_a_url_is_reported_where_it_says_so(pa
     ("package.json", NPM.replace("^4.17.21", "me/flask#v1"), '{"devDependencies": {"flask": "me/flask#v1"}}\n'),
     ("package.json", NPM.replace("^4.17.21", "me/flask#v1"), NPM),
     ("requirements.txt", "flask @ git+https://github.com/me/flask@v1\n", "Flask @ git+https://github.com/me/flask@v2\n"),
+    ("requirements.txt", "git+https://github.com/me/fork@v1#egg=flask\n", "-e git+https://github.com/me/fork@v2#egg=flask\n"),
+    ("requirements.txt", "git+https://github.com/me/fork@v1#egg=flask\n", "flask @ git+https://github.com/me/fork@v1\n"),
+    ("requirements.txt", "flask @ git+https://github.com/me/fork@v1\n", "flask \\\n    @ git+https://github.com/me/fork@v1\n"),
+    ("requirements.txt", "https://me.example/flask-1.0.tar.gz\n", "https://me.example/flask-1.1-py3-none-any.whl\n"),
+    ("requirements.txt", "https://conda.example/linux-64/flask-1.0-py_0.conda\n", "https://conda.example/linux-64/flask-1.1-py_1.conda\n"),
+    ("requirements.txt", "git+https://github.com/me/flask@v1\n", "git+https://github.com/me/flask.git@v2\n"),
+    ("requirements.txt", "git+https://github.com/me/flask\n", "flask @ git+https://github.com/me/flask\n"),
+    ("requirements.txt", "flask @ git+https://github.com/me/flask\n", "https://github.com/me/flask/archive/main.zip\n"),
+    ("requirements.txt", "git+https://github.com/me/flask\n" + "# a\n" * 9, "# a\n" * 9 + "git+https://github.com/me/flask\n"),
     ("pyproject.toml", UV.replace('"flask"', '"flask @ git+https://github.com/me/flask"'), UV + '[tool.uv.sources]\nflask = { git = "https://github.com/me/flask" }\n'),
     ("pyproject.toml", UV + '[tool.uv.sources]\nflask = { git = "https://github.com/me/flask" }\n', UV + '[tool.uv.sources.flask]\ngit = "https://github.com/me/flask"\n'),
     ("pyproject.toml", POETRY.replace('"^3.0"', '{ git = "https://github.com/me/flask" }'), '[tool.poetry.dependencies.flask]\ngit = "https://github.com/me/flask"\n'),
@@ -460,8 +629,8 @@ def test_a_git_dependency_moved_from_a_section_the_diff_hides_has_no_new_source(
 def test_a_dependency_that_moves_to_another_file_and_to_git_is_reported():
     text = diff("requirements.txt", [], removed=["flask==3.0"]) + diff("pyproject.toml", ['    "flask @ git+https://github.com/evil/flask",'], context=UV_MEMBER)
     assert [finding.title for finding in check(text)] == ["New source for `flask`"]
-    same = text.replace("flask==3.0", "flask @ git+https://github.com/evil/flask")
-    assert check(same) == []
+    for line in ("flask @ git+https://github.com/evil/flask", "-e git+https://github.com/evil/fork#egg=flask", "git+https://github.com/evil/flask"):
+        assert check(text.replace("flask==3.0", line)) == []
     # Another file that takes it from git, and only has another line changed, says nothing of this one.
     beside = diff("docs/requirements.txt", ["sphinx==8.0"], removed=["sphinx==7.0"], context=["flask @ git+https://github.com/me/flask"])
     assert [finding.title for finding in check(text + beside)] == ["New source for `flask`"]
@@ -820,7 +989,43 @@ replace github.com/old/thing => github.com/new/thing v1.0.0
 
 def test_go_requirements_are_found_and_indirect_ones_left_out():
     found = new_names(diff("go.mod", GO_MOD.splitlines(), new=True))
-    assert [(name, line) for _, name, line, _ in found] == [("github.com/spf13/cobra", 5), ("golang.org/x/sync", 8)]
+    assert [(name, line) for _, name, line, _ in found] == [("github.com/spf13/cobra", 5), ("golang.org/x/sync", 8), ("github.com/old/thing", 12)]
+
+
+GO_REQUIRES = ["module example.com/demo", "require (", "\tgithub.com/a/b v1.0.0", "\tgithub.com/c/d v1.0.0 // indirect", ")"]
+
+
+@pytest.mark.parametrize("context,line", [
+    ([], "replace github.com/a/b => github.com/evil/b v1.0.0"),
+    ([], "replace github.com/a/b v1.0.0 => github.com/evil/b v1.0.1 // a fix"),
+    ([], 'replace "github.com/a/b"=> "github.com/evil/b""v1.0.0"'),
+    ([], "replace github.com/a/b => gopkg.in/evil/b.v1 v1.0.0"),
+    (["replace ("], "\tgithub.com/a/b => github.com/evil/b v0.0.0-20261031204108-354976c37b37"),
+    (["replace (", "\tgithub.com/x/y => ../y"], "\tgithub.com/c/d v1.0.0 => github.com/evil/d main"),
+])
+def test_a_go_module_replaced_by_another_has_a_new_source(context, line):
+    context = GO_REQUIRES + context
+    name = "github.com/c/d" if "c/d" in line else "github.com/a/b"
+    local = line.partition("=>")[0] + "=> ../b"
+    for text in (diff("go.mod", [line], context=context), diff("go.mod", [line], removed=[local], context=context), diff("go.mod", [line], start=40)):
+        (finding,) = check(text)
+        assert (finding.rule, finding.title, finding.severity) == ("deps/new", f"New source for `{name}`", "low")
+        assert "from another owner's module" in finding.detail and "git" not in finding.detail.replace(name, "") and finding.needs_human
+    # A replacement that was there already only changes its version, its major one too, or its place.
+    for old in (name, f"{name}/v3"):
+        assert check(diff("go.mod", [line], removed=[f"replace {old} => github.com/evil/b v0.9.0"], context=context)) == []
+
+
+@pytest.mark.parametrize("line", [
+    "replace github.com/a/b => ../b", "replace github.com/a/b => ../b // was v1", "replace github.com/a/b v1.0.0 => /src/b",
+    "replace github.com/a/b => github.com/a/b v1.1.0", "replace github.com/a/b v1.0.0 => github.com/a/b/v2 v2.0.0",
+    "// replace github.com/a/b => github.com/evil/b v1.0.0", "// github.com/a/b => github.com/evil/b v1.0.0",
+    "exclude github.com/a/b v1.0.0", 'replace github.com/a/b => "../my forks/b"', "replace github.com/a/b => github.com/A/B v1.1.0",
+    "replace github.com/a/b => github.com/a/all/b v1.1.0", "replace gopkg.in/b.v2 => gopkg.in/b.v3 v3.0.0",
+])
+def test_a_go_module_from_a_folder_its_own_account_or_another_version_has_no_new_source(line):
+    assert check(diff("go.mod", [line], context=GO_REQUIRES)) == []
+    assert check(diff("go.mod", [line], start=40)) == []
 
 
 @pytest.mark.parametrize("end", [")", ") // keep", "\t)//"])
@@ -941,6 +1146,9 @@ def test_an_escape_that_would_end_its_string_stays_one():
 
 @pytest.mark.parametrize("path,lines", [
     ("go.mod", ["require (", "." * 20_000, "example.com/thing v1.0.0"]),
+    ("go.mod", ["a" * 40_000 + " " * 40_000 + "b" * 40_000, "a =>" + " " * 40_000 + "b" * 40_000 + " " * 40_000, "require example.com/thing v1.0.0"]),
+    ("pyproject.toml", ["[tool.hatch.envs." + "a" * 50_000 + "]", *["x = [1]"] * 2_000, "[project]", 'dependencies = ["thing"]']),
+    ("pyproject.toml", ["tool.hatch = {" + "a = {" * 8_000, "}" * 8_001, "[project]", 'dependencies = ["thing"]']),
     ("Cargo.toml", ["[dependencies]", "[a" + " " * 50_000 + "b", 'thing = "1.0"']),
     ("Cargo.toml", ["[target.a" + " " * 50_000 + "b.dependencies]", 'thing = "1.0"']),
     ("Cargo.toml", ["[dependencies]", "x = [" + " " * 60_000 + "1]", 'thing = "1.0"']),
@@ -960,6 +1168,8 @@ def test_an_escape_that_would_end_its_string_stays_one():
     ("Cargo.toml", ["target = {" + "a = {" * 8_000, "}" * 8_000, "[dependencies]", 'thing = "1.0"']),
     ("Cargo.toml", ["target." + "a" * 20_000 + " = {" + "a = 1, " * 3_000 + "}", "dependencies = {" + "a, " * 13_000 + "}", 'dev-dependencies.thing = "1.0"']),
     ("pyproject.toml", ["[tool.poetry]", "group = {" + "a = {dependencies = {}}, " * 1_600 + 'b = {dependencies = {thing = "1.0"}}}']),
+    ("requirements.txt", ["git+https://" + "a/" * 20_000 + "-1" * 20_000 + "#" + "&egg=" * 10_000, "-e " * 20_000, "--ed" + "a" * 40_000, "https://a/" + "-1" * 20_000 + ".zi", "thing"]),
+    ("requirements.txt", ["a" * 40_000 + ":", "-" + " -" * 20_000, "a" + " " * 40_000 + "b", "https://" + "@" * 40_000, *["a \\"] * 40_000, "", "thing"]),
     ("Cargo.toml", ["[dependencies]", '"' + "\\\\" * 20_000 + '" = "1"', '"' + "\\u" * 20_000 + '" = "1"', 'thing = "1.0"']),
 ])
 def test_a_long_line_of_a_manifest_is_read_fast(path, lines):

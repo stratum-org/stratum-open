@@ -1,0 +1,31 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9460,
+ "head": "24fb5343b1be745aef7cb880f8f50cd1d23560c9",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 9460,
+  "title": "vmm: Zero the CPU hotplug status register before setting flags",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-21T10:52:32Z",
+  "head": "24fb5343b1be745aef7cb880f8f50cd1d23560c9",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -3.83,
+  "findings": {},
+  "ci": "pending",
+  "linked_issues": [],
+  "additions": 46,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9460"
+ },
+ "requests": 6,
+ "log": []
+}

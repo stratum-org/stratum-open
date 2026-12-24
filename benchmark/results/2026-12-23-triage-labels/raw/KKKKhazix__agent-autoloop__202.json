@@ -1,0 +1,34 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 202,
+ "head": "3844ea959d4ea0f4d76bc78d8a727d52a0685f0e",
+ "stratum": "merged, other",
+ "weight": 2.4,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 202,
+  "title": "fix(acp): a turn that came back empty says so instead of reading as unfinished",
+  "outcome": "merged",
+  "closed_at": "2026-11-09T01:03:39Z",
+  "head": "3844ea959d4ea0f4d76bc78d8a727d52a0685f0e",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -0.89,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 21,
+  "deletions": 2,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/202"
+ },
+ "requests": 6,
+ "log": []
+}

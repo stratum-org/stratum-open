@@ -1,0 +1,43 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 764,
+ "head": "07ab1b58f77ceff2c8b63c2c65196982ebb9ff24",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 764,
+  "title": "Review evidence and reliability",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-31T06:26:21Z",
+  "head": "07ab1b58f77ceff2c8b63c2c65196982ebb9ff24",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again.",
+   "Coding-agent instructions changed (`.claude/commands/build.md`).",
+   "Coding-agent instructions changed (`.claude/commands/plan.md`).",
+   "Coding-agent instructions changed (`.claude/commands/review.md`).",
+   "Coding-agent instructions changed (`.claude/commands/ship.md`).",
+   "Coding-agent instructions changed (`.claude/commands/spec.md`).",
+   "Coding-agent instructions changed (`.gemini/commands/review.toml`).",
+   "Coding-agent instructions changed (`.gemini/commands/ship.toml`).",
+   "Coding-agent instructions changed (`docs/agents.md`)."
+  ],
+  "evidence": [],
+  "score": -8.21,
+  "findings": {
+   "agents/instructions": 8
+  },
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 694,
+  "deletions": 97,
+  "files": 38,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/764"
+ },
+ "requests": 6,
+ "log": []
+}

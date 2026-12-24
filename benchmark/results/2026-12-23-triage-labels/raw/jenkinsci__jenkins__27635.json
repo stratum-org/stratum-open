@@ -1,0 +1,37 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27635,
+ "head": "1dfe4f1b5cbe3470e60dd99cb3b79a6b72008acb",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 27635,
+  "title": "Preserve commas and spaces in list-view job names",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-14T13:15:48Z",
+  "head": "1dfe4f1b5cbe3470e60dd99cb3b79a6b72008acb",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #27622.",
+   "Changes tests."
+  ],
+  "score": -0.48,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   27622
+  ],
+  "additions": 80,
+  "deletions": 14,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27635"
+ },
+ "requests": 6,
+ "log": []
+}

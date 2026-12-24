@@ -1,0 +1,35 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36448,
+ "head": "1ccbd76e7cebbcaf2f8acb8156c7b2830bcebd6c",
+ "stratum": "merged, other",
+ "weight": 2.9,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 36448,
+  "title": "Charging plan: disable strategy while optimizer controls loadpoint",
+  "outcome": "merged",
+  "closed_at": "2026-11-20T12:41:47Z",
+  "head": "1ccbd76e7cebbcaf2f8acb8156c7b2830bcebd6c",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #36390."
+  ],
+  "score": -2.81,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   36390
+  ],
+  "additions": 33,
+  "deletions": 41,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36448"
+ },
+ "requests": 6,
+ "log": []
+}

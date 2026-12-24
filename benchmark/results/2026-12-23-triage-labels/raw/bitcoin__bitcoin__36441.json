@@ -1,0 +1,36 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36441,
+ "head": "2870608661149b0a97ff7ec5b0bd25cc0c010f4d",
+ "stratum": "merged, first",
+ "weight": 1.2,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 36441,
+  "title": "doc: fix How to Upgrade section for bitcoin wrapper and libexec",
+  "outcome": "merged",
+  "closed_at": "2026-10-12T03:19:14Z",
+  "head": "2870608661149b0a97ff7ec5b0bd25cc0c010f4d",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #36431."
+  ],
+  "score": 1.16,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   36431
+  ],
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36441"
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,46 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 282,
+ "head": "ea2b087b58b21799eead687b29bce5331141d7ac",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 282,
+  "title": "\u65b0\u589e\u6d41\u7a0b\u64cd\u4f5c\u53f0\u3001\u901a\u9053\u89c4\u5219\u4e0e\u90e8\u7f72\u6587\u6863",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-14T01:17:04Z",
+  "head": "ea2b087b58b21799eead687b29bce5331141d7ac",
+  "key": "needs_human",
+  "reasons": [
+   "Coding-agent instructions changed (`.agents/skills/devflow-codex/SKILL.md`).",
+   "Coding-agent instructions changed (`.agents/skills/knowledge-distillation/SKILL.md`).",
+   "Coding-agent instructions changed (`.agents/skills/superpowers-brainstorming/SKILL.md`).",
+   "Coding-agent instructions changed (`.agents/skills/superpowers-brainstorming/scripts/frame-template.html`).",
+   "Coding-agent instructions changed (`.agents/skills/superpowers-brainstorming/scripts/helper.js`).",
+   "Coding-agent instructions changed (`.agents/skills/superpowers-brainstorming/scripts/server.cjs`).",
+   "Coding-agent instructions changed (`.agents/skills/superpowers-brainstorming/scripts/start-server.sh`).",
+   "Coding-agent instructions changed (`.agents/skills/superpowers-brainstorming/scripts/stop-server.sh`)."
+  ],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -11.84,
+  "findings": {
+   "agents/instructions": 53,
+   "deps/new": 10
+  },
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 13985,
+  "deletions": 7,
+  "files": 129,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/282"
+ },
+ "requests": 7,
+ "log": []
+}

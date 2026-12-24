@@ -1,0 +1,34 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4374,
+ "head": "54d20781046e0e8f1e5f6e4d6c1fa70aa2358e3e",
+ "stratum": "merged, other",
+ "weight": 7.0667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4374,
+  "title": "tools: relay.py reads the address without the spaces around it and refuses a port with no address",
+  "outcome": "merged",
+  "closed_at": "2026-11-24T10:17:54Z",
+  "head": "54d20781046e0e8f1e5f6e4d6c1fa70aa2358e3e",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.38,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 46,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4374"
+ },
+ "requests": 8,
+ "log": []
+}

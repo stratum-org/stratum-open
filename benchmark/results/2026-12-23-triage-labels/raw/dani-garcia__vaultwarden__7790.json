@@ -1,0 +1,33 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7790,
+ "head": "a89fc946b9a3a4d611de3cde301eeb216604b99b",
+ "stratum": "merged, other",
+ "weight": 1.6667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 7790,
+  "title": "Add registration email verification clicked endpoint",
+  "outcome": "merged",
+  "closed_at": "2026-10-29T21:32:40Z",
+  "head": "a89fc946b9a3a4d611de3cde301eeb216604b99b",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.55,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 28,
+  "deletions": 1,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7790"
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,33 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4493,
+ "head": "c6dab113453af82341d585cfc17473a3c9a12600",
+ "stratum": "declined",
+ "weight": 1.5,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4493,
+  "title": "Launcher: a festival skin ends at midnight while Home stays on screen",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-26T17:27:46Z",
+  "head": "c6dab113453af82341d585cfc17473a3c9a12600",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -0.84,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4493"
+ },
+ "requests": 6,
+ "log": []
+}

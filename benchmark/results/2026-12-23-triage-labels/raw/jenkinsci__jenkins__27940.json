@@ -1,0 +1,33 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27940,
+ "head": "1e138f62af2013c92f8f388339208a65858722c7",
+ "stratum": "merged, other",
+ "weight": 1.7,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 27940,
+  "title": "Use variable for nodeDownloadRoot in pom.xml",
+  "outcome": "merged",
+  "closed_at": "2026-11-30T23:33:29Z",
+  "head": "1e138f62af2013c92f8f388339208a65858722c7",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.05,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27940"
+ },
+ "requests": 6,
+ "log": []
+}

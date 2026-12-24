@@ -1,0 +1,33 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 9868,
+ "head": "1db097dd517c00d33ebfcab37da4e781619311d1",
+ "stratum": "merged, other",
+ "weight": 1.0,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 9868,
+  "title": "Adapt QC500UniverseSelectionModel to the new Morningstar data",
+  "outcome": "merged",
+  "closed_at": "2026-10-05T19:08:03Z",
+  "head": "1db097dd517c00d33ebfcab37da4e781619311d1",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.55,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 103,
+  "deletions": 7,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/9868"
+ },
+ "requests": 7,
+ "log": []
+}

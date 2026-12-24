@@ -1,0 +1,42 @@
+{
+ "repo": "xerrors/Yuxi",
+ "pr": 1029,
+ "head": "f4373982f62cdf0386046227d4224b28e35140e0",
+ "stratum": "merged, first",
+ "weight": 1.0667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 1029,
+  "title": "fix: \u652f\u6301 .xls \u65e7\u7248 Excel \u683c\u5f0f\u7684\u77e5\u8bc6\u5e93\u6587\u6863\u89e3\u6790",
+  "outcome": "merged",
+  "closed_at": "2026-09-17T03:35:39Z",
+  "head": "f4373982f62cdf0386046227d4224b28e35140e0",
+  "key": "needs_human",
+  "reasons": [
+   "CI is failing.",
+   "New dependency: `xlrd` (`backend/package/pyproject.toml`).",
+   "New dependency: `xlrd` (`backend/pyproject.toml`)."
+  ],
+  "evidence": [
+   "Linked to #985.",
+   "Changes tests."
+  ],
+  "score": -3.3,
+  "findings": {
+   "deps/new": 2
+  },
+  "ci": "failed",
+  "linked_issues": [
+   985
+  ],
+  "additions": 117,
+  "deletions": 2,
+  "files": 7,
+  "note": "",
+  "url": "https://github.com/xerrors/Yuxi/pull/1029"
+ },
+ "requests": 9,
+ "log": []
+}

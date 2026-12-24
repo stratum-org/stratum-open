@@ -1,0 +1,33 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4349,
+ "head": "a9c784fba23922c1d69abbbebba9a001eef31e00",
+ "stratum": "merged, other",
+ "weight": 7.0667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4349,
+  "title": "SHOWCASE: Vibe Launcher's row brought up to version 5",
+  "outcome": "merged",
+  "closed_at": "2026-11-22T16:26:04Z",
+  "head": "a9c784fba23922c1d69abbbebba9a001eef31e00",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -0.34,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4349"
+ },
+ "requests": 6,
+ "log": []
+}

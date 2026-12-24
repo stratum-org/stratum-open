@@ -1,0 +1,33 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 9803,
+ "head": "9781427a1296d003f2b25ebc57a48739f05793fd",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 9803,
+  "title": "Hide the custom data source credentials in the user facing messages",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-09-16T18:08:18Z",
+  "head": "9781427a1296d003f2b25ebc57a48739f05793fd",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -5.28,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 183,
+  "deletions": 6,
+  "files": 10,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/9803"
+ },
+ "requests": 6,
+ "log": []
+}

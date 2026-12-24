@@ -1,0 +1,33 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4469,
+ "head": "f837f00097c3575a62e3730a20354ec8861192fb",
+ "stratum": "merged, other",
+ "weight": 7.0667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 4469,
+  "title": "examples: TCL 65Q7D Pro as a third unit of tcl-55q7d-pro-google-tv, Google TV kept as Home",
+  "outcome": "merged",
+  "closed_at": "2026-11-26T17:37:28Z",
+  "head": "f837f00097c3575a62e3730a20354ec8861192fb",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.89,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 176,
+  "deletions": 2,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4469"
+ },
+ "requests": 6,
+ "log": []
+}

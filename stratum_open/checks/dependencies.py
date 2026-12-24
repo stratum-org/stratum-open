@@ -4,7 +4,8 @@ A dependency is new when its name is on an added line of a manifest, and on
 no removed line of any manifest of the same ecosystem nor on another line of
 the same file. So bumping a version, or moving a package between sections or
 files, doesn't count. One that came from a registry or a path and now comes
-from git or a URL does, on the line that says so.
+from git or a URL does, on the line that says so, and so does a Go module that
+a `replace` now takes from another owner's.
 
 Packages from a local path or a workspace aren't third-party and aren't
 reported; that includes a `file:` URL, a package `[tool.uv.sources]` takes
@@ -14,6 +15,11 @@ pyproject.toml requirement that names the project itself (to pull in its own
 extras), except in `[build-system] requires`. Ones from git, a URL or JSR are
 reported, but get no registry or look-alike checks.
 Go's `// indirect` requirements are left out: they come with another module.
+
+A line of a requirements file that is only a URL, with `-e` or without, is named
+by its `#egg=` or by the file it downloads (`flask-1.0.tar.gz`), and with neither
+by its repository. None of these has to be the package's own name, so a package
+of that name from the registry is still new next to such a line, or in its place.
 
 Manifests are read line by line, so a line's section is known only when the
 diff (or the file's full content, from `contents`) shows the section's
@@ -62,6 +68,7 @@ from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
+from itertools import pairwise
 from typing import Any
 from urllib.parse import quote
 
@@ -167,6 +174,8 @@ def check(
     # registry_lookup is the consent for any lookup, so OSV needs both keys.
     if lookup is not None and policy.dependencies.registry_lookup and policy.dependencies.known_vulnerabilities:
         findings.extend(_known_vulnerable(files, contents, lookup, published, previous, unanswered))
+    for file in files:
+        findings.extend(_other_encoding(file, contents))
     return findings
 
 
@@ -247,7 +256,7 @@ def _finding(dep: Dependency, rule: str, title: str, detail: str, suggestion: st
 
 
 def _new(dep: Dependency, policy: Policy) -> Finding:
-    where = REGISTRY_NAMES[dep.ecosystem] if dep.from_registry else "a git repository or URL, or another registry"
+    where = REGISTRY_NAMES[dep.ecosystem] if dep.from_registry else "another owner's module" if dep.ecosystem == "go" else "a git repository or URL, or another registry"
     title = f"New dependency: `{dep.name}`"
     detail = (
         f"This PR adds `{dep.name}` (from {where}) as a dependency. Every new package is someone else's "
@@ -256,7 +265,7 @@ def _new(dep: Dependency, policy: Policy) -> Finding:
     if dep.moved:
         title = f"New source for `{dep.name}`"
         detail = f"This PR takes `{dep.name}` from {where}, and it didn't come from one before. What's installed under that name can now be someone else's code."
-    if not dep.from_registry:
+    if not dep.from_registry and dep.ecosystem != "go":  # Go gets the other module as it gets any, with a checksum
         detail += " Code from git or a URL isn't checked by any registry and can change without a new version."
     return _finding(
         dep, "deps/new", title, detail,
@@ -377,6 +386,28 @@ def _malicious(dep: Dependency, version: str, listed: Advisories, info: PackageI
     )
 
 
+# A coding line, or the two bytes that start a UTF-16 file: neither is UTF-8.
+_CODING = re.compile(r"#.*?coding[:=]\s*([-\w.]+)|\ufffd\ufffd", re.ASCII)
+
+
+def _other_encoding(file: FileDiff, contents: dict[str, str] | None) -> list[Finding]:
+    """pip reads a requirements file in the encoding that its first line names, or else its second. What UTF-8 shows as text in
+    a comment can end the line in another encoding, even in Latin-1, and what follows it is then a package."""
+    if manifest_kind(file.path) != "requirements":
+        return []
+    named = [(number, coding[1] or "UTF-16") for number, text in view(file, contents)[:2] if number <= 2 and (coding := _CODING.match(text))]
+    return [Finding(
+        title="pip doesn't read this file as UTF-8",
+        detail=(
+            f"Line {number} makes pip read this file as {in_code(encoding)}, but a review shows it as UTF-8, and Stratum's checks "
+            "read it as that too. What doesn't look like a package can be one that pip installs, with no finding about it."
+        ),
+        severity="high", category="security", path=file.path, line_start=number, line_end=number,
+        suggestion="Save the file as UTF-8, with no line that names another encoding.", source="check", rule="unicode/hidden",
+        confidence=0.95, needs_human=True,
+    ) for number, encoding in named[:1] if not re.match(r"utf[-_]?8|(?:us-)?ascii", encoding, re.IGNORECASE)]
+
+
 # ── finding the new ones ─────────────────────────────────────────────────
 
 _REQUIREMENTS = re.compile(r"(?=(?:.*[-_.])?requirements[-_.])[\w.-]*\.(?:txt|in)")
@@ -436,6 +467,7 @@ def find_new(files: list[FileDiff], contents: dict[str, str] | None = None) -> l
     manifests = [(file, kind) for file in files if (kind := manifest_kind(file.path)) and not file.binary]
     removed: dict[str, set[str]] = {}
     remote: set[tuple[str, str]] = set()  # what came from git or a URL before: (path, name), and (ecosystem, name) when the PR removes that line
+    urls: set[tuple[str, str]] = set()  # (ecosystem, name) of each line that is only a URL and that the PR removes
     for file, kind in manifests:
         ecosystem = _ECOSYSTEM[kind]
         gone = {line.old: line.text for hunk in file.hunks for line in hunk.lines if line.kind == "-"}
@@ -444,29 +476,36 @@ def find_new(files: list[FileDiff], contents: dict[str, str] | None = None) -> l
             _old_view(file, contents), *([(number - 1, header), (number, text)] for number, text in gone.items() for header in _HIDDEN_SECTIONS.get(kind, ()))
         ]
         for lines in before:
-            for number, name, source, *_ in _SCANNERS[kind]([(number, _unescaped(text)) for number, text in lines]):
+            for number, name, source, *_ in _SCANNERS[kind]([(number, _unescaped(text, kind)) for number, text in lines]):
                 if source in ("remote", "origin"):
-                    remote.update((where, normalise(name, ecosystem)) for where in ([file.path, ecosystem] if number in gone else [file.path]))
+                    module = _GO_MAJOR.sub("", name) if kind == "go" else normalise(name, ecosystem)
+                    remote.update((where, module) for where in ([file.path, ecosystem] if number in gone else [file.path]))
+                elif source == "url" and number in gone:
+                    urls.add((ecosystem, normalise(name, ecosystem)))
         removed.setdefault(ecosystem, set()).update(
-            normalise(name, ecosystem) for text in file.removed() for name in _loose_names(kind, _unescaped(text))
+            normalise(name, ecosystem) for text in file.removed() for name in _loose_names(kind, _unescaped(text, kind))
         )
     removed_modules = {_GO_MAJOR.sub("", name) for name in removed.get("go", ())}
     found: list[Dependency] = []
     for file, kind in manifests:
         ecosystem = _ECOSYSTEM[kind]
         added = {number for number, _ in checked_lines(file, contents, scope)}
-        entries = _SCANNERS[kind]([(number, _unescaped(text)) for number, text in view(file, contents)])
-        elsewhere = {normalise(name, ecosystem) for number, name, source, *_ in entries if number not in added and source != "origin"}
+        entries = _SCANNERS[kind]([(number, _unescaped(text, kind)) for number, text in view(file, contents)])
+        elsewhere = {normalise(name, ecosystem) for number, name, source, *_ in entries if number not in added and source not in ("origin", "url")}
         seen: set[tuple[str, bool]] = set()
         for number, name, source, *_ in entries:
             key = normalise(name, ecosystem)
-            if number not in added or source == "local" or (key, source == "registry") in seen:
+            if number not in added or source == "local" or (source != "url" and (key, source == "registry") in seen):
                 continue
+            module = _GO_MAJOR.sub("", key) if kind == "go" else key
             moved = (source == "origin" or key in removed[ecosystem] or key in elsewhere or (key, True) in seen
-                     or (kind == "go" and _GO_MAJOR.sub("", key) in removed_modules))
-            if moved and (source == "registry" or (file.path, key) in remote or (ecosystem, key) in remote):
+                     or (kind == "go" and module in removed_modules))
+            if moved and (source == "registry" or (file.path, module) in remote or (ecosystem, module) in remote):
                 continue
-            seen.add((key, source == "registry"))
+            if source != "registry" and (ecosystem, key) in urls:
+                continue
+            if source != "url":
+                seen.add((key, source == "registry"))
             found.append(Dependency(name, ecosystem, file.path, number, from_registry=source == "registry", moved=moved))
     return found
 
@@ -476,7 +515,9 @@ def find_new(files: list[FileDiff], contents: dict[str, str] | None = None) -> l
 # or URL) or "local". The text is the key and value, the requirement, or in
 # package.json the value alone, that gives the version. A line that can stand
 # apart from the package's own and takes it from git or a URL, in some installs
-# or in all, comes after it with "origin" as the source.
+# or in all, comes after it with "origin" as the source. "url" is a line that is
+# only a URL: the name read from it may not be the package's, so two of one name
+# can be two packages.
 Entry = tuple[int, str, str, int, str]
 # One alternative per quote, with the backslash kept out of the plain-character class, so a
 # backslash is consumed one way only: the ambiguous form backtracks exponentially on long lines.
@@ -496,14 +537,16 @@ def _quoted(match: re.Match) -> str:
 _ESCAPE = re.compile(r"\\(?:x([0-9A-Fa-f]{2})|u([0-9A-Fa-f]{4})|U([0-9A-Fa-f]{8})|.)")
 
 
-def _unescaped(text: str) -> str:
+def _unescaped(text: str, kind: str) -> str:
     """The line with each such character written out, if a name or a version can have it: `"\\u0065vil"` is `"evil"`,
-    and JSON's `"evil\\/pkg"` is `"evil/pkg"`. A byte order mark at the start of the file goes: package managers skip it."""
+    and JSON's `"evil\\/pkg"` is `"evil/pkg"`. A requirements file has no such escapes. A byte order mark at the start of
+    the file goes: package managers skip it."""
     def written(match: re.Match) -> str:
         number = int(match[1] or match[2] or match[3] or "0", 16)
         return chr(number) if 32 <= number < 127 and chr(number) not in "\"'\\" else "/" if match[0] == "\\/" else match[0]
 
-    return _ESCAPE.sub(written, text.lstrip("\ufeff"))
+    text = text.lstrip("\ufeff")
+    return text if kind == "requirements" else _ESCAPE.sub(written, text)
 
 
 def _requirement(text: str, strict: bool = False) -> tuple[str, str] | None:
@@ -521,17 +564,70 @@ def _requirement(text: str, strict: bool = False) -> tuple[str, str] | None:
     if strict and not (rest or match.group(2)):
         return None
     if rest.startswith("@"):
-        # A file: URL is a path on this machine (PDM writes one for a local package), not a download.
-        return match.group(1), "local" if re.match(r"@\s*file:", rest, re.IGNORECASE) else "remote"
+        # A file: URL is a path on this machine (PDM writes one for a local package), not a download. So is Hatch's `{root:uri}`.
+        return match.group(1), "local" if re.match(r"@\s*(?:file:|\{root:)", rest, re.IGNORECASE) else "remote"
     return match.group(1), "registry"
 
 
+# pip takes any start of `--editable` that is no other option's.
+_EDITABLE = re.compile(r"(?<!\S)(?:-e|--ed[a-z]*)[\s=]*")
+_URL = re.compile(r"""\s*(?!(?:\w+\+)?file:)(?P<scheme>[a-z][\w+.-]*)://(?:[^\s/?#@]*@)?(?P<address>[^\s?#"';]*)(?P<rest>\S*)""", re.IGNORECASE)
+_ARCHIVE = re.compile(r"\.(?:whl|conda|zip|tar|t[bgx]z|tlz|tar\.(?:gz|bz2|xz|lz|lzma))$", re.IGNORECASE)
+# A forge's archive of a repository: the file is named after a branch, a tag or a commit.
+_REPOSITORY_ARCHIVE = re.compile(r"/[^/]+/([^/]+)/(?:-/)?(?:archive|tarball|zipball|zip|tar\.gz|get)/")
+
+
+def _url_name(text: str) -> str | None:
+    """A name for a requirement that is only a URL: its `#egg=`, or a wheel's or an sdist's file name up to the version.
+    With neither it's the repository's, or the last part of the address."""
+    url = _URL.match(text)
+    if not url:
+        return None
+    if egg := re.search(r"[#&]egg=([A-Za-z0-9][A-Za-z0-9._-]*)", url["rest"]):
+        return egg[1]
+    address = url["address"]
+    if "+" in url["scheme"]:
+        address = address.rpartition("@")[0] or address  # without the branch, tag or commit
+    file = address.rstrip("/").rpartition("/")[2].partition("[")[0]  # without extras, which uv reads after a URL
+    stem = _ARCHIVE.sub("", file)
+    repository = _REPOSITORY_ARCHIVE.search(address)
+    if not repository and stem != file and (named := re.match(r"([A-Za-z0-9][A-Za-z0-9._-]*?)-v?\d", stem)):
+        return named[1]
+    return (repository[1] if repository else stem.removesuffix(".git")) or address  # `/.git` has no other name
+
+
 def _scan_requirements(lines: list[tuple[int, str]]) -> list[Entry]:
-    entries = []
-    for number, text in lines:
-        requirement = _requirement(text)
-        if requirement:
-            entries.append((number, *requirement, number, text))
+    entries: list[Entry] = []
+    parts: list[tuple[int, str]] = []  # the lines of one requirement: a backslash ends all but the last
+    # To pip a form feed ends a line too, so what looks like the rest of a comment can be a requirement.
+    # At the end of a line it leaves an empty one.
+    lines = [(number, line) for number, text in lines for line in f"{text}\n".splitlines()]
+    for (number, text), (following, _) in pairwise([*lines, (0, "")]):
+        goes_on = text.endswith("\\")
+        if goes_on:
+            text = text.strip("\\")  # pip takes them off the start as well
+        parts.append((number, f" {text}" if text.startswith("#") else text))  # pip too keeps a comment apart from the name before it
+        # A comment ends with its line, whatever is in it.
+        if goes_on and following - number in (0, 1) and not re.search(r"(?:^|\s)#", text):
+            continue
+        whole, first = re.sub(r"(?:^|\s)#.*$", "", "".join(part for _, part in parts)), parts[0][0]
+        # The line that gives the version or the URL.
+        given = next((at for at, part in parts if re.search(r"""==|:["'\\]*/["'\\]*/""", part)), first)
+        parts = []
+        # pip reads options as a shell does, so their quotes and backslashes go. An `-e` inside a quoted value then looks like
+        # the option, so each one is read. shlex tells them apart, but takes 12 seconds on a line of 1 MB.
+        options = re.sub(r"""["']|\\(.)""", r"\1", whole) if whole.lstrip().startswith("-") else ""
+        editable = _EDITABLE.split(options)[1:]
+        for text in editable or [re.split(r"\s-", whole, maxsplit=1)[0]]:  # without `--hash` and the like
+            if requirement := _requirement(text):
+                name, source = requirement
+                if editable and (source == "registry" or "://" not in text):
+                    continue  # a folder
+                entries.append((first, name, source, given, text))
+                if source == "remote":
+                    entries.append((given, name, "origin", given, ""))
+            elif name := _url_name(text):
+                entries.append((given, name, "url", given, text))
     return entries
 
 
@@ -557,7 +653,8 @@ _INLINE_MARK = re.compile(r"[\[\]{},]|" + _COMMENT_OR_STRING.pattern)
 # pyproject.toml the ones around the dependencies.
 _CARGO_INLINE = re.compile(r"[^.]++(?:\.[^.]++){0,3}")
 _PYPROJECT_INLINE = re.compile(
-    r"project|build-system|tool(?:\.(?:pdm|uv(?:\.sources)?|poetry(?:\.(?:(?:dev-)?dependencies|group(?:\.[^.]++(?:\.dependencies)?)?))?))?"
+    r"project|build-system|tool(?:\.(?:pdm|rye|uv(?:\.sources)?|hatch(?:\.[^.]++){0,5}"
+    r"|poetry(?:\.(?:(?:dev-)?dependencies|requires-plugins|group(?:\.[^.]++(?:\.dependencies)?)?))?))?"
 )
 
 
@@ -650,11 +747,13 @@ def _toml_lines(lines: list[tuple[int, str]], inline: re.Pattern):
 
 # TOML can split a key between the table's header and the line at any dot, so they're read as one.
 _DEPS_KEY = re.compile(
-    r"(?:project\.(?:optional-)?dependencies|dependency-groups|build-system\.requires|tool\.(?:pdm|uv)\.dev-dependencies)(?:\.|$)"
+    r"(?:project\.(?:optional-)?dependencies|dependency-groups|build-system\.requires"
+    r"|tool\.(?:(?:pdm|rye|uv)\.dev-dependencies|pdm\.plugins|uv\.extra-build-dependencies"
+    r"|hatch\.(?:env\.requires|(?:envs\.[^.]++\.(?:extra-)?|build\.(?:targets\.[^.]++\.)?(?:hooks\.[^.]++\.)?)dependencies)))(?:\.|$)"
 )
-_HIDDEN_DEPS_KEY = re.compile(r"(?:dev-)?dependencies|requires|optional-dependencies\.[^.]+")
+_HIDDEN_DEPS_KEY = re.compile(r"(?:dev-|extra-)?dependencies|requires|optional-dependencies\.[^.]+")
 # The package's name can have dots: `"ruamel.yaml"`.
-_POETRY_PACKAGE = re.compile(r"tool\.poetry\.(?:dependencies|dev-dependencies|group\.[^.]+\.dependencies)\.(.+)")
+_POETRY_PACKAGE = re.compile(r"tool\.poetry\.(?:dependencies|dev-dependencies|requires-plugins|group\.[^.]+\.dependencies)\.(.+)")
 _REMOTE_KEY = re.compile(r"(?:^|[,{])\s*(?:git|url)\s*=")
 
 
@@ -751,8 +850,10 @@ _EQUALS = re.compile(r"\s*=")
 def _strings_as_requirements(number: int, text: str, strict: bool) -> list[Entry]:
     found = []
     for match in _STRING.finditer(text):
-        if text[: match.start()].rstrip().endswith("=") or _EQUALS.match(text, match.end()):
-            continue  # a value in an inline table, like {include-group = "test"}, or a key
+        before = text[: match.start()].rstrip()
+        # A value in an inline table, like {include-group = "test"}, or a key. In uv's {requirement = "torch"} it's a package.
+        if (before.endswith("=") and not before[:-1].rstrip("\"' \t").endswith("requirement")) or _EQUALS.match(text, match.end()):
+            continue
         requirement = _requirement(_quoted(match), strict=strict)
         if requirement:
             found.append((number, *requirement, number, _quoted(match)))
@@ -909,6 +1010,8 @@ _GO_BLOCK = re.compile(r"^\s*(?P<keyword>require|replace|exclude|retract|tool|go
 _GO_REQUIRE = re.compile(r"^\s*require\s+(?P<path>\S+)\s+(?P<version>v\S+)(?P<rest>.*)$")
 # The host is split at its first dot only: any other would do as well, and a line of dots has thousands.
 _GO_ENTRY = re.compile(r"^\s*(?P<path>[^\s/()][^\s/().]*\.[^\s/()]+(?:/\S*)?)\s+(?P<version>v\d\S*)(?P<rest>.*)$")
+# Only a module has a version after it: a folder can't, though its name can have a space.
+_GO_REPLACE = re.compile(r"^\s*(?:replace\s+)?(?P<path>\S+)(?:\s+\S+)?\s+=>\s+(?P<by>[^\s./]\S*)\s+\S")
 
 
 def _scan_go_mod(lines: list[tuple[int, str]]) -> list[Entry]:
@@ -926,6 +1029,10 @@ def _scan_go_mod(lines: list[tuple[int, str]]) -> list[Entry]:
         if opened:
             block = opened.group("keyword")
             continue
+        replaced = _GO_REPLACE.match(text.partition("//")[0].replace('"', " "))  # Go needs no space next to a quote
+        # A module of the same account isn't someone else's: `github.com/org/x => github.com/org/all/x`. GitHub ignores case.
+        if replaced and len({tuple(_GO_MAJOR.sub("", path).lower().split("/")[:2]) for path in replaced.groups()}) > 1:
+            entries.append((number, replaced["path"], "origin", number, ""))
         match = _GO_REQUIRE.match(text) if block in (None, _HIDDEN) else None
         if match is None and block in ("require", _HIDDEN):
             match = _GO_ENTRY.match(text)
@@ -948,8 +1055,7 @@ def _loose_names(kind: str, text: str) -> list[str]:
     old side's sections aren't known, so this errs towards finding a name:
     a name it finds wrongly only keeps an added line from counting as new."""
     if kind == "requirements":
-        requirement = _requirement(text)
-        return [requirement[0]] if requirement else []
+        return [name for _, name, source, *_ in _scan_requirements([(1, text)]) if source != "url"]
     if kind == "npm":
         return re.findall(r'(?<!\\)"((?:\\.|[^"\\])*)"\s*:', text) + re.findall(r'"(?i:npm):(@?[^@"]+)', text)
     if kind == "go":
@@ -984,7 +1090,7 @@ def find_pinned(files: list[FileDiff], contents: dict[str, str] | None = None) -
         if not kind or file.binary:
             continue
         ecosystem = _ECOSYSTEM[kind]
-        lines = [(number, _unescaped(text)) for number, text in view(file, contents)]
+        lines = [(number, _unescaped(text, kind)) for number, text in view(file, contents)]
         added = {number for number, _ in checked_lines(file, contents, scope)}
         seen: set[tuple[str, str]] = set()
         for _, name, source, number, text in _SCANNERS[kind](lines):
@@ -1009,7 +1115,7 @@ _PEP440 = re.compile(
 )
 _SEMVER = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$")
 _PRE = {"a": 0, "alpha": 0, "b": 1, "beta": 1, "c": 2, "rc": 2, "pre": 2, "preview": 2}
-_PIN = re.compile(r"^(\()?\s*==\s*([\w.!+-]+)(?(1)\s*\))(?:\s*;.*|\s*\\|\s+--.*)?$", re.S)  # Poetry writes `name (==1.0)`
+_PIN = re.compile(r"^(\()?\s*==\s*([\w.!+-]+)(?(1)\s*\))(?:\s*;.*|\s*\\)?$", re.S)  # Poetry writes `name (==1.0)`
 
 
 def version_key(version: str, ecosystem: str) -> tuple | None:

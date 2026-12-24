@@ -1,0 +1,38 @@
+{
+ "repo": "sharpemu/sharpemu",
+ "pr": 1045,
+ "head": "b46dc5dfb79d88a9cf00ff04571e7cfc9778281a",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 1045,
+  "title": "[Kernel] Stop leaking ORBIS_GEN2 sentinels from sibling POSIX exports",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-06T14:46:44Z",
+  "head": "b46dc5dfb79d88a9cf00ff04571e7cfc9778281a",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Linked to #491.",
+   "Changes tests."
+  ],
+  "score": -1.48,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [
+   491
+  ],
+  "additions": 98,
+  "deletions": 10,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/sharpemu/sharpemu/pull/1045"
+ },
+ "requests": 6,
+ "log": []
+}

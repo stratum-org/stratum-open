@@ -1,0 +1,33 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 35778,
+ "head": "292c993ad5b26c7924322e38e2e7a6ced210f86a",
+ "stratum": "merged, first",
+ "weight": 1.4667,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35778,
+  "title": "PC Electric Garo: treat status 144 without session as connected",
+  "outcome": "merged",
+  "closed_at": "2026-11-10T19:12:16Z",
+  "head": "292c993ad5b26c7924322e38e2e7a6ced210f86a",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -2.78,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 72,
+  "deletions": 9,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/35778"
+ },
+ "requests": 6,
+ "log": []
+}

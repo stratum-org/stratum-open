@@ -1,0 +1,35 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13422,
+ "head": "d6b4eb706039361e43ae8dc1466087cea0d09d70",
+ "stratum": "merged, first",
+ "weight": 1.4,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 13422,
+  "title": "Docs: Mention the Remotion SDK on the embed Studio page",
+  "outcome": "merged",
+  "closed_at": "2026-11-16T08:23:13Z",
+  "head": "d6b4eb706039361e43ae8dc1466087cea0d09d70",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #13328."
+  ],
+  "score": -0.34,
+  "findings": {},
+  "ci": "pending",
+  "linked_issues": [
+   13328
+  ],
+  "additions": 5,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13422"
+ },
+ "requests": 6,
+ "log": []
+}

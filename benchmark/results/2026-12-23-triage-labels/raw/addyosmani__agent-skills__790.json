@@ -1,0 +1,33 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 790,
+ "head": "0ae7fd7c9e3866620c900fda2caec7cf66e6b1e1",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 790,
+  "title": "feat: add Kimi Code plugin support",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-18T20:03:51Z",
+  "head": "0ae7fd7c9e3866620c900fda2caec7cf66e6b1e1",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -3.5,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 27,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/790"
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,34 @@
+{
+ "repo": "xerrors/Yuxi",
+ "pr": 1027,
+ "head": "f5138629fcedd0b1c1ec80474f158eab9e24e342",
+ "stratum": "declined",
+ "weight": 1.0667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 1027,
+  "title": "feat: \u652f\u6301\u524d\u7aef\u914d\u7f6e\u77e5\u8bc6\u6587\u6863\u4e0a\u4f20\u5927\u5c0f\u4e0e PDF \u9875\u6570\u9650\u5236",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-09-16T03:03:55Z",
+  "head": "f5138629fcedd0b1c1ec80474f158eab9e24e342",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -6.51,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 1763,
+  "deletions": 53,
+  "files": 52,
+  "note": "",
+  "url": "https://github.com/xerrors/Yuxi/pull/1027"
+ },
+ "requests": 26,
+ "log": []
+}

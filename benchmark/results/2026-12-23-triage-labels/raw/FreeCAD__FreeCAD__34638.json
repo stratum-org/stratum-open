@@ -1,0 +1,37 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34638,
+ "head": "b1a744d80ff57efcd39c49bbe5db5fa6a2aa5f4c",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 34638,
+  "title": "FEM: Keep frequency precision",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-26T15:05:51Z",
+  "head": "b1a744d80ff57efcd39c49bbe5db5fa6a2aa5f4c",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Linked to #33978."
+  ],
+  "score": -0.55,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [
+   33978
+  ],
+  "additions": 2,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34638"
+ },
+ "requests": 7,
+ "log": []
+}

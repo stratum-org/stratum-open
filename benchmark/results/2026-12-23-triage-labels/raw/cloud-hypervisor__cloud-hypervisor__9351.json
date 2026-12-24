@@ -1,0 +1,33 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9351,
+ "head": "b455a795774ad4d87be0e889c66a03632f1d9b1b",
+ "stratum": "merged, other",
+ "weight": 6.1667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 9351,
+  "title": "vmm: cpu: Tell the guest it was paused when resuming the vCPUs",
+  "outcome": "merged",
+  "closed_at": "2026-11-11T00:36:01Z",
+  "head": "b455a795774ad4d87be0e889c66a03632f1d9b1b",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [],
+  "score": -4.9,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 13,
+  "deletions": 12,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9351"
+ },
+ "requests": 5,
+ "log": []
+}

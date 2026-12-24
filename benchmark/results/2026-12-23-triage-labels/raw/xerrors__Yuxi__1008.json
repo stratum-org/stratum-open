@@ -1,0 +1,35 @@
+{
+ "repo": "xerrors/Yuxi",
+ "pr": 1008,
+ "head": "03aece0655e0c119d8c34d5ef77780657d4d999a",
+ "stratum": "declined",
+ "weight": 1.0667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 1008,
+  "title": "feat(models): \u6a21\u578b\u7c7b\u578b\u7cfb\u7edf\u65b0\u589e image \u7c7b\u578b\uff0c\u56fe\u50cf\u751f\u6210\u6a21\u578b\u4e0d\u518d\u515c\u5e95\u4e3a chat",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-09-11T15:13:04Z",
+  "head": "03aece0655e0c119d8c34d5ef77780657d4d999a",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -5.23,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 207,
+  "deletions": 10,
+  "files": 7,
+  "note": "",
+  "url": "https://github.com/xerrors/Yuxi/pull/1008"
+ },
+ "requests": 10,
+ "log": []
+}

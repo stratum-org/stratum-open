@@ -1,0 +1,35 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 321,
+ "head": "6bdfbde485d8ba2acb0e48aa07e66df50f65f34d",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 321,
+  "title": "\u53d1\u5e03\u63d2\u4ef6\uff1a\u9879\u76ee\u4ed3\u5e93 ops/deploy.json \u9a71\u52a8\u7684\u547d\u4ee4\u53d1\u5e03\u4e0e\u7ebf\u4e0a\u7248\u672c\u6838\u5b9e",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-17T02:21:19Z",
+  "head": "6bdfbde485d8ba2acb0e48aa07e66df50f65f34d",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -5.16,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 1003,
+  "deletions": 109,
+  "files": 12,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/321"
+ },
+ "requests": 6,
+ "log": []
+}

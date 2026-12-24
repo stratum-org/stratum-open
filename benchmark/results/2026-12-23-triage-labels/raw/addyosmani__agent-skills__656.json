@@ -1,0 +1,51 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 656,
+ "head": "1ae53e2b30257f34777b3d4961e84a9cc003d822",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 656,
+  "title": "Codex/foreman kernel coordinator 20261004",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-10T07:54:08Z",
+  "head": "1ae53e2b30257f34777b3d4961e84a9cc003d822",
+  "key": "needs_human",
+  "reasons": [
+   "Coding-agent instructions changed (`.claude/commands/accomplish.md`).",
+   "Coding-agent instructions changed (`.claude/settings.json`).",
+   "Coding-agent instructions changed (`.gemini/commands/accomplish.toml`).",
+   "Coding-agent instructions changed (`AGENTS.md`).",
+   "Coding-agent instructions changed (`plugins/foreman-line/AGENTS.md`).",
+   "Coding-agent instructions changed (`plugins/foreman-line/templates/AGENTS.md`).",
+   "Coding-agent instructions changed (`plugins/foreman-line/templates/CLAUDE.md`).",
+   "Coding-agent instructions changed (`plugins/synced/b1615d10-039d-4783-acf0-ab3f00e92f65_48b499d1-feb5-4dd7-a1c2-31c0becec6cb/brand-voice/.mcp.json`)."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -160.71,
+  "findings": {
+   "deps/new": 193,
+   "agents/instructions": 13,
+   "unicode/hidden": 11,
+   "code/sql": 3,
+   "paths/always-human": 2,
+   "workflow/unpinned-action": 2,
+   "bandit/B324": 1,
+   "code/eval": 1
+  },
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 351223,
+  "deletions": 35,
+  "files": 3000,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/656"
+ },
+ "requests": 65,
+ "log": []
+}

@@ -1,0 +1,33 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 775,
+ "head": "6ea55973dbda7e0f7ed1fc6fc44a32e91d6f70e5",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 775,
+  "title": "Add architecture-coaching skill (teach a human the architecture, verifiably)",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-14T04:28:14Z",
+  "head": "6ea55973dbda7e0f7ed1fc6fc44a32e91d6f70e5",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -4.61,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 129,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/775"
+ },
+ "requests": 6,
+ "log": []
+}

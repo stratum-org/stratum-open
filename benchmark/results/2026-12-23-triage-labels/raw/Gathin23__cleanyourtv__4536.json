@@ -1,0 +1,38 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4536,
+ "head": "4f7d2e81600831810ea893b6d431033e36ae6d63",
+ "stratum": "declined",
+ "weight": 1.5,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 4536,
+  "title": "Launcher: copy wallpaper.jpg to internal storage so it shows after a cold boot (#4104)",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-28T08:45:04Z",
+  "head": "4f7d2e81600831810ea893b6d431033e36ae6d63",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [
+   "Linked to #4104.",
+   "Changes tests."
+  ],
+  "score": -3.04,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [
+   4104
+  ],
+  "additions": 114,
+  "deletions": 2,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4536"
+ },
+ "requests": 5,
+ "log": []
+}

@@ -1,0 +1,36 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 774,
+ "head": "00bc7b54ae5a8017621a09d4cf43de2d2c0a01a6",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 774,
+  "title": "feat(skills): add experiment-driven-development",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-14T04:28:18Z",
+  "head": "00bc7b54ae5a8017621a09d4cf43de2d2c0a01a6",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again.",
+   "Coding-agent instructions changed (`CLAUDE.md`)."
+  ],
+  "evidence": [],
+  "score": -6.28,
+  "findings": {
+   "agents/instructions": 1
+  },
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 453,
+  "deletions": 10,
+  "files": 17,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/774"
+ },
+ "requests": 13,
+ "log": []
+}

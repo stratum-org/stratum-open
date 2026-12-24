@@ -1,0 +1,33 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4657,
+ "head": "d3470073bd3e385ad54d5e495034f873487de678",
+ "stratum": "declined",
+ "weight": 1.5,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4657,
+  "title": "launcher: retry the app query while Home boots; examples: Xiaomi Mi Box 5 MAX (MiTV-AZFU0)",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-12-08T14:58:53Z",
+  "head": "d3470073bd3e385ad54d5e495034f873487de678",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [],
+  "score": -6.63,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 231,
+  "deletions": 0,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4657"
+ },
+ "requests": 5,
+ "log": []
+}

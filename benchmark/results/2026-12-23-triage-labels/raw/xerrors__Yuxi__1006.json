@@ -1,0 +1,33 @@
+{
+ "repo": "xerrors/Yuxi",
+ "pr": 1006,
+ "head": "806ac7a4d0bb390d2968922db6adda145fa73d16",
+ "stratum": "merged, other",
+ "weight": 1.5667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 1006,
+  "title": "fix(models): \u51c0\u5316 invalid_tool_call \u4e0e\u5b64\u513f ToolMessage\uff0c\u89c4\u907f DeepSeek \u7b49\u63a5\u53e3\u62a5\u9519",
+  "outcome": "merged",
+  "closed_at": "2026-09-11T11:32:24Z",
+  "head": "806ac7a4d0bb390d2968922db6adda145fa73d16",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -3.68,
+  "findings": {},
+  "ci": "pending",
+  "linked_issues": [],
+  "additions": 263,
+  "deletions": 2,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/xerrors/Yuxi/pull/1006"
+ },
+ "requests": 8,
+ "log": []
+}

@@ -1,0 +1,34 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 382,
+ "head": "5af7189dd47137169827b8dc813c7b2e28c730e8",
+ "stratum": "merged, other",
+ "weight": 2.4,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 382,
+  "title": "test(usage-limit): pin the state view freeing an agent once its reset has passed",
+  "outcome": "merged",
+  "closed_at": "2026-11-22T01:14:10Z",
+  "head": "5af7189dd47137169827b8dc813c7b2e28c730e8",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -0.21,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 8,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/382"
+ },
+ "requests": 6,
+ "log": []
+}

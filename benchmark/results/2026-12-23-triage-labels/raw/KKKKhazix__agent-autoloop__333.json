@@ -1,0 +1,37 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 333,
+ "head": "adc967e8b28028ee2f10d24f4e1815b8acbf2d76",
+ "stratum": "merged, other",
+ "weight": 2.4,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 333,
+  "title": "feat(kernel): a check names the events its round worked on",
+  "outcome": "merged",
+  "closed_at": "2026-11-18T01:15:23Z",
+  "head": "adc967e8b28028ee2f10d24f4e1815b8acbf2d76",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #332.",
+   "Changes tests."
+  ],
+  "score": -0.29,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   332
+  ],
+  "additions": 52,
+  "deletions": 10,
+  "files": 6,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/333"
+ },
+ "requests": 6,
+ "log": []
+}

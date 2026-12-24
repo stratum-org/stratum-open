@@ -1,0 +1,33 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4442,
+ "head": "63a6839ac0578d003e7736d60d4b4a4ad0836f24",
+ "stratum": "merged, first",
+ "weight": 8.6,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4442,
+  "title": "examples: add TCL 43S434 (C02_4K_US, BeyondTV, Realtek), Android TV 9",
+  "outcome": "merged",
+  "closed_at": "2026-11-24T10:17:53Z",
+  "head": "63a6839ac0578d003e7736d60d4b4a4ad0836f24",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.47,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 99,
+  "deletions": 0,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4442"
+ },
+ "requests": 6,
+ "log": []
+}

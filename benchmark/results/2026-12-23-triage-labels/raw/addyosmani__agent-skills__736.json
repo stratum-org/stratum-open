@@ -1,0 +1,33 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 736,
+ "head": "353ae84755adc40c8a84e4db29b5bf2dfc9e7f5b",
+ "stratum": "merged, other",
+ "weight": 3.4333,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 736,
+  "title": "docs(review): validate findings against code and baseline",
+  "outcome": "merged",
+  "closed_at": "2026-11-01T19:24:50Z",
+  "head": "353ae84755adc40c8a84e4db29b5bf2dfc9e7f5b",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.79,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 125,
+  "deletions": 0,
+  "files": 6,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/736"
+ },
+ "requests": 9,
+ "log": []
+}

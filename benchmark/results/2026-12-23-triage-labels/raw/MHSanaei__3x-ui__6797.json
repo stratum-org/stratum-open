@@ -1,0 +1,35 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6797,
+ "head": "7b1d84dac46c7ff941d15aa613eb313dda9f35ff",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 6797,
+  "title": "Let Xray write rp_filter: set ProtectKernelTunables=no",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-12T16:03:52Z",
+  "head": "7b1d84dac46c7ff941d15aa613eb313dda9f35ff",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #6796."
+  ],
+  "score": -1.87,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   6796
+  ],
+  "additions": 11,
+  "deletions": 7,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6797"
+ },
+ "requests": 6,
+ "log": []
+}

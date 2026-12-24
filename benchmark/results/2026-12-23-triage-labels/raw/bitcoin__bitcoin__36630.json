@@ -1,0 +1,38 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36630,
+ "head": "d42579ffb9aea429ce76934c90bbb65da21d62b2",
+ "stratum": "declined",
+ "weight": 1.5667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36630,
+  "title": "kernel: Add function for setting prune target in ChainstateManagerOptions",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-26T10:37:59Z",
+  "head": "d42579ffb9aea429ce76934c90bbb65da21d62b2",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Linked to #35627.",
+   "Changes tests."
+  ],
+  "score": -1.22,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [
+   35627
+  ],
+  "additions": 65,
+  "deletions": 0,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36630"
+ },
+ "requests": 6,
+ "log": []
+}

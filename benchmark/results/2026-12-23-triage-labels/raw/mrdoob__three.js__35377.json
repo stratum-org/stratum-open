@@ -1,0 +1,33 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35377,
+ "head": "89a981da6f8f07a429fbf5ef30d500b5c339f475",
+ "stratum": "merged, first",
+ "weight": 2.0667,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35377,
+  "title": "PLYLoader: Round face colors like vertex colors.",
+  "outcome": "merged",
+  "closed_at": "2026-11-07T09:07:52Z",
+  "head": "89a981da6f8f07a429fbf5ef30d500b5c339f475",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.55,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 4,
+  "deletions": 3,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35377"
+ },
+ "requests": 6,
+ "log": []
+}

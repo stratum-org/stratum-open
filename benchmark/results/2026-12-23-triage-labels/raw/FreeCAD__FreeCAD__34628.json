@@ -1,0 +1,31 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34628,
+ "head": "fb5f11e8f92940cd06323715563ac09ae7de7342",
+ "stratum": "merged, first",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 34628,
+  "title": "Build: fix Qt translation setup for non-GUI builds",
+  "outcome": "merged",
+  "closed_at": "2026-12-07T09:54:19Z",
+  "head": "fb5f11e8f92940cd06323715563ac09ae7de7342",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -2.21,
+  "findings": {},
+  "ci": "pending",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34628"
+ },
+ "requests": 6,
+ "log": []
+}

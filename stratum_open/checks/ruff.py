@@ -283,7 +283,8 @@ def plan(files: list[FileDiff], contents: dict[str, str] | None) -> tuple[list[s
     return read, [file.path for file in candidates if file.path not in read]
 
 
-def check(files: list[FileDiff], contents: dict[str, str] | None = None) -> list[Finding]:
+def check(files: list[FileDiff], contents: dict[str, str] | None = None, failed: set[str] | None = None) -> list[Finding]:
+    """`failed` gets the files Ruff can't parse."""
     if not contents or not available():
         return []
     targets, _ = plan(files, contents)
@@ -293,6 +294,8 @@ def check(files: list[FileDiff], contents: dict[str, str] | None = None) -> list
     added = {file.path: dict(checked_lines(file, contents, scope)) for file in files if file.path in targets}
     findings = []
     for issue in run_ruff({path: contents[path] for path in targets}):
+        if issue["code"] == "invalid-syntax" and failed is not None:
+            failed.add(issue["path"])
         rule = RULES.get(issue["code"])
         mine = added.get(issue["path"], {})
         on_added = [n for n in range(issue["line"], issue["end_line"] + 1) if n in mine]

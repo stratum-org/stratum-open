@@ -1,0 +1,37 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 9851,
+ "head": "9c9d67c65ce3124bc2e77b208d9f556c6fc16aa1",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 9851,
+  "title": "Add names to framework components (#3839)",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-02T16:04:24Z",
+  "head": "9c9d67c65ce3124bc2e77b208d9f556c6fc16aa1",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Linked to #3839."
+  ],
+  "score": -4.26,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [
+   3839
+  ],
+  "additions": 246,
+  "deletions": 14,
+  "files": 15,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/9851"
+ },
+ "requests": 6,
+ "log": []
+}

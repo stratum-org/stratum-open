@@ -1,0 +1,36 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34440,
+ "head": "91cdaf0e0426e08f30caa4ed95f1f74e5cfb8d80",
+ "stratum": "merged, other",
+ "weight": 5.2,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 34440,
+  "title": "App: Don't catch signals when FreeCAD is used as a python module",
+  "outcome": "merged",
+  "closed_at": "2026-11-20T18:15:11Z",
+  "head": "91cdaf0e0426e08f30caa4ed95f1f74e5cfb8d80",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #33885.",
+   "Changes tests."
+  ],
+  "score": -2.64,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   33885
+  ],
+  "additions": 284,
+  "deletions": 24,
+  "files": 10,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34440"
+ },
+ "requests": 7,
+ "log": []
+}

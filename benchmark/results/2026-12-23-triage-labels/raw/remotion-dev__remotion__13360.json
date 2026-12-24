@@ -1,0 +1,37 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13360,
+ "head": "5f9f7eef4548636c50360a62febf4eaab8d51a92",
+ "stratum": "merged, first",
+ "weight": 1.4,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13360,
+  "title": "`@remotion/renderer`: Fix `--metadata` rejecting values that contain `=`",
+  "outcome": "merged",
+  "closed_at": "2026-11-13T07:36:27Z",
+  "head": "5f9f7eef4548636c50360a62febf4eaab8d51a92",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #13359.",
+   "Changes tests."
+  ],
+  "score": 0.4,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   13359
+  ],
+  "additions": 23,
+  "deletions": 8,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13360"
+ },
+ "requests": 6,
+ "log": []
+}

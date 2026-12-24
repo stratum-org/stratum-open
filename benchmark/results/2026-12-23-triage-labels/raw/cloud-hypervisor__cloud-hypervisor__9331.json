@@ -1,0 +1,33 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9331,
+ "head": "7ec60b8cd009dabf68bd7930e3ce8e28790da9d3",
+ "stratum": "merged, other",
+ "weight": 6.1667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 9331,
+  "title": "vmm: remove unused --memory file option",
+  "outcome": "merged",
+  "closed_at": "2026-11-09T12:42:23Z",
+  "head": "7ec60b8cd009dabf68bd7930e3ce8e28790da9d3",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -0.84,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9331"
+ },
+ "requests": 6,
+ "log": []
+}

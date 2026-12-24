@@ -1,0 +1,35 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 10041,
+ "head": "a9bea52303fd040502b5c5e97a4aa96ebe8d1dee",
+ "stratum": "merged, other",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 10041,
+  "title": "Test ZipBytes archive boundaries instead of compressed size",
+  "outcome": "merged",
+  "closed_at": "2026-11-09T14:32:47Z",
+  "head": "a9bea52303fd040502b5c5e97a4aa96ebe8d1dee",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #10040."
+  ],
+  "score": -1.28,
+  "findings": {},
+  "ci": "pending",
+  "linked_issues": [
+   10040
+  ],
+  "additions": 8,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/10041"
+ },
+ "requests": 6,
+ "log": []
+}

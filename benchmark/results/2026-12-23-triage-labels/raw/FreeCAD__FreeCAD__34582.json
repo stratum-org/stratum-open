@@ -1,0 +1,33 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34582,
+ "head": "d358ca2fe48b7be388d5ae86818a00e9ecd2db7b",
+ "stratum": "merged, other",
+ "weight": 5.2,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 34582,
+  "title": "CAM: Remove unused precision post-processor properties",
+  "outcome": "merged",
+  "closed_at": "2026-12-04T17:13:22Z",
+  "head": "d358ca2fe48b7be388d5ae86818a00e9ecd2db7b",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.76,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 47,
+  "deletions": 50,
+  "files": 9,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34582"
+ },
+ "requests": 15,
+ "log": []
+}

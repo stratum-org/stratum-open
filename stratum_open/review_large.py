@@ -200,9 +200,9 @@ def review_files(
 ) -> LargeReview:
     """The per-file and lens passes over `files` (or only `only_paths`).
     `contents` (a path's new text) gives `review.context_lines` of unchanged
-    code around each hunk."""
+    code around each hunk, and tells build output from code in build/."""
     result = LargeReview()
-    targets = _rank(files, policy, only_paths, hotspots, result)
+    targets = _rank(files, policy, only_paths, hotspots, contents or {}, result)
     lens_paths = {f.path for f, _ in targets[:policy.review.lens_files]}
     shared = prompt_parts(title, description, files, policy, guidance)
     mode = _mode(policy)
@@ -297,7 +297,7 @@ def synthesize(large: LargeReview, findings: list[Finding], *, title: str, descr
 
 
 def _rank(files: list[FileDiff], policy: Policy, only_paths: set[str] | None, hotspots: set[str] | frozenset[str],
-          result: LargeReview) -> list[tuple[FileDiff, FileReview]]:
+          contents: dict[str, str], result: LargeReview) -> list[tuple[FileDiff, FileReview]]:
     """Every file's FileReview in `result.files`, in review order; returns the
     ones that get a model call, with their file."""
     eligible: list[tuple[int, FileDiff, FileReview]] = []
@@ -309,7 +309,7 @@ def _rank(files: list[FileDiff], policy: Policy, only_paths: set[str] | None, ho
             else "kept out of the model's view by the policy" if policy.ignored(file.path)
             else "binary" if file.binary
             else "deleted" if file.status == "deleted"
-            else path_areas.generated(file.path)
+            else path_areas.generated(file.path, contents.get(file.path) or "\n".join(text for _, text in file.added()))
             or ("no added lines" if not file.additions else "")
         )
         if reason:

@@ -1,0 +1,33 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4398,
+ "head": "7e43e4c64f184733066e94f8ad754ddaa0a3d44b",
+ "stratum": "merged, first",
+ "weight": 8.6,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4398,
+  "title": "examples: tcl-g10-google-tv also used on a TCL S551G, US",
+  "outcome": "merged",
+  "closed_at": "2026-11-24T10:17:53Z",
+  "head": "7e43e4c64f184733066e94f8ad754ddaa0a3d44b",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.3,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 19,
+  "deletions": 1,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4398"
+ },
+ "requests": 6,
+ "log": []
+}

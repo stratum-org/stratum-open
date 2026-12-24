@@ -1,0 +1,35 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34438,
+ "head": "6a3e013885dffe3e164c046cbc5275b0a467fe3e",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 34438,
+  "title": "[Core] Enable transform editing for standalone datums",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-16T09:11:22Z",
+  "head": "6a3e013885dffe3e164c046cbc5275b0a467fe3e",
+  "key": "low_effort",
+  "reasons": [
+   "The description is empty or only a few words.",
+   "No linked issue.",
+   "Code changed with no test changes."
+  ],
+  "evidence": [],
+  "score": -4.25,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 27,
+  "deletions": 9,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34438"
+ },
+ "requests": 6,
+ "log": []
+}

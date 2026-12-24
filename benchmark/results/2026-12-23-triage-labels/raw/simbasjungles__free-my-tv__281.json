@@ -1,0 +1,33 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 281,
+ "head": "ff9e03d1cab76718fe9609bb5ed608204c3e534b",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 281,
+  "title": "Samsung: only installed apps, all of them on the shelf, new ones added by themselves",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-25T17:22:58Z",
+  "head": "ff9e03d1cab76718fe9609bb5ed608204c3e534b",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -3.6,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 26,
+  "deletions": 3,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/281"
+ },
+ "requests": 6,
+ "log": []
+}

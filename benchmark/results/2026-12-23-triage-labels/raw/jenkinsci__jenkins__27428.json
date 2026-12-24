@@ -1,0 +1,37 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27428,
+ "head": "9a8264f39f92398c9e9ea291a5c705f42c5321ec",
+ "stratum": "merged, first",
+ "weight": 1.8,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 27428,
+  "title": "Canonicalize cached label expressions to share load statistics",
+  "outcome": "merged",
+  "closed_at": "2026-10-16T11:26:03Z",
+  "head": "9a8264f39f92398c9e9ea291a5c705f42c5321ec",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #27403.",
+   "Changes tests."
+  ],
+  "score": -0.26,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   27403
+  ],
+  "additions": 76,
+  "deletions": 3,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27428"
+ },
+ "requests": 6,
+ "log": []
+}

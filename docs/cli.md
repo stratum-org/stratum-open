@@ -59,6 +59,33 @@ Until that release is out, `rev` can be a commit on `main`.
 - A new dependency is looked up in its registry, for 3 seconds at most. Offline, the hook says it couldn't check and carries on.
 - `pre-commit run --all-files` finds nothing to do, since the hook reads only what's staged.
 
+### Add what other linters found
+
+*(after 0.3.0)*
+
+`--read-sarif` adds another tool's findings to Stratum's. It reads SARIF, a format most linters can write. Run the linter first, from the repo's top folder:
+
+```sh
+ruff check --output-format sarif > ruff.sarif
+hadolint --format sarif Dockerfile > hadolint.sarif
+stratum-open review --local main --read-sarif ruff.sarif --read-sarif hadolint.sarif
+```
+
+You get what they found on the lines you add, under the tool's name:
+
+```text
+app/load.py:6  MEDIUM maintainability  ruff: `Do not use mutable data structures for parameter defaults`  [sarif/ruff/B006]
+```
+
+- A linter's `error` or `warning` is medium and its `note` is low. They count for `--fail-on`, and go in the `--json` and `--sarif` files.
+- When Stratum finds the same kind of problem on the same line, you see the more serious of the two, or Stratum's if they're equal. What several linters found on one line is all shown. The same problem on several identical lines of a file is shown once.
+- A line for each file says how many findings it had and what was left out, such as those a comment suppressed.
+- A file that's missing, empty or broken stops the review and exits 1, so a linter that crashed doesn't pass for a clean run.
+- The line numbers have to match, so lint what you've committed (or staged, with `--staged`).
+- The model never sees these findings.
+
+With `checks.go_vet` or `checks.clippy` on, write the files outside the repo. Those two don't run while it has files that aren't committed.
+
 ## Review a PR
 
 ```sh
@@ -97,6 +124,7 @@ For notes from the project's history, point `--checkout` at a clone of the repo.
 | `--checkout PATH` | A clone of the PR's repo, for its history |
 | `--json FILE` | Also write the findings as JSON |
 | `--sarif FILE` | Also write them as [SARIF](code-scanning.md) *(after 0.3.0)* |
+| `--read-sarif FILE` | With `--local` or `--staged`: add [what another linter found](#add-what-other-linters-found). Repeat it for more files *(after 0.3.0)* |
 
 ### Exit codes
 

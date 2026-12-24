@@ -22,15 +22,17 @@ what the model said about the PR as a whole
 (its summary, whether the change matches its description, and if not, why, with
 a hash of the title, description and diff it said it about),
 of what a maintainer ignored, of the paths of the files past the review's size
-limit (as many as fit, and how many more there are), which the summary goes on
-naming, and of the paths of any files the model hasn't
-read yet, each with how many reviews of the commit got no usable answer for
-it. That's how the next push reviews only what changed, plus those files (or
+limit and of those the model read only in part, as too big for one call (as many
+as fit, and how many more there are), which the summary goes on naming, and of
+the paths of any files the model hasn't read yet, each with how many reviews of
+the commit got no usable answer for it, and of the profile the review used.
+That's how the next push reviews only what changed, plus those files (or
 everything, once the base branch is another one), how
 sorting an unchanged PR again keeps the model's verdict, how an edited title or
 description has the model read the PR again (when no file is due to be read
-anyway), and how a file that never gets a usable answer stops being sent again
-on the same commit.
+anyway), how sorting it again after such an edit or an ignore runs the same checks
+as the review did, and how a file that never gets a usable answer stops being sent
+again on the same commit.
 With `review.early_checks`, while the model runs it also holds the commit, the
 check run's ID and the fingerprints of the comments the checks posted first,
 so the full review can complete them; the full review removes it. It's the same text the PR's comments
@@ -40,7 +42,11 @@ fixed, ignored or muted first), any that was ignored (so it stays ignored
 when its file moves), and any of the model's that is muted or that your policy
 doesn't show (so it's back once it's unmuted, or the policy shows it). It's
 deleted with the comment, and Stratum only reads it from a
-comment it wrote itself. With `review.learn_from_history` on, each review also
+comment it wrote itself. With `triage.overlapping_prs` on, it also holds a short
+hash of each line that was there before and that the PR changes or removes, made
+with the line's file, the three lines before it and the base branch, so the
+queue can tell which PRs change the same lines. A PR that changes more than 1,000
+has none, and neither has one whose comment has no room for them. With `review.learn_from_history` on, each review also
 reads the repo's latest comments, and the 👍/👎 and access of the people who
 reacted to Stratum's, from GitHub; it keeps none of it. With `ollama-model` set, GitHub's Actions cache also
 keeps Ollama and the model's weights (no project data); GitHub drops it after
@@ -170,7 +176,10 @@ repo stays.
 
 - **GitHub API calls:** reading the PR, its diff, the repo history, and the
   policy and the files `review.instruction_files` names (from the default
-  branch); posting comments, labels, the check run and the triage queue issue.
+  branch); for the triage queue, each open PR's comments, its reviews, whether
+  its review threads are resolved, whether it conflicts, and when and why the
+  issues it closes were closed, none of which is stored; posting comments,
+  labels, the check run and the triage queue issue.
 - **The model endpoint in the policy file.** With `model: local`, the default,
   that's a server the maintainers run, so code stays with them. With
   `review.instruction_files` set, it also gets the text of those files, up to

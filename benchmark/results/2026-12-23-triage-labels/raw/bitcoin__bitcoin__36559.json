@@ -1,0 +1,34 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36559,
+ "head": "2f7622e3f6f7ef431a7d5ec522958da62f33cec4",
+ "stratum": "merged, first",
+ "weight": 1.2,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36559,
+  "title": "test: zero-pad the port in feature_anchors' expected hex",
+  "outcome": "merged",
+  "closed_at": "2026-10-19T15:00:28Z",
+  "head": "2f7622e3f6f7ef431a7d5ec522958da62f33cec4",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -0.05,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 4,
+  "deletions": 3,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36559"
+ },
+ "requests": 7,
+ "log": []
+}

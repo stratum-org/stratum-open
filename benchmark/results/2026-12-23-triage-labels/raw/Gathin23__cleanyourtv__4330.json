@@ -1,0 +1,33 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4330,
+ "head": "55f53f0faf6b7a463e107667504dbcad810d7437",
+ "stratum": "merged, other",
+ "weight": 7.0667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4330,
+  "title": "examples: the MOOR2 record says how a held volume key repeats again (#3360)",
+  "outcome": "merged",
+  "closed_at": "2026-11-22T16:26:04Z",
+  "head": "55f53f0faf6b7a463e107667504dbcad810d7437",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.04,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 48,
+  "deletions": 2,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4330"
+ },
+ "requests": 6,
+ "log": []
+}

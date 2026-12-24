@@ -1,0 +1,33 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7728,
+ "head": "b156ada6f51caff37f33cb6c1d0faf10559d1118",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 7728,
+  "title": "fix: project login FIDO2 JSON for iOS Autofill SDK 3",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-12-13T21:14:50Z",
+  "head": "b156ada6f51caff37f33cb6c1d0faf10559d1118",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -5.95,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 519,
+  "deletions": 25,
+  "files": 8,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7728"
+ },
+ "requests": 6,
+ "log": []
+}

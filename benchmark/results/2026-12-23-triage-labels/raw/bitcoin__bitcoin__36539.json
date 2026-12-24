@@ -1,0 +1,37 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36539,
+ "head": "3fdc45d1fa2a6f32f251aa6f639a52bbfd5245b0",
+ "stratum": "merged, other",
+ "weight": 7.3,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36539,
+  "title": "gui: Use PSBT v0",
+  "outcome": "merged",
+  "closed_at": "2026-11-04T19:23:11Z",
+  "head": "3fdc45d1fa2a6f32f251aa6f639a52bbfd5245b0",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #36518.",
+   "Changes tests."
+  ],
+  "score": 0.04,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   36518
+  ],
+  "additions": 24,
+  "deletions": 10,
+  "files": 8,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36539"
+ },
+ "requests": 6,
+ "log": []
+}

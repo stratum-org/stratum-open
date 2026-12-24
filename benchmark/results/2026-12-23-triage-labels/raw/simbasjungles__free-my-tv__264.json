@@ -1,0 +1,36 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 264,
+ "head": "ee686cfe3316fcf3adfd0cca0b8484609a8f2ff6",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 264,
+  "title": "TCL: background_process_limit, a background process limit that stays after a restart",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-25T17:22:56Z",
+  "head": "ee686cfe3316fcf3adfd0cca0b8484609a8f2ff6",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again.",
+   "Coding-agent instructions changed (`CLAUDE.md`)."
+  ],
+  "evidence": [],
+  "score": -3.91,
+  "findings": {
+   "agents/instructions": 1
+  },
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 39,
+  "deletions": 0,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/264"
+ },
+ "requests": 6,
+ "log": []
+}

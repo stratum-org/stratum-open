@@ -1,0 +1,34 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 327,
+ "head": "ba3ea877ccc020e8b4fb35fdb8c60504c3c96554",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 327,
+  "title": "feat(rules): resume \u53ef\u4ee5\u5199\u8f6e\u6570\uff0c\u4e00\u4e2a\u4f1a\u8bdd\u63a5\u591f\u8fd9\u4e48\u591a\u8f6e\u5c31\u5f00\u65b0\u7684",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-17T02:21:13Z",
+  "head": "ba3ea877ccc020e8b4fb35fdb8c60504c3c96554",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.7,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 122,
+  "deletions": 25,
+  "files": 12,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/327"
+ },
+ "requests": 6,
+ "log": []
+}

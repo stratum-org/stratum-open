@@ -13,6 +13,7 @@ The policy's `commands` changes who may run each, and `/stratum help` says so.
 
 from __future__ import annotations
 
+import random
 import re
 import time
 from datetime import datetime, timedelta, timezone
@@ -22,7 +23,7 @@ from stratum_open.github import publish
 from stratum_open.github.api import WRITE, GitHubError
 from stratum_open.model import Reply
 from stratum_open.policy import Commands, endpoint_off
-from stratum_open.review import call_model, demention, parse, parse_with_rest, plain  # noqa: F401  (parse: re-exported) It lives next to demention(), which keeps model text from matching it
+from stratum_open.review import call_model, demention, described, parse, parse_with_rest, plain  # noqa: F401  (parse: re-exported) It lives next to demention(), which keeps model text from matching it
 from stratum_open.runner import Context, excluded, from_fork, record_for, review_pull
 from stratum_open.util import redact
 
@@ -294,17 +295,19 @@ def _ignore(ctx: Context, number: int, rule: str, thread_root: int | None, reply
 # Commands run alongside each other, and editing a comment is last-writer-
 # wins: two ignores at once could each write the state without the other's.
 # So an ignore is read back a moment after it's written, and written again
-# if another edit replaced it. Both read and write within moments, so the
-# second read always sees an overlapping write.
+# if another edit replaced it. Both read and write within moments, and so does
+# `review_pull` with what's ignored, so the second read sees an
+# overlapping write. Each wait may be longer than the last, by chance, or many
+# at once would go on replacing each other in step.
 IGNORE_RECHECK_SECONDS = 3
-IGNORE_ATTEMPTS = 3
+IGNORE_ATTEMPTS = 10
 _pause = time.sleep
 
 
 def _record_ignore(gh, number: int, bot: str, *, fingerprint: str | None, rule: str | None) -> None:
     """Adds a fingerprint or a rule to the summary's ignored state, until a
     read shows it there (or IGNORE_ATTEMPTS writes)."""
-    for _ in range(IGNORE_ATTEMPTS):
+    for written in range(IGNORE_ATTEMPTS):
         existing, state = publish.current_state(gh.issue_comments(number), bot)
         if existing is None:
             return
@@ -315,7 +318,7 @@ def _record_ignore(gh, number: int, bot: str, *, fingerprint: str | None, rule: 
         if rule is not None and rule not in state.ignored_rules:
             state.ignored_rules.append(rule)
         gh.edit_comment(existing["id"], publish.replace_state(existing["body"], state))
-        _pause(IGNORE_RECHECK_SECONDS)
+        _pause(IGNORE_RECHECK_SECONDS * random.uniform(1, 1 + written))
 
 
 def _finding(ctx: Context, number: int, fp: str) -> tuple[dict | None, dict] | None:
@@ -445,19 +448,22 @@ def _ask_prompt(ctx: Context, number: int, question: str, thread_root: int | Non
     _, state = publish.current_state(gh.issue_comments(number), ctx.bot)
     parts = [
         f"Question:\n<question>\n{_TAG.sub('', question)}\n</question>",
-        f"PR title: {str(pull.get('title') or '')[:300]}\nPR description:\n{str(pull.get('body') or '').strip()[:2000] or '(none)'}",
+        f"PR title: {str(pull.get('title') or '')[:300]}\nPR description:\n{described(str(pull.get('body') or ''), 2000)}",
     ]
     findings = [f"- [{f.get('severity', '')}] {f.get('path') or 'the PR'}{':' + str(f['line_start']) if f.get('line_start') else ''} "
-                f"{str(f.get('title', ''))[:200]}" for f in state.findings[:MAX_ASK_FINDINGS] if not f.get("covered")]
+                f"{str(f.get('title', ''))[:200]}" for f in [f for f in state.findings if not f.get("covered")][:MAX_ASK_FINDINGS]]
     parts.append("Findings of Stratum's review:\n" + ("\n".join(findings) if findings else "None yet."))
     path = ""
     root = (gh.review_comment(thread_root) or {}) if thread_root is not None else {}
     if root:
         path = str(root.get("path") or "")
         raw_line = root.get("line") or root.get("original_line")
-        line = raw_line if isinstance(raw_line, int) else None
         fp = _fingerprint(root, ctx.bot)
         finding = next((f for f in state.findings if fp and f.get("fingerprint") == fp), None)
+        # GitHub leaves a comment at its old place when its file moves or its line is outdated; the saved finding has the new one.
+        if finding is not None and (finding.get("path") != path or not root.get("line")):
+            path, raw_line = str(finding.get("path") or path), finding.get("line_start") or raw_line
+        line = raw_line if isinstance(raw_line, int) else None
         if finding is not None:
             about = f"{finding.get('title', '')}\n{finding.get('detail', '')}\nSuggested fix: {finding.get('suggestion', '')}"
         else:

@@ -1,0 +1,33 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6781,
+ "head": "96d0ee7fc71b1ed51e5d4468f6bf9e19ff56c6c6",
+ "stratum": "merged, first",
+ "weight": 4.9333,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 6781,
+  "title": "fix(sub): default VLESS client encryption to none when the inbound has none stored",
+  "outcome": "merged",
+  "closed_at": "2026-10-12T09:03:47Z",
+  "head": "96d0ee7fc71b1ed51e5d4468f6bf9e19ff56c6c6",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -2.53,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 44,
+  "deletions": 9,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6781"
+ },
+ "requests": 6,
+ "log": []
+}

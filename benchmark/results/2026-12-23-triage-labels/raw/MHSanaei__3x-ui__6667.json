@@ -1,0 +1,38 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6667,
+ "head": "fa003aa6ebebbffe2920472f9fdf6e3d3823557a",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 6667,
+  "title": "fix: preserve panel TLS during web updates",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-07T12:56:11Z",
+  "head": "fa003aa6ebebbffe2920472f9fdf6e3d3823557a",
+  "key": "needs_human",
+  "reasons": [
+   "Protected path changed (`.github/workflows/ci.yml`)."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -5.14,
+  "findings": {
+   "paths/always-human": 1,
+   "workflow/unpinned-action": 1
+  },
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 1214,
+  "deletions": 436,
+  "files": 6,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6667"
+ },
+ "requests": 7,
+ "log": []
+}

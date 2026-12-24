@@ -1,0 +1,34 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36835,
+ "head": "cd6d7e240bb22e5d9515bd8cf8dbc081ff471dc8",
+ "stratum": "merged, other",
+ "weight": 7.3,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 36835,
+  "title": "test: add BIP352 scanning to the functional test framework",
+  "outcome": "merged",
+  "closed_at": "2026-11-20T23:48:14Z",
+  "head": "cd6d7e240bb22e5d9515bd8cf8dbc081ff471dc8",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.24,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 135,
+  "deletions": 0,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36835"
+ },
+ "requests": 9,
+ "log": []
+}

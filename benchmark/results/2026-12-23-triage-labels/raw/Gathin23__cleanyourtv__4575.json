@@ -1,0 +1,33 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4575,
+ "head": "6ba8f417c7ff1ba96998aa899e617505713975f4",
+ "stratum": "merged, other",
+ "weight": 7.0667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4575,
+  "title": "docs: the tile menu's Add to dock and Replace rows reach the pages that list the menu (#4573)",
+  "outcome": "merged",
+  "closed_at": "2026-11-29T12:04:07Z",
+  "head": "6ba8f417c7ff1ba96998aa899e617505713975f4",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.65,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 11,
+  "deletions": 3,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4575"
+ },
+ "requests": 6,
+ "log": []
+}

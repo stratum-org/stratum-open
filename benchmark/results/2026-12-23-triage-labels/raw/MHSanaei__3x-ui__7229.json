@@ -1,0 +1,40 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 7229,
+ "head": "3e7dc8f24960d783b7f68b0d751394604acfbc9f",
+ "stratum": "merged, other",
+ "weight": 5.0,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 7229,
+  "title": "fix(nodes): roll back failed client reconciliation",
+  "outcome": "merged",
+  "closed_at": "2026-11-28T06:10:57Z",
+  "head": "3e7dc8f24960d783b7f68b0d751394604acfbc9f",
+  "key": "needs_human",
+  "reasons": [
+   "Protected path changed (`.github/workflows/ci.yml`)."
+  ],
+  "evidence": [
+   "Linked to #7219.",
+   "Changes tests."
+  ],
+  "score": -2.6,
+  "findings": {
+   "paths/always-human": 1
+  },
+  "ci": "none",
+  "linked_issues": [
+   7219
+  ],
+  "additions": 377,
+  "deletions": 67,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/7229"
+ },
+ "requests": 7,
+ "log": []
+}

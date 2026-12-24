@@ -1,0 +1,38 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 810,
+ "head": "1de897e53590838991d99a222d9ecb14f0d78c09",
+ "stratum": "merged, other",
+ "weight": 3.4333,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 810,
+  "title": "fix(a11y): resolve audit helper from the installed skill",
+  "outcome": "merged",
+  "closed_at": "2026-11-24T07:07:46Z",
+  "head": "1de897e53590838991d99a222d9ecb14f0d78c09",
+  "key": "needs_human",
+  "reasons": [
+   "Coding-agent instructions changed (`.claude/commands/a11y.md`).",
+   "Coding-agent instructions changed (`.gemini/commands/a11y.toml`)."
+  ],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.78,
+  "findings": {
+   "agents/instructions": 2
+  },
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 4,
+  "deletions": 4,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/810"
+ },
+ "requests": 6,
+ "log": []
+}

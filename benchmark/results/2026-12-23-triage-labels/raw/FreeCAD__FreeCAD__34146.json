@@ -1,0 +1,35 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34146,
+ "head": "05c1a0d1c9ed3fa2eaa745e74cd9d07e6ee14c8c",
+ "stratum": "merged, first",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 34146,
+  "title": "Assembly: fix joint offset on link-array elements",
+  "outcome": "merged",
+  "closed_at": "2026-11-07T09:20:06Z",
+  "head": "05c1a0d1c9ed3fa2eaa745e74cd9d07e6ee14c8c",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #34121."
+  ],
+  "score": -3.89,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   34121
+  ],
+  "additions": 371,
+  "deletions": 13,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34146"
+ },
+ "requests": 8,
+ "log": []
+}

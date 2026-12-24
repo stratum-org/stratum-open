@@ -1,0 +1,35 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 7259,
+ "head": "da31200de055ee0dd7670ebc9018d29ca79364b0",
+ "stratum": "merged, other",
+ "weight": 5.0,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 7259,
+  "title": "fix(i18n): relabel Russian 2FA code field for password managers",
+  "outcome": "merged",
+  "closed_at": "2026-11-29T12:04:46Z",
+  "head": "da31200de055ee0dd7670ebc9018d29ca79364b0",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #7258."
+  ],
+  "score": -0.34,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   7258
+  ],
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/7259"
+ },
+ "requests": 6,
+ "log": []
+}

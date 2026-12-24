@@ -1,0 +1,33 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35509,
+ "head": "831c30c20c365b1f4eb5d49be8110043135f1145",
+ "stratum": "declined",
+ "weight": 2.1,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35509,
+  "title": "WebGPURenderer: Keep the clear color of render targets in AR sessions.",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-13T10:30:31Z",
+  "head": "831c30c20c365b1f4eb5d49be8110043135f1145",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.21,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 3,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35509"
+ },
+ "requests": 6,
+ "log": []
+}

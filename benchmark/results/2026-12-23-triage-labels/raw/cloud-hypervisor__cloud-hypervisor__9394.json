@@ -1,0 +1,33 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9394,
+ "head": "ccfc3f5b88e3c7faf82fc27d135d839bd2562110",
+ "stratum": "merged, other",
+ "weight": 6.1667,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 9394,
+  "title": "virtio-devices: Update shmem region code to use GuestRegion",
+  "outcome": "merged",
+  "closed_at": "2026-11-16T09:37:23Z",
+  "head": "ccfc3f5b88e3c7faf82fc27d135d839bd2562110",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.81,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 49,
+  "deletions": 89,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9394"
+ },
+ "requests": 6,
+ "log": []
+}

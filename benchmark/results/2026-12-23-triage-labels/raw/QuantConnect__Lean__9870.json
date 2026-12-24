@@ -1,0 +1,33 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 9870,
+ "head": "7e7af26828ccd6aaedcb11c795d39cd7a9ce51b8",
+ "stratum": "merged, other",
+ "weight": 1.0,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 9870,
+  "title": "Add the organization's seat type to the organizations/read response",
+  "outcome": "merged",
+  "closed_at": "2026-10-06T13:26:34Z",
+  "head": "7e7af26828ccd6aaedcb11c795d39cd7a9ce51b8",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.6,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 7,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/9870"
+ },
+ "requests": 6,
+ "log": []
+}

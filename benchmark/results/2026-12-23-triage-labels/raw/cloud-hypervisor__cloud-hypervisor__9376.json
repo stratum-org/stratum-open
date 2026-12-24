@@ -1,0 +1,38 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9376,
+ "head": "06fd065c7765bec9ce37111b192f93ca1fafe2fc",
+ "stratum": "merged, other",
+ "weight": 6.1667,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 9376,
+  "title": "ci: Stop rebuilding all Rust dependencies in every CI run",
+  "outcome": "merged",
+  "closed_at": "2026-11-12T18:50:39Z",
+  "head": "06fd065c7765bec9ce37111b192f93ca1fafe2fc",
+  "key": "needs_human",
+  "reasons": [
+   "Protected path changed (`.github/workflows/ci.yaml`).",
+   "Protected path changed (`.github/workflows/release.yaml`)."
+  ],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.89,
+  "findings": {
+   "paths/always-human": 2
+  },
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 44,
+  "deletions": 3,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9376"
+ },
+ "requests": 8,
+ "log": []
+}

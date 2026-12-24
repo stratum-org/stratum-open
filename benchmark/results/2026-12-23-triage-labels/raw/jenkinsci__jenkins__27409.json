@@ -1,0 +1,38 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27409,
+ "head": "4e5e1827268e25ea219c61534a218275805d183a",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 27409,
+  "title": "Fix 404 when deleting an agent from one of its action pages",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-09-20T13:53:54Z",
+  "head": "4e5e1827268e25ea219c61534a218275805d183a",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [
+   "Linked to #26003.",
+   "Changes tests."
+  ],
+  "score": -2.74,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [
+   26003
+  ],
+  "additions": 71,
+  "deletions": 1,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27409"
+ },
+ "requests": 5,
+ "log": []
+}

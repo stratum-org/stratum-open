@@ -1,0 +1,34 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36365,
+ "head": "5b77288673e2b74de1512180a8911f435311ca7a",
+ "stratum": "merged, other",
+ "weight": 7.3,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 36365,
+  "title": "fees: fall back to `block_policy` and minor api change",
+  "outcome": "merged",
+  "closed_at": "2026-09-29T20:39:22Z",
+  "head": "5b77288673e2b74de1512180a8911f435311ca7a",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -3.09,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 185,
+  "deletions": 50,
+  "files": 13,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36365"
+ },
+ "requests": 8,
+ "log": []
+}

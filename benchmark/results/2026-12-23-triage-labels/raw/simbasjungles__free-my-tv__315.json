@@ -1,0 +1,38 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 315,
+ "head": "70ad8b9cfc03295df65b6e4ce6fa14c00b7a17a3",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 315,
+  "title": "Feature/home assistant",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-26T18:59:23Z",
+  "head": "70ad8b9cfc03295df65b6e4ce6fa14c00b7a17a3",
+  "key": "low_effort",
+  "reasons": [
+   "The description is empty or only a few words.",
+   "No linked issue.",
+   "Code changed with no test changes.",
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -8.5,
+  "findings": {
+   "bandit/B310": 1
+  },
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 936,
+  "deletions": 18,
+  "files": 41,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/315"
+ },
+ "requests": 8,
+ "log": []
+}

@@ -1,0 +1,34 @@
+{
+ "repo": "xerrors/Yuxi",
+ "pr": 1166,
+ "head": "1efa6dd4cddc2f2e9224ab40c9bb2098ddbd47c5",
+ "stratum": "merged, other",
+ "weight": 1.5667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 1166,
+  "title": "fix(skills): \u4fee\u590d\u6ca1\u6709\u804a\u5929 Run \u65f6\u7684\u8fdc\u7a0b Skill \u83b7\u53d6",
+  "outcome": "merged",
+  "closed_at": "2026-11-24T09:17:29Z",
+  "head": "1efa6dd4cddc2f2e9224ab40c9bb2098ddbd47c5",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -3.79,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 586,
+  "deletions": 34,
+  "files": 13,
+  "note": "",
+  "url": "https://github.com/xerrors/Yuxi/pull/1166"
+ },
+ "requests": 14,
+ "log": []
+}

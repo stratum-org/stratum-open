@@ -1,0 +1,33 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 609,
+ "head": "b60a5ad3284228554738361c1087e5f8c2eb8d7b",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 609,
+  "title": "feat: add agent-eval-tracer skill for multi-agent evaluation and memory testing",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-09-26T04:10:25Z",
+  "head": "b60a5ad3284228554738361c1087e5f8c2eb8d7b",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -4.79,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 152,
+  "deletions": 2,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/609"
+ },
+ "requests": 6,
+ "log": []
+}

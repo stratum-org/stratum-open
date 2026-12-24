@@ -1,0 +1,33 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9149,
+ "head": "9b5cccbac3f5b48cb177a626adb5078bca2fa99e",
+ "stratum": "merged, other",
+ "weight": 6.1667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 9149,
+  "title": "hypervisor: kvm: Handle ioctl errors and validate the xsave2 size",
+  "outcome": "merged",
+  "closed_at": "2026-10-23T18:43:32Z",
+  "head": "9b5cccbac3f5b48cb177a626adb5078bca2fa99e",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.67,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 31,
+  "deletions": 1,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9149"
+ },
+ "requests": 6,
+ "log": []
+}

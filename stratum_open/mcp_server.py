@@ -341,13 +341,14 @@ class Tools:
             notes.append("The model is off (review.endpoint: off, or STRATUM_MODEL_ENDPOINT=off), so this has only the checks.")
         if model is not None:
             review = result.review
-            answered = review is not None and review.ran
-            model_json = {"name": str(getattr(model, "name", "") or ""), "answered": answered, "profile": result.profile}
+            model_json = {"name": str(getattr(model, "name", "") or ""), "answered": result.answered, "profile": result.profile}
             if review is None or not (review.calls or review.packed.omitted):
                 notes.append("The model had nothing to read: every changed file is binary, deleted or left out by the policy.")
-            elif review.calls and not answered:
+            elif review.calls and not review.ran:
                 errors = "; ".join(sorted({c["error"] for c in review.calls if c.get("error")}))
-                notes.append(f"No model answered ({errors}), so this has only the checks. To have the model review it, point "
+                notes.append(f"The model didn't answer the chunked review ({errors}), so this has only the checks and the per-file reviews."
+                             if result.answered else
+                             f"No model answered ({errors}), so this has only the checks. To have the model review it, point "
                              "STRATUM_MODEL_ENDPOINT (and STRATUM_MODEL_NAME) at a running OpenAI-compatible server or Ollama, "
                              f"or set review.endpoint in {POLICY_PATH}.")
             if isinstance(model, Deadline) and model.passed() and model.refused:

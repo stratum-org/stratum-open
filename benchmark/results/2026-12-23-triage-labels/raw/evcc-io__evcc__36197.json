@@ -1,0 +1,31 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36197,
+ "head": "561a709db0a02aab1344250af93e93c3921f8060",
+ "stratum": "merged, other",
+ "weight": 2.9,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36197,
+  "title": "lgess: hold at 99.x% now sets the hold limit to 100",
+  "outcome": "merged",
+  "closed_at": "2026-11-19T13:13:50Z",
+  "head": "561a709db0a02aab1344250af93e93c3921f8060",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -2.34,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 4,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36197"
+ },
+ "requests": 6,
+ "log": []
+}

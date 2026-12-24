@@ -1,0 +1,35 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13682,
+ "head": "c98127d23afc6b69b52f2027131822fac2aa0a08",
+ "stratum": "merged, first",
+ "weight": 1.4,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13682,
+  "title": "`remotion`: Don't treat `/homepage.png` as an absolute path in `staticFile()`",
+  "outcome": "merged",
+  "closed_at": "2026-12-01T07:51:18Z",
+  "head": "c98127d23afc6b69b52f2027131822fac2aa0a08",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -3.9,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 29,
+  "deletions": 12,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13682"
+ },
+ "requests": 5,
+ "log": []
+}

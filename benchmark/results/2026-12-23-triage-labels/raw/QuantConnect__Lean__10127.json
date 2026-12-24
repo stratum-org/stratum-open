@@ -1,0 +1,33 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 10127,
+ "head": "0ef404b62b50a0f699693e3ec7cb22af812b651b",
+ "stratum": "merged, other",
+ "weight": 1.0,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 10127,
+  "title": "Update QuantConnect.pythonnet to 2.0.70",
+  "outcome": "merged",
+  "closed_at": "2026-11-13T16:09:39Z",
+  "head": "0ef404b62b50a0f699693e3ec7cb22af812b651b",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [],
+  "score": -5.31,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 11,
+  "deletions": 11,
+  "files": 11,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/10127"
+ },
+ "requests": 7,
+ "log": []
+}

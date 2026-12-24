@@ -1,0 +1,35 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34570,
+ "head": "1aaac2fd2be500314ab38f89e5e4e949f8f30680",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 34570,
+  "title": "TechDraw: Fix surface finish symbol custom values and editable texts",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-23T10:17:54Z",
+  "head": "1aaac2fd2be500314ab38f89e5e4e949f8f30680",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #34450."
+  ],
+  "score": -3.37,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   34450
+  ],
+  "additions": 99,
+  "deletions": 22,
+  "files": 8,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34570"
+ },
+ "requests": 7,
+ "log": []
+}

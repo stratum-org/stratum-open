@@ -1,0 +1,33 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36697,
+ "head": "64f57fe253b60849ee44ab2d4b62ea5cc2602933",
+ "stratum": "declined",
+ "weight": 1.5667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36697,
+  "title": "wallet: Add exportaddresskey RPC for descriptor wallets",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-02T20:55:39Z",
+  "head": "64f57fe253b60849ee44ab2d4b62ea5cc2602933",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -6.51,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 3609,
+  "deletions": 0,
+  "files": 22,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36697"
+ },
+ "requests": 9,
+ "log": []
+}

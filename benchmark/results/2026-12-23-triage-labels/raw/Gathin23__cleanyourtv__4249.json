@@ -1,0 +1,33 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4249,
+ "head": "3bc97d279442bdd3942d95aa3637b060f5a8148c",
+ "stratum": "declined",
+ "weight": 1.5,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4249,
+  "title": "examples: HY320 Mini (TXBox/Rockchip rk3326_sgo) list, notes and theme",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-28T08:45:53Z",
+  "head": "3bc97d279442bdd3942d95aa3637b060f5a8148c",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -4.06,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 182,
+  "deletions": 0,
+  "files": 6,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4249"
+ },
+ "requests": 6,
+ "log": []
+}

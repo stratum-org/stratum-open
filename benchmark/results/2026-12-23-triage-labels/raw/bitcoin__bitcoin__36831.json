@@ -1,0 +1,34 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36831,
+ "head": "608b99a0d87ca208bd421dbb76b44966f3ea195f",
+ "stratum": "merged, other",
+ "weight": 7.3,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36831,
+  "title": "test: split `test_IsStandard` into independent test cases",
+  "outcome": "merged",
+  "closed_at": "2026-12-04T16:28:57Z",
+  "head": "608b99a0d87ca208bd421dbb76b44966f3ea195f",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -3.24,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 299,
+  "deletions": 277,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36831"
+ },
+ "requests": 6,
+ "log": []
+}

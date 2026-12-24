@@ -1,0 +1,37 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13577,
+ "head": "0b993580afb047077c8442fcc52584272026661e",
+ "stratum": "merged, first",
+ "weight": 1.4,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13577,
+  "title": "`@remotion/shapes`: clamp makeCallout corner radius to adjacent edge lengths",
+  "outcome": "merged",
+  "closed_at": "2026-11-24T16:59:58Z",
+  "head": "0b993580afb047077c8442fcc52584272026661e",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #13448.",
+   "Changes tests."
+  ],
+  "score": -0.32,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   13448
+  ],
+  "additions": 65,
+  "deletions": 21,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13577"
+ },
+ "requests": 6,
+ "log": []
+}

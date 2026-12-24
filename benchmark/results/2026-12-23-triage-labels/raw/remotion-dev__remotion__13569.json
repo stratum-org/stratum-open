@@ -1,0 +1,34 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13569,
+ "head": "2f3164eb0611de2ad29f5c55b7720a5c6b779028",
+ "stratum": "merged, other",
+ "weight": 2.3667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13569,
+  "title": "`@remotion/gsap`: Animate elements that mount after the timeline is built",
+  "outcome": "merged",
+  "closed_at": "2026-11-24T17:07:39Z",
+  "head": "2f3164eb0611de2ad29f5c55b7720a5c6b779028",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.6,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 200,
+  "deletions": 6,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13569"
+ },
+ "requests": 6,
+ "log": []
+}

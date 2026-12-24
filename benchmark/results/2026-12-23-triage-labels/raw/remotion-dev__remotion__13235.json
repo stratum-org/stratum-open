@@ -1,0 +1,33 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13235,
+ "head": "ab29f5a696c3fded6e71f8fb97f3e6aff35253bb",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13235,
+  "title": "Update index.mdx",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-11T06:06:54Z",
+  "head": "ab29f5a696c3fded6e71f8fb97f3e6aff35253bb",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -1.84,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13235"
+ },
+ "requests": 6,
+ "log": []
+}

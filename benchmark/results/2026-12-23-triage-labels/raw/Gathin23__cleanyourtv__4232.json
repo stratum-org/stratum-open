@@ -1,0 +1,33 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4232,
+ "head": "f39d1a47d4a3354fc424a845080a1a66096431a4",
+ "stratum": "merged, first",
+ "weight": 8.6,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4232,
+  "title": "examples: add Philips 65OLED908 (Google TV 14, Wi-Fi)",
+  "outcome": "merged",
+  "closed_at": "2026-11-20T12:45:55Z",
+  "head": "f39d1a47d4a3354fc424a845080a1a66096431a4",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.1,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 63,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4232"
+ },
+ "requests": 6,
+ "log": []
+}

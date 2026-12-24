@@ -1,0 +1,33 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7797,
+ "head": "5388fa406ed9db586e901bf27980db03ed89389f",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 7797,
+  "title": "feat(config): allow unsupported client feature flags",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-07T14:42:44Z",
+  "head": "5388fa406ed9db586e901bf27980db03ed89389f",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -4.2,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 60,
+  "deletions": 3,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7797"
+ },
+ "requests": 6,
+ "log": []
+}

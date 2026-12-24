@@ -1,0 +1,33 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7791,
+ "head": "b8736eb4761147b01cb6f1f5a820bbdb6d0187be",
+ "stratum": "merged, other",
+ "weight": 1.6667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 7791,
+  "title": "[Web 2026.9.0] Add Fill Assist + Policy support",
+  "outcome": "merged",
+  "closed_at": "2026-10-29T21:25:24Z",
+  "head": "b8736eb4761147b01cb6f1f5a820bbdb6d0187be",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.62,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 94,
+  "deletions": 5,
+  "files": 6,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7791"
+ },
+ "requests": 6,
+ "log": []
+}

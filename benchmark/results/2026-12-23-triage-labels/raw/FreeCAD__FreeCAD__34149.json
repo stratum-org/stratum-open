@@ -1,0 +1,35 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34149,
+ "head": "bdc446cee43975904baad4240413d0f7d0802afe",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 34149,
+  "title": "Draft: Add recursive deletion support for Draft Layers",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-06T08:19:09Z",
+  "head": "bdc446cee43975904baad4240413d0f7d0802afe",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #26417."
+  ],
+  "score": -3.18,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   26417
+  ],
+  "additions": 133,
+  "deletions": 0,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34149"
+ },
+ "requests": 7,
+ "log": []
+}

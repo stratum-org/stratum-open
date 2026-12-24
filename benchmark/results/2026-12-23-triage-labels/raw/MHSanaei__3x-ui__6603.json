@@ -1,0 +1,35 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6603,
+ "head": "cd49cf5d5abba68f38d295e652e8be8fcfaec261",
+ "stratum": "merged, first",
+ "weight": 4.9333,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 6603,
+  "title": "fix: allow IPv4 and IPv6 inbounds to share a port",
+  "outcome": "merged",
+  "closed_at": "2026-09-26T20:02:22Z",
+  "head": "cd49cf5d5abba68f38d295e652e8be8fcfaec261",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -3.23,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 121,
+  "deletions": 11,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6603"
+ },
+ "requests": 6,
+ "log": []
+}

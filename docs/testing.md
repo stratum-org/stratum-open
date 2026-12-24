@@ -68,7 +68,7 @@ def test_a_review_posts_one_summary():
 ## Add a check
 
 1. Write it in `stratum_open/checks/`. A check takes the changed files and returns findings, each with a fixed `rule` name.
-2. Call it from `run_checks` in `checks/__init__.py`.
+2. Call it from `run_checks` in `checks/__init__.py`, which also takes how its rules' names start: what it found before stays if it fails.
 3. If it can be wrong often, put it behind a key in `policy.py` that's off by default, and add the key to `policy.example.yml`.
 4. Test what it must catch **and what it must leave alone**.
 5. Add its rule to [Checks](checks.md), and its key to [Policy file](policy.md). A test fails if you forget.

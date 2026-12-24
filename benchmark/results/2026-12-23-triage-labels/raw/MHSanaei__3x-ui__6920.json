@@ -1,0 +1,34 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6920,
+ "head": "acba8fbf1191157a5ceb5392559fd5b52cba84b4",
+ "stratum": "merged, first",
+ "weight": 4.9333,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 6920,
+  "title": "fix(monitoring): use container sources for LXC CPU, swap and uptime",
+  "outcome": "merged",
+  "closed_at": "2026-10-24T18:24:34Z",
+  "head": "acba8fbf1191157a5ceb5392559fd5b52cba84b4",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -5.62,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 1706,
+  "deletions": 127,
+  "files": 34,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6920"
+ },
+ "requests": 6,
+ "log": []
+}

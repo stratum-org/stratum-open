@@ -1,0 +1,40 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 70,
+ "head": "c755b5aa5927e5ac89a52cbd692ffa75f14458e7",
+ "stratum": "merged, other",
+ "weight": 2.4667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 70,
+  "title": "Translations: one catalogue per language, and 19 more languages (#52)",
+  "outcome": "merged",
+  "closed_at": "2026-10-22T10:20:42Z",
+  "head": "c755b5aa5927e5ac89a52cbd692ffa75f14458e7",
+  "key": "needs_human",
+  "reasons": [
+   "Coding-agent instructions changed (`CLAUDE.md`)."
+  ],
+  "evidence": [
+   "Linked to #52."
+  ],
+  "score": -8.04,
+  "findings": {
+   "agents/instructions": 1,
+   "bandit/B310": 1
+  },
+  "ci": "none",
+  "linked_issues": [
+   52
+  ],
+  "additions": 5205,
+  "deletions": 901,
+  "files": 45,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/70"
+ },
+ "requests": 7,
+ "log": []
+}

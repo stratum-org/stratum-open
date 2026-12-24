@@ -1,0 +1,36 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 9812,
+ "head": "62b776fe66868ce0eea0d1591de9961f9c684352",
+ "stratum": "merged, first",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 9812,
+  "title": "Fix equity dotted-ticker fallback in SymbolCache",
+  "outcome": "merged",
+  "closed_at": "2026-09-24T15:29:44Z",
+  "head": "62b776fe66868ce0eea0d1591de9961f9c684352",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #9781."
+  ],
+  "score": -2.4,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   9781
+  ],
+  "additions": 166,
+  "deletions": 1,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/9812"
+ },
+ "requests": 6,
+ "log": []
+}

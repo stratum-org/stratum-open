@@ -1,0 +1,37 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 33947,
+ "head": "1947f4334409e253238e6d41a24e1bf5419203c2",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 33947,
+  "title": "PartDesign: Fix inconsistent 'Select'/'Select Faces' label for buttonShapeFace",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-28T15:02:18Z",
+  "head": "1947f4334409e253238e6d41a24e1bf5419203c2",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Linked to #33888."
+  ],
+  "score": -0.71,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [
+   33888
+  ],
+  "additions": 2,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/33947"
+ },
+ "requests": 6,
+ "log": []
+}

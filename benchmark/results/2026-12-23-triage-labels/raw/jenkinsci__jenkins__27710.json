@@ -1,0 +1,33 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27710,
+ "head": "cb665aeed1f25e51fe14071163ab915a61ee7042",
+ "stratum": "merged, other",
+ "weight": 1.7,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 27710,
+  "title": "Fix cancel job showing when no permission on new build page",
+  "outcome": "merged",
+  "closed_at": "2026-11-09T12:15:59Z",
+  "head": "cb665aeed1f25e51fe14071163ab915a61ee7042",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.05,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27710"
+ },
+ "requests": 7,
+ "log": []
+}

@@ -1,0 +1,33 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 799,
+ "head": "f7647ae098acbf3d158626f2dbb8f152dd8232ec",
+ "stratum": "merged, first",
+ "weight": 2.3333,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 799,
+  "title": "fix(ci-cd-and-automation): give the rollback workflow a Vercel token",
+  "outcome": "merged",
+  "closed_at": "2026-11-18T20:04:25Z",
+  "head": "f7647ae098acbf3d158626f2dbb8f152dd8232ec",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -0.95,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 4,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/799"
+ },
+ "requests": 6,
+ "log": []
+}

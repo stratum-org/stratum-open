@@ -1,0 +1,33 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 586,
+ "head": "42d4c6085f069009bd459c8d991e900b734f08ee",
+ "stratum": "merged, other",
+ "weight": 3.4333,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 586,
+  "title": "fix(validator): reuse fence parsing so broken reference links stay visible",
+  "outcome": "merged",
+  "closed_at": "2026-09-20T19:26:51Z",
+  "head": "42d4c6085f069009bd459c8d991e900b734f08ee",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.49,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 60,
+  "deletions": 41,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/586"
+ },
+ "requests": 6,
+ "log": []
+}

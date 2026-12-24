@@ -1,0 +1,34 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4347,
+ "head": "84d5122b1c28ea83e51457f3bf1b99a6aa988cd1",
+ "stratum": "declined",
+ "weight": 1.5,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4347,
+  "title": "Launcher: boot_to_live_tv_delay and boot_to_live_tv_on_wake, for sets that wake from standby with a CEC source",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-22T16:34:07Z",
+  "head": "84d5122b1c28ea83e51457f3bf1b99a6aa988cd1",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.18,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 88,
+  "deletions": 5,
+  "files": 8,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4347"
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,33 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35270,
+ "head": "01c8d2a7fde29c9b60c1f64414606c2797e2740f",
+ "stratum": "declined",
+ "weight": 2.1,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35270,
+  "title": "BatchNode: Dispose the previous batching matrices texture with its BatchedMesh.",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-29T18:22:10Z",
+  "head": "01c8d2a7fde29c9b60c1f64414606c2797e2740f",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.9,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 12,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35270"
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,33 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35544,
+ "head": "82427f2ae646204cb619eba2c26de725cce4357e",
+ "stratum": "merged, first",
+ "weight": 2.0667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 35544,
+  "title": "Color: Keep the hue of the other color in `lerpHSL()` when one is gray.",
+  "outcome": "merged",
+  "closed_at": "2026-11-16T09:43:01Z",
+  "head": "82427f2ae646204cb619eba2c26de725cce4357e",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -2.0,
+  "findings": {},
+  "ci": "pending",
+  "linked_issues": [],
+  "additions": 27,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35544"
+ },
+ "requests": 6,
+ "log": []
+}

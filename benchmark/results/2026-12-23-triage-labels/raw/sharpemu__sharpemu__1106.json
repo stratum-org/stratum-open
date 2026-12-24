@@ -1,0 +1,34 @@
+{
+ "repo": "sharpemu/sharpemu",
+ "pr": 1106,
+ "head": "69c021760d023bd690e9012c8476ce7b1cfd4612",
+ "stratum": "merged, other",
+ "weight": 1.9,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 1106,
+  "title": "[GPU] Fix stale stencil contents when reusing R8 images as stencil proxies",
+  "outcome": "merged",
+  "closed_at": "2026-10-20T09:25:46Z",
+  "head": "69c021760d023bd690e9012c8476ce7b1cfd4612",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.68,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 245,
+  "deletions": 3,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/sharpemu/sharpemu/pull/1106"
+ },
+ "requests": 6,
+ "log": []
+}

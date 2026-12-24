@@ -92,7 +92,7 @@ Each of these makes more calls.
 
 | Key | Default | What it does |
 | --- | --- | --- |
-| `review.events` | `[opened, synchronize, reopened, ready_for_review]` | What starts a review. `synchronize` is a push |
+| `review.events` | `[opened, synchronize, reopened, ready_for_review]` | What starts a review. `synchronize` is a push. An [edited description](triage.md#when-someone-edits-the-description) starts none |
 | `review.skip_drafts` | `true` | Skip drafts until they're ready |
 | `review.skip_bots` | `false` | Skip PRs opened by bots |
 | `review.skip_authors` | `[]` | Skip PRs by these logins |
@@ -173,7 +173,10 @@ Only imports the PR adds are flagged, so you can add a rule to a codebase that a
 | `triage.ready_min_evidence` † | `0` | [Good signs](triage.md#ask-more-of-ready) a PR needs to be "ready", out of 4 |
 | `triage.require_linked_issue` | `false` | A PR with no linked issue "needs work" |
 | `triage.close_without_issue` | `false` | Close it, too. Needs `require_linked_issue` |
+| `triage.require_sections` † | `[]` | A PR whose description lacks one of these [sections](triage.md#ask-for-sections-in-the-description), or leaves it empty, "needs work" |
+| `triage.contributor_note` † | `""` | A [sentence for the author](triage.md#say-where-to-get-help) of a PR that "needs work" or is "low effort" |
 | `triage.queue` † | `true` | Keep the [queue issue](triage.md#the-triage-queue) up to date |
+| `triage.overlapping_prs` † | `false` | Have the queue name open PRs that [change the same lines](triage.md#prs-that-change-the-same-lines) |
 | `triage.labels.ready` | `triage: ready` | The label's name |
 | `triage.labels.needs_work` | `triage: needs work` | The label's name |
 | `triage.labels.low_effort` | `triage: low effort` | The label's name |

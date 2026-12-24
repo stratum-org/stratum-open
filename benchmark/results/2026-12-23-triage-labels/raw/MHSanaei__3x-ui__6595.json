@@ -1,0 +1,34 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6595,
+ "head": "979d7bc1d9642703cbd8f051634c1ffd61913624",
+ "stratum": "merged, other",
+ "weight": 5.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 6595,
+  "title": "fix(nodes): stop a restarting panel from reporting itself as down",
+  "outcome": "merged",
+  "closed_at": "2026-09-18T10:25:24Z",
+  "head": "979d7bc1d9642703cbd8f051634c1ffd61913624",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.82,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 236,
+  "deletions": 28,
+  "files": 6,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6595"
+ },
+ "requests": 6,
+ "log": []
+}

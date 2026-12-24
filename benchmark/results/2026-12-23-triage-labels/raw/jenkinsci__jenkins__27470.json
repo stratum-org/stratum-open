@@ -1,0 +1,33 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27470,
+ "head": "82a622868bb510280f2926896736903b899343dd",
+ "stratum": "merged, first",
+ "weight": 1.8,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 27470,
+  "title": "Use LOGGER instead of System.out in doSimulateOutOfMemory",
+  "outcome": "merged",
+  "closed_at": "2026-10-03T10:57:35Z",
+  "head": "82a622868bb510280f2926896736903b899343dd",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -0.84,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27470"
+ },
+ "requests": 6,
+ "log": []
+}

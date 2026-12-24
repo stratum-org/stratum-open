@@ -1,0 +1,36 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7785,
+ "head": "b498bd008523bb90e9035289216bbd156a6dce02",
+ "stratum": "merged, first",
+ "weight": 1.2,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 7785,
+  "title": "Don't answer invalid_grant when the SSO provider is unreachable",
+  "outcome": "merged",
+  "closed_at": "2026-12-08T18:57:27Z",
+  "head": "b498bd008523bb90e9035289216bbd156a6dce02",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #7775."
+  ],
+  "score": -2.95,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   7775
+  ],
+  "additions": 343,
+  "deletions": 19,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7785"
+ },
+ "requests": 6,
+ "log": []
+}

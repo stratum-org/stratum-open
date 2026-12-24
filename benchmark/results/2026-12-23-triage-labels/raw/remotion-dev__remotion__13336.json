@@ -1,0 +1,33 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13336,
+ "head": "97e6ad08c3bb306810f2d82a94a733d2ff5a9825",
+ "stratum": "merged, first",
+ "weight": 1.4,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13336,
+  "title": "Add Trung Nguyen to experts directory",
+  "outcome": "merged",
+  "closed_at": "2026-11-12T16:20:58Z",
+  "head": "97e6ad08c3bb306810f2d82a94a733d2ff5a9825",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.84,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 63,
+  "deletions": 53,
+  "files": 8,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13336"
+ },
+ "requests": 6,
+ "log": []
+}

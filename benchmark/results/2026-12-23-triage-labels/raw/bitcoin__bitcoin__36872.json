@@ -1,0 +1,39 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36872,
+ "head": "4bdc3e2b380b4f2f5cc4e88ac74013e37f956b4d",
+ "stratum": "declined",
+ "weight": 1.5667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36872,
+  "title": "ci: Share qa-assets across GitHub Actions jobs",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-12-09T09:24:53Z",
+  "head": "4bdc3e2b380b4f2f5cc4e88ac74013e37f956b4d",
+  "key": "needs_human",
+  "reasons": [
+   "Protected path changed (`.github/workflows/ci.yml`)."
+  ],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -3.05,
+  "findings": {
+   "workflow/unpinned-action": 3,
+   "paths/always-human": 1
+  },
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 279,
+  "deletions": 35,
+  "files": 8,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36872"
+ },
+ "requests": 11,
+ "log": []
+}

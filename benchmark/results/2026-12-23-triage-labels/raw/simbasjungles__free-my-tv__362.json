@@ -1,0 +1,37 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 362,
+ "head": "68a3cd4bec88e26c69b3176e183c7456801a8b66",
+ "stratum": "merged, first",
+ "weight": 13.8,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 362,
+  "title": "Home: switching tabs starts at the first pick (#360)",
+  "outcome": "merged",
+  "closed_at": "2026-10-28T21:38:13Z",
+  "head": "68a3cd4bec88e26c69b3176e183c7456801a8b66",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Linked to #360."
+  ],
+  "score": -1.89,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [
+   360
+  ],
+  "additions": 20,
+  "deletions": 3,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/362"
+ },
+ "requests": 6,
+ "log": []
+}

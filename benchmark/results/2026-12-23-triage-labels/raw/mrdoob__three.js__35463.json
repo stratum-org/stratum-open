@@ -1,0 +1,38 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35463,
+ "head": "45369156b14f5ed4d725f039eed456e46c824c4c",
+ "stratum": "declined",
+ "weight": 2.1,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35463,
+  "title": "Points: Fix raycast bounding sphere under scaling.",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-11T10:07:44Z",
+  "head": "45369156b14f5ed4d725f039eed456e46c824c4c",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [
+   "Linked to #35460.",
+   "Changes tests."
+  ],
+  "score": -2.79,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [
+   35460
+  ],
+  "additions": 80,
+  "deletions": 2,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35463"
+ },
+ "requests": 5,
+ "log": []
+}

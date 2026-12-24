@@ -1,0 +1,33 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4578,
+ "head": "4bbb14c9a1f8350e952e46e914112821e788eec6",
+ "stratum": "merged, other",
+ "weight": 7.0667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4578,
+  "title": "addons/bluetooth-connect: connect and disconnect work on Android 9 to 11",
+  "outcome": "merged",
+  "closed_at": "2026-11-29T12:04:06Z",
+  "head": "4bbb14c9a1f8350e952e46e914112821e788eec6",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.81,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 6,
+  "deletions": 3,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4578"
+ },
+ "requests": 6,
+ "log": []
+}

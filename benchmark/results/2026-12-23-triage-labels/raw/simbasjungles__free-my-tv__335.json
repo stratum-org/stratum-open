@@ -1,0 +1,36 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 335,
+ "head": "a13b695c16aeae23dbb979fbb8d8e92e39038822",
+ "stratum": "merged, other",
+ "weight": 2.4667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 335,
+  "title": "Prices: Bulgaria is in the euro area, so a TV there gets euros",
+  "outcome": "merged",
+  "closed_at": "2026-10-27T03:21:18Z",
+  "head": "a13b695c16aeae23dbb979fbb8d8e92e39038822",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #334."
+  ],
+  "score": 0.24,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   334
+  ],
+  "additions": 2,
+  "deletions": 2,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/335"
+ },
+ "requests": 6,
+ "log": []
+}

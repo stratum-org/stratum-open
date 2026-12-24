@@ -1,0 +1,33 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34641,
+ "head": "2f33f355d81612c3e7348c9990c7bd8c2294a328",
+ "stratum": "merged, first",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 34641,
+  "title": "Draft: Skip redundant Link Array placement writes",
+  "outcome": "merged",
+  "closed_at": "2026-12-08T13:18:15Z",
+  "head": "2f33f355d81612c3e7348c9990c7bd8c2294a328",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -2.92,
+  "findings": {},
+  "ci": "pending",
+  "linked_issues": [],
+  "additions": 97,
+  "deletions": 2,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34641"
+ },
+ "requests": 8,
+ "log": []
+}

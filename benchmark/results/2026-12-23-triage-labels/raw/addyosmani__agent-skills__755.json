@@ -1,0 +1,33 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 755,
+ "head": "12bbc3fcc2968a08c9a472d4fe30e78b6cb2488d",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 755,
+  "title": "docs(planning): choose continuation by worker lifecycle",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-31T06:37:57Z",
+  "head": "12bbc3fcc2968a08c9a472d4fe30e78b6cb2488d",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.48,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 87,
+  "deletions": 0,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/755"
+ },
+ "requests": 6,
+ "log": []
+}

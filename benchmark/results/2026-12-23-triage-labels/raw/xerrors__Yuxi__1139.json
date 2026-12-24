@@ -1,0 +1,34 @@
+{
+ "repo": "xerrors/Yuxi",
+ "pr": 1139,
+ "head": "9e80d5e2d97227d539b27b84eaabc0f557003cc3",
+ "stratum": "merged, first",
+ "weight": 1.0667,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 1139,
+  "title": "fix(logging): \u6309 loguru \u5951\u7ea6\u4f20\u9012\u5360\u4f4d\u7b26\u548c\u5f02\u5e38\u4fe1\u606f",
+  "outcome": "merged",
+  "closed_at": "2026-11-02T09:10:44Z",
+  "head": "9e80d5e2d97227d539b27b84eaabc0f557003cc3",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -3.35,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 170,
+  "deletions": 53,
+  "files": 19,
+  "note": "",
+  "url": "https://github.com/xerrors/Yuxi/pull/1139"
+ },
+ "requests": 24,
+ "log": []
+}

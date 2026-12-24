@@ -1,0 +1,33 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 33935,
+ "head": "5e7acc2874121ab9070a5104d86ee920d03c805d",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 33935,
+  "title": "[TechDraw] Fix selection tolerance scaling with zoom",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-28T08:04:04Z",
+  "head": "5e7acc2874121ab9070a5104d86ee920d03c805d",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -4.56,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 107,
+  "deletions": 42,
+  "files": 19,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/33935"
+ },
+ "requests": 6,
+ "log": []
+}

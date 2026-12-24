@@ -1,0 +1,33 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35720,
+ "head": "1c387396cb6f92f51173f7635c7479aa549b8af1",
+ "stratum": "merged, other",
+ "weight": 5.2333,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 35720,
+  "title": "Inspector: Add hierarchical list of GPU memory by creator in the Memory tab",
+  "outcome": "merged",
+  "closed_at": "2026-12-01T19:07:16Z",
+  "head": "1c387396cb6f92f51173f7635c7479aa549b8af1",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -4.11,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 195,
+  "deletions": 16,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35720"
+ },
+ "requests": 6,
+ "log": []
+}

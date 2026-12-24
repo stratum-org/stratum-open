@@ -1,0 +1,33 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4568,
+ "head": "c1190b5ba1b43bf22d9363b5877ffd94cd0d26f9",
+ "stratum": "declined",
+ "weight": 1.5,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4568,
+  "title": "Inputs: show yellow status dot for disconnected HDMI ports",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-29T12:04:39Z",
+  "head": "c1190b5ba1b43bf22d9363b5877ffd94cd0d26f9",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.05,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4568"
+ },
+ "requests": 6,
+ "log": []
+}

@@ -260,7 +260,8 @@ def findings_of(tool: str, data: dict, by_path: dict, lines_in: Callable[[str], 
                 continue
             start, end = _line(issue.get("start_line")), _line(issue.get("end_line"))
             start = start if start and start > 0 else None
-            out.append({"path": _match_path(_text(issue["relevant_file"]), by_path) or _text(issue["relevant_file"]),
+            paths = _match_path(_text(issue["relevant_file"]), by_path)
+            out.append({"path": paths[0] if len(paths) == 1 else _text(issue["relevant_file"]),
                         "start": start, "end": (end if end and end >= start else start) if start else None,
                         "title": _text(issue.get("issue_header")), "detail": _text(issue.get("issue_content")),
                         "severity": "", "category": "review"})
@@ -269,12 +270,12 @@ def findings_of(tool: str, data: dict, by_path: dict, lines_in: Callable[[str], 
     for suggestion in suggestions if isinstance(suggestions, list) else []:
         if not isinstance(suggestion, dict):
             continue
-        path = _match_path(_text(suggestion.get("relevant_file")), by_path)
+        paths = _match_path(_text(suggestion.get("relevant_file")), by_path)
         start, end = _line(suggestion.get("relevant_lines_start")), _line(suggestion.get("relevant_lines_end"))
-        if path is None or start is None or end is None or start < 1 or end < start or end > lines_in(path):
+        if len(paths) != 1 or start is None or end is None or start < 1 or end < start or end > lines_in(paths[0]):
             continue
         score = _line(suggestion.get("score"))
-        out.append({"path": path, "start": start, "end": end, "title": _text(suggestion.get("one_sentence_summary")),
+        out.append({"path": paths[0], "start": start, "end": end, "title": _text(suggestion.get("one_sentence_summary")),
                     "detail": _text(suggestion.get("suggestion_content")) + (f" (PR-Agent's score: {score} of 10)" if score is not None else ""),
                     # Its own impact label: high from 9, medium from 7 (new_score_mechanism_th_high and _medium).
                     "severity": "" if score is None else "high" if score >= 9 else "medium" if score >= 7 else "low",

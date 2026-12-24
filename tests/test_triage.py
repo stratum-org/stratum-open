@@ -1,13 +1,17 @@
+import time
 from datetime import datetime, timezone
 
 import pytest
 
+from stratum_open.agent_prs import LIKELY, AgentResult
 from stratum_open.diff import parse_diff
 from stratum_open.findings import Finding
 from stratum_open.platform import CI
 from stratum_open.policy import parse_policy
 from stratum_open.track_record import AuthorRecord, MergedPR, Strike
-from stratum_open.triage import HELD, PRFacts, description_length, is_doc, is_test, render_queue, triage
+from stratum_open.triage import (
+    AGENT_TESTS, HELD, MAX_LINES, PRFacts, changed_lines, description_length, is_doc, is_test, render_queue, triage, unfilled_sections, whose_turn,
+)
 
 POLICY = parse_policy(None)
 
@@ -30,7 +34,7 @@ def test_needs_human_beats_everything():
                       rule="workflow/pull-request-target", needs_human=True)
     result = triage(facts(ci=CI.FAILED), [finding], POLICY)
     assert result.key == "needs_human"
-    assert result.reasons == ["Workflow uses pull_request_target (`.github/workflows/ci.yml`)."]
+    assert result.reasons == ["CI is failing.", "Workflow uses pull_request_target (`.github/workflows/ci.yml`)."]
 
 
 def test_ci_held_for_approval_is_no_pass_and_goes_to_a_maintainer():
@@ -118,6 +122,52 @@ def test_changing_a_test_without_deleting_one_is_evidence(hunk):
     assert triage(pay_diff(hunk), [], POLICY).evidence == ["Changes tests."]
 
 
+@pytest.mark.parametrize("line", [
+    "from numpy.testing import assert_allclose",
+    "    assert_allclose,",  # one name of an import that spans several lines
+    "import static org.junit.jupiter.api.Assertions.assertTrue;",
+    "import assert from 'node:assert';",
+    "const assert = require('assert');",
+    "const should = require('chai').should();",
+    '\t"github.com/stretchr/testify/assert"',
+    "use pretty_assertions::assert_eq;",
+    "using static Xunit.Assert;",
+    "#include <assert.h>",
+])
+def test_taking_out_an_import_of_an_assertion_deletes_no_test(line):
+    assert triage(pay_diff(f"@@ -1,3 +1,2 @@\n a\n-{line}\n b"), [], POLICY).evidence == ["Changes tests."]
+    # With the assertion that used it, a test is gone.
+    assert triage(pay_diff(f"@@ -1,4 +1,2 @@\n a\n-{line}\n-    assert RATE == 2\n b"), [], POLICY).evidence == []
+
+
+@pytest.mark.parametrize("line", [
+    "    require.NoError(t, err)",
+    "const error = assert.throws(() => require('./pay'));",
+    "require('assert').equal(rate, 2);",
+    "using (var error = Assert.Throws<RateError>(Pay)) {",
+    'assert_output "2"',
+    "import('./pay').then(({ rate }) => expect(rate).toBe(2));",
+    "assertEquals(2, rate)",
+])
+def test_an_assertion_that_looks_like_an_import_still_counts(line):
+    assert triage(pay_diff(f"@@ -1,3 +1,2 @@\n a\n-{line}\n b"), [], POLICY).reasons[-1] == "Code changed, and tests were only deleted."
+
+
+@pytest.mark.parametrize("paths, label", [
+    (["assets/logo.png"], "ready"),
+    (["assets/Logo.PNG", "fonts/inter.woff2"], "ready"),
+    (["assets/logo.png", "src/dates.py"], "low_effort"),
+    (["package-lock.json"], "low_effort"),  # it changes which code runs
+    (["src/png.py"], "low_effort"),
+])
+def test_an_image_isnt_code_that_needs_a_test(paths, label):
+    result = triage(facts(body="", linked_issues=[], paths=paths), [], POLICY)
+    assert result.key == label and ("Code changed with no test changes." in result.reasons) == (label == "low_effort")
+    rules = parse_policy("triage:\n  agent_prs:\n    require_tests: true\n")
+    asked = triage(facts(paths=paths), [], rules, agent=AgentResult(LIKELY))
+    assert (AGENT_TESTS in asked.reasons) == (label == "low_effort")
+
+
 def test_ready_can_ask_for_evidence():
     """B3 in #50: with `triage.ready_min_evidence`, a PR nothing else fits is
     `ready` only with that many things in its favour, and `low effort` with
@@ -179,6 +229,126 @@ def test_linked_issues_that_couldnt_be_read_count_neither_way():
     assert triage(facts(body="", linked_issues=[], paths=["src/dates.py"]), [], low).key == "low_effort"
     assert triage(unknown, [], low).key == "ready"
     assert (facts(linked_issues=[]).unlinked, facts(linked_issues=None).unlinked, facts(linked_issues=[3]).unlinked) == (True, False, False)
+
+
+SECTIONS = parse_policy('triage:\n  require_sections: ["AI disclosure", "How was it tested"]\n')
+LACKING = "The description doesn't have every section this project asks for: "
+TEMPLATE = """## Summary
+<!-- What changes, and why? -->
+
+## AI disclosure
+<!--
+Which tools did you use, and for what?
+## Not a heading
+-->
+
+### How was it tested
+<!-- How do you know it works? -->
+- [ ] Unit tests
+- [ ] By hand
+
+---
+
+## Checklist
+- [x] I read the contributing guide
+"""
+
+
+def test_required_sections_are_off_by_default(monkeypatch):
+    monkeypatch.setattr("stratum_open.triage.unfilled_sections", None)  # it isn't even called: a long description takes it a while
+    assert triage(facts(body=TEMPLATE), [], POLICY) == triage(facts(body=TEMPLATE), [], parse_policy("triage:\n  require_sections: []\n"))
+    assert triage(facts(body=TEMPLATE), [], POLICY).key == "ready"
+
+
+def test_a_description_without_a_required_section_needs_work_and_is_told_which():
+    result = triage(facts(), [], SECTIONS)
+    assert result.key == "needs_work"
+    assert result.reasons == [LACKING + "add `AI disclosure`, add `How was it tested`."]
+    assert triage(facts(body=""), [], SECTIONS).reasons == result.reasons
+    assert triage(facts(body=TEMPLATE), [], SECTIONS).reasons == [LACKING + "fill in `AI disclosure`, fill in `How was it tested`."]
+    half = TEMPLATE.replace("### How was it tested", "None used.").replace("- [ ] By hand", "- [x] By hand")
+    assert triage(facts(body=half), [], SECTIONS).reasons == [LACKING + "add `How was it tested`."]
+    filled = TEMPLATE.replace("- [ ] By hand", "- [x] By hand").replace("### How", "None used.\n\n### How")
+    assert triage(facts(body=filled), [], SECTIONS) == triage(facts(body=filled), [], POLICY)
+
+
+@pytest.mark.parametrize("heading", [
+    "## AI disclosure", "# AI DISCLOSURE", "###### ai disclosure ######", "## AI disclosure:", "## **AI Disclosure**", "### 🤖 AI disclosure",
+    "## ℹ️ AI disclosure", "## 1️⃣ AI disclosure",
+    "## :robot: AI disclosure", "## AI disclosure (required)", "## [AI disclosure](https://example.com/ai_policy)", "**AI disclosure**",
+    "**AI disclosure:**", "__AI disclosure__:", "AI disclosure:", "AI Disclosure", "<h3>AI disclosure</h3>",
+    "<b>AI disclosure:</b>", "**AI disclosure** (required):", ":robot: AI disclosure: ",
+])
+def test_a_required_section_is_found_however_its_heading_is_written(heading):
+    wanted = ("AI disclosure",)
+    assert unfilled_sections(f"Fixes the parser.\n\n{heading}\n\nNone used.\n", wanted) == []
+    assert unfilled_sections(f"Fixes the parser.\r\n\r\n{heading}\r\n<!-- Which tools? -->\r\n\r\n# Notes\r\nSee the issue.\r\n", wanted) == [("AI disclosure", True)]
+    assert unfilled_sections("## Test\nNone used.\n", (heading,)) == [(heading, False)]  # nor does it matter how the policy writes it
+    assert unfilled_sections("## AI disclosure\nNone used.\n", (heading,)) == []
+
+
+@pytest.mark.parametrize("answer", [
+    "None.", "N/A", "- [x] No AI was used\n- [ ] AI was used", "- [x] AI was used\n  for the tests",
+    "- [ ] AI was used\nNone.", "- [ ] AI was used\n\n  None.", "- [ ] AI was used\n  - Claude, for the tests", "- [ ] AI was used\n  1. Claude", "  - [ ] AI was used\n  None.",
+    "* [X] No AI was used", "- Claude, for the tests", "1. Claude", "> none", "```\n# all of it\npytest\n```",
+    "![the output](https://example.com/a.png)", "**None used**", "### Tools\nClaude", "| Tool | For |\n| --- | --- |\n| Claude | tests |", "✅",
+])
+def test_what_counts_as_an_answer_under_a_required_heading(answer):
+    assert unfilled_sections(f"## AI disclosure\n<!-- Which tools? -->\n{answer}\n\n## Notes\n", ("AI disclosure",)) == []
+
+
+@pytest.mark.parametrize("nothing", ["", "<!-- none -->", "- [ ] No AI was used\n* [ ] AI was used\n- [] Both", "- [\u00a0] No AI was used",
+                                     "- [ ] No AI was used\n- [ ] AI was used, and I have read and tested\n      every line\n  it wrote", "1. [ ] AI was used\r\n   for the tests\r\n  ",
+                                     "-\n- ", "1.\n2.", "---", "* * *", "### Tools\n#### For what"])
+def test_what_doesnt(nothing):
+    assert unfilled_sections(f"## AI disclosure\n{nothing}\n\n## Notes\nSee the issue.", ("AI disclosure",)) == [("AI disclosure", True)]
+
+
+@pytest.mark.parametrize("line", ["**AI disclosure:** none", "**AI disclosure**: none", "- **AI disclosure:** none", "AI disclosure: none", "## AI disclosure: none",
+                                  "**AI disclosure (required)** none", "- **AI disclosure:** (none used)\n- **Dependencies:** none", "AI disclosure (required): ❌",
+                                  "**AI disclosure**: <https://example.com/chat>", "- AI disclosure: :x:"])
+def test_an_answer_can_follow_its_heading_on_the_line(line):
+    assert unfilled_sections(f"Fixes the parser.\n{line}\n## Notes\n", ("AI disclosure",)) == []
+
+
+def test_a_required_section_ends_where_the_next_one_starts():
+    wanted = ("Summary", "Testing")
+    # Real templates nest headings by size alone: an answer in a smaller one that's asked for too isn't this one's.
+    assert unfilled_sections("# Summary\n## Testing\npytest", wanted) == [("Summary", True)]
+    assert unfilled_sections("**Summary**\n\n**Screenshots**\nnone\n\n**Testing:** pytest", wanted) == [("Summary", True)]
+    assert unfilled_sections("**Summary:**\nTesting: pytest", wanted) == [("Summary", True)]
+    # Bold lines divide a section whose own heading isn't one.
+    assert unfilled_sections("<summary>Testing</summary>\n\n**By hand**\n- [x] Clicked it", ("Testing",)) == []
+    # A box in a list isn't a heading, and other headings that hold the words aren't this one.
+    assert unfilled_sections("## Checklist\n- [ ] Testing\n- [x] Docs\n## Testing the summary\npytest", wanted) == [("Summary", False), ("Testing", False)]
+    # In a description that's indented, as a whole or in part, what's under a box isn't always the box's text.
+    assert unfilled_sections("  - [ ] Linted\n  **Summary:** x\n- [ ] Linted\n  ## Testing\n  pytest", wanted) == []
+    # The same heading twice: one answer will do.
+    assert unfilled_sections("## Testing\n\n## Summary\nx\n\n## Testing\npytest", wanted) == []
+
+
+@pytest.mark.parametrize("label", ["- **AI disclosure:**", "* AI disclosure:", "  - **AI disclosure**"])
+def test_a_label_in_a_list_ends_where_the_lists_next_label_starts(label):
+    bullet = label[:label.index("AI")].rstrip("*")
+    for after in (f"{bullet}**Dependencies:** none", f"{bullet}Dependencies: none\nSee the issue.", f"{bullet}Dependencies:"):
+        assert unfilled_sections(f"{label}\n{after}", ("AI disclosure",)) == [("AI disclosure", True)]
+    # What's under the label is its answer, and so is an item that isn't a label.
+    for answer in (f"  {bullet}**Claude:** the tests", f"{bullet}Claude", f"{bullet}https://example.com/chat", "    none",
+                   f"{bullet}[x] Tools: Claude", f"{bullet}ran `tests::ai`", f"{bullet}**Claude** wrote the tests", f"{bullet}**None**"):
+        assert unfilled_sections(f"{label}\n{answer}\n{bullet}**Dependencies:** none", ("AI disclosure",)) == []
+
+
+def test_labels_can_be_the_answer_to_one_outside_a_list():
+    for answer in ("**Before:** two dialogs\n**After:** one", "- **Before:** two dialogs\n- **After:** one"):  # real PRs do both
+        assert unfilled_sections(f"**Screenshots:**\n\n{answer}", ("Screenshots",)) == []
+
+
+@pytest.mark.parametrize("line", ["-" + " " * 60_000 + "x", "(" * 60_000, "<" * 60_000, "**" + "a" * 60_000, "- [" + " " * 60_000 + "x", ":a" * 30_000, "a:\n" * 20_000, "AI disclosure" + ":(" * 30_000,
+                                  "- [ ] a\n" + "  b\n" * 20_000, "- [ ] a\n" + " " * 60_000, "\n" * 60_000 + "x"])
+def test_a_long_description_is_searched_for_sections_in_linear_time(line):
+    start = time.perf_counter()
+    unfilled_sections(f"## AI disclosure\n{line}", ("AI disclosure",))
+    assert time.perf_counter() - start < 2
 
 
 WHEN = datetime(2026, 10, 1, tzinfo=timezone.utc)
@@ -255,6 +425,19 @@ def test_path_and_description_helpers():
     assert description_length("<!-- template -->\n- [ ] I ran the tests\n\n") == 0
 
 
+@pytest.mark.parametrize("body, left", [
+    ("Opens with `<!--`, ends with `-->`.", None),
+    ("```html\n<!-- start\n```\nand\n```html\nend -->\n```", None),
+    ("- ```html\n  <!-- toc -->\n  ```", None),
+    ("<!-- Say `what` it does,\nand paste logs between ``` -->\nAdds y.\n```\ny\n```", "Adds y.\n```\ny\n```"),
+    ("Run `make` <!-- or `just` --> first.", "Run `make`  first."),
+    ("A lone ` here.\n<!-- `template` -->\nAdds y.", "A lone ` here.\n\nAdds y."),
+    ("``a`` and ```b``` <!-- template -->", "``a`` and ```b```"),
+], ids=["spans", "fences", "fence in a list", "code in a comment", "between spans", "lone backtick", "longer spans"])
+def test_a_comment_written_in_code_is_the_authors_own_words(body, left):
+    assert description_length(body) == len(body if left is None else left)
+
+
 def test_queue_groups_and_orders():
     small = facts(number=2, title="Small fix", additions=3, deletions=1)
     big = facts(number=3, title="Big change", additions=900, deletions=400, paths=[f"src/{i}.py" for i in range(30)])
@@ -291,6 +474,77 @@ def test_a_queue_line_names_five_of_the_other_prs_for_its_issue():
     assert "- #1 Fix · same issue as #2, #3, #4, #5, #6 and 94 more\n" in text
     assert "- #7 Fix · same issue as #1, #2, #3, #4, #5 and 94 more\n" in text
     assert "and" not in render_queue(rows[:6], POLICY).split("### Not reviewed yet")[1]
+
+
+OVERLAPPING = parse_policy("triage:\n  overlapping_prs: true\n")
+
+
+def edit(*lines, at=10, path="src/dates.py", head=None):
+    return f"{head or f'diff --git a/{path} b/{path}'}\n--- a/{path}\n+++ b/{path}\n@@ -{at},9 +{at},9 @@\n" + "".join(f"{line}\n" for line in lines)
+
+
+def changed(*diffs, base="main"):
+    return changed_lines(parse_diff("".join(diffs)), base, POLICY)
+
+
+def test_a_changed_line_is_known_by_its_file_and_what_is_before_it():
+    line = changed(edit(" a", " b", " c", "-old", "+new"))
+    assert len(line) == 8
+    # Another start commit gives the line another number, and another PR changes it in another way or with the one before it.
+    assert changed(edit(" a", " b", " c", "-old", at=300)) == line
+    assert line in changed(edit(" a", " b", "-c", "+C", "-old", "+other"))
+    assert line in changed(edit(" z", " a", "+more", " b", " c", "-old"))  # the hunk starts earlier
+    renamed = "diff --git a/src/dates.py b/src/when.py\nsimilarity index 90%\nrename from src/dates.py\nrename to src/when.py"
+    assert changed(edit(" a", " b", " c", "-old", head=renamed).replace("+++ b/src/dates.py", "+++ b/src/when.py")) == line
+    deleted = "diff --git a/src/dates.py b/src/dates.py\ndeleted file mode 100644"
+    assert line in changed(edit("-a", "-b", "-c", "-old", head=deleted).replace("+++ b/src/dates.py", "+++ /dev/null"))
+    # The same text elsewhere is another line.
+    for other in (edit(" x", " b", " c", "-old"), edit(" a", " b", " c", "-old", path="src/other.py")):
+        assert changed(other) != line and len(changed(other)) == 8
+    assert changed(edit(" a", " b", " c", "-old"), base="1.x") != line
+
+
+def test_only_lines_that_were_there_and_that_the_review_reads_count_as_changed():
+    assert changed(edit(" a", " b", " c", "+new")) == ""
+    assert changed(edit(" a", "-old", "+new", path="package-lock.json")) == ""
+    assert changed("diff --git a/logo.png b/logo.png\nindex 1..2 100644\nBinary files a/logo.png and b/logo.png differ\n") == ""
+    assert len(changed(edit(*(f"-{n}" for n in range(MAX_LINES))))) == 8 * MAX_LINES
+    assert changed(edit(*(f"-{n}" for n in range(MAX_LINES + 1)))) == ""
+
+
+def test_a_queue_line_names_the_prs_by_others_that_change_the_same_lines():
+    first, second = facts(number=1, lines={"a", "b", "c", "d"}), facts(number=2, author="erin", lines=set("d123456789"))
+    rows = [(first, triage(first, [], POLICY)), (second, None)]
+    text = render_queue(rows, OVERLAPPING)
+    assert "- #1 Fix parsing · +20/−4 · same issue as #2 · changes some of the same lines as #2 · CI passes.;" in text
+    assert "- #2 Fix parsing · same issue as #1 · changes some of the same lines as #1\n" in text
+    assert "same lines" not in render_queue(rows, POLICY)  # off by default
+    # Not for less than a quarter of the smaller PR, one author's own, or a PR with nothing to compare.
+    for more in ({"lines": set("d1234")}, {"lines": set("d123"), "author": "dana"}, {"lines": set()}):
+        text = render_queue([(facts(number=1, lines=set("abcde")), None), (facts(**{"number": 2, "author": "erin", **more}), None)], OVERLAPPING)
+        assert "same lines" not in text, more
+    rows = [(facts(number=n, author=f"a{n}", linked_issues=[], lines={"a"}), None) for n in range(1, 101)]
+    assert "- #1 Fix parsing · changes some of the same lines as #2, #3, #4, #5, #6 and 94 more\n" in render_queue(rows, OVERLAPPING)
+
+
+def test_an_approved_pr_isnt_waiting_for_a_maintainer_when_stratum_says_what_to_fix():
+    pull = {"user": {"login": "dana"}, "comments": [], "mergeable": "MERGEABLE", "open_threads": False,
+            "reviews": [{"state": "APPROVED", "on_head": True, "submitted_at": "2026-01-02T00:00:00Z", "user": {"login": "erin"}}]}
+    protected = Finding("Protected path changed", "x", "medium", "maintainability", "ci.yml", source="check", rule="path/protected", needs_human=True)
+    for ci, turn in ((CI.PASSED, "approved by a maintainer"), (CI.FAILED, ""), (CI.HELD, "")):
+        assert whose_turn(pull, triage(facts(ci=ci), [], POLICY)) == turn
+        # The label is "needs a maintainer", with or without something for the author to fix as well.
+        assert whose_turn(pull, triage(facts(ci=ci), [protected], POLICY)) == whose_turn(pull, triage(facts(ci=ci), [protected], SECTIONS)) == turn
+    assert whose_turn({**pull, "open_threads": None}, None) == whose_turn({**pull, "reviews": None}, None) == ""  # not known
+    assert whose_turn({**pull, "mergeable": "CONFLICTING"}, None) == "merge conflict for the author to resolve"
+
+
+def test_a_queue_line_says_whose_turn_it_is_before_the_reasons():
+    first, second = facts(number=1, turn="approved by a maintainer"), facts(number=2, turn="waiting for the author: changes requested")
+    text = render_queue([(first, triage(first, [], POLICY)), (second, None)], POLICY)
+    assert "- #1 Fix parsing · +20/−4 · same issue as #2 · approved by a maintainer · CI passes.;" in text
+    assert "- #2 Fix parsing · same issue as #1 · waiting for the author: changes requested\n" in text
+    assert "done already" not in render_queue([(facts(done=True, linked_issues=[]), None)], POLICY)  # it closes another repository's issue
 
 
 def test_the_queue_pings_nobody_named_in_a_title():

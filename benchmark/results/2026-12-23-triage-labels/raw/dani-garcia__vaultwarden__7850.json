@@ -1,0 +1,36 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7850,
+ "head": "2daa13502c47111a3558d4f2ffe91cccfe5187c6",
+ "stratum": "merged, first",
+ "weight": 1.2,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 7850,
+  "title": "Send null org key for unconfirmed members in sync",
+  "outcome": "merged",
+  "closed_at": "2026-10-25T15:49:03Z",
+  "head": "2daa13502c47111a3558d4f2ffe91cccfe5187c6",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #7888."
+  ],
+  "score": 0.45,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   7888
+  ],
+  "additions": 2,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7850"
+ },
+ "requests": 6,
+ "log": []
+}

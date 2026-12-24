@@ -1,0 +1,33 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 10046,
+ "head": "2d3c829d9f545da8806c5c2aaa51af195dd6ef6a",
+ "stratum": "merged, other",
+ "weight": 1.0,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 10046,
+  "title": "test: place order wait for status names the orders that missed the status",
+  "outcome": "merged",
+  "closed_at": "2026-11-09T16:25:38Z",
+  "head": "2d3c829d9f545da8806c5c2aaa51af195dd6ef6a",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.14,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 48,
+  "deletions": 24,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/10046"
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,37 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27805,
+ "head": "83de473863fe30bb2f8337802931f766127d4f33",
+ "stratum": "merged, first",
+ "weight": 1.8,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 27805,
+  "title": "Use setStatus instead of sendError for successful HTTP 204 job description updates",
+  "outcome": "merged",
+  "closed_at": "2026-11-18T10:35:26Z",
+  "head": "83de473863fe30bb2f8337802931f766127d4f33",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #27800.",
+   "Changes tests."
+  ],
+  "score": 0.67,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   27800
+  ],
+  "additions": 20,
+  "deletions": 1,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27805"
+ },
+ "requests": 6,
+ "log": []
+}

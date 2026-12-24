@@ -1,0 +1,33 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9132,
+ "head": "75e5571db4bea32bc523bfb0ad3aa70aa24d091c",
+ "stratum": "merged, other",
+ "weight": 6.1667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 9132,
+  "title": "build: Bump rustls-webpki version",
+  "outcome": "merged",
+  "closed_at": "2026-10-21T08:57:52Z",
+  "head": "75e5571db4bea32bc523bfb0ad3aa70aa24d091c",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.21,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9132"
+ },
+ "requests": 6,
+ "log": []
+}

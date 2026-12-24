@@ -1,0 +1,38 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4542,
+ "head": "d930c07a2be11baaa204c1694b9076820d73906d",
+ "stratum": "declined",
+ "weight": 1.5,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4542,
+  "title": "Launcher: cinematic_last_opened switch hides the \"Last opened\" shelf line (#4409)",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-28T08:45:19Z",
+  "head": "d930c07a2be11baaa204c1694b9076820d73906d",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [
+   "Linked to #4409.",
+   "Changes tests."
+  ],
+  "score": -2.01,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [
+   4409
+  ],
+  "additions": 18,
+  "deletions": 4,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4542"
+ },
+ "requests": 6,
+ "log": []
+}

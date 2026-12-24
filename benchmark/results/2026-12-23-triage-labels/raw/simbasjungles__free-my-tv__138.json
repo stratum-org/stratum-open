@@ -1,0 +1,35 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 138,
+ "head": "35616b78f6f6969b995036f9882e2a436fec8903",
+ "stratum": "merged, other",
+ "weight": 2.4667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 138,
+  "title": "Home: up from an empty shelf reaches the picks and the top row",
+  "outcome": "merged",
+  "closed_at": "2026-10-22T00:48:36Z",
+  "head": "35616b78f6f6969b995036f9882e2a436fec8903",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #137."
+  ],
+  "score": -0.84,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   137
+  ],
+  "additions": 3,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/138"
+ },
+ "requests": 6,
+ "log": []
+}

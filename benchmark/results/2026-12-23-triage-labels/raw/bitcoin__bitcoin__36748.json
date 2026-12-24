@@ -1,0 +1,34 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36748,
+ "head": "fa6f1c00c5fb1c8e51595f387b7c62c7253e89fa",
+ "stratum": "merged, other",
+ "weight": 7.3,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 36748,
+  "title": "test: Small test sync fixups",
+  "outcome": "merged",
+  "closed_at": "2026-11-04T11:34:16Z",
+  "head": "fa6f1c00c5fb1c8e51595f387b7c62c7253e89fa",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -0.73,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 4,
+  "deletions": 13,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36748"
+ },
+ "requests": 9,
+ "log": []
+}

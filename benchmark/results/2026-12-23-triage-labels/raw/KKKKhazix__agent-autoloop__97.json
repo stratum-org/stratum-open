@@ -1,0 +1,33 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 97,
+ "head": "c177c8af63ea78b8111045af9edce4f77ef7d437",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 97,
+  "title": "fix(service): verify pid file process identity",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-05T05:36:55Z",
+  "head": "c177c8af63ea78b8111045af9edce4f77ef7d437",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -3.29,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 130,
+  "deletions": 25,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/97"
+ },
+ "requests": 6,
+ "log": []
+}

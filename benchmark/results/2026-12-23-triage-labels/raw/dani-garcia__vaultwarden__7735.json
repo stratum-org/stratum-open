@@ -1,0 +1,33 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7735,
+ "head": "f2db050877d105fc18f85c8d8078fec79c6d48ff",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 7735,
+  "title": "Normalize URL comparison in admin diagnostics checkDomain",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-12-13T20:35:43Z",
+  "head": "f2db050877d105fc18f85c8d8078fec79c6d48ff",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -3.83,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 34,
+  "deletions": 12,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7735"
+ },
+ "requests": 6,
+ "log": []
+}

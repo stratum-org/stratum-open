@@ -1,0 +1,37 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27816,
+ "head": "4aa128d887d38d23263c59e5901f9cde7d7b08b4",
+ "stratum": "merged, other",
+ "weight": 1.7,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 27816,
+  "title": "[JENKINS-56378] Fix NullPointerException in ReverseBuildTrigger form validation without project context",
+  "outcome": "merged",
+  "closed_at": "2026-11-25T10:41:16Z",
+  "head": "4aa128d887d38d23263c59e5901f9cde7d7b08b4",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #20308.",
+   "Changes tests."
+  ],
+  "score": 0.74,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   20308
+  ],
+  "additions": 19,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27816"
+ },
+ "requests": 6,
+ "log": []
+}

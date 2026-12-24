@@ -1,0 +1,44 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7882,
+ "head": "6d321baafd5f82c87a74cc13b381178c325f54f1",
+ "stratum": "merged, other",
+ "weight": 1.6667,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 7882,
+  "title": "Update dependencies",
+  "outcome": "merged",
+  "closed_at": "2026-10-22T10:47:31Z",
+  "head": "6d321baafd5f82c87a74cc13b381178c325f54f1",
+  "key": "needs_human",
+  "reasons": [
+   "Protected path changed (`.github/workflows/build.yml`).",
+   "Protected path changed (`.github/workflows/release.yml`).",
+   "Protected path changed (`.github/workflows/trivy.yml`).",
+   "Protected path changed (`.github/workflows/typos.yml`).",
+   "Protected path changed (`.github/workflows/zizmor.yml`)."
+  ],
+  "evidence": [
+   "CI passes.",
+   "Linked to #7877."
+  ],
+  "score": -3.83,
+  "findings": {
+   "paths/always-human": 5
+  },
+  "ci": "passed",
+  "linked_issues": [
+   7877
+  ],
+  "additions": 293,
+  "deletions": 278,
+  "files": 15,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7882"
+ },
+ "requests": 13,
+ "log": []
+}

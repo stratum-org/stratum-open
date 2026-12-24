@@ -93,11 +93,16 @@ def _fail_check(gh: GitHub, payload: dict, message: str, name: str = publish.CHE
     review didn't happen, so nobody waits on a check that never comes. `name`
     is the policy's `review.check_name` when the policy was read, which is the
     name branch protection waits for. `run_id`: the run `review.early_checks`
-    left in progress, which this completes instead of posting another."""
+    left in progress, which this completes instead of posting another. None is
+    posted beside a failing one, a command's or this job's own."""
     head = ((payload.get("pull_request") or {}).get("head") or {}).get("sha")
-    if not head or not gh.repo:
+    if not head or not gh.repo or payload.get("action") == "edited":  # the check run is for the commit's review to post
         return
     try:
+        if run_id and "still running" not in (gh.check_run_output(run_id).get("title") or "still running"):
+            return  # a later run, such as a command's, has completed it with its own result
+        if not run_id and gh.check_failed(head, name):
+            return  # GitHub counts a neutral run as passed, so a newer one could let the PR through
         gh.check_run(head, name, "neutral", "Stratum couldn't finish", redact(message)[:1000], "", [], **({"run_id": run_id} if run_id else {}))
     except (GitHubError, requests.RequestException) as exc:
         print(f"::warning::Stratum couldn't post its check run either: {_describe(exc)}")
@@ -120,6 +125,16 @@ def _run(env: Mapping[str, str], event_name: str, payload: dict, gh: GitHub, loa
         if not pull.get("number"):
             print("::error::The event has no pull request in it.")
             return 1
+        if payload.get("action") == "edited":
+            # The code is the same, so the PR is only sorted again. review.events doesn't apply, as for CI finishing below.
+            # A bot's edit is left for the next review, so two bots can't keep answering each other.
+            by_bot = (payload.get("sender") or {}).get("type") == "Bot"
+            done = "edited by a bot, so the next review reads it" if by_bot else skip_reason(pull, None, policy)
+            if not done:
+                outcome = review_pull(ctx, pull["number"], edited=True)
+                done = f"re-sorted as {outcome.triage.key}" if outcome.status == "published" else outcome.note
+            print(f"PR #{pull['number']}: {done}")
+            return 0
         reason = skip_reason(pull, payload.get("action", ""), policy)
         if reason:
             print(reason)
@@ -460,12 +475,13 @@ def context_from_env(policy: Policy, env: Mapping[str, str]) -> Policy:
 def needs_model(env: Mapping[str, str] = os.environ) -> bool:
     """Whether this event can call the model, so the workflow only starts
     Ollama when it has to. It asks the same parser that runs the command.
-    A PR closing or turning back into a draft only rebuilds the triage queue."""
+    A PR closing or turning back into a draft only rebuilds the triage queue,
+    and an edited title or description only sorts the PR again."""
     event_name = env.get("GITHUB_EVENT_NAME")
     if event_name in ("pull_request", "pull_request_target"):
         with open(env["GITHUB_EVENT_PATH"], encoding="utf-8") as handle_file:
             payload = json.load(handle_file)
-        return not (isinstance(payload, dict) and payload.get("action") in QUEUE_ONLY)
+        return not (isinstance(payload, dict) and payload.get("action") in (*QUEUE_ONLY, "edited"))
     if event_name not in ("issue_comment", "pull_request_review_comment"):
         return True
     with open(env["GITHUB_EVENT_PATH"], encoding="utf-8") as handle_file:

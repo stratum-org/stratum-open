@@ -1,0 +1,31 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35708,
+ "head": "d7d3c0263f5c3eeabd2d69b5e050d3239852b586",
+ "stratum": "merged, first",
+ "weight": 2.0667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 35708,
+  "title": "SceneUtils: Sort interleaved instanced attributes in sortInstancedMesh()",
+  "outcome": "merged",
+  "closed_at": "2026-11-25T10:07:46Z",
+  "head": "d7d3c0263f5c3eeabd2d69b5e050d3239852b586",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -3.28,
+  "findings": {},
+  "ci": "pending",
+  "linked_issues": [],
+  "additions": 18,
+  "deletions": 3,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35708"
+ },
+ "requests": 6,
+ "log": []
+}

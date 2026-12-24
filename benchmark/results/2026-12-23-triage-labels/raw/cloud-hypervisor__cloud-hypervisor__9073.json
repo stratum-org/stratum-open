@@ -1,0 +1,33 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9073,
+ "head": "4ae5ba7ead11d90b7a864ff930142d785d4d10f6",
+ "stratum": "merged, first",
+ "weight": 1.6667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 9073,
+  "title": "block: qcow: reject refcount geometry overflowing a 64-bit offset",
+  "outcome": "merged",
+  "closed_at": "2026-10-14T13:32:29Z",
+  "head": "4ae5ba7ead11d90b7a864ff930142d785d4d10f6",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.99,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 56,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9073"
+ },
+ "requests": 6,
+ "log": []
+}

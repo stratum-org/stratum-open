@@ -1,0 +1,37 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4316,
+ "head": "8208a6ad8150cef804e3e7276c8172531f61c246",
+ "stratum": "declined",
+ "weight": 1.5,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4316,
+  "title": "Launcher: wallpaper_preview, a picture of the focused row in the Wallpaper picker (#3907)",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-22T16:33:53Z",
+  "head": "8208a6ad8150cef804e3e7276c8172531f61c246",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #3907.",
+   "Changes tests."
+  ],
+  "score": -1.11,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   3907
+  ],
+  "additions": 153,
+  "deletions": 5,
+  "files": 9,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4316"
+ },
+ "requests": 6,
+ "log": []
+}

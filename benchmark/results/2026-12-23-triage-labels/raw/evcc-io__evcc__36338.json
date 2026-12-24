@@ -1,0 +1,31 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36338,
+ "head": "3435864b22f5f2c361cc74bf2998225be1703969",
+ "stratum": "merged, other",
+ "weight": 2.9,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36338,
+  "title": "Plugin (const): reject invalid hex for byte setters",
+  "outcome": "merged",
+  "closed_at": "2026-11-19T13:14:52Z",
+  "head": "3435864b22f5f2c361cc74bf2998225be1703969",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -2.21,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36338"
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,33 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4557,
+ "head": "2aa2674b573114611a8cb2dd4315e29c5185726c",
+ "stratum": "merged, first",
+ "weight": 8.6,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4557,
+  "title": "examples: Xiaomi TV Box S 3rd gen (MiTV-AFMU0), Volume and Power on a monitor with no IR or HDMI-CEC",
+  "outcome": "merged",
+  "closed_at": "2026-11-28T08:54:04Z",
+  "head": "2aa2674b573114611a8cb2dd4315e29c5185726c",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.67,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 18,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4557"
+ },
+ "requests": 6,
+ "log": []
+}

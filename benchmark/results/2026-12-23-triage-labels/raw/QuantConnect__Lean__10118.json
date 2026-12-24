@@ -1,0 +1,33 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 10118,
+ "head": "d4e34020c8f44479051d05c3827cbd70932e65a3",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 10118,
+  "title": "Fix 'sucessfully' typo in CrunchDAOSignalExport doc comment",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-13T12:39:22Z",
+  "head": "d4e34020c8f44479051d05c3827cbd70932e65a3",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -1.84,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/10118"
+ },
+ "requests": 6,
+ "log": []
+}

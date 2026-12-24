@@ -1,0 +1,33 @@
+{
+ "repo": "xerrors/Yuxi",
+ "pr": 1138,
+ "head": "119a573588da1f8e77e87bab560f6e77215af9c1",
+ "stratum": "declined",
+ "weight": 1.0667,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 1138,
+  "title": "feat(models): \u65b0\u589e Runcrate \u5185\u7f6e\u6a21\u578b\u4f9b\u5e94\u5546",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-02T02:13:06Z",
+  "head": "119a573588da1f8e77e87bab560f6e77215af9c1",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -2.68,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 8,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/xerrors/Yuxi/pull/1138"
+ },
+ "requests": 7,
+ "log": []
+}

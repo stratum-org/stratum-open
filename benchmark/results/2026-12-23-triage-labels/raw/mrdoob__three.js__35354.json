@@ -1,0 +1,34 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35354,
+ "head": "ec554e7b1f96992b5f6618047f8d1b10124eb820",
+ "stratum": "declined",
+ "weight": 2.1,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35354,
+  "title": "Object3D/EventDispatcher: restore shared event fields after dispatch",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-05T12:41:27Z",
+  "head": "ec554e7b1f96992b5f6618047f8d1b10124eb820",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.87,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 76,
+  "deletions": 4,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35354"
+ },
+ "requests": 6,
+ "log": []
+}

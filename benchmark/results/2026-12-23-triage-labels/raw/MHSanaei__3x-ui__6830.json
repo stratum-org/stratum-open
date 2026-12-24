@@ -1,0 +1,37 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6830,
+ "head": "b53caf2e02a0ef7131c1172aa62d0adf89ce9d6e",
+ "stratum": "merged, first",
+ "weight": 4.9333,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 6830,
+  "title": "fix(iplimit): keep recording client IPs with fail2ban disabled",
+  "outcome": "merged",
+  "closed_at": "2026-10-24T04:09:01Z",
+  "head": "b53caf2e02a0ef7131c1172aa62d0adf89ce9d6e",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #6722.",
+   "Changes tests."
+  ],
+  "score": -1.16,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   6722
+  ],
+  "additions": 192,
+  "deletions": 48,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6830"
+ },
+ "requests": 6,
+ "log": []
+}

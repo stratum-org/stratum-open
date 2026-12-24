@@ -1,0 +1,35 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 123,
+ "head": "92b7ebb9f6a368d9aeff5ed832349d822789a289",
+ "stratum": "merged, first",
+ "weight": 13.8,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 123,
+  "title": "KTC (NextStar) TVs: ACR and demo apps off, system pieces protected, live TV as it is, Tabii button",
+  "outcome": "merged",
+  "closed_at": "2026-10-21T22:35:46Z",
+  "head": "92b7ebb9f6a368d9aeff5ed832349d822789a289",
+  "key": "needs_human",
+  "reasons": [
+   "Coding-agent instructions changed (`CLAUDE.md`)."
+  ],
+  "evidence": [],
+  "score": -4.29,
+  "findings": {
+   "agents/instructions": 1
+  },
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 38,
+  "deletions": 9,
+  "files": 10,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/123"
+ },
+ "requests": 6,
+ "log": []
+}

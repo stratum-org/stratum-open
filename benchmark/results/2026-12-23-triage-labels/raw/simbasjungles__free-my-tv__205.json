@@ -1,0 +1,36 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 205,
+ "head": "c989b4d08a2f21aeaa51819f51a792d5009727b2",
+ "stratum": "merged, first",
+ "weight": 13.8,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 205,
+  "title": "Screensaver: read the settings again when it starts",
+  "outcome": "merged",
+  "closed_at": "2026-10-23T22:59:47Z",
+  "head": "c989b4d08a2f21aeaa51819f51a792d5009727b2",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again.",
+   "Coding-agent instructions changed (`CLAUDE.md`)."
+  ],
+  "evidence": [],
+  "score": -3.1,
+  "findings": {
+   "agents/instructions": 1
+  },
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 13,
+  "deletions": 1,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/205"
+ },
+ "requests": 6,
+ "log": []
+}

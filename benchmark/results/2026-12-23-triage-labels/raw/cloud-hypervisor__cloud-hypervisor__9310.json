@@ -1,0 +1,33 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9310,
+ "head": "70be7719259935d9513228391b93039674880b56",
+ "stratum": "merged, other",
+ "weight": 6.1667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 9310,
+  "title": "Use let-else instead of unwrap",
+  "outcome": "merged",
+  "closed_at": "2026-11-06T16:45:19Z",
+  "head": "70be7719259935d9513228391b93039674880b56",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.89,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 12,
+  "deletions": 26,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9310"
+ },
+ "requests": 6,
+ "log": []
+}

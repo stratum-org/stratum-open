@@ -1,0 +1,33 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13414,
+ "head": "c61b73c85f15d458a255fe04f7087a212832deec",
+ "stratum": "merged, other",
+ "weight": 2.3667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13414,
+  "title": "`create-video`: Time out stalled template downloads",
+  "outcome": "merged",
+  "closed_at": "2026-11-16T07:26:40Z",
+  "head": "c61b73c85f15d458a255fe04f7087a212832deec",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.65,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 129,
+  "deletions": 17,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13414"
+ },
+ "requests": 6,
+ "log": []
+}

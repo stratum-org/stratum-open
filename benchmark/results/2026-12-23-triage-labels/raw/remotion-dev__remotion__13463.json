@@ -1,0 +1,36 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13463,
+ "head": "0f001def94c145817b637d0f74d3e2afd04e4a7f",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 13463,
+  "title": "`@remotion/media`: Align fractional native audio cuts to the sample grid",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-12-02T09:57:17Z",
+  "head": "0f001def94c145817b637d0f74d3e2afd04e4a7f",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #13629."
+  ],
+  "score": -1.37,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   13629
+  ],
+  "additions": 40,
+  "deletions": 9,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13463"
+ },
+ "requests": 6,
+ "log": []
+}

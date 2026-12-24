@@ -1,0 +1,35 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36259,
+ "head": "e71c542576c75c3a5e56f380ccbb50713745b524",
+ "stratum": "merged, other",
+ "weight": 2.9,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 36259,
+  "title": "Wattpilot OCPP: document RFID configuration requirement",
+  "outcome": "merged",
+  "closed_at": "2026-11-15T11:50:07Z",
+  "head": "e71c542576c75c3a5e56f380ccbb50713745b524",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #36208."
+  ],
+  "score": -0.84,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   36208
+  ],
+  "additions": 5,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36259"
+ },
+ "requests": 6,
+ "log": []
+}

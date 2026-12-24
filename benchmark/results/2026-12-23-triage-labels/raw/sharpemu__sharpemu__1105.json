@@ -1,0 +1,33 @@
+{
+ "repo": "sharpemu/sharpemu",
+ "pr": 1105,
+ "head": "f735490db1daad9bd33010442ce975a9d67d5428",
+ "stratum": "merged, other",
+ "weight": 1.9,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 1105,
+  "title": "fix(gui): list the trophies of .zar games from their cache folder",
+  "outcome": "merged",
+  "closed_at": "2026-10-15T18:25:07Z",
+  "head": "f735490db1daad9bd33010442ce975a9d67d5428",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.25,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 11,
+  "deletions": 4,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/sharpemu/sharpemu/pull/1105"
+ },
+ "requests": 6,
+ "log": []
+}

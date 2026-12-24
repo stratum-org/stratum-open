@@ -1,0 +1,33 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35381,
+ "head": "0b85ea548594e7021c689b8aee368b8dcb89c7dc",
+ "stratum": "declined",
+ "weight": 2.1,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35381,
+  "title": "NormalMapNode: Flip object-space normals on back faces.",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-08T09:49:57Z",
+  "head": "0b85ea548594e7021c689b8aee368b8dcb89c7dc",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.21,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35381"
+ },
+ "requests": 6,
+ "log": []
+}

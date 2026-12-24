@@ -1,0 +1,31 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 7256,
+ "head": "6fb49c8b5318788ac12a08e7c0f9aaa375442cb3",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 7256,
+  "title": "Replace cron with systemd-cron for Ubuntu/Debian",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-12-04T18:51:42Z",
+  "head": "6fb49c8b5318788ac12a08e7c0f9aaa375442cb3",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -2.5,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 4,
+  "deletions": 2,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/7256"
+ },
+ "requests": 6,
+ "log": []
+}

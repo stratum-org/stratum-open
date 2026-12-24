@@ -1,0 +1,33 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4424,
+ "head": "c657e2b489bca07e3e6eaa68943eac56393d12ce",
+ "stratum": "merged, other",
+ "weight": 7.0667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4424,
+  "title": "docs: the tv-list recipe puts the owner's own apps in commented out",
+  "outcome": "merged",
+  "closed_at": "2026-11-24T10:17:53Z",
+  "head": "c657e2b489bca07e3e6eaa68943eac56393d12ce",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.05,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 7,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4424"
+ },
+ "requests": 6,
+ "log": []
+}

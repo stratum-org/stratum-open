@@ -1,0 +1,33 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9430,
+ "head": "0372f856d57b7e3a3d60bd4867ad94bbb1163eb8",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 9430,
+  "title": "vmm, pci, openapi: Allow overriding num_msix_vectors for VFIO devices",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-18T08:32:22Z",
+  "head": "0372f856d57b7e3a3d60bd4867ad94bbb1163eb8",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -5.89,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 445,
+  "deletions": 24,
+  "files": 9,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9430"
+ },
+ "requests": 6,
+ "log": []
+}

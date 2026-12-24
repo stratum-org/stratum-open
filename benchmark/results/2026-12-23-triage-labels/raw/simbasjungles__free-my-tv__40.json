@@ -1,0 +1,33 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 40,
+ "head": "d2b18a2434a3151a90521c84e8462eb213d3d396",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 40,
+  "title": "Add horizontal scrolling and automatic pagination to recommendations",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-20T19:17:20Z",
+  "head": "d2b18a2434a3151a90521c84e8462eb213d3d396",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -4.94,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 564,
+  "deletions": 101,
+  "files": 15,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/40"
+ },
+ "requests": 6,
+ "log": []
+}

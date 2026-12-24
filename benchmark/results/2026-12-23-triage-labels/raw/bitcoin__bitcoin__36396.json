@@ -1,0 +1,35 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36396,
+ "head": "d2c2ecd32b4a16e52b1f9081a2a213d4839d347f",
+ "stratum": "declined",
+ "weight": 1.5667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36396,
+  "title": "test: use assert helpers in interface_http.py",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-01T11:30:51Z",
+  "head": "d2c2ecd32b4a16e52b1f9081a2a213d4839d347f",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -0.84,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 3,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36396"
+ },
+ "requests": 7,
+ "log": []
+}

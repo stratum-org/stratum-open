@@ -1,0 +1,38 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 6,
+ "head": "819b830044e9b705fb95352ef31d4e8ec03887a5",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 6,
+  "title": "In-Screen Build info",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-19T23:18:55Z",
+  "head": "819b830044e9b705fb95352ef31d4e8ec03887a5",
+  "key": "needs_human",
+  "reasons": [
+   "Protected path changed (`.github/workflows/version.yml`).",
+   "Workflow token gets write access (`.github/workflows/version.yml`)."
+  ],
+  "evidence": [],
+  "score": -5.94,
+  "findings": {
+   "workflow/unpinned-action": 3,
+   "paths/always-human": 1,
+   "workflow/write-permission": 1
+  },
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 250,
+  "deletions": 2,
+  "files": 9,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/6"
+ },
+ "requests": 7,
+ "log": []
+}

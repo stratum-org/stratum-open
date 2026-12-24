@@ -1,0 +1,37 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7743,
+ "head": "cd633aa366a4eca8e03f86fc56541190a8cf1d6c",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 7743,
+  "title": "Add optional Docker updates to the admin diagnostics page",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-09-16T11:53:38Z",
+  "head": "cd633aa366a4eca8e03f86fc56541190a8cf1d6c",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -5.25,
+  "findings": {
+   "bandit/B103": 1
+  },
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 889,
+  "deletions": 0,
+  "files": 17,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7743"
+ },
+ "requests": 8,
+ "log": []
+}

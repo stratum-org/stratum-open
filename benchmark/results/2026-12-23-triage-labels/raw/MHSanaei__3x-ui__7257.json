@@ -1,0 +1,33 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 7257,
+ "head": "7d1af08b977960c76e711150372b3a35f8a24bde",
+ "stratum": "merged, other",
+ "weight": 5.0,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 7257,
+  "title": "feat(inbound): advisory inbound ID preview in the editor",
+  "outcome": "merged",
+  "closed_at": "2026-12-14T07:48:33Z",
+  "head": "7d1af08b977960c76e711150372b3a35f8a24bde",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -6.24,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 1327,
+  "deletions": 1,
+  "files": 31,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/7257"
+ },
+ "requests": 6,
+ "log": []
+}

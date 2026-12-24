@@ -142,8 +142,8 @@ def assign_fingerprints(findings: Iterable[Finding], files: list[FileDiff], cont
     titles: dict[str, str] = {}
     for finding in findings:
         finding.fingerprint = fingerprint(finding, by_path, contents)
-        # `slug` makes one of `a.b` and `a-b`, and of two long names that start the same: still two packages on one line.
-        if finding.rule.startswith("deps/") and titles.setdefault(finding.fingerprint, finding.title) != finding.title:
+        # `slug` makes one of `a.b` and `a-b`, and of two long titles that start the same: still two things found.
+        if finding.source == "check" and titles.setdefault(finding.fingerprint, finding.title) != finding.title:
             finding.fingerprint = hashlib.sha1(f"{finding.fingerprint}|{finding.title}".encode(), usedforsecurity=False).hexdigest()[:12]
 
 
@@ -196,6 +196,8 @@ def dedupe(findings: list[Finding]) -> list[Finding]:
     on: dict[tuple[str, str, int, str | None], set[tuple[str, bool]]] = {}
     for finding in sorted(findings, key=lambda f: (-severity_rank(f.severity), not f.anchored, -f.confidence)):
         rule = finding.rule if finding.source == "check" else ""
+        if rule.startswith("sarif/"):  # read from linters' files: two of their results on a line are two things found
+            rule = "sarif"
         named = re.search(r"`.*?`", finding.title) if rule.startswith("deps/") else None  # the package comes first in the title
         package = named[0] if named else ""
         spots = [(finding.path, finding.category, n) for n in range(finding.line_start, finding.line_end + 1)] if finding.anchored else []

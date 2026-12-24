@@ -1,0 +1,37 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 401,
+ "head": "fcf7ea6d36c1fd164eddde0c37e0371e107e52b2",
+ "stratum": "merged, first",
+ "weight": 3.7333,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 401,
+  "title": "fix(up): refuse to start from inside an Agent turn, which would take the hub with it",
+  "outcome": "merged",
+  "closed_at": "2026-11-24T01:35:03Z",
+  "head": "fcf7ea6d36c1fd164eddde0c37e0371e107e52b2",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #400.",
+   "Changes tests."
+  ],
+  "score": -0.1,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   400
+  ],
+  "additions": 54,
+  "deletions": 1,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/401"
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,36 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 821,
+ "head": "3ae8214c13f7891e167305629e86b9d2e8bf2f3f",
+ "stratum": "merged, first",
+ "weight": 2.3333,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 821,
+  "title": "Report a shallow clone as \"can't tell\" in the drift check",
+  "outcome": "merged",
+  "closed_at": "2026-12-03T05:42:19Z",
+  "head": "3ae8214c13f7891e167305629e86b9d2e8bf2f3f",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #817."
+  ],
+  "score": 0.37,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   817
+  ],
+  "additions": 6,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/821"
+ },
+ "requests": 6,
+ "log": []
+}

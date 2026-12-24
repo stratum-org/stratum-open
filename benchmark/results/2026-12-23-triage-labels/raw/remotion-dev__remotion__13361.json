@@ -1,0 +1,39 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13361,
+ "head": "5d074990490bc870588ab1212c233cf67d34fdf9",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 13361,
+  "title": "Internal: Shard web renderer tests across two CI jobs",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-14T06:57:02Z",
+  "head": "5d074990490bc870588ab1212c233cf67d34fdf9",
+  "key": "needs_human",
+  "reasons": [
+   "Protected path changed (`.github/workflows/push.yml`)."
+  ],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.62,
+  "findings": {
+   "paths/always-human": 1,
+   "workflow/unpinned-action": 1
+  },
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 55,
+  "deletions": 5,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13361"
+ },
+ "requests": 7,
+ "log": []
+}

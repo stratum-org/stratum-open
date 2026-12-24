@@ -1,0 +1,37 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36825,
+ "head": "b1a356dee9653922bfad152370c28aea39a0877e",
+ "stratum": "declined",
+ "weight": 1.5667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36825,
+  "title": "wallet: fix migration with watch-only transactions",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-12-12T11:22:27Z",
+  "head": "b1a356dee9653922bfad152370c28aea39a0877e",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #36483.",
+   "Changes tests."
+  ],
+  "score": -0.57,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   36483
+  ],
+  "additions": 96,
+  "deletions": 17,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36825"
+ },
+ "requests": 7,
+ "log": []
+}

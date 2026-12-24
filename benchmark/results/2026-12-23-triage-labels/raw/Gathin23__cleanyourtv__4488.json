@@ -1,0 +1,34 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4488,
+ "head": "43d3360e0313165c128a2cf2025cda132b77d6e2",
+ "stratum": "declined",
+ "weight": 1.5,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4488,
+  "title": "Launcher: OK on the orange Wi-Fi pill opens the captive portal's login page (wifi_status_warnings)",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-26T17:28:17Z",
+  "head": "43d3360e0313165c128a2cf2025cda132b77d6e2",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.17,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 104,
+  "deletions": 2,
+  "files": 6,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4488"
+ },
+ "requests": 6,
+ "log": []
+}

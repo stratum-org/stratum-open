@@ -1,0 +1,34 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27763,
+ "head": "ce8da361aa28ca8dc74edc245c9aafb7d6f8a5ed",
+ "stratum": "merged, other",
+ "weight": 1.7,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 27763,
+  "title": "Render Timeseries for load statistics and memory usage as theme aware inline svg",
+  "outcome": "merged",
+  "closed_at": "2026-11-19T11:06:01Z",
+  "head": "ce8da361aa28ca8dc74edc245c9aafb7d6f8a5ed",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -3.52,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 484,
+  "deletions": 41,
+  "files": 10,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27763"
+ },
+ "requests": 6,
+ "log": []
+}

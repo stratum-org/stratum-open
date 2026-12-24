@@ -1,0 +1,37 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36618,
+ "head": "fa74dc72d942e1628cea3c143bb56eed1457bbce",
+ "stratum": "merged, other",
+ "weight": 7.3,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 36618,
+  "title": "test: Wait for index sync in all tests",
+  "outcome": "merged",
+  "closed_at": "2026-11-02T11:52:29Z",
+  "head": "fa74dc72d942e1628cea3c143bb56eed1457bbce",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #36564.",
+   "Changes tests."
+  ],
+  "score": -1.31,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   36564
+  ],
+  "additions": 41,
+  "deletions": 71,
+  "files": 18,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36618"
+ },
+ "requests": 24,
+ "log": []
+}

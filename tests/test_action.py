@@ -3,6 +3,7 @@ import json
 import re
 import tomllib
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import yaml
@@ -202,7 +203,7 @@ def run_queue(tmp_path, monkeypatch, payload, gh, event_name="pull_request_targe
     event = tmp_path / "queue-event.json"
     event.write_text(json.dumps(payload))
     monkeypatch.setattr(action, "GitHub", lambda token, repo, api: gh)
-    monkeypatch.setattr(action.time, "sleep", (waits if waits is not None else []).append)
+    monkeypatch.setattr(action, "time", SimpleNamespace(sleep=(waits if waits is not None else []).append))  # not for the threads other tests left
     return action.queue({"GITHUB_EVENT_NAME": event_name, "GITHUB_EVENT_PATH": str(event), "GITHUB_REPOSITORY": "acme/widget",
                          "STRATUM_GITHUB_TOKEN": "t", "STRATUM_BOT_LOGIN": "stratum[bot]", **(extra or {})})
 
@@ -711,6 +712,70 @@ def test_an_ignore_doesnt_count_as_the_review_of_a_new_commit(tmp_path, monkeypa
     model = FakeModel(model_answer())
     assert run(tmp_path, monkeypatch, "workflow_run", fork_ci(gh), gh, model) == 0
     assert "Stratum hasn't reviewed this commit yet" in capsys.readouterr().out and model.prompts == []
+
+
+def edited_payload(sender="User", **pull):
+    payload = pr_payload("edited")
+    return {**payload, "sender": {"login": "someone", "type": sender}, "pull_request": {**payload["pull_request"], "head": {"sha": "a" * 40}, **pull}}
+
+
+def test_an_edited_description_re_sorts_the_pr_without_the_model(tmp_path, monkeypatch, capsys):
+    gh = FakeGitHub(diff=FIXED, files={(".stratum/policy.yml", "main"): "review:\n  events: [opened]\ntriage:\n  require_sections: [Testing]\n"})
+    run(tmp_path, monkeypatch, "pull_request_target", pr_payload(), gh)
+    assert "add `Testing`" in summary_of(gh)
+    gh.pulls[7]["body"] += "\n\n## Testing\npytest"
+    model = FakeModel()
+    capsys.readouterr()
+    assert run(tmp_path, monkeypatch, "pull_request_target", edited_payload(), gh, model) == 0
+    assert "PR #7: re-sorted as " in capsys.readouterr().out and "`Testing`" not in summary_of(gh) and model.prompts == []
+    assert action.needs_model({"GITHUB_EVENT_NAME": "pull_request_target", "GITHUB_EVENT_PATH": str(tmp_path / "event.json")}) is False
+
+
+@pytest.mark.parametrize("payload, reviewed, why", [
+    (edited_payload(sender="Bot"), True, "edited by a bot"),
+    (edited_payload(draft=True), True, "Draft PR"),
+    (edited_payload(), False, "Stratum hasn't reviewed this commit"),  # its review may be running, and reads the new text
+], ids=["bot", "draft", "unreviewed"])
+def test_an_edit_that_re_sorts_nothing_says_why(tmp_path, monkeypatch, capsys, payload, reviewed, why):
+    gh, model = FakeGitHub(diff=DIFF), FakeModel()
+    if reviewed:
+        run(tmp_path, monkeypatch, "pull_request_target", pr_payload(), gh)
+    before = copy.deepcopy((gh.issue_comments_, gh.checks))
+    gh.pulls[7]["body"] = ""
+    capsys.readouterr()
+    assert run(tmp_path, monkeypatch, "pull_request_target", payload, gh, model) == 0
+    assert f"PR #7: {why}" in capsys.readouterr().out
+    assert (gh.issue_comments_, gh.checks) == before and model.prompts == []
+
+
+def test_an_edits_run_that_fails_leaves_the_reviews_check_run(tmp_path, monkeypatch, capsys):
+    """A neutral "couldn't finish" in place of a failed check would let a PR through that the check blocks."""
+    gh = FakeGitHub(diff=DIFF)
+    run(tmp_path, monkeypatch, "pull_request_target", pr_payload(), gh)
+    checks = list(gh.checks)
+
+    def refuse(number):
+        raise GitHubError(502, "Bad gateway")
+
+    gh.pull_diff = refuse
+    assert run(tmp_path, monkeypatch, "pull_request_target", edited_payload(), gh) == 1
+    assert "::error::Stratum couldn't finish" in capsys.readouterr().out and gh.checks == checks
+
+
+def test_an_edits_job_never_cancels_a_review():
+    """`edited` is for a project to add. In the review's group, its job would cancel the review and start none."""
+    group = workflow("examples/stratum.yml")["jobs"]["stratum"]["concurrency"]["group"]
+    expression = re.fullmatch(r"stratum-\$\{\{ (.*) \}\}", group)[1].replace("&&", " and ").replace("||", " or ")
+
+    def group_of(event_action, run_id):
+        text = expression
+        for name, value in {"github.event_name": "pull_request_target", "github.event.action": event_action, "github.event.pull_request.number": 7,
+                            "github.event.comment.id": None, "github.run_id": run_id}.items():
+            text = text.replace(name, repr(value))
+        return eval(text, {"__builtins__": {}, "format": lambda text, value: text.format(value)})  # noqa: S307 (the workflow file's own expression)
+
+    assert group_of("opened", 1) == group_of("synchronize", 2) == "review-7"
+    assert (group_of("edited", 3), group_of("edited", 4)) == (3, 4)
 
 
 def test_a_push_just_after_the_check_is_left_to_its_own_review(tmp_path, monkeypatch, capsys):

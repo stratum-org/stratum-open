@@ -1,0 +1,31 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34585,
+ "head": "1d67c70ea5de55abcdc154fd85424d4590ed1a72",
+ "stratum": "merged, other",
+ "weight": 5.2,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 34585,
+  "title": "[ Measure ]: Update SPDX / Copyright",
+  "outcome": "merged",
+  "closed_at": "2026-11-24T10:22:28Z",
+  "head": "1d67c70ea5de55abcdc154fd85424d4590ed1a72",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -9.52,
+  "findings": {},
+  "ci": "pending",
+  "linked_issues": [],
+  "additions": 997,
+  "deletions": 1102,
+  "files": 60,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34585"
+ },
+ "requests": 9,
+ "log": []
+}

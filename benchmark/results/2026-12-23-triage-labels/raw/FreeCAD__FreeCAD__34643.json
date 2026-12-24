@@ -1,0 +1,33 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34643,
+ "head": "37fb4e92c9ac3e712f42a8914eabf5b83194d22f",
+ "stratum": "merged, first",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 34643,
+  "title": "Draft: Fix hyperlink detection for paths with dashes",
+  "outcome": "merged",
+  "closed_at": "2026-11-28T13:13:31Z",
+  "head": "37fb4e92c9ac3e712f42a8914eabf5b83194d22f",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -2.9,
+  "findings": {},
+  "ci": "pending",
+  "linked_issues": [],
+  "additions": 74,
+  "deletions": 10,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34643"
+ },
+ "requests": 9,
+ "log": []
+}

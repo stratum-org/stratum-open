@@ -1,0 +1,35 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34019,
+ "head": "0c773bb106d66bf48ad4c83e847a45ac95cfffc3",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 34019,
+  "title": "Sketcher: respect Auto-remove-redundants in unified coincident gating",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-01T09:03:18Z",
+  "head": "0c773bb106d66bf48ad4c83e847a45ac95cfffc3",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #34008."
+  ],
+  "score": -3.13,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   34008
+  ],
+  "additions": 129,
+  "deletions": 3,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34019"
+ },
+ "requests": 7,
+ "log": []
+}

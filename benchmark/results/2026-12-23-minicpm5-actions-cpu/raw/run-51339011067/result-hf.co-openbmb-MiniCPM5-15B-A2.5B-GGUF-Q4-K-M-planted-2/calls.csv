@@ -1,0 +1,15 @@
+case,model,variant,version,pass,ok,seconds,prompt_tokens,read_tokens,output_tokens,read_seconds,write_seconds
+pallets/click#3884,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,review,yes,113.7,3308,3308,54,95.496,5.348
+pallets/click#3884,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,logic,yes,174.2,3432,3418,683,101.086,73.093
+psf/black#5645,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,review,yes,165.1,2641,2627,926,73.322,91.743
+psf/black#5645,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,logic,yes,155.3,2765,2751,752,79.342,75.925
+pydantic/pydantic#14199,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,review,yes,111.1,3450,3436,63,104.434,6.606
+pydantic/pydantic#14199,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,logic,yes,169.2,3574,3560,540,109.599,59.51
+encode/httpx#3673,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,review,yes,264.3,3404,3390,1403,102.521,161.665
+encode/httpx#3673,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,logic,yes,162.0,3528,3514,493,107.968,53.981
+encode/httpx#3673,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,review,yes,304.6,3918,3904,1482,122.196,182.286
+encode/httpx#3673,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,logic,yes,182.8,4042,4028,472,127.902,54.74
+encode/httpx#3673,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,review,yes,62.5,2065,2051,70,56.282,6.136
+encode/httpx#3673,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,logic,yes,61.3,2189,2175,12,60.286,0.959
+psf/black#5626,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,review,yes,70.4,2684,2064,87,61.96,8.359
+psf/black#5626,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,reasoning-off-logic-context10,planted,logic,yes,106.7,2808,2064,434,63.701,42.946

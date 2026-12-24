@@ -1,0 +1,31 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 9850,
+ "head": "e71b0efb8a68bb2e3e98dd1b332315f64da90008",
+ "stratum": "merged, other",
+ "weight": 1.0,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 9850,
+  "title": "Fix OpenInterestAnnual summary: it compares open interest, not volume",
+  "outcome": "merged",
+  "closed_at": "2026-09-30T16:10:08Z",
+  "head": "e71b0efb8a68bb2e3e98dd1b332315f64da90008",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -2.21,
+  "findings": {},
+  "ci": "pending",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/9850"
+ },
+ "requests": 6,
+ "log": []
+}

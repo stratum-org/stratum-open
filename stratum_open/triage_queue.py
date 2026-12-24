@@ -6,9 +6,11 @@ and needs no database.
 
 from __future__ import annotations
 
+import re
+
 from stratum_open.github import publish
 from stratum_open.runner import Context
-from stratum_open.triage import PRFacts, Triage, render_queue
+from stratum_open.triage import PRFacts, Triage, render_queue, whose_turn
 
 TITLE = "Stratum triage queue"
 MAX_PULLS = 100
@@ -27,9 +29,11 @@ def update_queue(ctx: Context, *, post: bool = True, poster: str | None = None) 
         facts = PRFacts.from_pull(pull, [])
         facts.linked_issues = pull.get("linked_issues")  # None: not known, so it's grouped with nothing
         facts.additions, facts.deletions = found.get("additions", 0), found.get("deletions", 0)
+        facts.lines = set(re.findall("[0-9a-f]{8}", str(found.get("lines"))))
         result = None
         if found.get("key"):
             result = Triage(str(found["key"]), _strings(found.get("reasons")), _strings(found.get("evidence")), _number(found.get("score")))
+        facts.turn, facts.done = whose_turn(pull, result), bool(pull.get("done"))
         rows.append((facts, result))
     body = render_queue(rows, ctx.policy)
     return _post(ctx, body, poster or ctx.bot) if post else body

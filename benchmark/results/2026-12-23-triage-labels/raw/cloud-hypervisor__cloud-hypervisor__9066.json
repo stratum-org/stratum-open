@@ -1,0 +1,33 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9066,
+ "head": "5db92b78aac94613a1732127874f9d9efe001a89",
+ "stratum": "merged, other",
+ "weight": 6.1667,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 9066,
+  "title": "Warn about plaintext TCP migration",
+  "outcome": "merged",
+  "closed_at": "2026-10-13T11:15:52Z",
+  "head": "5db92b78aac94613a1732127874f9d9efe001a89",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -4.06,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 100,
+  "deletions": 96,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9066"
+ },
+ "requests": 6,
+ "log": []
+}

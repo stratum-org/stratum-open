@@ -1,0 +1,36 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 10037,
+ "head": "66a4fb1037f2e9ce25af13c9650c3b4210abeaed",
+ "stratum": "merged, other",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 10037,
+  "title": "Fix concurrent futures margin history lookups",
+  "outcome": "merged",
+  "closed_at": "2026-11-09T15:39:13Z",
+  "head": "66a4fb1037f2e9ce25af13c9650c3b4210abeaed",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #10036."
+  ],
+  "score": -2.03,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   10036
+  ],
+  "additions": 111,
+  "deletions": 4,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/10037"
+ },
+ "requests": 6,
+ "log": []
+}

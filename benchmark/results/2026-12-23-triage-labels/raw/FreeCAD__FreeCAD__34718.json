@@ -1,0 +1,33 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34718,
+ "head": "504387ac786f964a49f89f47c5af32b91b81a01b",
+ "stratum": "merged, other",
+ "weight": 5.2,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 34718,
+  "title": "CAM: LinuxCNC post writes tilted operations as DWO or post transform",
+  "outcome": "merged",
+  "closed_at": "2026-12-02T16:20:15Z",
+  "head": "504387ac786f964a49f89f47c5af32b91b81a01b",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -4.33,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 206,
+  "deletions": 42,
+  "files": 7,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34718"
+ },
+ "requests": 13,
+ "log": []
+}

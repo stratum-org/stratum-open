@@ -1,0 +1,40 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7751,
+ "head": "79896d2a31845b210cfe8571b486ac90d6f20bda",
+ "stratum": "merged, other",
+ "weight": 1.6667,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 7751,
+  "title": "Update Crates, GHA and JS",
+  "outcome": "merged",
+  "closed_at": "2026-09-18T16:44:50Z",
+  "head": "79896d2a31845b210cfe8571b486ac90d6f20bda",
+  "key": "needs_human",
+  "reasons": [
+   "Protected path changed (`.github/workflows/hadolint.yml`).",
+   "Protected path changed (`.github/workflows/release.yml`).",
+   "Protected path changed (`.github/workflows/trivy.yml`).",
+   "Protected path changed (`.github/workflows/typos.yml`)."
+  ],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -7.16,
+  "findings": {
+   "paths/always-human": 4
+  },
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 5101,
+  "deletions": 5080,
+  "files": 10,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7751"
+ },
+ "requests": 12,
+ "log": []
+}

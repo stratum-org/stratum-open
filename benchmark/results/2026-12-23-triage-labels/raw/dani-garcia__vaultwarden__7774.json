@@ -1,0 +1,36 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7774,
+ "head": "c809dc3c4a912e62a7080a2d55d84550a23a48cc",
+ "stratum": "merged, other",
+ "weight": 1.6667,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 7774,
+  "title": "Fix cortex-a53 build issues when using xx-cargo",
+  "outcome": "merged",
+  "closed_at": "2026-09-25T19:53:08Z",
+  "head": "c809dc3c4a912e62a7080a2d55d84550a23a48cc",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #7754."
+  ],
+  "score": -1.2,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   7754
+  ],
+  "additions": 30,
+  "deletions": 6,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7774"
+ },
+ "requests": 6,
+ "log": []
+}

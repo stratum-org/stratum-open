@@ -130,6 +130,7 @@ def test_services_is_hosted_stratums_section_and_is_accepted_unread():
         ("review:\n  endpoint: 8080", "review.endpoint must be text."),
         ("track_record:\n  followup_days: 0", "track_record.followup_days must be at least 1."),
         ("triage:\n  ready_min_evidence: -1", "triage.ready_min_evidence must be at least 0."),
+        ("triage:\n  require_sections: AI disclosure", "triage.require_sections must be a list of text values."),
         ("always_human:\n  paths: .github/**", "always_human.paths must be a list of text values."),
         ("version: 2", f"{POLICY_PATH} has version 2; this release reads version 1."),
         ("version: 0x" + "f" * 4_000, f"{POLICY_PATH} has version (too long to show); this release reads version 1."),
@@ -293,7 +294,7 @@ def test_the_policy_files_own_values_win_for_gpt_oss():
     assert for_model(pinned, "gpt-oss:20b") == (pinned, {})
 
 
-@pytest.mark.parametrize("name", ["qwen2.5-coder:7b", "", "openai/gpt-oss-20b", "gpt-oss-safeguard:20b", "my-gpt-oss:20b", "qwen3:14b", "Zyphra/ZAYA1-8B"])
+@pytest.mark.parametrize("name", ["qwen2.5-coder:7b", "", "openai/gpt-oss-20b", "gpt-oss-safeguard:20b", "my-gpt-oss:20b", "qwen3:14b", "Zyphra/ZAYA1-8B", "openbmb/MiniCPM5-2B", "openbmb/MiniCPM5-15B-A2.5B-Base"])
 def test_other_models_keep_the_policy_as_it_is(name):
     from stratum_open.profiles import for_model, model_settings_line
 

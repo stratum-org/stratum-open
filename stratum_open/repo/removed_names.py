@@ -86,26 +86,32 @@ _KINDS = {"function": "the function", "class": "the class", "import": "the impor
 
 
 def removed_name_findings(files: list[FileDiff], policy: Policy, repo_dir: str | None, *, contents: dict[str, str] | None = None,
-                          applied: bool = False) -> list[Finding]:
+                          applied: bool = False, failed: set[str] | None = None) -> list[Finding]:
     """`repo_dir`: the default branch's checkout. `contents`: a changed
     file's full new text, where the caller has it; without it the text is
     the checkout's with the diff applied. `applied`: the checkout already
-    holds the change (a local review of HEAD).
+    holds the change (a local review of HEAD). `failed` gets the files it was
+    to read and didn't.
 
     Off unless `checks.removed_names` is set. It never raises: an error
     becomes the low finding the other checks give when one of them fails."""
-    if not policy.checks.removed_names or not repo_dir or len(files) >= MAX_PR_FILES:
+    if not policy.checks.removed_names:
+        return []
+    failed = failed if failed is not None else set()
+    failed.update(f.path for f in files)  # `_decide` takes out the others
+    if not repo_dir or len(files) >= MAX_PR_FILES:
         return []
     try:
         # A use on a line the PR adds is the unknown-names check's to report, on that line, when it's on.
-        return _check(files, repo_dir, contents or {}, applied, added=not policy.checks.unknown_names)[0]
+        return _check(files, repo_dir, contents or {}, applied, added=not policy.checks.unknown_names, failed=failed)[0]
     except Exception as exc:  # the review goes on without this check
         return [_failed("removed names", exc)]
 
 
-def _check(files: list[FileDiff], repo_dir: str, contents: dict[str, str], applied: bool, *, added: bool = True) -> tuple[list[Finding], Counter[str]]:
+def _check(files: list[FileDiff], repo_dir: str, contents: dict[str, str], applied: bool, *, added: bool = True,
+           failed: set[str] | None = None) -> tuple[list[Finding], Counter[str]]:
     """The findings, and how each removed name came out (for the benchmark)."""
-    removed, tally = _decide(files, repo_dir, contents, applied, added=added)
+    removed, tally = _decide(files, repo_dir, contents, applied, added=added, failed=failed)
     by_path = {file.path: file for file in files}
     findings = [_finding(item, by_path[item.module]) for item in removed if item.outcome == REPORTED]
     return sorted(findings, key=lambda f: (f.path, f.line_start or 0, f.title)), tally
@@ -133,12 +139,15 @@ class _Removed:
     why: str = ""  # for OPEN: what keeps the module's names from being listed
 
 
-def _decide(files: list[FileDiff], repo_dir: str, contents: dict[str, str], applied: bool, *, added: bool = True) -> tuple[list[_Removed], Counter[str]]:
+def _decide(files: list[FileDiff], repo_dir: str, contents: dict[str, str], applied: bool, *, added: bool = True,
+            failed: set[str] | None = None) -> tuple[list[_Removed], Counter[str]]:
     """Every name the PR removes from a module, each with its uses and how
     it came out. `added`: whether a use on a line the PR adds counts."""
     tally: Counter[str] = Counter()
     modules = [f for f in files if f.status == "modified" and not f.binary and f.path.endswith(".py") and f.deletions
                and not any(part in SKIP_DIRS or part.startswith(".") for part in f.path.split("/")[:-1])]
+    failed = failed if failed is not None else set()
+    failed.intersection_update(f.path for f in modules)
     if not modules:
         return [], tally
     repo = _Repo(repo_dir, files, contents, applied)
@@ -147,6 +156,7 @@ def _decide(files: list[FileDiff], repo_dir: str, contents: dict[str, str], appl
     removed: list[_Removed] = []
     for file in sorted(modules, key=lambda f: -f.deletions)[:MAX_CHECKED]:
         removed += _removed(repo, file, tally)
+    failed -= repo.read
     if len(removed) > MAX_NAMES:
         tally["name: more removed than are looked for"] += len(removed) - MAX_NAMES
         removed = removed[:MAX_NAMES]
@@ -195,6 +205,7 @@ def _removed(repo: _Repo, file: FileDiff, tally: Counter[str]) -> list[_Removed]
         if merged is None:
             return []
         still |= _top_level(merged)[0]
+    repo.read.add(file.path)
     gone = {line.old for hunk in file.hunks for line in hunk.lines if line.kind == "-"}
     defined = _defined(before)
     new = set(after.names) - set(defined)

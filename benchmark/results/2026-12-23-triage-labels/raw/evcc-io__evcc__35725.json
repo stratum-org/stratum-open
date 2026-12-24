@@ -1,0 +1,31 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 35725,
+ "head": "0fa7459801feb9d4fe3ca33fc2508a354a3b910f",
+ "stratum": "merged, first",
+ "weight": 1.4667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 35725,
+  "title": "Add KACO NH3 hybrid template",
+  "outcome": "merged",
+  "closed_at": "2026-11-12T19:36:13Z",
+  "head": "0fa7459801feb9d4fe3ca33fc2508a354a3b910f",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -5.61,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 480,
+  "deletions": 2,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/35725"
+ },
+ "requests": 6,
+ "log": []
+}

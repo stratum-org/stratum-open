@@ -1,0 +1,33 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13585,
+ "head": "56c9b6d519e0f1b5722c376127b7f10d0d8e3a56",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13585,
+  "title": "Update components.mdx",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-23T13:40:40Z",
+  "head": "56c9b6d519e0f1b5722c376127b7f10d0d8e3a56",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -1.84,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13585"
+ },
+ "requests": 6,
+ "log": []
+}

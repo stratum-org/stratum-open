@@ -1,0 +1,37 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 497,
+ "head": "9ee0103a924803a2a4b7bdeae412d5eb24a5ae7b",
+ "stratum": "merged, other",
+ "weight": 2.4667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 497,
+  "title": "Home: choose and reorder the drawer's inputs (#488)",
+  "outcome": "merged",
+  "closed_at": "2026-11-13T01:42:05Z",
+  "head": "9ee0103a924803a2a4b7bdeae412d5eb24a5ae7b",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #488.",
+   "Changes tests."
+  ],
+  "score": -3.2,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   488
+  ],
+  "additions": 342,
+  "deletions": 44,
+  "files": 38,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/497"
+ },
+ "requests": 6,
+ "log": []
+}

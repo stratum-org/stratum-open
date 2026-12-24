@@ -1,0 +1,34 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36568,
+ "head": "6e8ccff446f629d51a3bf784f23555be9aecf24d",
+ "stratum": "declined",
+ "weight": 1.5667,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 36568,
+  "title": "node: don't throw bad_optional_access on a snapshot network mismatch",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-20T09:06:55Z",
+  "head": "6e8ccff446f629d51a3bf784f23555be9aecf24d",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -0.72,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 17,
+  "deletions": 1,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36568"
+ },
+ "requests": 6,
+ "log": []
+}

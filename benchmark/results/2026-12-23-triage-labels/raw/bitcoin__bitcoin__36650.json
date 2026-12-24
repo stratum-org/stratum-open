@@ -1,0 +1,33 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36650,
+ "head": "3466040a93e5a1cb7c5d8b594b084b771373fb28",
+ "stratum": "declined",
+ "weight": 1.5667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 36650,
+  "title": "depends: fetch qrencode from GitHub under a new file name",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-26T09:55:38Z",
+  "head": "3466040a93e5a1cb7c5d8b594b084b771373fb28",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.55,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 4,
+  "deletions": 3,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36650"
+ },
+ "requests": 6,
+ "log": []
+}

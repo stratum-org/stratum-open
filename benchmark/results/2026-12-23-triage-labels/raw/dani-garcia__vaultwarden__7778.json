@@ -1,0 +1,37 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7778,
+ "head": "6c7c81e52ef24d39a51dec858f1d7328f0af6318",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 7778,
+  "title": "Reject SSH key ciphers with null required members",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-22T22:50:42Z",
+  "head": "6c7c81e52ef24d39a51dec858f1d7328f0af6318",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Linked to #7514."
+  ],
+  "score": -1.55,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [
+   7514
+  ],
+  "additions": 15,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7778"
+ },
+ "requests": 6,
+ "log": []
+}

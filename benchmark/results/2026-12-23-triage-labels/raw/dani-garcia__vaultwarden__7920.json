@@ -1,0 +1,33 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7920,
+ "head": "3d2c7539b311cdf6e649662eb47f22ae7e00bd9e",
+ "stratum": "merged, other",
+ "weight": 1.6667,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 7920,
+  "title": "Clippy fixes, crate and web-vault updates",
+  "outcome": "merged",
+  "closed_at": "2026-11-01T17:59:01Z",
+  "head": "3d2c7539b311cdf6e649662eb47f22ae7e00bd9e",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -5.06,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 511,
+  "deletions": 174,
+  "files": 7,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7920"
+ },
+ "requests": 7,
+ "log": []
+}

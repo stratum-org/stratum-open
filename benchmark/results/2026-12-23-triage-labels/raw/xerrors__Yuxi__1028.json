@@ -1,0 +1,35 @@
+{
+ "repo": "xerrors/Yuxi",
+ "pr": 1028,
+ "head": "ff9c8f1da5d0558fffcf9aae6082992cc97803bf",
+ "stratum": "declined",
+ "weight": 1.0667,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 1028,
+  "title": "feat(models): \u65b0\u589e Atlas Cloud \u5185\u7f6e OpenAI \u517c\u5bb9\u4f9b\u5e94\u5546",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-09-15T06:03:01Z",
+  "head": "ff9c8f1da5d0558fffcf9aae6082992cc97803bf",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -3.7,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 222,
+  "deletions": 0,
+  "files": 6,
+  "note": "",
+  "url": "https://github.com/xerrors/Yuxi/pull/1028"
+ },
+ "requests": 8,
+ "log": []
+}

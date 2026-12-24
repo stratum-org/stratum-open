@@ -1,0 +1,37 @@
+{
+ "repo": "xerrors/Yuxi",
+ "pr": 1145,
+ "head": "c0c0a41ff2b04f37fe5df25d2a8a31a3fd5678de",
+ "stratum": "merged, other",
+ "weight": 1.5667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 1145,
+  "title": "fix(models): \u6821\u9a8c Embedding \u5411\u91cf\u7ef4\u5ea6\u4e0e\u914d\u7f6e\u4e00\u81f4",
+  "outcome": "merged",
+  "closed_at": "2026-11-04T04:35:33Z",
+  "head": "c0c0a41ff2b04f37fe5df25d2a8a31a3fd5678de",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #1144.",
+   "Changes tests."
+  ],
+  "score": -0.94,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   1144
+  ],
+  "additions": 183,
+  "deletions": 8,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/xerrors/Yuxi/pull/1145"
+ },
+ "requests": 8,
+ "log": []
+}

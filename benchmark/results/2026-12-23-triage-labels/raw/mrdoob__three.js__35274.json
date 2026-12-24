@@ -1,0 +1,33 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35274,
+ "head": "9a9b54d4eafd493144a69b4b57cc8df8b7dfb8c9",
+ "stratum": "merged, first",
+ "weight": 2.0667,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35274,
+  "title": "Fix minor issue in BokehPass inline documentation code sample",
+  "outcome": "merged",
+  "closed_at": "2026-10-30T01:15:01Z",
+  "head": "9a9b54d4eafd493144a69b4b57cc8df8b7dfb8c9",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [],
+  "score": -3.34,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35274"
+ },
+ "requests": 5,
+ "log": []
+}

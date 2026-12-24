@@ -1,0 +1,34 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36545,
+ "head": "fad7637529426f058a3c2409dd137009b14622a4",
+ "stratum": "merged, other",
+ "weight": 7.3,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 36545,
+  "title": "test: Fix intermittent issue in p2p_initial_headers_sync.py",
+  "outcome": "merged",
+  "closed_at": "2026-10-19T03:27:14Z",
+  "head": "fad7637529426f058a3c2409dd137009b14622a4",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -0.45,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 5,
+  "deletions": 8,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36545"
+ },
+ "requests": 7,
+ "log": []
+}

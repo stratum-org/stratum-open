@@ -12,7 +12,7 @@ from test_findings_kept import SHELL, new_file
 from test_runner import CLEAN, DIFF, DOWN, DOWN_REPLY, FIXED, NO, YES, model_answer, two_files
 
 from stratum_open import action
-from stratum_open.github import publish
+from stratum_open.github import commands, publish
 from stratum_open.github.api import GitHubError
 from stratum_open.policy import parse_policy
 from stratum_open.runner import Context, post_early, review_pull, stop_early
@@ -20,6 +20,7 @@ from stratum_open.runner import Context, post_early, review_pull, stop_early
 BOT = "stratum[bot]"
 HEAD = "a" * 40
 EARLY = "review:\n  early_checks: true\n"
+CRITICAL = {"file": "app/a.py", "title": "It wipes everything", "severity": "critical", "category": "bug", "detail": "All of it."}
 _ids = itertools.count(50_000)
 
 
@@ -283,6 +284,32 @@ def test_an_early_comment_someone_replied_to_is_never_deleted():
     assert gh.deleted == [] and any(c["id"] == early["id"] for c in gh.review_comments_)
 
 
+def test_an_early_comment_someone_replied_to_is_closed_once_its_finding_isnt_reported(monkeypatch):
+    monkeypatch.setattr(commands, "_pause", lambda seconds: None)
+    line, reviewed = SHELL[1], new_file("app/a.py", *SHELL)
+    worse = model_answer(findings=[{"file": "app/a.py", "code": line, "severity": "critical", "category": "security", "title": "Command injection", "detail": "Quote it."}])
+
+    class Asked(FakeModel):
+        """A model that a maintainer's reply is faster than."""
+        def complete(self, *args, **kwargs):
+            gh.reply(7, root, reply)
+            if reply == "/stratum ignore":
+                commands._ignore(context(gh, FakeModel()), 7, "", root, print)
+                assert "**Ignored on this PR.**" in gh.threads[0]["comments"][0]["body"]
+            return super().complete(*args, **kwargs)
+
+    for reply, answer, reason in (("/stratum ignore", model_answer(findings=[]), "Ignored on this PR."),
+                                  ("Is this a problem?", worse, "Covered by another finding on the same lines."),
+                                  ("Is this a problem?", model_answer(findings=[]), "")):  # it's still reported
+        gh = GitHub(diff=reviewed)
+        post_early(context(gh, FakeModel()), 7)
+        root = gh.review_comments_[0]["id"]
+        review_pull(context(gh, Asked(answer)), 7)
+        body = gh.threads[0]["comments"][0]["body"]
+        assert gh.deleted == [] and (f"**{reason}**" in body and publish.RESOLVED_MARKER in body if reason else publish.is_open(gh.threads[0], BOT)), reply
+        assert len(gh.threads) == 1 + (answer == worse)
+
+
 def test_the_end_state_matches_on_a_later_push_too():
     def first_review(gh):
         review_pull(context(gh, FakeModel(model_answer()), "review:\n  early_checks: false\n"), 7)
@@ -511,6 +538,146 @@ def test_a_failing_review_step_completes_the_early_run_instead_of_adding_one(tmp
     assert action.main({**env, "STRATUM_EARLY_CHECK_RUN": run_id}) == 1
     [run] = gh.checks
     assert run["status"] == "completed" and run["title"] == "Stratum couldn't finish"
+
+
+@pytest.mark.parametrize("fails", [False, True])
+def test_the_result_of_a_command_stays_when_the_opening_job_stops_after_it(tmp_path, monkeypatch, fails):
+    """`/stratum review` runs in a job of its own. The opening job, stopped later, made its failing check run neutral."""
+    gh = GitHub(diff=DIFF, files={(".stratum/policy.yml", "main"): EARLY})
+    monkeypatch.setattr(action, "model_from_policy", lambda policy, env: FakeModel())
+    env = event_env(tmp_path, monkeypatch, gh, pr_payload())
+    action.early(env)
+    env |= {"STRATUM_EARLY_CHECK_RUN": outputs(env)["check-run"], "STRATUM_EARLY_CONCLUSION": outputs(env)["conclusion"]}
+    critical = {**json.loads(model_answer())["findings"][1], "severity": "critical"}
+    review_pull(context(gh, FakeModel(model_answer(findings=[critical]))), 7, full=True)
+    reviewed = end_state(gh)
+    assert [(run["conclusion"], run["title"]) for run in reviewed["checks"]] == [("failure", "1 critical, 1 high")]
+    if fails:
+        monkeypatch.setattr(action, "review_pull", lambda ctx, number: 1 / 0)
+        assert action.main(env) == 1
+    assert action.stopped(env) == 0
+    assert end_state(gh) == reviewed
+
+
+def test_a_command_completes_the_early_run_that_was_started_while_it_ran():
+    """`/stratum review` typed just before the early post left two check runs, and the opening job, stopped, made one neutral."""
+    gh, early = GitHub(diff=DIFF), []
+
+    def linked_issues(number):
+        del gh.linked_issues
+        early.append(post_early(context(gh, FakeModel()), 7).early)
+        return gh.linked_issues(number)
+
+    gh.linked_issues = linked_issues
+    critical = {**json.loads(model_answer())["findings"][1], "severity": "critical"}
+    review_pull(context(gh, FakeModel(model_answer(findings=[critical]))), 7, full=True)
+    stop_early(gh, 7, HEAD, bot=BOT, name="Stratum", run_id=early[0].check_run, conclusion=early[0].conclusion)
+    assert [(run["status"], run["conclusion"], run["title"]) for run in gh.checks] == [("completed", "failure", "1 critical, 1 high")]
+
+
+@pytest.mark.parametrize("step", ["pull", "linked_issues", "review_threads"])
+@pytest.mark.parametrize("last, now, redrawn, result", [([], [CRITICAL], "neutral", "failure"), ([CRITICAL], [], "failure", "neutral")])
+def test_the_result_of_a_review_is_a_newer_check_run_than_the_redraws(step, last, now, redrawn, result):
+    """The first redraw completes the early run, and the next one posts its own. The review completed only the early one, so
+    GitHub could go by the redraw's: a neutral one lets a failing PR through. `step`: they come before the review reads the
+    summary, before it reads it again, or while it posts its comments."""
+    gh = GitHub(diff=new_file("app/a.py", *SHELL))
+    review_pull(context(gh, FakeModel(model_answer(findings=last))), 7)
+    gh.move_head(7, "b" * 40, new_file("app/a.py", *SHELL, "", "print(name)"))
+    gh.compare[HEAD, "b" * 40] = ["app/a.py"]
+    gh.issue_comments = lambda number: copy.deepcopy(gh.issue_comments_[number])  # GitHub's answer, which a later edit doesn't reach
+    ctx = context(gh, FakeModel(model_answer(findings=now)))
+    ctx.early = publish.Early("b" * 40, post_early(ctx, 7).early.check_run)  # as the Action passes it on
+    ask = getattr(gh, step)
+
+    def redrawn_twice(number):
+        setattr(gh, step, ask)
+        for _ in range(2):
+            review_pull(context(gh, FakeModel()), 7, retry=False)
+        assert [run["conclusion"] for run in gh.checks[1:]] == [redrawn, redrawn]
+        return ask(number)
+
+    setattr(gh, step, redrawn_twice)
+    review_pull(ctx, 7)
+    assert [run["conclusion"] for run in gh.checks[1:]] == [result, redrawn, result]
+
+
+def test_a_redraw_that_started_before_the_early_post_leaves_no_check_run_waiting():
+    """It writes a summary that doesn't name the early run, and posts a run of its own. The review completes both."""
+    gh, early = GitHub(diff=CLEAN), []
+    review_pull(context(gh, FakeModel(YES)), 7)
+    gh.move_head(7, "b" * 40, new_file("app/a.py", *SHELL))
+    gh.compare[HEAD, "b" * 40] = ["app/a.py"]
+    threads = gh.review_threads
+
+    def then_posted_early(number):
+        gh.review_threads = threads
+        early.append(post_early(context(gh, FakeModel()), 7).early)
+        return threads(number)
+
+    gh.review_threads = then_posted_early
+    review_pull(context(gh, FakeModel()), 7, retry=False)
+    assert [run["status"] for run in gh.checks[1:]] == ["in_progress", "completed"]
+    ctx = context(gh, FakeModel(model_answer(findings=[CRITICAL])))
+    ctx.early = publish.Early("b" * 40, early[0].check_run)
+    review_pull(ctx, 7)
+    assert [(run["status"], run["conclusion"]) for run in gh.checks[1:]] == [
+        ("completed", "failure"), ("completed", "neutral"), ("completed", "failure")]
+
+
+def test_the_newest_check_run_is_posted_when_github_refuses_to_complete_the_early_one():
+    gh = GitHub(diff=CLEAN)
+    ctx = context(gh, FakeModel(model_answer(findings=[{**CRITICAL, "file": "app/util.py"}])))
+    ctx.early = post_early(ctx, 7).early
+    for _ in range(2):
+        review_pull(context(gh, FakeModel()), 7, retry=False)
+    post = gh.check_run
+
+    def refused(*args, run_id=None):
+        if run_id:
+            raise GitHubError(502, "Bad Gateway")
+        return post(*args)
+
+    gh.check_run = refused
+    review_pull(ctx, 7)
+    assert [run["conclusion"] for run in gh.checks] == ["neutral", "neutral", "failure"]
+
+
+def test_a_redraw_posts_no_second_check_run_when_the_review_stops_beside_it():
+    """The stopped review takes the early run out of the summary too, but posts nothing newer than it."""
+    gh = GitHub(diff=CLEAN)
+    gh.issue_comments = lambda number: copy.deepcopy(gh.issue_comments_[number])
+    early = post_early(context(gh, FakeModel()), 7).early
+    threads = gh.review_threads
+
+    def then_stopped(number):
+        stop_early(gh, 7, HEAD, bot=BOT, name="Stratum", run_id=early.check_run, conclusion=early.conclusion)
+        return threads(number)
+
+    gh.review_threads = then_stopped
+    review_pull(context(gh, FakeModel()), 7, retry=False)
+    [run] = gh.checks
+    assert run["status"] == "completed" and "didn't finish" not in run["title"]
+
+
+def test_a_review_that_writes_its_summary_again_posts_a_newer_check_run_than_the_redraws():
+    """The early run is older than the one of the redraw that replaced the summary, so completing it again wouldn't show."""
+    gh = GitHub(diff=CLEAN)
+    review_pull(context(gh, FakeModel(YES)), 7)
+    [summary] = gh.issue_comments_[7]
+    older, edit = summary["body"], gh.edit_comment
+    gh.move_head(7, "b" * 40, DIFF)
+    ctx = context(gh, FakeModel(model_answer()))
+    ctx.early = post_early(ctx, 7).early
+
+    def then_redrawn(comment_id, body):
+        gh.edit_comment = edit
+        edit(comment_id, older)
+        gh.check_run("b" * 40, "Stratum", "success", "No findings", "", "", [])
+
+    gh.edit_comment = then_redrawn
+    review_pull(ctx, 7)
+    assert [run["title"] for run in gh.checks] == ["No findings", "2 high, 1 medium", "No findings", "2 high, 1 medium"]
 
 
 @pytest.mark.parametrize("pushed", [False, True])

@@ -1,0 +1,33 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9420,
+ "head": "ade29292df1040552ad50f7e9797d2694fe65bb3",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 9420,
+  "title": "Add skip_snapshot option to MemoryZoneConfig",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-18T11:31:09Z",
+  "head": "ade29292df1040552ad50f7e9797d2694fe65bb3",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -4.29,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 64,
+  "deletions": 3,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9420"
+ },
+ "requests": 6,
+ "log": []
+}

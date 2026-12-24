@@ -1,0 +1,36 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 9875,
+ "head": "a53e194318e622f3c76662ac2f3dad624a9f924a",
+ "stratum": "merged, first",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 9875,
+  "title": "Add EmptyFuturesBenchmark in C# and Python (#4381)",
+  "outcome": "merged",
+  "closed_at": "2026-10-19T21:06:07Z",
+  "head": "a53e194318e622f3c76662ac2f3dad624a9f924a",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #4381."
+  ],
+  "score": -1.66,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   4381
+  ],
+  "additions": 64,
+  "deletions": 0,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/9875"
+ },
+ "requests": 7,
+ "log": []
+}

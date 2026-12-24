@@ -1,0 +1,33 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36349,
+ "head": "052cf121ab0a5373d1753564d90075f1997f4610",
+ "stratum": "merged, other",
+ "weight": 7.3,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36349,
+  "title": "rpc: avoid copying unbroadcast transaction IDs just to count them",
+  "outcome": "merged",
+  "closed_at": "2026-10-05T10:22:43Z",
+  "head": "052cf121ab0a5373d1753564d90075f1997f4610",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.83,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 8,
+  "deletions": 2,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36349"
+ },
+ "requests": 6,
+ "log": []
+}

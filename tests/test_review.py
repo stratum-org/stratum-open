@@ -181,6 +181,55 @@ def test_bad_parts_of_a_reply_are_dropped_not_passed_on():
     assert result.dropped == 3
 
 
+def named(file, added, **said):
+    """A review of a PR that adds a line to each file of `added`, with a finding whose file the model wrote as `file`."""
+    diff = "".join(f"diff --git a/{p} b/{p}\n--- a/{p}\n+++ b/{p}\n@@ -1 +1,2 @@\n x = 1\n+{line}\n" for p, line in added.items())
+    found = {"file": file, "code": "y = x / 0", "line": 2, "severity": "high", "category": "bug", "title": "Division by zero", "detail": "Always fails.", **said}
+    return review(title="t", description="", files=parse_diff(diff), policy=parse_policy(None), model=FakeModel(answer(findings=[found])))
+
+
+@pytest.mark.parametrize("file, paths, meant", [
+    ("b/util.py", ("b/util.py", "c/util.py"), "b/util.py"),
+    ("b/util.py", ("b/util.py", "util.py"), "b/util.py"),
+    ("b/util.py", ("src/b/util.py", "src/c/util.py"), "src/b/util.py"),
+    ("a/b/util.py", ("b/util.py", "util.py"), "b/util.py"),
+    ("b/src/util.py", ("src/util.py", "util.py"), "src/util.py"),
+], ids=["dropped", "on-another-file", "shortened", "gits-prefix-before-it", "gits-prefix"])
+def test_a_folder_called_a_or_b_isnt_taken_for_the_prefix_git_writes(file, paths, meant):
+    assert [f.path for f in named(file, dict.fromkeys(paths, "y = x / 0")).findings] == [meant]
+
+
+def test_a_name_that_holds_a_whole_path_means_that_file():
+    result = named("./api/util.py", dict.fromkeys(("util.py", "api/util.py", "web/util.py"), "y = x / 0"))
+    assert [f.path for f in result.findings] == ["api/util.py"] and result.complete
+
+
+def test_the_quoted_code_tells_which_file_a_shortened_path_is():
+    result = named("util.py", {"api/util.py": "w = 1", "web/util.py": "y = x / 0"})
+    assert [f.path for f in result.findings] == ["web/util.py"] and result.complete
+
+
+def test_the_chunk_the_model_was_shown_tells_which_file_a_shortened_path_is():
+    added = "+y = x / 0\n" * 400
+    diff = "".join(f"diff --git a/{p} b/{p}\n--- a/{p}\n+++ b/{p}\n@@ -1 +1,401 @@\n x = 1\n{added}" for p in ("api/util.py", "web/util.py"))
+    found = {"file": "util.py", "code": "y = x / 0", "line": 2, "severity": "high", "category": "bug", "title": "Division by zero", "detail": "Always fails."}
+    result = review(title="t", description="", files=parse_diff(diff), policy=parse_policy("review:\n  context_tokens: 8000\n  max_chunks: 2\n"),
+                    model=FakeModel(answer(findings=[]), answer(findings=[found])))
+    assert result.packed.chunk_paths == [["api/util.py"], ["web/util.py"]]
+    assert [f.path for f in result.findings] == ["web/util.py"] and result.complete
+
+
+@pytest.mark.parametrize("code", ["y = x / 0", "y = x / zero", ""], ids=["in-both", "in-neither", "none"])
+def test_a_finding_that_fits_several_files_is_named_and_leaves_the_review_incomplete(code):
+    added = {"api/util.py": "y = x / 0", "web/util.py": "y = x / 0", "app.py": "z = 2"}
+    result = named("util.py", added, code=code)
+    assert (result.findings, result.unplaced, result.complete) == ([], ["Division by zero (`util.py`)"], False)
+    assert result.unread == result.unusable == {"api/util.py", "web/util.py"}
+    # One the project wouldn't show wherever it was isn't missing.
+    result = named("util.py", added, code=code, severity="low")
+    assert (result.findings, result.unplaced, result.complete) == ([], [], True)
+
+
 def test_a_reply_that_isnt_json_counts_as_a_failed_call():
     result = run(FakeModel("I think the code looks fine!"))
     assert result.failed_calls == 1 and not result.ran and result.findings == []
@@ -209,7 +258,8 @@ def test_a_templates_hidden_comments_dont_push_the_authors_words_out_of_the_prom
     synthesize(LargeReview(), [], title="t", description=body, policy=parse_policy(None), model=walkthrough)
     for _, user in (chunked.prompts[0], walkthrough.prompts[0]):
         assert "Description:\nAdds the import.\n\nFixes #3.\n" in user
-    for description, sent in ((template, "(no description)"), ("Writes `<!-- toc -->` first.", "Writes `<!-- toc -->` first.")):
+    shown = "Text after `<!--` was dropped, up to a `-->`.\n\n```html\n<!-- toc -->\n```\n"
+    for description, sent in ((template, "(no description)"), (shown + template, shown.strip()), ("Writes `<!-- toc -->` first.", "Writes `<!-- toc -->` first.")):
         model = FakeModel()
         review(title="t", description=description, files=parse_diff(DIFF), policy=parse_policy(None), model=model)
         assert f"Description:\n{sent}\n" in model.prompts[0][1]
@@ -489,6 +539,40 @@ def test_text_in_a_valid_reply_stays_as_the_model_wrote_it(text):
 def test_a_reply_with_curly_or_full_width_signs_for_jsons_own_is_read(old, written):
     reply = '{"findings": [{"title": "Leaks", "line": 3}, ]}'
     assert parse_json(reply.replace(old, written), "findings") == {"findings": [{"title": "Leaks", "line": 3}]}
+
+
+@pytest.mark.parametrize("code", [r"re.match('\d+', y)", r"re.sub(r'\bid\b\s', '', y)", r"open('C:\users\data')", r"'\frac{1}{\sqrt{2}}'"],
+                         ids=["regex", "word-boundary", "path", "latex"])
+def test_a_backslash_the_model_didnt_escape_doesnt_lose_the_findings(code):
+    found = [{"file": "a.py", "code": quoted, "line": 1, "title": title, "detail": "It fails."} for quoted, title in ((code, "Bad text"), ("z = 2", "Bad number"))]
+    reply = json.dumps({"summary": "s", "findings": found}).replace("\\\\", "\\")
+    files = parse_diff(f"diff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1,3 @@\n x = 1\n+{code}\n+z = 2\n")
+    for text, complete in ((reply, True), (reply[:-2] + ', {"file": "a.', False)):  # and cut off after both
+        result = review(title="t", description="", files=files, policy=parse_policy(None), model=FakeModel(text))
+        assert [f.line_start for f in result.findings] == [2, 3] and result.complete is complete
+
+
+def test_code_pasted_with_its_line_breaks_and_backslashes_doesnt_lose_the_findings():
+    files = parse_diff("diff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1,4 @@\n x = 1\n+m = re.match('\\d', y)\n+print(m[0])\n+z = 2\n")
+    reply = ('{"summary": "Matches \\d\nin y.", "findings": [{"file": "a.py", "code": "m = re.match(\'\\d\', y)\nprint(m[0])", "title": "No match", "detail": "It fails."}, '
+             '{"file": "a.py", "code": "z = 2", "title": "Bad number", "detail": "It fails."}]}')
+    result = review(title="t", description="", files=files, policy=parse_policy(None), model=FakeModel(reply))
+    assert [(f.line_start, f.line_end) for f in result.findings] == [(2, 3), (4, 4)] and not result.complete
+    assert result.summary == "Matches \\d\nin y."
+
+
+def test_an_apostrophe_the_model_escaped_is_an_apostrophe():
+    files = parse_diff("diff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1,3 @@\n x = 1\n+z = 2\n+f = open('a')\n")
+    reply = r"""{"findings": [{"file": "a.py", "code": "f = open(\'a\')", "line": 2, "title": "Doesn\'t close", "detail": "It leaks.", "replacement": "f = open(\'b\')"}"""
+    for text in (reply + "]}", reply):
+        [found] = review(title="t", description="", files=files, policy=parse_policy(None), model=FakeModel(text)).findings
+        assert (found.title, found.line_start, found.replacement) == ("Doesn't close", 3, "f = open('b')")
+
+
+def test_a_backslash_json_reads_stays_what_it_is():
+    assert parse_json(r'{"a": "\d \\ \" \/ \n \t \u00e9 \u{e9} C:\\dir \s", }') == {"a": '\\d \\ " / \n \t \u00e9 \\u{e9} C:\\dir \\s'}
+    assert parse_json(r'{"a": "\bword\b"}') == {"a": "\bword\b"}  # nothing says it isn't a backspace
+    assert parse_json('{"a": "say \\\u201chi\\\u201d"}') == {"a": 'say "hi"'}
 
 
 def test_a_raw_control_character_doesnt_lose_the_findings():

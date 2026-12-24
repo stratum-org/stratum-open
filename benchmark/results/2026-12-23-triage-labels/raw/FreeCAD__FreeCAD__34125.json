@@ -1,0 +1,35 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34125,
+ "head": "6debdb21450646402cd86637739c1f901e022bf4",
+ "stratum": "merged, other",
+ "weight": 5.2,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 34125,
+  "title": "Draft: fix getPoint crash after the document is closed",
+  "outcome": "merged",
+  "closed_at": "2026-11-09T11:21:55Z",
+  "head": "6debdb21450646402cd86637739c1f901e022bf4",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #34023."
+  ],
+  "score": -0.34,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   34023
+  ],
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34125"
+ },
+ "requests": 7,
+ "log": []
+}

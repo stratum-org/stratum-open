@@ -1,0 +1,33 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6949,
+ "head": "6af568108f7c3673e0e7d0f4254991695efa0441",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 6949,
+  "title": "feat(frontend): accent colors and an optional glassy style",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-12T22:51:10Z",
+  "head": "6af568108f7c3673e0e7d0f4254991695efa0441",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -5.42,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 649,
+  "deletions": 42,
+  "files": 24,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6949"
+ },
+ "requests": 6,
+ "log": []
+}

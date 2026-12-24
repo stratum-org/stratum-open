@@ -1,0 +1,31 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36432,
+ "head": "99854d92266a8fe70dcf57bd9fc410929931b2a8",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 36432,
+  "title": "Devices: foxess-evc: set 6 A fallback current on EMS connection loss",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-19T18:18:56Z",
+  "head": "99854d92266a8fe70dcf57bd9fc410929931b2a8",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -2.34,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 5,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36432"
+ },
+ "requests": 6,
+ "log": []
+}

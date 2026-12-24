@@ -1,0 +1,37 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 9844,
+ "head": "ed16790ffe965837fe6a960bc84f46ec8c6208cd",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 9844,
+  "title": "Evict a cached zip whose read fails so the next fetch re-opens it",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-02T16:17:49Z",
+  "head": "ed16790ffe965837fe6a960bc84f46ec8c6208cd",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Linked to #9841."
+  ],
+  "score": -2.82,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [
+   9841
+  ],
+  "additions": 86,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/9844"
+ },
+ "requests": 6,
+ "log": []
+}

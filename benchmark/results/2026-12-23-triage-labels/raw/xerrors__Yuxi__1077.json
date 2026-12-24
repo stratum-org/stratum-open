@@ -1,0 +1,38 @@
+{
+ "repo": "xerrors/Yuxi",
+ "pr": 1077,
+ "head": "b8b9d309acff0f6f70757f3ef5053a81ff5825cb",
+ "stratum": "merged, other",
+ "weight": 1.5667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 1077,
+  "title": "fix(deploy): MinIO \u955c\u50cf\u6539\u4e3a\u4ed3\u5e93\u5185\u6784\u5efa",
+  "outcome": "merged",
+  "closed_at": "2026-09-27T05:37:08Z",
+  "head": "b8b9d309acff0f6f70757f3ef5053a81ff5825cb",
+  "key": "needs_human",
+  "reasons": [
+   "Protected path changed (`.github/workflows/system-tests.yml`)."
+  ],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -4.5,
+  "findings": {
+   "paths/always-human": 1,
+   "workflow/unpinned-action": 1
+  },
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 190,
+  "deletions": 16,
+  "files": 13,
+  "note": "",
+  "url": "https://github.com/xerrors/Yuxi/pull/1077"
+ },
+ "requests": 7,
+ "log": []
+}

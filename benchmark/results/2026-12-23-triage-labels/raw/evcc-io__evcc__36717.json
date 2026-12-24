@@ -1,0 +1,33 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36717,
+ "head": "9a838f2dac53763e213df166761adedf57f3fa53",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 36717,
+  "title": "Fix/eebus keep opev limit active",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-30T02:47:23Z",
+  "head": "9a838f2dac53763e213df166761adedf57f3fa53",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -3.24,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 147,
+  "deletions": 7,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36717"
+ },
+ "requests": 6,
+ "log": []
+}

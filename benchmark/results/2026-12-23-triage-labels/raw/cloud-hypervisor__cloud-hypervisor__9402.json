@@ -1,0 +1,33 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9402,
+ "head": "a45249cd0e0e251208588fcf048d58a2e4f781b9",
+ "stratum": "merged, other",
+ "weight": 6.1667,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 9402,
+  "title": "vmm: Deprecate legacy VFIO support",
+  "outcome": "merged",
+  "closed_at": "2026-11-17T07:02:05Z",
+  "head": "a45249cd0e0e251208588fcf048d58a2e4f781b9",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.18,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 6,
+  "deletions": 11,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9402"
+ },
+ "requests": 6,
+ "log": []
+}

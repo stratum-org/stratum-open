@@ -1,0 +1,31 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34294,
+ "head": "6873baf1e884c282e3bee2fd0ba88587b4af7c5c",
+ "stratum": "merged, other",
+ "weight": 5.2,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 34294,
+  "title": "PD: Fix pattern tests",
+  "outcome": "merged",
+  "closed_at": "2026-11-08T16:06:56Z",
+  "head": "6873baf1e884c282e3bee2fd0ba88587b4af7c5c",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -2.45,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 3,
+  "deletions": 3,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34294"
+ },
+ "requests": 7,
+ "log": []
+}

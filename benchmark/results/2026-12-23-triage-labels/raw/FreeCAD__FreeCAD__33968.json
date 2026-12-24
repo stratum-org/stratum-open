@@ -1,0 +1,37 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 33968,
+ "head": "dd54d8f35481220736fabf89555aa4df979003d5",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 33968,
+  "title": "PartDesign: Prevent geometric representation accumulation on recompute",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-29T07:51:58Z",
+  "head": "dd54d8f35481220736fabf89555aa4df979003d5",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Linked to #33926."
+  ],
+  "score": -1.89,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [
+   33926
+  ],
+  "additions": 20,
+  "deletions": 3,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/33968"
+ },
+ "requests": 6,
+ "log": []
+}

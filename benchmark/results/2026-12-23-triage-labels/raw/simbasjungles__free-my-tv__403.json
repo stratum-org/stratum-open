@@ -1,0 +1,33 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 403,
+ "head": "267fa7f716546acd330fce057d0a6eb1509d51dd",
+ "stratum": "merged, other",
+ "weight": 2.4667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 403,
+  "title": "Picks: services found by their app's name, off until switched on",
+  "outcome": "merged",
+  "closed_at": "2026-10-31T00:26:51Z",
+  "head": "267fa7f716546acd330fce057d0a6eb1509d51dd",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.76,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 128,
+  "deletions": 10,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/403"
+ },
+ "requests": 6,
+ "log": []
+}

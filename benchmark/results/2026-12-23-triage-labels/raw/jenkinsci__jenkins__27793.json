@@ -1,0 +1,33 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27793,
+ "head": "4761ada145a1ed463f1ec65451944761e988c02b",
+ "stratum": "merged, other",
+ "weight": 1.7,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 27793,
+  "title": "Improve nullability annotations for Actionable, Job",
+  "outcome": "merged",
+  "closed_at": "2026-11-19T11:06:19Z",
+  "head": "4761ada145a1ed463f1ec65451944761e988c02b",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.83,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 39,
+  "deletions": 4,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27793"
+ },
+ "requests": 6,
+ "log": []
+}

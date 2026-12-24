@@ -1,0 +1,33 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4644,
+ "head": "280b89da7f461499b5cb67cf7fa39fb15d77efcc",
+ "stratum": "merged, other",
+ "weight": 7.0667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4644,
+  "title": "docs: the card spec and the retro theme name the tile menu's first two rows",
+  "outcome": "merged",
+  "closed_at": "2026-12-01T10:39:28Z",
+  "head": "280b89da7f461499b5cb67cf7fa39fb15d77efcc",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.1,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 4,
+  "deletions": 3,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4644"
+ },
+ "requests": 6,
+ "log": []
+}

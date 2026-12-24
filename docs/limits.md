@@ -12,6 +12,7 @@ Numbers you may need when something is slow, cut short or rate limited.
 | Comments on lines | 12 (`review.max_inline_comments`) |
 | Python files read by Bandit | 20 a PR |
 | Shell scripts read by ShellCheck | 20 a PR, up to 100,000 characters each |
+| A linter's file, with `--read-sarif` | 50 MB |
 | Commits read to spot a coding agent | The PR's first 100 |
 | PRs in the triage queue | 100 |
 | Source files scanned for imports | 20,000 |
@@ -35,7 +36,7 @@ GitHub gives the Action's token 1,000 REST requests an hour in a repo, and a sep
 
 - **`replay`** makes about 6 requests a PR (5 on 0.3.0).
 - **`review.learn_from_history`** makes at most 32 a review with the default look-back.
-- **The queue** *(after 0.3.0)* uses about 2 GraphQL points for 100 open PRs, plus a few REST requests to find and edit the issue. On 0.3.0 it makes one REST request per open PR.
+- **The queue** *(after 0.3.0)* uses about 5 GraphQL points for 100 open PRs and 2 more for every 50 drafts it skips, plus a few REST requests to find and edit the issue. On 0.3.0 it makes one REST request per open PR.
 - **`triage.agent_prs`** adds one, and **`review.instruction_files`** adds one per file.
 
 If GitHub refuses a request, the review carries on with what it has, and the summary says what's missing.

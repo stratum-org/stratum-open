@@ -1,0 +1,34 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13672,
+ "head": "9af1e5388c00d12ad75c8057e8b20763de1f8556",
+ "stratum": "merged, first",
+ "weight": 1.4,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13672,
+  "title": "`@remotion/player`: Fix `ended` event firing before `seekTo()` updates frame",
+  "outcome": "merged",
+  "closed_at": "2026-12-01T07:58:04Z",
+  "head": "9af1e5388c00d12ad75c8057e8b20763de1f8556",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.98,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 105,
+  "deletions": 3,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13672"
+ },
+ "requests": 6,
+ "log": []
+}

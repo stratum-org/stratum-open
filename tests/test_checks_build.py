@@ -17,6 +17,7 @@ from stratum_open.checks import clippy, go_vet, run_checks, tools
 from stratum_open.checks.tools import Worktree
 from stratum_open.diff import parse_diff
 from stratum_open.engine import analyze
+from stratum_open.github import publish
 from stratum_open.policy import Policy, parse_policy
 from stratum_open.runner import Context, review_pull, worktree_for
 
@@ -80,11 +81,15 @@ def vet_report(root: Path, *diagnostics):
     return "# example.com/m\n" + json.dumps({"example.com/m": by_analyzer}, indent="\t")
 
 
-def fake_run(monkeypatch, *results, seen=None):
-    """tools.run, answering with each (exit code, stdout, stderr) in turn."""
+def fake_run(monkeypatch, *results, seen=None, go_list=""):
+    """tools.run, answering with each (exit code, stdout, stderr) in turn, and
+    with `go_list` when go vet's check asks which files aren't built."""
     answers = list(results)
 
     def run(command, *, cwd, timeout, name, env=None):
+        if command[1] == "list":
+            assert env == tools.build_env()
+            return subprocess.CompletedProcess(command, 0, stdout=go_list, stderr="")
         if seen is not None:
             seen.append({"command": command, "cwd": cwd, "timeout": timeout, "env": env})
         code, stdout, stderr = answers.pop(0)
@@ -183,6 +188,42 @@ def test_a_package_that_doesnt_build_is_a_coverage_line_not_a_finding(monkeypatc
     notes = []
     assert go_vet.check(parse_diff(new_file("a.go", GO_FILE)), Worktree(str(root)), notes) == []
     assert notes == ["go vet couldn't build every package of the module (`vet: a.go:7:2: undefined: Printz`), so its findings there are missing."]
+
+
+def test_files_go_doesnt_build_here_are_named_not_passed_over(monkeypatch, tmp_path):
+    installed(monkeypatch, "go")
+    paths = ["svc/main_windows.go", "svc/api/h.go", "svc/api/h_windows.go"]
+    write(tmp_path, {"svc/go.mod": "module example.com/svc\n", **dict.fromkeys(paths, GO_FILE)})
+    # `old.go` is left out as well, but the PR doesn't change it.
+    listing = [{"Dir": str(tmp_path / "svc"), "IgnoredGoFiles": ["main_windows.go"]},
+               {"Dir": str(tmp_path / "svc" / "api"), "IgnoredGoFiles": ["h_windows.go", "old.go"]}, {}]
+    fake_run(monkeypatch, (0, vet_report(tmp_path, ("printf", "svc/api/h.go", 7, "wrong type")), ""), go_list="\n".join(map(json.dumps, listing)))
+    notes = []
+    findings = go_vet.check(parse_diff("".join(new_file(path, GO_FILE) for path in paths)), Worktree(str(tmp_path)), notes)
+    assert [(f.rule, f.path) for f in findings] == [("go-vet/printf", "svc/api/h.go")]
+    assert notes == ["Code not read by go vet, since build constraints leave it out on this machine: `svc/main_windows.go`, `svc/api/h_windows.go`"]
+
+
+def test_a_package_with_no_file_built_here_doesnt_keep_the_others_unread(monkeypatch, tmp_path):
+    installed(monkeypatch, "go", "staticcheck")
+    paths = ["svc/api/h.go", "svc/api/h_windows.go", "svc/win/w_windows.go"]
+    write(tmp_path, {"svc/go.mod": "module example.com/svc\n", **dict.fromkeys(paths, GO_FILE)})
+    api = json.dumps({"Dir": str(tmp_path / "svc" / "api"), "GoFiles": ["h.go"], "IgnoredGoFiles": ["h_windows.go"]})
+    win = json.dumps({"Dir": str(tmp_path / "svc" / "win"), "IgnoredGoFiles": ["w_windows.go"]})
+    stopped = (1, "", "package example.com/svc/win: build constraints exclude all Go files in /svc/win\n")
+    seen, notes = [], []
+    fake_run(monkeypatch, stopped, (0, vet_report(tmp_path, ("printf", "svc/api/h.go", 7, "wrong type")), ""), (0, "", ""), seen=seen, go_list=api + win)
+    findings = go_vet.check(parse_diff("".join(new_file(path, GO_FILE) for path in paths)), Worktree(str(tmp_path)), notes)
+    assert [(f.rule, f.path) for f in findings] == [("go-vet/printf", "svc/api/h.go")]
+    assert [[os.path.basename(run["command"][0]), *(arg for arg in run["command"] if arg.startswith("."))] for run in seen] == [
+        ["go", "./api", "./win"], ["go", "./api"], ["staticcheck", "./api"]]
+    assert notes == ["Code not read by go vet, since build constraints leave it out on this machine: `svc/api/h_windows.go`, `svc/win/w_windows.go`"]
+    # When it's the only package, nothing runs again: with no package named, both would read the module's root.
+    seen, notes = [], []
+    fake_run(monkeypatch, stopped, seen=seen, go_list=win)
+    assert go_vet.check(parse_diff(new_file(paths[2], GO_FILE)), Worktree(str(tmp_path)), notes) == []
+    assert len(seen) == 1
+    assert notes == ["Code not read by go vet, since build constraints leave it out on this machine: `svc/win/w_windows.go`"]
 
 
 def test_go_vet_needs_a_worktree_it_may_build(monkeypatch, tmp_path):
@@ -401,6 +442,23 @@ def test_a_checkout_that_isnt_at_the_prs_head_is_refused(tmp_path):
     assert "not at its head bbbbbbb" in worktree_for(ctx, gh.pull(7)).refused
 
 
+@pytest.mark.parametrize("error", [FileNotFoundError("git"), subprocess.TimeoutExpired("git", 30)])
+def test_a_checkout_git_cant_read_is_refused(tmp_path, monkeypatch, error):
+    def fails(*args, **kwargs):
+        raise error
+
+    head = committed(go_module(tmp_path))
+    gh = FakeGitHub(diff=new_file("a.go", GO_FILE), head=head)
+    pull = gh.pull(7)
+    pull["head"]["repo"] = {"full_name": "acme/widget"}
+    ctx = Context(gh=gh, policy=GO, model=None, bot="stratum[bot]", head_checkout=str(tmp_path))
+    assert worktree_for(ctx, pull) == Worktree(str(tmp_path))
+    monkeypatch.setattr(subprocess, "run", fails)
+    assert f"is at no commit, not at its head {head[:7]}" in worktree_for(ctx, pull).refused
+    pull["head"]["sha"] = ""
+    assert "is at no commit" in worktree_for(ctx, pull).refused
+
+
 def test_only_a_branch_positively_in_this_repo_is_built(tmp_path):
     head = committed(go_module(tmp_path))
     gh = FakeGitHub(diff=new_file("a.go", GO_FILE), head=head)
@@ -428,7 +486,7 @@ def test_a_bots_pr_is_built_only_when_the_policy_allows_it(tmp_path):
     assert "the PR is by a bot (renovate)" in worktree_for(ctx, pull).refused
     # Only a positive match is a person: anything else is refused like a bot.
     for user in (None, {}, {"login": "carol"}, {"login": "acme", "type": "Organization"}, {"login": "Dependabot[BOT]", "type": "bot"},
-                 {"login": "helper[bot]", "type": "User"}):
+                 {"login": "helper[bot]", "type": "User"}, {"login": "helper[BOT]", "type": "User"}):
         pull["user"] = user
         assert worktree_for(ctx, pull).refused.startswith("the PR is by a bot"), user
     pull["user"] = {"login": "carol", "type": "User"}
@@ -506,6 +564,70 @@ def test_staticcheck_that_doesnt_run_says_so(monkeypatch, tmp_path):
     notes = []
     go_vet.check(files, Worktree(str(root)), notes)
     assert notes == []
+
+
+VET = "vet: a.go:7:2: undefined: Printz\n"
+
+
+@pytest.mark.parametrize("vet, static, unread", [
+    ((0, "", ""), (0, "", ""), {"go-vet/": {"a_windows.go"}, "staticcheck/": {"a_windows.go"}}),
+    ((0, "", ""), (2, "", ""), {"go-vet/": {"a_windows.go"}, "staticcheck/": {"a.go", "a_windows.go"}}),
+    ((1, "", VET), None, {"go-vet/": {"a.go", "a_windows.go"}, "staticcheck/": {"a.go", "a_windows.go"}}),
+    ((0, "", ""), None, {"go-vet/": {"a.go", "a_windows.go"}, "staticcheck/": {"a.go", "a_windows.go"}}),
+], ids=["both ran", "staticcheck didn't", "neither did", "staticcheck took too long"])
+def test_the_files_go_vet_and_staticcheck_didnt_read_are_kept_apart(monkeypatch, tmp_path, vet, static, unread):
+    installed(monkeypatch, "go", "staticcheck")
+    root = write(go_module(tmp_path), {"a_windows.go": GO_FILE})
+    fake_run(monkeypatch, vet, static, go_list=json.dumps({"Dir": str(root), "GoFiles": ["a.go"], "IgnoredGoFiles": ["a_windows.go"]}))
+    if static is None:
+        def slow(*args):
+            raise tools.Skipped("staticcheck took longer than 1 s.")
+
+        monkeypatch.setattr(go_vet, "staticcheck", slow)
+    unchecked = {}
+    go_vet.check(parse_diff(new_file("a.go", GO_FILE) + new_file("a_windows.go", GO_FILE)), Worktree(str(root)), [], unchecked)
+    assert unchecked == unread
+
+
+@pytest.mark.parametrize("why", ["doesn't build", "too slow", "no checkout", "refused", "not installed", "no module"])
+@pytest.mark.parametrize("rule, path, text", [("go-vet/printf", "a.go", GO_FILE), ("clippy/eq_op", "src/lib.rs", RUST_FILE)], ids=["go vet", "Clippy"])
+def test_what_a_tool_that_builds_found_stays_until_it_builds_again(monkeypatch, tmp_path, rule, path, text, why):
+    go = path == "a.go"
+    root, worktree = (go_module if go else rust_crate)(tmp_path), Worktree(str(tmp_path))
+    monkeypatch.setattr("stratum_open.runner.worktree_for", lambda ctx, pull: worktree)
+    monkeypatch.setattr("stratum_open.checks.bandit.available", lambda: False)
+    gh = FakeGitHub(diff=new_file(path, text))
+    policy = parse_policy("triage: {enabled: true}\nchecks: {go_vet: true, clippy: true}\n")
+
+    def review(run=None):
+        installed(monkeypatch, "go", "cargo")
+        fake_run(monkeypatch, *([run] if run else []))
+        if why == "too slow" and not run:
+            monkeypatch.setattr(tools, "run", slow)
+        if why == "not installed" and not run:
+            installed(monkeypatch)
+        rules = [f.rule for f in review_pull(Context(gh=gh, policy=policy, model=None, bot="stratum[bot]", log=lambda line: None), 7).findings]
+        return rules, gh.labels[7], gh.checks[-1]["conclusion"], [publish.RESOLVED_MARKER in t["comments"][0]["body"] for t in gh.threads]
+
+    def slow(command, *, cwd, timeout, name, env=None):
+        raise tools.Skipped(f"{name} took longer than {timeout:.0f} s.")
+
+    found = (0, vet_report(root, ("printf", path, 7, "wrong type")), "") if go else (0, clippy_message(path, 4, "clippy::eq_op"), "")
+    first = review(found)
+    assert first[0] == [rule] and first[3] == [False]
+    gh.move_head(7, "b" * 40, gh.diff + new_file("b.txt", "b\n"))
+    worktree = {"no checkout": None, "refused": Worktree(str(root), "the PR comes from a fork.")}.get(why, worktree)
+    if why == "no module":
+        (root / ("go.mod" if go else "Cargo.toml")).unlink()
+    if why == "doesn't build":
+        assert review((1, "", VET) if go else (101, "", "error: could not compile")) == first
+    else:
+        assert review() == first
+    assert f"`{rule} in {path}`" in gh.issue_comments_[7][-1]["body"]
+    worktree = Worktree(str((go_module if go else rust_crate)(tmp_path)))
+    gh.move_head(7, "c" * 40, gh.diff + new_file("c.txt", "c\n"))
+    rules, _, _, closed = review((0, "", ""))
+    assert rules == [] and closed == [True] and "Fixed: the check no longer finds this." in gh.threads[0]["comments"][0]["body"]
 
 
 class FakeProcess:
@@ -664,6 +786,42 @@ def test_real_go_vet_reports_a_printf_mistake_on_an_added_line(tmp_path):
     assert ("go-vet/printf", 7) in [(f.rule, f.line_start) for f in findings], notes
     # The same mistake on a line the PR didn't add: nothing.
     assert go_vet.check(parse_diff(edit("a.go", GO_FILE, 6)), Worktree(str(root)), []) == []
+
+
+@needs_go
+def test_real_go_vet_names_the_files_build_constraints_leave_out(tmp_path):
+    files = {"a.go": GO_FILE, "a_plan9.go": GO_FILE.replace("F(", "G("), "gen.go": "//go:build ignore\n\n" + GO_FILE.replace("F(", "H(")}
+    root = write(go_module(tmp_path), files)
+    notes = []
+    findings = go_vet.check(parse_diff("".join(new_file(path, text) for path, text in files.items())), Worktree(str(root)), notes)
+    assert "a.go" in {f.path for f in findings} and not {"a_plan9.go", "gen.go"} & {f.path for f in findings}
+    assert notes == ["Code not read by go vet, since build constraints leave it out on this machine: `a_plan9.go`, `gen.go`"]
+    # Nothing is said of a file that is built.
+    notes = []
+    go_vet.check(parse_diff(new_file("a.go", GO_FILE)), Worktree(str(root)), notes)
+    assert notes == []
+
+
+@needs_go
+def test_real_go_vet_reads_the_others_beside_a_package_with_no_file_built_here(tmp_path):
+    files = {"a.go": GO_FILE, "a_plan9.go": GO_FILE.replace("F(", "G("), "nine/a_plan9.go": GO_FILE, "bad/a.go": "package bad\n\nvar X = missing\n"}
+    root = write(go_module(tmp_path), files)
+    notes = []
+    findings = go_vet.check(parse_diff("".join(new_file(path, text) for path, text in files.items())), Worktree(str(root)), notes)
+    assert {f.path for f in findings} == {"a.go"}, notes
+    assert notes[0] == "Code not read by go vet, since build constraints leave it out on this machine: `a_plan9.go`, `nine/a_plan9.go`"
+    # The package that really doesn't build is the reason given, not the one that isn't for this machine.
+    assert len(notes) == 2 and "couldn't build every package" in notes[1] and "undefined: missing" in notes[1]
+
+
+@needs_go
+def test_real_go_vet_says_why_a_file_wasnt_read_beside_one_not_built_here(tmp_path):
+    files = {"a.go": GO_FILE, "w/a.go": "//go:build (linux\n\n" + GO_FILE, "w/a_plan9.go": GO_FILE}
+    root = write(go_module(tmp_path), files)
+    notes = []
+    go_vet.check(parse_diff("".join(new_file(path, text) for path, text in files.items())), Worktree(str(root)), notes)
+    assert notes[0] == "Code not read by go vet, since build constraints leave it out on this machine: `w/a_plan9.go`"
+    assert len(notes) == 2 and "a.go: parsing //go:build line" in notes[1]
 
 
 @needs_go

@@ -1,0 +1,33 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6682,
+ "head": "47c268b6797031d36e3ab0e47afe799982bfe01b",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 6682,
+  "title": "Route Telegram bot traffic via a selectable routing inbound tag",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-02T23:32:35Z",
+  "head": "47c268b6797031d36e3ab0e47afe799982bfe01b",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -3.51,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 161,
+  "deletions": 9,
+  "files": 6,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6682"
+ },
+ "requests": 6,
+ "log": []
+}

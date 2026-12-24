@@ -1,0 +1,34 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36978,
+ "head": "f0518a30afb2b5a6c25525f5b624b203374f9eb9",
+ "stratum": "merged, other",
+ "weight": 7.3,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 36978,
+  "title": "rpc: require a hex string for OP_RETURN data",
+  "outcome": "merged",
+  "closed_at": "2026-12-03T12:58:12Z",
+  "head": "f0518a30afb2b5a6c25525f5b624b203374f9eb9",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": 0.11,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 3,
+  "deletions": 2,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36978"
+ },
+ "requests": 7,
+ "log": []
+}

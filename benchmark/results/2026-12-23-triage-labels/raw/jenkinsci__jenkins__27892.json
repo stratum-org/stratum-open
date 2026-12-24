@@ -1,0 +1,34 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27892,
+ "head": "ebd457adad3c839cdc07ab3f9a3bcb91f55f1476",
+ "stratum": "merged, other",
+ "weight": 1.7,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 27892,
+  "title": "Fix the link and avatar of a build started by a user that no longer exists",
+  "outcome": "merged",
+  "closed_at": "2026-11-27T13:49:09Z",
+  "head": "ebd457adad3c839cdc07ab3f9a3bcb91f55f1476",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.93,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 91,
+  "deletions": 2,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27892"
+ },
+ "requests": 6,
+ "log": []
+}

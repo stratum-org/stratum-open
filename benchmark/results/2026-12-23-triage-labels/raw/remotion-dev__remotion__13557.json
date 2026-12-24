@@ -1,0 +1,33 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13557,
+ "head": "c8e86ddd9d50a9dfee8ae78b525a03b54add4469",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13557,
+  "title": "`@remotion/media`: Use 4 parallel range requests for shared media sources",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-30T10:58:32Z",
+  "head": "c8e86ddd9d50a9dfee8ae78b525a03b54add4469",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [],
+  "score": -4.05,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 7,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13557"
+ },
+ "requests": 5,
+ "log": []
+}

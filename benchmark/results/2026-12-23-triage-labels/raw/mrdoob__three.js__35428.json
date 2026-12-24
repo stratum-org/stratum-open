@@ -1,0 +1,33 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35428,
+ "head": "30db0fefce09c06602bec12e6c975480852ba976",
+ "stratum": "merged, first",
+ "weight": 2.0667,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35428,
+  "title": "Manual: Fix dead external links.",
+  "outcome": "merged",
+  "closed_at": "2026-11-10T08:20:29Z",
+  "head": "30db0fefce09c06602bec12e6c975480852ba976",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.15,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 4,
+  "deletions": 11,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35428"
+ },
+ "requests": 6,
+ "log": []
+}

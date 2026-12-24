@@ -23,17 +23,29 @@ Code scanning shows a result only on a line, so a finding without one
 run's `properties.findingsWithoutLine`, in the shape a result would have,
 so the file keeps everything the review found and code scanning still
 takes it.
+
+`read` goes the other way, for `review --read-sarif FILE`: what another
+tool reported on the lines a change adds, as findings.
 """
 
 from __future__ import annotations
 
 import json
+import os
+import re
+from bisect import bisect_left
+from collections import Counter
+from collections.abc import Callable
+from functools import cache
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 from stratum_open import __version__
-from stratum_open.findings import Finding, rank
+from stratum_open.checks.tools import relative
+from stratum_open.diff import FileDiff
+from stratum_open.findings import CATEGORIES, Finding, line_number, rank, slug
+from stratum_open.util import count, in_code
 
 SCHEMA = "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json"
 HOME = "https://github.com/stratum-org/stratum-open"
@@ -57,6 +69,11 @@ MAX_DESCRIPTION = 1_024
 # which 10 are shown), and a rule for each rule id found: the checks' ids and the model's eight
 # categories, far under the 25,000 rules a run may have. Rules have no `name` (255 characters),
 # so code scanning shows their id.
+
+# The largest file `read` takes. Of Ruff's results that's a second to parse, in about 250 MB; with every rule on, it writes 26 MB for this repository.
+MAX_READ_BYTES = 50_000_000
+# A linter's level -> ours, at most medium: anyone can write a file that says `error`, and Ruff says it of a long line.
+SEVERITY = {"error": "medium", "warning": "medium", "note": "low"}
 
 
 def to_sarif(findings: list[Finding]) -> dict[str, Any]:
@@ -122,6 +139,9 @@ def _rule(finding: Finding) -> dict[str, Any]:
         short = f"Model review: {finding.category}"
         full = ("Found by the model's review of the PR, which can be wrong. These results have `source: model` in their "
                 "properties and the `model` tag, so they can be left out. Each result's message says what was found.")
+    elif finding.rule.startswith("sarif/"):
+        short = f"Another tool's rule: {finding.rule.removeprefix('sarif/')}"
+        full = "Reported by another tool and read with `--read-sarif`, not found by Stratum Open. Each result's message says what was found."
     else:
         short = f"Check: {finding.rule}"
         full = "Found by one of Stratum Open's checks, which need no model. Each result's message says what was found."
@@ -160,3 +180,154 @@ def _message(finding: Finding) -> str:
 def _text(log: dict[str, Any]) -> str:
     # ASCII, with the rest escaped: a model's text can hold a lone surrogate, which UTF-8 can't encode.
     return json.dumps(log, indent=2) + "\n"
+
+
+# ── another tool's file ──────────────────────────────────────────────────
+
+
+def read(path: str | Path, files: list[FileDiff], top: str) -> tuple[list[Finding], str]:
+    """What another tool's SARIF file reports on the lines `files` add, and a
+    line saying what was in it and what was left out. `top` is the
+    repository's top folder. Raises OSError or ValueError, saying why, for a
+    file that doesn't tell what the tool found: no findings would look like
+    good news.
+
+    The file can come from anywhere, so its text is quoted, its severity is
+    at most medium, and its confidence is below any of Stratum's own: of two
+    findings as serious, `dedupe` keeps Stratum's."""
+    with open(path, "rb") as handle:
+        data = handle.read(MAX_READ_BYTES + 1)
+    if len(data) > MAX_READ_BYTES:
+        raise ValueError(f"it's over {MAX_READ_BYTES // 1_000_000} MB. Run the tool on fewer files.")
+    if not data.strip():
+        raise ValueError("it's empty, so the tool probably failed.")
+    try:
+        log = json.loads(data)  # as bytes, since PowerShell's `>` writes UTF-16, and `json` finds that out
+    except (ValueError, RecursionError) as exc:
+        raise ValueError(f"it isn't JSON ({exc}).") from None
+    if not isinstance(log, dict) or log.get("version") != "2.1.0":
+        raise ValueError("it isn't SARIF 2.1.0.")
+    runs = log.get("runs")
+    if not runs or not isinstance(runs, list):
+        raise ValueError("it has no runs, so it doesn't say what any tool found.")
+
+    added = {file.path: [number for number, _ in file.added()] for file in files if file.status != "deleted" and not file.binary}
+    found: list[Finding] = []
+    left: Counter[str] = Counter()
+    tools: dict[str, bool] = {}  # by name, whether it finished
+    total = 0
+    for run in runs:
+        try:
+            driver = run["tool"]["driver"]
+            tool = " ".join(re.sub(r"[^\w .+-]", " ", driver["name"][:60]).split()) or "A tool"
+            rules = {rule["id"]: rule for part in (driver, *(run["tool"].get("extensions") or [])) for rule in part.get("rules") or []}
+            finished = all(call.get("executionSuccessful", True) for call in run.get("invocations") or [])
+            bases = dict(run.get("originalUriBaseIds") or {})
+            # By custom this is the repository's top, wherever that was on the machine the tool ran on.
+            if _path((bases.get("%SRCROOT%") or {}).get("uri") or "", None, {}, top) is None:
+                del bases["%SRCROOT%"]
+            results = run.get("results")
+            if not isinstance(results, list | None):  # `{}` would look like no findings
+                raise TypeError
+            total += len(results or [])
+        except (AttributeError, KeyError, TypeError, ValueError):
+            raise ValueError("a run in it doesn't have SARIF 2.1.0's shape.") from None
+        if results is None:  # the tool couldn't start: one that found nothing writes []
+            raise ValueError(f"it has no results from {tool}, not even an empty list, so {tool} probably failed.")
+        tools[tool] = finished and tools.get(tool, True)
+
+        @cache  # a file has many results, and finding where it is asks the disk
+        def locate(uri: str, base: str | None, bases: dict[str, Any] = bases) -> str | None:
+            where = _path(uri, base, bases, top)
+            return where if where in added or where is not None and os.path.lexists(os.path.join(top, where)) else None
+
+        for result in results:
+            try:
+                finding = _read_result(result, run, rules, tool, locate, added)
+            except (AttributeError, IndexError, KeyError, TypeError, ValueError):
+                finding = "that couldn't be read"
+            if isinstance(finding, Finding):
+                found.append(finding)
+            elif finding:
+                left[finding] += 1
+    line = f"{path}: {count(total, 'result')} from {', '.join(tools)}, {len(found)} on lines this change adds."
+    if left:
+        line += f" Left out: {', '.join(f'{number} {why}' for why, number in left.items())}."
+    if not all(tools.values()):
+        line += f" It says {', '.join(tool for tool, finished in tools.items() if not finished)} didn't finish, so results may be missing."
+    return found, line
+
+
+def _read_result(result: dict[str, Any], run: dict[str, Any], rules: dict[str, dict[str, Any]], tool: str,
+                 locate: Callable[[str, str | None], str | None], added: dict[str, list[int]]) -> Finding | str:
+    """The result as a finding, or why it's left out: "" for one that isn't
+    about a line the change adds, or reports no problem. Raises when it
+    doesn't have SARIF's shape."""
+    index = result.get("ruleIndex", -1)
+    code = (result.get("ruleId") or (result.get("rule") or {}).get("id")
+            or (run["tool"]["driver"]["rules"][index]["id"] if index >= 0 else ""))
+    rule = rules.get(code) or {}
+    level = result.get("level") or ("none" if (result.get("kind") or "fail") != "fail"
+                                    else (rule.get("defaultConfiguration") or {}).get("level", "warning"))
+    if level == "none" or result.get("baselineState") == "absent":  # a rule that passed, or a problem that's gone
+        return ""
+
+    place = (result.get("locations") or [{}])[0].get("physicalLocation")
+    if not place:
+        return "without a line"
+    file = place["artifactLocation"]
+    if "uri" not in file and file.get("index", -1) >= 0:
+        file = run["artifacts"][file["index"]]["location"]
+    path = locate(file["uri"], file.get("uriBaseId"))
+    if path is None:
+        return "in files that aren't in this repository"
+    if path not in added:
+        return ""
+    region = place.get("region") or {}
+    start = line_number(region.get("startLine"))
+    if start is None:
+        return "without a line"
+    end = region.get("endLine") or start  # however far: some tools write a huge number for the end of the file
+    if region.get("endColumn") == 1:  # it ends before that line's first character
+        end -= 1
+    at = bisect_left(added[path], start)
+    if at == len(added[path]) or added[path][at] > max(start, end):
+        return ""
+    # A line of a longer region, as for the checks that run a linter: a finding on a whole function would cover what else is found in it.
+    line = added[path][at]
+    suppressions = result.get("suppressions")
+    if suppressions and not any(s.get("status") in ("underReview", "rejected") for s in suppressions):
+        return "suppressed"
+
+    message = result["message"]
+    text = message.get("text") or message.get("markdown") or rule["messageStrings"][message["id"]]["text"]
+    if message.get("arguments"):
+        text = re.sub(r"\{(\d+)\}", lambda number: message["arguments"][int(number[1])][:200], text[:2000])
+    text = "".join(char if char.isprintable() else " " for char in text[:2000])  # nothing a terminal would act on
+    code = re.sub(r"[^\w./@:+-]+", "-", code[:100])
+    return Finding(
+        title=f"{tool}: {in_code(text, 80)}",
+        detail=f"{tool} reports {in_code(code or 'a problem')}: {in_code(text, 1000)}. Read from its SARIF file; Stratum didn't check it.",
+        severity=SEVERITY.get(level, "medium"),
+        category=next((tag for tag in ((rule.get("properties") or {}).get("tags") or [])[:100] if tag in CATEGORIES), "maintainability"),
+        path=path, line_start=line, line_end=line, source="check", confidence=0.3,
+        rule=f"sarif/{slug(tool)}/{code.removeprefix(f'{tool}/')}".rstrip("/"),
+    )
+
+
+def _path(uri: str, base: str | None, bases: dict[str, Any], top: str) -> str | None:
+    """The path from `top` of the file at a URI, or None when it's outside. A
+    relative one starts from its base's folder, or from `top`."""
+    for _ in range(10):  # a base can have a base of its own, and a file can make them a loop
+        if base not in bases or re.match(r"/|[a-z][\w+.-]*:", uri, re.IGNORECASE):
+            break
+        folder = (bases[base].get("uri") or "")[:5000]  # past any path's length: megabytes would be copied for each result
+        uri = f"{folder.rstrip('/')}/{uri}" if folder else uri
+        base = bases[base].get("uriBaseId")
+    # Not `urlsplit`: a tool that writes the path as it is, `#` and all, means that file.
+    scheme, host, path = re.fullmatch(r"(?:([a-z][a-z0-9+.-]+):)?(?://([^/]*)(?=/))?(.*)", unquote(uri).replace("\\", "/"),
+                                      re.IGNORECASE | re.DOTALL).groups(default="")
+    # A Windows share is never looked up: that alone would send its host the user's sign-in.
+    if scheme.lower() not in ("", "file") or host.lower() not in ("", "localhost") or path.startswith("//") or len(path) > 4096:
+        return None
+    return relative(top, path[1:] if re.match(r"/[A-Za-z]:/", path) else path)

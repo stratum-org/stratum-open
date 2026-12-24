@@ -1,0 +1,33 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 313,
+ "head": "a55aaeb4121ebc37c08ac9f2b15e74888caefe93",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 313,
+  "title": "Recently opened: opening an app again keeps what was last opened in it as the card (on #309)",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-29T23:45:00Z",
+  "head": "a55aaeb4121ebc37c08ac9f2b15e74888caefe93",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -5.67,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 254,
+  "deletions": 27,
+  "files": 32,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/313"
+ },
+ "requests": 6,
+ "log": []
+}

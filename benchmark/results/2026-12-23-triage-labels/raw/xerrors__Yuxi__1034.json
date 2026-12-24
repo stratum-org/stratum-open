@@ -1,0 +1,38 @@
+{
+ "repo": "xerrors/Yuxi",
+ "pr": 1034,
+ "head": "628bad1b0ccaf1e605f596559c51f7facae20acb",
+ "stratum": "merged, other",
+ "weight": 1.5667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 1034,
+  "title": "fix: \u68c0\u7d22\u4fa7\u8fc7\u6ee4\u5df2\u5220\u9664\u6587\u4ef6\u7684\u5b64\u513f\u5411\u91cf",
+  "outcome": "merged",
+  "closed_at": "2026-09-18T02:26:01Z",
+  "head": "628bad1b0ccaf1e605f596559c51f7facae20acb",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [
+   "Linked to #867.",
+   "Changes tests."
+  ],
+  "score": -3.24,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [
+   867
+  ],
+  "additions": 137,
+  "deletions": 7,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/xerrors/Yuxi/pull/1034"
+ },
+ "requests": 7,
+ "log": []
+}

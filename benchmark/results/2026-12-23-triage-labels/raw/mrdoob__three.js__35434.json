@@ -1,0 +1,33 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35434,
+ "head": "b9a6394f7c3c8d178aa7d87fb8d7564cf00c7066",
+ "stratum": "merged, other",
+ "weight": 5.2333,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35434,
+  "title": "MeshSSSNodeMaterial: Honor `retroreflectivity` and `diffuseRoughness`.",
+  "outcome": "merged",
+  "closed_at": "2026-11-10T09:25:06Z",
+  "head": "b9a6394f7c3c8d178aa7d87fb8d7564cf00c7066",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.63,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 5,
+  "deletions": 3,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35434"
+ },
+ "requests": 6,
+ "log": []
+}

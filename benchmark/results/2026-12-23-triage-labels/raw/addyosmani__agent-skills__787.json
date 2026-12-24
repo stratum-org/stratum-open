@@ -1,0 +1,33 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 787,
+ "head": "c512fe89d7ca3c1203c5763275d79884288db837",
+ "stratum": "merged, other",
+ "weight": 3.4333,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 787,
+  "title": "fix(security-and-hardening): fail at startup when SESSION_SECRET is missing",
+  "outcome": "merged",
+  "closed_at": "2026-11-14T04:26:27Z",
+  "head": "c512fe89d7ca3c1203c5763275d79884288db837",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -0.71,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 3,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/787"
+ },
+ "requests": 6,
+ "log": []
+}

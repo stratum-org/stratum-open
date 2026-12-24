@@ -1,0 +1,34 @@
+{
+ "repo": "xerrors/Yuxi",
+ "pr": 1175,
+ "head": "00e493390677a32cac7d0ffc76a938eb91d92d00",
+ "stratum": "merged, other",
+ "weight": 1.5667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 1175,
+  "title": "fix(skills): \u4fee\u590d\u5185\u7f6e Skill \u9ed8\u8ba4\u8bfb\u53d6\u6743\u9650",
+  "outcome": "merged",
+  "closed_at": "2026-11-19T04:30:24Z",
+  "head": "00e493390677a32cac7d0ffc76a938eb91d92d00",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.6,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 187,
+  "deletions": 6,
+  "files": 6,
+  "note": "",
+  "url": "https://github.com/xerrors/Yuxi/pull/1175"
+ },
+ "requests": 10,
+ "log": []
+}

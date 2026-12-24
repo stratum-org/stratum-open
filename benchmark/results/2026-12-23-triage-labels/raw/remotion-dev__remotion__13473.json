@@ -1,0 +1,34 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13473,
+ "head": "c2d657737cf4c417288d8256f1a86baf4795500b",
+ "stratum": "merged, other",
+ "weight": 2.3667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13473,
+  "title": "`@remotion/core`: Reject non-finite volume values",
+  "outcome": "merged",
+  "closed_at": "2026-11-17T12:45:11Z",
+  "head": "c2d657737cf4c417288d8256f1a86baf4795500b",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -0.86,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 22,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13473"
+ },
+ "requests": 6,
+ "log": []
+}

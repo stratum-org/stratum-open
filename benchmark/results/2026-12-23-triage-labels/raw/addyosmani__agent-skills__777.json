@@ -1,0 +1,33 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 777,
+ "head": "2c7a3ebafbef3e8568a1ef4198348f9627ddbdbf",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 777,
+  "title": "Add credential-liveness-verification skill",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-14T04:28:16Z",
+  "head": "2c7a3ebafbef3e8568a1ef4198348f9627ddbdbf",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -5.26,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 241,
+  "deletions": 0,
+  "files": 6,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/777"
+ },
+ "requests": 7,
+ "log": []
+}

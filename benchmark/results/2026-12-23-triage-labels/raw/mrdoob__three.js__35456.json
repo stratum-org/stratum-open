@@ -1,0 +1,33 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35456,
+ "head": "1ac041c0c3b62c886975bcac0b0c7573d5938f7a",
+ "stratum": "declined",
+ "weight": 2.1,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35456,
+  "title": "ColladaLoader: Fix texture coordinates of meshes whose first UV set is not set 0.",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-11T09:49:43Z",
+  "head": "1ac041c0c3b62c886975bcac0b0c7573d5938f7a",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.13,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 15,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35456"
+ },
+ "requests": 6,
+ "log": []
+}

@@ -447,9 +447,13 @@ def test_review_local_says_when_a_reply_was_read_in_part(repo, monkeypatch, poli
 
 
 PER_FILE = "profile: large\n  walkthrough: false\n  lens_files: 0\n  parallel_calls: 1\n  max_chunks: 1"  # big.py's call, app.py's, then the chunks'
+ROOMY = PER_FILE + "\n  context_tokens: 100000"  # both files fit in one chunk, but big.py not in a call of its own
 IN_PART = "Read in part (too big for one call): `big.py`"
 NOT_READ = "Not read by the model (1 file past the review's size limit): `{}`"
 FAILED = Reply("", "fake-7b", 0, error="timed out")
+PER_FILE_ONLY = "The model didn't answer the chunked review (timed out), so this has only the checks and the per-file reviews."
+NONE_ANSWERED = ("No model answered (timed out), so this has only the checks. To have the model review it, point STRATUM_MODEL_ENDPOINT (and "
+                 "STRATUM_MODEL_NAME) at a running OpenAI-compatible server or Ollama, or set review.endpoint in .stratum/policy.yml.")
 
 
 @pytest.mark.parametrize("policy, replies, said", [
@@ -459,7 +463,15 @@ FAILED = Reply("", "fake-7b", 0, error="timed out")
     (PER_FILE, [None, None, None], [IN_PART]),
     (PER_FILE, [None, FAILED, None], ["1 of 3 model calls failed; some files weren't reviewed.", IN_PART, NOT_READ.format("app.py")]),
     (PER_FILE.replace("chunks: 1", "chunks: 2"), [None, FAILED, None, None], ["1 of 4 model calls failed; the chunked review still covered those files.", IN_PART]),
-], ids=["past the limit", "all of it past the limit", "a call failed", "read in its own call", "its own call failed", "its own call failed but the chunk's didn't"])
+    (PER_FILE, [None, None, FAILED], [IN_PART, PER_FILE_ONLY]),
+    (PER_FILE, [None, FAILED, FAILED], ["2 of 3 model calls failed; some files weren't reviewed.", IN_PART, NOT_READ.format("app.py"), PER_FILE_ONLY]),
+    (PER_FILE, [FAILED, FAILED, FAILED], [NONE_ANSWERED]),
+    (ROOMY, [None, None, None], []),
+    (ROOMY, [None, None, FAILED], [IN_PART, PER_FILE_ONLY]),
+    (ROOMY + "\n  file_reviews: 1", [None, FAILED], ["1 of 2 model calls failed; some files weren't reviewed.", IN_PART, PER_FILE_ONLY]),
+], ids=["past the limit", "all of it past the limit", "a call failed", "read in its own call", "its own call failed", "its own call failed but the chunk's didn't",
+        "only the calls of their own answered", "only one of them did", "none did",
+        "in part in its own call, in full in the chunk", "only in part, in its own call", "one file got no call of its own"])
 def test_review_local_says_what_the_model_didnt_read(repo, monkeypatch, policy, replies, said):
     repo.git("checkout", "-q", "main")
     (repo.path / ".stratum").mkdir()
@@ -473,7 +485,9 @@ def test_review_local_says_what_the_model_didnt_read(repo, monkeypatch, policy, 
     repo.git("commit", "-q", "-m", "Add big.py")
     model = FakeModel(*[reply or model_answer() for reply in replies])
     monkeypatch.setattr("stratum_open.mcp_server.model_from_policy", lambda policy: model)
-    assert Tools().review_local("main")["notes"] == said
+    data = Tools().review_local("main")
+    assert data["notes"] == said
+    assert data["model"]["answered"] is any(reply is None for reply in replies)
     assert len(model.prompts) == len(replies)
 
 

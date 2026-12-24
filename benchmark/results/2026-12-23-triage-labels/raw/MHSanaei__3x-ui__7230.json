@@ -1,0 +1,40 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 7230,
+ "head": "0dd1ab8dff177de323c7d97bc60d9f2c27bad478",
+ "stratum": "merged, other",
+ "weight": 5.0,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 7230,
+  "title": "fix(traffic): retry unacknowledged Xray samples",
+  "outcome": "merged",
+  "closed_at": "2026-11-28T03:12:27Z",
+  "head": "0dd1ab8dff177de323c7d97bc60d9f2c27bad478",
+  "key": "needs_human",
+  "reasons": [
+   "Protected path changed (`.github/workflows/ci.yml`)."
+  ],
+  "evidence": [
+   "Linked to #7220.",
+   "Changes tests."
+  ],
+  "score": -3.41,
+  "findings": {
+   "paths/always-human": 1
+  },
+  "ci": "none",
+  "linked_issues": [
+   7220
+  ],
+  "additions": 625,
+  "deletions": 104,
+  "files": 13,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/7230"
+ },
+ "requests": 7,
+ "log": []
+}

@@ -1,0 +1,33 @@
+{
+ "repo": "xerrors/Yuxi",
+ "pr": 1123,
+ "head": "ddef7f90b91ff8207cd608c6cf1e66c9d0f13f6b",
+ "stratum": "merged, other",
+ "weight": 1.5667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 1123,
+  "title": "fix(deploy): postgres \u5bb9\u5668\u663e\u5f0f shm_size=1g \u6d88\u9664\u5e76\u884c\u67e5\u8be2 shm \u8017\u5c3d",
+  "outcome": "merged",
+  "closed_at": "2026-10-28T02:56:07Z",
+  "head": "ddef7f90b91ff8207cd608c6cf1e66c9d0f13f6b",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.85,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 41,
+  "deletions": 0,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/xerrors/Yuxi/pull/1123"
+ },
+ "requests": 6,
+ "log": []
+}

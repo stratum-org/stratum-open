@@ -3,13 +3,17 @@ import hmac
 import io
 import json
 import os
+import queue
+import socket
 import sqlite3
+import struct
 import subprocess
 import sys
 import threading
 import time
 import tomllib
 from pathlib import Path
+from wsgiref import simple_server
 
 import pytest
 import requests
@@ -17,7 +21,7 @@ import yaml
 from fakes import FakeModel
 
 from stratum_open import cli
-from stratum_open.app import Server
+from stratum_open.app import REQUEST_LIMIT, Server
 from stratum_open.findings import Finding
 from stratum_open.storage import SQLiteStorage
 
@@ -314,7 +318,10 @@ def test_a_lone_carriage_return_hides_no_line(committed, capsys, after):
     (repo / "keys.py").write_bytes(b'a = 1\nSPIN = "x\r' + after + b'y"\nAPI_KEY = "sk-live-0123456789abcdef0123"\n')
     git("add", ".")
     assert cli.main(["review", "--staged", "--no-model"]) == 1
-    assert capsys.readouterr().out == "keys.py:3: critical code/secret Possible secret in the code\n"
+    assert capsys.readouterr().out == (
+        "keys.py:3: critical code/secret Possible secret in the code\n"
+        "keys.py:2: high unicode/hidden Hidden Unicode characters\n"
+    )
     git("checkout", "-q", "-b", "feature")
     git("commit", "-q", "-m", "Add a key")
     assert cli.main(["review", "--local", "main", "--no-model"]) == 1
@@ -594,6 +601,19 @@ def test_a_local_review_says_what_the_model_didnt_read(committed, capsys, monkey
         "Read in part (too big for one call): `big.py`", "Not read by the model (1 file past the review's size limit): `small.py`"]
 
 
+def test_a_local_review_names_the_findings_that_fit_several_files(committed, capsys, monkeypatch):
+    repo, git = committed
+    for folder in ("api", "web"):
+        (repo / folder).mkdir()
+        (repo / folder / "util.py").write_text("def rate(n):\n    return 10 / n\n")
+    git("add", ".")
+    found = [{"file": "util.py", "code": "return 10 / n", "title": f"Bug {n}", "detail": "rate(0) raises."} for n in range(12)]
+    monkeypatch.setattr(cli, "model_from_policy", lambda policy: FakeModel(json.dumps({"summary": "Adds both.", "findings": found})))
+    assert cli.main(["review", "--staged"]) == 0
+    assert ("Left out, because the model's name for the file fits several changed ones: "
+            + "".join(f"Bug {n} (`util.py`); " for n in range(10)) + "and 2 more.") in capsys.readouterr().err.splitlines()
+
+
 def test_a_local_review_says_what_the_per_file_calls_didnt_read():
     from types import SimpleNamespace
 
@@ -605,10 +625,37 @@ def test_a_local_review_says_what_the_per_file_calls_didnt_read():
     calls = [{"pass": "file", "path": path} for path in paths[:12]] + [{"pass": "file", "path": "big12.py", "error": "timed out"}, {"pass": "synthesis"}]
     large = LargeReview([FileReview(path, "reviewed", clipped=True) for path in paths[:12]] + [FileReview("big12.py", "failed")], calls=calls, failed_calls=1)
     review = ReviewResult(packed=Packed(["the diff"], [], paths[:1], paths[1:], []), calls=[{}])
-    assert cli._model_notes(SimpleNamespace(review=review, large=large, unread={"big12.py"})) == [
+    assert cli._model_notes(SimpleNamespace(review=review, large=large, unread={"big12.py"}, answered=True)) == [
         "1 of 14 model calls failed; some files weren't reviewed.",
         "Read in part (too big for one call): " + ", ".join(f"`{path}`" for path in paths[:10]) + " and 2 more",
         "Not read by the model (1 file past the review's size limit): `big12.py`"]
+
+
+@pytest.mark.parametrize("answers, breaks, said, why", [
+    (True, False, "The model didn't answer the chunked review: ", "timed out"),
+    (True, True, "The model didn't answer the chunked review: ", "Stratum hit a bug during the model step (KeyError)"),
+    (False, False, "The model didn't answer: ", "timed out"),
+], ids=["the chunked call fails", "the chunked review breaks", "every call fails"])
+def test_a_local_review_says_which_calls_the_model_didnt_answer(committed, capsys, monkeypatch, answers, breaks, said, why):
+    from stratum_open.model import Reply
+
+    repo, git = committed
+    (repo / ".stratum").mkdir()
+    (repo / ".stratum" / "policy.yml").write_text("review:\n  profile: large\n  lens_files: 0\n  walkthrough: false\n  verify: none\nchecks:\n  bandit: false\n")
+    git("add", ".")
+    git("commit", "-q", "-m", "Add a policy")
+    (repo / "rate.py").write_text("def rate(n):\n    return 10 / n\n")
+    git("add", ".")
+    git("commit", "-q", "-m", "Add rate()")
+    failed = Reply("", "fake-7b", 0, error="timed out")
+    finding = {"file": "rate.py", "line": 2, "code": "return 10 / n", "severity": "medium", "category": "bug", "title": "Divides by zero", "detail": "rate(0) raises."}
+    monkeypatch.setattr(cli, "model_from_policy", lambda policy: FakeModel(json.dumps({"findings": [finding]}) if answers else failed, failed))
+    if breaks:
+        monkeypatch.setattr("stratum_open.engine.review", lambda **kwargs: {}["file"])
+    assert cli.main(["review", "--local", "HEAD~1"]) == 0
+    out, err = capsys.readouterr()
+    assert ("Divides by zero" in out) == answers
+    assert err.splitlines()[1:] == [said + why]
 
 
 def test_a_local_review_leaves_the_commits_signature_out_of_the_prompt(committed, monkeypatch):
@@ -764,6 +811,80 @@ def test_serve_takes_its_port_from_the_flag_then_the_variable(monkeypatch, capsy
     assert exit_.value.code == 2 and "--port: invalid int value: 'tcp://10.0.0.1:80'" in capsys.readouterr().err
 
 
+@pytest.fixture
+def served(request, tmp_path, monkeypatch):
+    """What `stratum-open serve` runs, on a free port, with half a second for a request to arrive
+    if the test gives no other limit. `ended` gets every connection the server is done with."""
+    app = Server(Auth(), "s3cret", SQLiteStorage(str(tmp_path / "s.db")), str(tmp_path / "repos"), env={}, workers=0, log=lambda line: None)
+    started, make = queue.Queue(), simple_server.make_server
+
+    def make_server(*args, **kwargs):
+        server = make(*args, **kwargs)
+        server.ended, shutdown = queue.Queue(), server.shutdown_request
+        server.shutdown_request = lambda request: (shutdown(request), server.ended.put(request))
+        started.put(server)
+        return server
+
+    monkeypatch.setattr("stratum_open.app.from_env", lambda: app)
+    monkeypatch.setattr("stratum_open.app.REQUEST_LIMIT", getattr(request, "param", 0.5))
+    monkeypatch.setattr(simple_server, "make_server", make_server)
+    threading.Thread(target=cli.main, args=(["serve", "--host", "127.0.0.1", "--port", "0"],), daemon=True).start()
+    server = started.get(timeout=5)
+    yield server
+    server.shutdown()
+    server.server_close()
+
+
+def delivery(body: bytes) -> bytes:
+    signature = hmac.new(b"s3cret", body, hashlib.sha256).hexdigest()
+    return f"POST /webhook HTTP/1.1\r\nX-Hub-Signature-256: sha256={signature}\r\nContent-Length: {len(body)}\r\n\r\n".encode() + body
+
+
+def test_serve_lets_go_of_requests_that_dont_arrive_in_time(served, capsys):
+    whole = delivery(pr_event())
+    body = whole.index(b"\r\n\r\n") + 4
+    clients = [socket.create_connection(served.server_address) for _ in range(5)]
+    # Nothing, half a request line, half the headers, half a body, and a body that keeps coming a byte at a time.
+    for client, sent in zip(clients, (b"", whole[:9], whole[:40], whole[:body + 1], whole[:body])):
+        client.sendall(sent)
+    for byte in whole[body:-1]:  # never the last one, or the request would be whole
+        if served.ended.qsize() == len(clients):
+            break
+        try:
+            clients[-1].sendall(bytes([byte]))
+        except ConnectionError:  # let go before the others
+            pass
+        time.sleep(0.05)
+    assert served.ended.qsize() == len(clients)
+    assert "Traceback" not in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("served", [REQUEST_LIMIT], indirect=True)
+def test_serve_answers_a_delivery_that_comes_slowly(served):
+    whole = delivery(pr_event())
+    with socket.create_connection(served.server_address, timeout=5) as client:
+        for start in range(0, len(whole), 100):
+            client.sendall(whole[start:start + 100])
+            time.sleep(0.05)
+        assert client.recv(4096).startswith(b"HTTP/1.0 202 Accepted")
+
+
+def test_serve_prints_no_traceback_for_a_client_that_goes_away(served, monkeypatch, capsys):
+    monkeypatch.setattr(threading, "excepthook", threading.__excepthook__)  # pytest's own doesn't print
+    monkeypatch.setattr(Server, "dispatch", lambda self, event, payload: time.sleep(0.8))  # past the limit
+    whole = delivery(pr_event())
+    clients = [socket.create_connection(served.server_address) for _ in range(2)]
+    for client, sent in zip(clients, (whole[:40], whole)):  # gone in the headers, and while the App works on it
+        client.sendall(sent)
+    time.sleep(0.2)
+    for client in clients:
+        client.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))  # a reset, not a goodbye
+        client.close()
+    for _ in clients:
+        served.ended.get(timeout=5)
+    assert "Traceback" not in capsys.readouterr().err
+
+
 def test_help_prints_where_stdout_isnt_utf8(monkeypatch):
     out = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
     monkeypatch.setattr(sys, "stdout", out)
@@ -906,11 +1027,12 @@ def test_the_job_skips_what_the_repos_policy_says(server, monkeypatch):
     policy = parse_policy("review:\n  skip_labels: [wip]\n")
     monkeypatch.setattr(server, "context", lambda installation, repo, branch: Context(gh=None, policy=policy, model=None, bot="b[bot]"))
     monkeypatch.setattr("stratum_open.app.review_pull", lambda ctx, number: reviewed.append(number))
-    payload = json.loads(pr_event(number=11))
-    payload["pull_request"]["labels"] = [{"name": "wip"}]
-    server.run("pull_request", payload)
+    for action in ("synchronize", "edited"):
+        payload = json.loads(pr_event(number=11, action=action))
+        payload["pull_request"]["labels"] = [{"name": "wip"}]
+        server.run("pull_request", payload)
     assert reviewed == []
-    assert server.storage.export("acme/widget")["jobs"][-1]["outcome"] == "skipped"
+    assert [job["outcome"] for job in server.storage.export("acme/widget")["jobs"]] == ["skipped", "skipped"]
 
 
 @pytest.mark.parametrize("sent, outcome", [(["opened", "synchronize"], "published"), (["synchronize", "synchronize"], "skipped")])
@@ -924,6 +1046,32 @@ def test_a_push_that_replaces_a_waiting_review_keeps_what_it_waited_for(server, 
     [(event, payload)] = server._pending.values()
     server.run(event, payload)
     assert server.storage.export("acme/widget")["jobs"][-1]["outcome"] == outcome
+
+
+@pytest.mark.parametrize("sent, events, outcome", [
+    (["edited"], "opened", "edited"),
+    (["edited", "edited"], "opened, synchronize", "edited"),
+    (["synchronize", "edited"], "opened, synchronize", "reviewed"),  # it reads the new text itself
+    (["edited", "synchronize"], "opened, synchronize", "reviewed"),
+    (["edited", "reopened"], "opened", "edited"),
+])
+def test_an_edit_sorts_the_pr_again_or_joins_the_review_that_waits(server, jobs, monkeypatch, sent, events, outcome):
+    from stratum_open.policy import parse_policy
+    from stratum_open.runner import Outcome
+
+    jobs["policy"] = parse_policy(f"review:\n  events: [{events}]\n")
+    monkeypatch.setattr("stratum_open.app.review_pull", lambda ctx, number, edited=False: Outcome(number, "edited" if edited else "reviewed"))
+    for action in sent:
+        assert call(server, pr_event(action=action))[1] == {"queued": True}
+    assert server._queue.qsize() == 1
+    [(event, payload)] = server._pending.values()
+    server.run(event, payload)
+    assert server.storage.export("acme/widget")["jobs"][-1]["outcome"] == outcome and list(server._rebuilds) == ["acme/widget"]
+
+
+def test_an_edit_by_a_bot_is_never_queued(server):
+    edited = {**json.loads(pr_event(action="edited")), "sender": {"login": "describer[bot]", "type": "Bot"}}
+    assert call(server, json.dumps(edited).encode())[1] == {"queued": False}
 
 
 def test_the_review_goes_on_when_reading_reactions_fails(server, monkeypatch):

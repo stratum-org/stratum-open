@@ -1,0 +1,33 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27930,
+ "head": "189fc298ce7e540835f831525b71b2475e0a5dbf",
+ "stratum": "merged, other",
+ "weight": 1.7,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 27930,
+  "title": "Improve experimental UI for mobile devices",
+  "outcome": "merged",
+  "closed_at": "2026-12-21T22:59:30Z",
+  "head": "189fc298ce7e540835f831525b71b2475e0a5dbf",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -4.49,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 157,
+  "deletions": 94,
+  "files": 10,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27930"
+ },
+ "requests": 6,
+ "log": []
+}

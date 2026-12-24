@@ -1,0 +1,31 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34082,
+ "head": "dd560101bebc2d29b935cd95a5fcea6d25df3a29",
+ "stratum": "merged, other",
+ "weight": 5.2,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 34082,
+  "title": "BIM: BIM TD View window/door floorplan symbol regression test",
+  "outcome": "merged",
+  "closed_at": "2026-11-03T11:03:48Z",
+  "head": "dd560101bebc2d29b935cd95a5fcea6d25df3a29",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -3.94,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 47,
+  "deletions": 7,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34082"
+ },
+ "requests": 7,
+ "log": []
+}

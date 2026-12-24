@@ -1,0 +1,33 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 579,
+ "head": "623af9870488fbdf18e8d02cde29d0b4c380814d",
+ "stratum": "merged, first",
+ "weight": 2.3333,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 579,
+  "title": "refactor(security-and-hardening): move code patterns into a skill-local reference (-40% tokens per load)",
+  "outcome": "merged",
+  "closed_at": "2026-09-20T19:31:54Z",
+  "head": "623af9870488fbdf18e8d02cde29d0b4c380814d",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -5.48,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 413,
+  "deletions": 394,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/579"
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,36 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 423,
+ "head": "f698046baab976b93bdc69cae5b91365cc8dfa87",
+ "stratum": "merged, first",
+ "weight": 13.8,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 423,
+  "title": "LG/Samsung: picks without a TMDB key, from TVMaze",
+  "outcome": "merged",
+  "closed_at": "2026-12-03T06:13:32Z",
+  "head": "f698046baab976b93bdc69cae5b91365cc8dfa87",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again.",
+   "Coding-agent instructions changed (`CLAUDE.md`)."
+  ],
+  "evidence": [],
+  "score": -4.5,
+  "findings": {
+   "agents/instructions": 1
+  },
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 85,
+  "deletions": 11,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/423"
+ },
+ "requests": 6,
+ "log": []
+}

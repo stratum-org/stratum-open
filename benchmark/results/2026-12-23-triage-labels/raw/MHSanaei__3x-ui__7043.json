@@ -1,0 +1,33 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 7043,
+ "head": "2d6103e3c0717b2ceeb1e6c6fc731af185cb4fb5",
+ "stratum": "merged, first",
+ "weight": 4.9333,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 7043,
+  "title": "perf(amneziawg): reuse relay buffers, bound the bridge connect time",
+  "outcome": "merged",
+  "closed_at": "2026-11-13T18:43:03Z",
+  "head": "2d6103e3c0717b2ceeb1e6c6fc731af185cb4fb5",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -4.25,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 469,
+  "deletions": 10,
+  "files": 6,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/7043"
+ },
+ "requests": 6,
+ "log": []
+}

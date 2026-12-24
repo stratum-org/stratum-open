@@ -1,0 +1,33 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36278,
+ "head": "02b19e0312ad977cfe7bd5a3b510f0842de4b960",
+ "stratum": "merged, other",
+ "weight": 2.9,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36278,
+  "title": "KACO NH3: configure battery power limits",
+  "outcome": "merged",
+  "closed_at": "2026-12-11T16:15:01Z",
+  "head": "02b19e0312ad977cfe7bd5a3b510f0842de4b960",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.47,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 47,
+  "deletions": 66,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36278"
+ },
+ "requests": 6,
+ "log": []
+}

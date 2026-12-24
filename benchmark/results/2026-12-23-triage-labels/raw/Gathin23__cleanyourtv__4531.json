@@ -1,0 +1,33 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4531,
+ "head": "15a071a95fcce186a99458fafac724246de12169",
+ "stratum": "declined",
+ "weight": 1.5,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4531,
+  "title": "tools: hprof_bitmaps.py lists the bitmaps in a launcher heap dump, with what holds each one",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-28T08:44:49Z",
+  "head": "15a071a95fcce186a99458fafac724246de12169",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.79,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 154,
+  "deletions": 1,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4531"
+ },
+ "requests": 7,
+ "log": []
+}

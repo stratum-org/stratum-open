@@ -1,0 +1,33 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35607,
+ "head": "4b69ab5133a460b9e9334533ec6273aca21f8f7e",
+ "stratum": "merged, other",
+ "weight": 5.2333,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35607,
+  "title": "StorageBufferAttribute: Dispose PBO of a StorageBufferAttribute",
+  "outcome": "merged",
+  "closed_at": "2026-11-19T06:03:24Z",
+  "head": "4b69ab5133a460b9e9334533ec6273aca21f8f7e",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.58,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 30,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35607"
+ },
+ "requests": 6,
+ "log": []
+}

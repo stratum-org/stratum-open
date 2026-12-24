@@ -1,0 +1,35 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 23,
+ "head": "872dafdafa3063b6d2feb281eeb510012414bd5d",
+ "stratum": "merged, other",
+ "weight": 2.4667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 23,
+  "title": "fix: issue launching internal live tv tunner (mediatek)",
+  "outcome": "merged",
+  "closed_at": "2026-10-20T06:38:46Z",
+  "head": "872dafdafa3063b6d2feb281eeb510012414bd5d",
+  "key": "low_effort",
+  "reasons": [
+   "The description is empty or only a few words.",
+   "No linked issue.",
+   "Code changed with no test changes."
+  ],
+  "evidence": [],
+  "score": -3.28,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 8,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/23"
+ },
+ "requests": 6,
+ "log": []
+}

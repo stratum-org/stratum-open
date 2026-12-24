@@ -1,0 +1,33 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7960,
+ "head": "e49af850a25d349f2b5dc90bc01bd6d56dc5a3dc",
+ "stratum": "merged, other",
+ "weight": 1.6667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 7960,
+  "title": "[PR 4] Add Manage Users permission for Custom Roles",
+  "outcome": "merged",
+  "closed_at": "2026-11-14T12:57:33Z",
+  "head": "e49af850a25d349f2b5dc90bc01bd6d56dc5a3dc",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -4.44,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 301,
+  "deletions": 55,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7960"
+ },
+ "requests": 6,
+ "log": []
+}

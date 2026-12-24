@@ -1,0 +1,34 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27404,
+ "head": "c31982e967a4a301b640e58a6f519cef26750707",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 27404,
+  "title": "Fix TypeError in breadcrumbs-overflow when logo item is missing",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-09-20T17:51:29Z",
+  "head": "c31982e967a4a301b640e58a6f519cef26750707",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.79,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 75,
+  "deletions": 2,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27404"
+ },
+ "requests": 7,
+ "log": []
+}

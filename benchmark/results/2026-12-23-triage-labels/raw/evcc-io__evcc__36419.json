@@ -1,0 +1,33 @@
+{
+ "repo": "evcc-io/evcc",
+ "pr": 36419,
+ "head": "629d4e084a42d9a11015a04f5ae54f061e6839c9",
+ "stratum": "merged, other",
+ "weight": 2.9,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36419,
+  "title": "FoxESS C-Series: support both connectors  ",
+  "outcome": "merged",
+  "closed_at": "2026-12-21T20:13:28Z",
+  "head": "629d4e084a42d9a11015a04f5ae54f061e6839c9",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -4.21,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 265,
+  "deletions": 31,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/evcc-io/evcc/pull/36419"
+ },
+ "requests": 6,
+ "log": []
+}

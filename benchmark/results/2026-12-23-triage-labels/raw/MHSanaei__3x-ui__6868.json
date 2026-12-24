@@ -1,0 +1,33 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6868,
+ "head": "97b3f1dc2975374fbe810470a4f10b4a78e6273e",
+ "stratum": "merged, other",
+ "weight": 5.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 6868,
+  "title": "feat(sub): opt-in dns and sniffer from remote Clash rules",
+  "outcome": "merged",
+  "closed_at": "2026-10-24T02:21:05Z",
+  "head": "97b3f1dc2975374fbe810470a4f10b4a78e6273e",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -6.03,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 355,
+  "deletions": 46,
+  "files": 44,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6868"
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,33 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 667,
+ "head": "701e2cbaa028ec09c45c66ce819200a27fe039cb",
+ "stratum": "merged, other",
+ "weight": 3.4333,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 667,
+  "title": "feat(evals): record behavioral runs for historical regrading",
+  "outcome": "merged",
+  "closed_at": "2026-11-18T20:05:19Z",
+  "head": "701e2cbaa028ec09c45c66ce819200a27fe039cb",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -4.82,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 580,
+  "deletions": 27,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/667"
+ },
+ "requests": 6,
+ "log": []
+}

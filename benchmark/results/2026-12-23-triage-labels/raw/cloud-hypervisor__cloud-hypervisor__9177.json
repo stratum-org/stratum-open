@@ -1,0 +1,33 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9177,
+ "head": "de5f21da41be2435075491b9e1c20c522f2dd8c2",
+ "stratum": "merged, first",
+ "weight": 1.6667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 9177,
+  "title": "security: add Fly.io to the embargo list",
+  "outcome": "merged",
+  "closed_at": "2026-10-29T17:37:20Z",
+  "head": "de5f21da41be2435075491b9e1c20c522f2dd8c2",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -0.84,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 3,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9177"
+ },
+ "requests": 6,
+ "log": []
+}

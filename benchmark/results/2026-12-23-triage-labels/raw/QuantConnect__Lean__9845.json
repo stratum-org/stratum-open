@@ -1,0 +1,33 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 9845,
+ "head": "ef154f271a74a173c29234201c1c4e9b1ee4edf1",
+ "stratum": "merged, other",
+ "weight": 1.0,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 9845,
+  "title": "Close Cboe indices at 12:15 CT on early close days",
+  "outcome": "merged",
+  "closed_at": "2026-09-29T21:10:47Z",
+  "head": "ef154f271a74a173c29234201c1c4e9b1ee4edf1",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -5.44,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 1606,
+  "deletions": 39,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/9845"
+ },
+ "requests": 6,
+ "log": []
+}

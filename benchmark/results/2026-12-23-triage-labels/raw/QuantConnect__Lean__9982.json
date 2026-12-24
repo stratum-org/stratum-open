@@ -1,0 +1,37 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 9982,
+ "head": "50018e9ce352a95013b3dbc7f2e0a34ac0838b3c",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 9982,
+  "title": "Add Trading212 brokerage model",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-12-22T21:26:13Z",
+  "head": "50018e9ce352a95013b3dbc7f2e0a34ac0838b3c",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Linked to #9981."
+  ],
+  "score": -5.56,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [
+   9981
+  ],
+  "additions": 2082,
+  "deletions": 2,
+  "files": 11,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/9982"
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,33 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27605,
+ "head": "63c1ae69ca566ff7d946f74cc8eb1682cdf2d193",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 27605,
+  "title": "docs: fix duplicated word in contributing guide",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-07T04:34:02Z",
+  "head": "63c1ae69ca566ff7d946f74cc8eb1682cdf2d193",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [],
+  "score": -2.84,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27605"
+ },
+ "requests": 7,
+ "log": []
+}

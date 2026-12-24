@@ -1,0 +1,33 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6809,
+ "head": "a40e92c26072c69826065e4769f0a51d9011a469",
+ "stratum": "merged, other",
+ "weight": 5.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 6809,
+  "title": "fix(link): read fm and the mKCP fields from vmess links",
+  "outcome": "merged",
+  "closed_at": "2026-10-14T13:34:06Z",
+  "head": "a40e92c26072c69826065e4769f0a51d9011a469",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -3.07,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 105,
+  "deletions": 1,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6809"
+ },
+ "requests": 6,
+ "log": []
+}

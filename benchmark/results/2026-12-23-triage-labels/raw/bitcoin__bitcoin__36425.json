@@ -1,0 +1,36 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36425,
+ "head": "c04e968b2b8b7c8778910f907ed8c26ba59edd85",
+ "stratum": "merged, other",
+ "weight": 7.3,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 36425,
+  "title": "guix: declare python-setuptools in codesign manifest",
+  "outcome": "merged",
+  "closed_at": "2026-10-14T07:45:44Z",
+  "head": "c04e968b2b8b7c8778910f907ed8c26ba59edd85",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #36421."
+  ],
+  "score": -0.5,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   36421
+  ],
+  "additions": 10,
+  "deletions": 4,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36425"
+ },
+ "requests": 6,
+ "log": []
+}

@@ -53,7 +53,7 @@ The model picks its own severities, so they're less consistent. Its findings bel
 | Neutral | There's a high finding, **or the review is incomplete** |
 | Passed | Neither |
 
-An incomplete review is one where a model call failed or was cut off, or where a file couldn't be read. So a neutral check with no high finding means "I didn't see everything", and the summary says what's missing.
+An incomplete review is one where a model call failed or was cut off, where a finding could be about any of several files, or where a file couldn't be read. So a neutral check with no high finding means "I didn't see everything", and the summary says what's missing.
 
 ### Judge by score instead
 
@@ -88,7 +88,7 @@ A model finding stays open **until its code changes**, even if the model doesn't
 
 When a finding closes, Stratum resolves its thread and writes the reason in it.
 
-The model reads the whole PR again when someone edits its title or description, when its base branch changes, or when a maintainer comments `/stratum review`.
+The model reads the whole PR again when a maintainer comments `/stratum review`. It does so at the next review after the base branch changes, too. After someone edits the title or description, the next review reads the whole PR, or only the changed files if a push started it. The edit itself never starts the model, but it [can update the label](triage.md#when-someone-edits-the-description).
 
 ## Answer a finding
 

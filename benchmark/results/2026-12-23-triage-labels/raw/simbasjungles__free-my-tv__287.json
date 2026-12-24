@@ -1,0 +1,37 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 287,
+ "head": "91444163c45f96e7c10a47ff8b5a4b1a8522b493",
+ "stratum": "merged, other",
+ "weight": 2.4667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 287,
+  "title": "Home and screensaver: what any app is playing, in the quotes' place while it plays",
+  "outcome": "merged",
+  "closed_at": "2026-10-25T17:18:06Z",
+  "head": "91444163c45f96e7c10a47ff8b5a4b1a8522b493",
+  "key": "needs_human",
+  "reasons": [
+   "Coding-agent instructions changed (`CLAUDE.md`)."
+  ],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -6.3,
+  "findings": {
+   "agents/instructions": 1
+  },
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 459,
+  "deletions": 15,
+  "files": 37,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/287"
+ },
+ "requests": 6,
+ "log": []
+}

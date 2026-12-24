@@ -1,0 +1,33 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9257,
+ "head": "92bce147d749426454bc50d86decdacb6a8d49d6",
+ "stratum": "merged, other",
+ "weight": 6.1667,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 9257,
+  "title": "main: logger: Honor the system timezone in local timestamps",
+  "outcome": "merged",
+  "closed_at": "2026-11-02T12:32:34Z",
+  "head": "92bce147d749426454bc50d86decdacb6a8d49d6",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.6,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 6,
+  "deletions": 1,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9257"
+ },
+ "requests": 7,
+ "log": []
+}

@@ -1,0 +1,34 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6915,
+ "head": "0283d4f52bbb32944207addf1d3d4f459b42c86e",
+ "stratum": "merged, other",
+ "weight": 5.0,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 6915,
+  "title": "perf(auth): look up api tokens by their hash index",
+  "outcome": "merged",
+  "closed_at": "2026-10-24T03:06:50Z",
+  "head": "0283d4f52bbb32944207addf1d3d4f459b42c86e",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.94,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 66,
+  "deletions": 22,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6915"
+ },
+ "requests": 6,
+ "log": []
+}

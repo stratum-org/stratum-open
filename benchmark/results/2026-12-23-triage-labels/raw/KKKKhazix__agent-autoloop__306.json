@@ -1,0 +1,38 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 306,
+ "head": "3fce828b62273cf8c3315957dcdfd642654ac66b",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 306,
+  "title": "\u4fee\u590d Agent \u8de8\u8f6e\u6062\u590d\u4e0e\u5931\u8d25\u4efb\u52a1\u7eed\u529e",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-16T01:18:13Z",
+  "head": "3fce828b62273cf8c3315957dcdfd642654ac66b",
+  "key": "needs_human",
+  "reasons": [
+   "Protected path changed (`.github/workflows/check.yml`)."
+  ],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -4.93,
+  "findings": {
+   "paths/always-human": 1
+  },
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 1849,
+  "deletions": 7,
+  "files": 20,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/306"
+ },
+ "requests": 7,
+ "log": []
+}

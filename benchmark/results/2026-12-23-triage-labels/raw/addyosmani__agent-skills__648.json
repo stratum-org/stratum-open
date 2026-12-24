@@ -1,0 +1,33 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 648,
+ "head": "620a9bb11c24c6edf69b61c7724886bba6638792",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 648,
+  "title": "fix(hooks): simplify-ignore only touches paths inside the project",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-13T19:55:57Z",
+  "head": "620a9bb11c24c6edf69b61c7724886bba6638792",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.3,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 82,
+  "deletions": 2,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/648"
+ },
+ "requests": 6,
+ "log": []
+}

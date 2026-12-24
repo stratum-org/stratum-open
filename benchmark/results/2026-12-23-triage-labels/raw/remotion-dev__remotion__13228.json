@@ -1,0 +1,33 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13228,
+ "head": "918c849338ff4e5f70505892df6c15738271a583",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13228,
+  "title": "`@remotion/shapes`: Validate radii instead of emitting invalid SVG paths",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-11T06:09:27Z",
+  "head": "918c849338ff4e5f70505892df6c15738271a583",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.46,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 22,
+  "deletions": 0,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13228"
+ },
+ "requests": 6,
+ "log": []
+}

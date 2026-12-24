@@ -25,11 +25,11 @@ Start with the summary comment. **Couldn't do everything** and the folded **What
 
 ## The label is out of date
 
-CI finished after Stratum did. [Set up `workflow_run`](github-action.md#update-labels-when-ci-finishes), or comment `/stratum review`.
+CI finished after Stratum did, or someone edited the description. Set up [`workflow_run`](github-action.md#update-labels-when-ci-finishes) or [`edited`](github-action.md#update-labels-when-the-description-changes), or comment `/stratum review`.
 
 ## The check is neutral, and I see no high finding
 
-The review was incomplete: a model call failed or was cut off, or a file couldn't be read. The summary says which under "Couldn't do everything".
+The review was incomplete: a model call failed or was cut off, a finding could be about any of several files, or a file couldn't be read. The summary says which under "Couldn't do everything".
 
 ## The model failed or didn't finish
 
@@ -52,6 +52,8 @@ On 0.3.0 with `gpt-oss:20b`, [two settings need turning on](models.md#on-030-set
 **It's from the model.** It closes when the code it points at changes. If you fixed the problem somewhere else, the finding stays. Hide it with `/stratum ignore`.
 
 **The file's diff can't be read.** GitHub leaves out very large diffs, and git treats a file with even one NUL byte as binary. What was found there stays until the diff can be read. The summary names the file.
+
+**Its check didn't read the file this time.** The check crashed, say, or the code no longer parses or builds, so nothing says it's fixed. "What was reviewed" in the summary lists what was kept for this reason. It closes when its line changes, or once the check reads the file and no longer finds it. The checks for unknown and removed names can't read a file whose changes no longer apply to the default branch, so update the PR's branch. If a check keeps failing, hide the finding with `/stratum ignore`, or turn the check off.
 
 ## A command does nothing
 

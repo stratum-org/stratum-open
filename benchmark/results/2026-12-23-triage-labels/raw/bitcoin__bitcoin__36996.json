@@ -1,0 +1,34 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36996,
+ "head": "54be7fb7e1726ac5aa80ac5e8a9196e0cf68339c",
+ "stratum": "merged, first",
+ "weight": 1.2,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 36996,
+  "title": "fuzz: fix timelock range in miniscript_smart",
+  "outcome": "merged",
+  "closed_at": "2026-12-02T16:51:56Z",
+  "head": "54be7fb7e1726ac5aa80ac5e8a9196e0cf68339c",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": 0.16,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 3,
+  "deletions": 2,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36996"
+ },
+ "requests": 6,
+ "log": []
+}

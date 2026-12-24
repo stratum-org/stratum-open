@@ -1,0 +1,35 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 34092,
+ "head": "2f50334be179096ef558ce14afe70473a7e93d86",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 34092,
+  "title": "Sketcher: keep document unmodified when opening and closing a sketch",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-07T11:39:36Z",
+  "head": "2f50334be179096ef558ce14afe70473a7e93d86",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #34015."
+  ],
+  "score": -3.37,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   34015
+  ],
+  "additions": 102,
+  "deletions": 12,
+  "files": 9,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34092"
+ },
+ "requests": 9,
+ "log": []
+}

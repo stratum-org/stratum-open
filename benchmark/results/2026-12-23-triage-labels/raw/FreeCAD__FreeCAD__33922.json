@@ -1,0 +1,38 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 33922,
+ "head": "8f284e56e5f866b857e2b9a6c265b8ef8dd2cab7",
+ "stratum": "merged, first",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 33922,
+  "title": "Fix STEP and IGES export modules (no colors issue)",
+  "outcome": "merged",
+  "closed_at": "2026-10-30T11:05:47Z",
+  "head": "8f284e56e5f866b857e2b9a6c265b8ef8dd2cab7",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [
+   "Linked to #33912.",
+   "Changes tests."
+  ],
+  "score": -2.9,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [
+   33912
+  ],
+  "additions": 73,
+  "deletions": 10,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/33922"
+ },
+ "requests": 6,
+ "log": []
+}

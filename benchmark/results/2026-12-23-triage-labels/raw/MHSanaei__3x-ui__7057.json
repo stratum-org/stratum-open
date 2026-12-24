@@ -1,0 +1,33 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 7057,
+ "head": "729fedf56232a859a4b2dc9b912dfa0368bbb3da",
+ "stratum": "merged, other",
+ "weight": 5.0,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 7057,
+  "title": "fix(i18n): show proper text instead of raw keys on six panel screens",
+  "outcome": "merged",
+  "closed_at": "2026-11-05T17:10:10Z",
+  "head": "729fedf56232a859a4b2dc9b912dfa0368bbb3da",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -3.4,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 42,
+  "deletions": 13,
+  "files": 20,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/7057"
+ },
+ "requests": 6,
+ "log": []
+}

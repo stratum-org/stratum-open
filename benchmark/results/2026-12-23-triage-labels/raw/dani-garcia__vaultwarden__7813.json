@@ -1,0 +1,36 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7813,
+ "head": "d76e90ebf5ce82c9fee2f082a64e280941fe3dfc",
+ "stratum": "merged, other",
+ "weight": 1.6667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 7813,
+  "title": "Add `biometrics-sdk-ipc` feature flag (closes #7812)",
+  "outcome": "merged",
+  "closed_at": "2026-10-07T17:20:24Z",
+  "head": "d76e90ebf5ce82c9fee2f082a64e280941fe3dfc",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #7812."
+  ],
+  "score": 0.61,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   7812
+  ],
+  "additions": 2,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7813"
+ },
+ "requests": 6,
+ "log": []
+}

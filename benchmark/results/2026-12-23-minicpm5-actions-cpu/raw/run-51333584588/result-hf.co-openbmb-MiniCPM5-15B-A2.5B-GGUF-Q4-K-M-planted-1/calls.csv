@@ -1,0 +1,6 @@
+case,model,variant,version,pass,ok,seconds,prompt_tokens,read_tokens,output_tokens,read_seconds,write_seconds
+pallets/flask#5899,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,,planted,review,yes,190.1,1470,1470,2048,25.502,151.779
+pallets/jinja#2026,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,,planted,review,yes,193.2,2273,1653,2048,30.983,162.131
+pydantic/pydantic#14244,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,,planted,review,yes,228.5,3072,2452,2048,47.649,180.777
+scrapy/scrapy#8431,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,,planted,review,yes,175.1,1889,1269,2048,22.636,152.37
+Textualize/rich#4006,hf.co/openbmb/MiniCPM5-15B-A2.5B-GGUF:Q4_K_M,,planted,review,yes,207.3,2677,2057,2048,39.369,167.839

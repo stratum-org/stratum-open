@@ -48,6 +48,7 @@ from stratum_open.triage_queue import update_queue
 from stratum_open.util import redact
 
 MAX_BODY = 25 * 1024 * 1024  # GitHub's own webhook payload limit
+REQUEST_LIMIT = 30.0  # seconds a whole request may take to arrive; GitHub Enterprise Server waits as long, github.com 10
 DELIVERY_TTL = 3600.0  # seconds a delivery ID is remembered
 MAX_DELIVERIES = 5000
 JOBS_DAYS = 14
@@ -218,7 +219,9 @@ class Server:
         # Drafts, review.events and the review.skip_* settings are the repo's
         # own policy, so they're checked when the job runs and the policy's loaded.
         pull = _dict(payload.get("pull_request"))
-        if event == "pull_request" and payload.get("action") in REVIEW_EVENTS and pull.get("number"):
+        if payload.get("action") == "edited" and _dict(payload.get("sender")).get("type") == "Bot":
+            return False  # two bots could keep answering each other
+        if event == "pull_request" and payload.get("action") in (*REVIEW_EVENTS, "edited") and pull.get("number"):
             self.enqueue((repo, pull["number"], "review"), event, payload)
             return True
         if event == "pull_request" and payload.get("action") in QUEUE_ONLY and pull.get("number"):
@@ -314,8 +317,10 @@ class Server:
         ctx = self.context(payload["installation"]["id"], repo, payload["repository"].get("default_branch") or "main")
         if event == "pull_request":
             number = payload["pull_request"]["number"]
-            action = next((a for a in payload.get("actions", []) if a in ctx.policy.review.events), payload.get("action", ""))
-            reason = skip_reason(payload["pull_request"], action, ctx.policy)
+            actions = payload.get("actions", [])
+            action = next((a for a in actions if a in ctx.policy.review.events), "edited" if "edited" in actions else payload.get("action", ""))
+            edited = action == "edited"  # it starts no review, so review.events doesn't apply
+            reason = skip_reason(payload["pull_request"], None if edited else action, ctx.policy)
             if reason:
                 self.storage.record_job(repo, number, "review", "skipped", reason)
                 self._queue_after(ctx, payload)  # the queue lists PRs that aren't reviewed too
@@ -324,7 +329,7 @@ class Server:
                 collect_votes(ctx.gh, number, ctx.bot, self.storage)
             except (GitHubError, requests.RequestException) as exc:  # votes wait for the next push; the review goes on
                 self.log(redact(f"{repo}#{number}: couldn't read reactions: {type(exc).__name__}: {exc}"))
-            outcome = review_pull(ctx, number)
+            outcome = review_pull(ctx, number, **({"edited": True} if edited else {}))
             self.storage.record_job(repo, number, "review", outcome.status, outcome.note)
             self._queue_after(ctx, payload)
         else:
@@ -543,7 +548,7 @@ def from_env(env: Mapping[str, str] = os.environ) -> Server:
     if not key:
         missing.append("STRATUM_APP_PRIVATE_KEY")
     if missing:
-        raise SystemExit("Missing settings: " + ", ".join(missing) + ". See the README's GitHub App section.")
+        raise SystemExit("Missing settings: " + ", ".join(missing) + ". See https://stratum-open.readthedocs.io/en/latest/github-app.html#run-the-server")
     if "PRIVATE KEY-----" not in key:
         raise SystemExit("STRATUM_APP_PRIVATE_KEY doesn't look like a PEM private key (it should start with -----BEGIN RSA PRIVATE KEY-----). "
                          "Download the App's private key from GitHub and point STRATUM_APP_PRIVATE_KEY_FILE at it.")

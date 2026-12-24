@@ -47,7 +47,7 @@ Be careful with `review: anyone` on a public repo: each review can keep your mod
 
 ## When nothing happens
 
-- The command has to **start the line**, and can't be inside a code block or a quote.
+- The command has to **start the line**, and can't be inside a fenced code block (between ` ``` ` lines) or a quote.
 - It's `/stratum`, not `@stratum`. That one is an unrelated GitHub account.
 - Comments by bots are ignored.
 - On a public repo, the Actions policy must [allow `issue_comment`](github-action.md#2-on-a-public-repo-allow-its-trigger).

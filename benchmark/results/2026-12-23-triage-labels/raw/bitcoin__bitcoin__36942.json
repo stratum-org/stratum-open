@@ -1,0 +1,34 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36942,
+ "head": "ef996df117c0667b0124df4fb7dfaa507a715a28",
+ "stratum": "declined",
+ "weight": 1.5667,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 36942,
+  "title": "build: replace deprecated -Werror=dev with -Werror=author",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-22T11:41:22Z",
+  "head": "ef996df117c0667b0124df4fb7dfaa507a715a28",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -0.65,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 6,
+  "deletions": 6,
+  "files": 6,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36942"
+ },
+ "requests": 8,
+ "log": []
+}

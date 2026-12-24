@@ -1,0 +1,35 @@
+{
+ "repo": "xerrors/Yuxi",
+ "pr": 1100,
+ "head": "9b84f0dc5d67f47bdaaaf9806ef89db1f9300554",
+ "stratum": "merged, first",
+ "weight": 1.0667,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 1100,
+  "title": "fix(deploy): Compose \u957f\u683c\u5f0f bind \u81ea\u52a8\u521b\u5efa\u7f3a\u5931\u5bbf\u4e3b\u76ee\u5f55",
+  "outcome": "merged",
+  "closed_at": "2026-10-17T09:47:28Z",
+  "head": "9b84f0dc5d67f47bdaaaf9806ef89db1f9300554",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -3.05,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 109,
+  "deletions": 1,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/xerrors/Yuxi/pull/1100"
+ },
+ "requests": 7,
+ "log": []
+}

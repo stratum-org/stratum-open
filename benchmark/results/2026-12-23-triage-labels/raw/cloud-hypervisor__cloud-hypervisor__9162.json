@@ -1,0 +1,33 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9162,
+ "head": "7140241b54e46b0461c0fe280dfa553d33151a92",
+ "stratum": "merged, other",
+ "weight": 6.1667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 9162,
+  "title": "block: qcow: zero punched clusters with a backing file",
+  "outcome": "merged",
+  "closed_at": "2026-10-25T14:53:43Z",
+  "head": "7140241b54e46b0461c0fe280dfa553d33151a92",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.88,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 31,
+  "deletions": 15,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9162"
+ },
+ "requests": 6,
+ "log": []
+}

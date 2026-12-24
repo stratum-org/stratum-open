@@ -1,0 +1,34 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36601,
+ "head": "1c62336903ccf5f7f2aa1217eaf8344dee4e197a",
+ "stratum": "merged, other",
+ "weight": 7.3,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 36601,
+  "title": "test: avoid reusing AssumeUTXO coin insertion method in test fixtures",
+  "outcome": "merged",
+  "closed_at": "2026-11-04T19:58:37Z",
+  "head": "1c62336903ccf5f7f2aa1217eaf8344dee4e197a",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -0.64,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 10,
+  "deletions": 6,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36601"
+ },
+ "requests": 6,
+ "log": []
+}

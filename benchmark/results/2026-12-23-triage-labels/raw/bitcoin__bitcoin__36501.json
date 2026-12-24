@@ -1,0 +1,33 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36501,
+ "head": "14edee63b643a96d7588897f0d00002228082178",
+ "stratum": "merged, first",
+ "weight": 1.2,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36501,
+  "title": "refactor : Reorder CBlockIndex members to save 8 bytes",
+  "outcome": "merged",
+  "closed_at": "2026-11-20T21:54:32Z",
+  "head": "14edee63b643a96d7588897f0d00002228082178",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.78,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 5,
+  "deletions": 5,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36501"
+ },
+ "requests": 6,
+ "log": []
+}

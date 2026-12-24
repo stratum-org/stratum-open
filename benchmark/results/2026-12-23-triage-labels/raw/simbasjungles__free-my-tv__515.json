@@ -1,0 +1,33 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 515,
+ "head": "c94eafdbd974801cb504f955607296884fa098dc",
+ "stratum": "merged, other",
+ "weight": 2.4667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 515,
+  "title": "Samsung and LG: Prime Video picks open Prime Video, not Amazon Alexa",
+  "outcome": "merged",
+  "closed_at": "2026-12-03T06:13:31Z",
+  "head": "c94eafdbd974801cb504f955607296884fa098dc",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.39,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 3,
+  "deletions": 2,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/515"
+ },
+ "requests": 6,
+ "log": []
+}

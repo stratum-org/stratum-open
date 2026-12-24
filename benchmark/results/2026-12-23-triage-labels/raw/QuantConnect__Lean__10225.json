@@ -1,0 +1,33 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 10225,
+ "head": "7ef8e223980e7b39f524e01ae5738be2da916226",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 10225,
+  "title": "Fix 'multiplies' typo in KeltnerChannels k parameter doc",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-12-22T13:26:35Z",
+  "head": "7ef8e223980e7b39f524e01ae5738be2da916226",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -1.84,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/10225"
+ },
+ "requests": 6,
+ "log": []
+}

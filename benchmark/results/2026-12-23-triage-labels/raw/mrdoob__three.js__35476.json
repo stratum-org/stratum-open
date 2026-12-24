@@ -1,0 +1,35 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35476,
+ "head": "ae93f0013ec7866091cef1021a3636c2d4da7b03",
+ "stratum": "merged, first",
+ "weight": 2.0667,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35476,
+  "title": "Tests: Collect the RenderTarget unit tests.",
+  "outcome": "merged",
+  "closed_at": "2026-11-11T18:23:01Z",
+  "head": "ae93f0013ec7866091cef1021a3636c2d4da7b03",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -1.84,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35476"
+ },
+ "requests": 5,
+ "log": []
+}

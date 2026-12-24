@@ -1,0 +1,42 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13342,
+ "head": "ae051d813578c76ad6ad22896ddcb8346a49b5c5",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13342,
+  "title": "CI: Pin Pullfrog's setup actions, verify rustup in the FFmpeg builds and add a Plumber check with its badge",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-13T07:58:07Z",
+  "head": "ae051d813578c76ad6ad22896ddcb8346a49b5c5",
+  "key": "needs_human",
+  "reasons": [
+   "Protected path changed (`.github/workflows/ffmpeg.yml`).",
+   "Protected path changed (`.github/workflows/plumber.yml`).",
+   "Protected path changed (`.github/workflows/pullfrog.yml`).",
+   "Workflow token gets write access (`.github/workflows/plumber.yml`)."
+  ],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.41,
+  "findings": {
+   "paths/always-human": 3,
+   "workflow/write-permission": 2,
+   "workflow/unpinned-action": 1
+  },
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 75,
+  "deletions": 4,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13342"
+ },
+ "requests": 9,
+ "log": []
+}

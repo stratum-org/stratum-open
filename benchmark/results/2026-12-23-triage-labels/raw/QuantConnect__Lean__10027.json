@@ -1,0 +1,33 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 10027,
+ "head": "e8f56f763a6014a35227d8d26d17b21a808ff87c",
+ "stratum": "merged, first",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 10027,
+  "title": "Collect three tests that NUnit was never running",
+  "outcome": "merged",
+  "closed_at": "2026-11-12T14:41:35Z",
+  "head": "e8f56f763a6014a35227d8d26d17b21a808ff87c",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.94,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 9,
+  "deletions": 2,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/10027"
+ },
+ "requests": 6,
+ "log": []
+}

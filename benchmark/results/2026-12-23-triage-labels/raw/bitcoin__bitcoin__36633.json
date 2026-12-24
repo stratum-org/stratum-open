@@ -1,0 +1,34 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36633,
+ "head": "9bfcb7c15d1600a095921169ee975fc8920623e0",
+ "stratum": "declined",
+ "weight": 1.5667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36633,
+  "title": "validation: bound snapshot cache growth by bytes, not coin count",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-26T10:45:27Z",
+  "head": "9bfcb7c15d1600a095921169ee975fc8920623e0",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.5,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 50,
+  "deletions": 5,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36633"
+ },
+ "requests": 7,
+ "log": []
+}

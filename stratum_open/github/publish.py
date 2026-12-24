@@ -131,8 +131,10 @@ class State:
     # an answer that was cut off or wasn't the JSON asked for. A list, not a map, to keep the
     # comment small; it's dropped on decode when it doesn't match `unread`.
     tries: list[int] = field(default_factory=list)
+    clipped: list[str] = field(default_factory=list)  # paths the model has read only in part, as too big for one call
     omitted: list[str] = field(default_factory=list)  # paths the model hasn't read, as past the review's size limit
-    omitted_more: int = 0  # about how many more of them there are, that had no room
+    omitted_more: int = 0  # about how many more of both there are, that had no room
+    profile: str = ""  # `review.profile` as the review ran with it, for a run that can't ask the model its size
 
     def tries_by_path(self) -> dict[str, int]:
         return dict(zip(self.unread, self.tries)) if len(self.tries) == len(self.unread) else {}
@@ -168,8 +170,10 @@ class State:
                 triage=data.get("triage") if isinstance(data.get("triage"), dict) else {},
                 unread=[str(x) for x in data.get("unread", []) if isinstance(x, str)],
                 tries=[n for n in data.get("tries", []) if isinstance(n, int) and not isinstance(n, bool) and n >= 0],
+                clipped=[str(x) for x in data.get("clipped", []) if isinstance(x, str)],
                 omitted=[str(x) for x in data.get("omitted", []) if isinstance(x, str)],
                 omitted_more=int(data.get("omitted_more") or 0),
+                profile=str(data.get("profile") or ""),
             )
         except (ValueError, TypeError, AttributeError):
             return cls()
@@ -483,6 +487,8 @@ def render_summary(summary: Summary, state: State) -> str:
         lines += [f"- {reason}" for reason in summary.triage.reasons]
         if summary.triage.evidence:
             lines.append("- In its favour: " + " ".join(summary.triage.evidence))
+        if summary.policy.triage.contributor_note and summary.triage.key in ("needs_work", "low_effort"):
+            lines += ["", f"**From the maintainers:** {summary.policy.triage.contributor_note}"]
         lines.append("")
     if summary.same_issue:
         lines += ["**Same issue:** " + " ".join(_same_issue(issue, others) for issue, others in sorted(summary.same_issue.items())), ""]
@@ -548,12 +554,22 @@ def render_summary(summary: Summary, state: State) -> str:
     lines.append("<sub>[Stratum Open](https://github.com/stratum-org/stratum-open): review and triage on a model the maintainers run. Comment `/stratum help` for commands.</sub>")
     body = SUMMARY_MARKER + "\n" + unmarked("\n".join(lines))
     encoded = state.encode()
+    if len(body) + len(encoded) > COMMENT_LIMIT and state.triage.get("lines"):  # before any finding goes
+        state.triage = {**state.triage, "lines": ""}
+        encoded = state.encode()
     while len(body) + len(encoded) > COMMENT_LIMIT and state.findings:
         state.findings, state.cut = state.findings[:MAX_STATE_FINDINGS], True
         dropped = state.findings.pop()
         state.lost = dropped.get("source") == "model" and not dropped.get("covered") or state.lost
         encoded = state.encode()
     return body[: COMMENT_LIMIT - len(encoded) - 1] + "\n" + encoded
+
+
+def shown_walkthrough(body: str) -> dict[str, Any]:
+    """The walkthrough call's part of a summary, for `Summary`, to show it again as it is."""
+    first = re.search(r"^\*\*Check first:\*\*\n- (.*?)\n\n", body, re.MULTILINE | re.DOTALL)
+    text = re.search(r"^<details><summary>Walkthrough</summary>\n\n(.*?)\n\n</details>$", body, re.MULTILINE | re.DOTALL)
+    return {"priorities": [first[1]] if first else [], "walkthrough": text[1] if text else ""}
 
 
 def _two_lists(summary: Summary, lines: list[str]) -> list[Finding]:

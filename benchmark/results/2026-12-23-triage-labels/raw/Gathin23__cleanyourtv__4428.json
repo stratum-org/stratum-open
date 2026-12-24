@@ -1,0 +1,33 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4428,
+ "head": "26015fcaf5ce59955de5f5d04c69397d13669306",
+ "stratum": "merged, other",
+ "weight": 7.0667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 4428,
+  "title": "docs: the add-on recipe asks for the add-on author's OK on a change to their app",
+  "outcome": "merged",
+  "closed_at": "2026-11-26T17:37:27Z",
+  "head": "26015fcaf5ce59955de5f5d04c69397d13669306",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [],
+  "score": -3.21,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [],
+  "additions": 4,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4428"
+ },
+ "requests": 5,
+ "log": []
+}

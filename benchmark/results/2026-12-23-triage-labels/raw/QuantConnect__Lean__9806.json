@@ -1,0 +1,37 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 9806,
+ "head": "1e4ea3f5dc2989f995fc2bea446302a7eb22e3f3",
+ "stratum": "merged, first",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 9806,
+  "title": "Fix daily history bar counts for markets with a lunch break",
+  "outcome": "merged",
+  "closed_at": "2026-09-18T14:03:25Z",
+  "head": "1e4ea3f5dc2989f995fc2bea446302a7eb22e3f3",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [
+   "Linked to #9784."
+  ],
+  "score": -4.25,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [
+   9784
+  ],
+  "additions": 72,
+  "deletions": 1,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/9806"
+ },
+ "requests": 6,
+ "log": []
+}

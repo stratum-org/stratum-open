@@ -1,0 +1,33 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 6958,
+ "head": "b35e165b3b12a0e08f94399fa7f32a86491fcb86",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 6958,
+  "title": "feat(amneziawg): add opt-in IPv4 echo relay with client policies",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-12-04T18:51:34Z",
+  "head": "b35e165b3b12a0e08f94399fa7f32a86491fcb86",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -8.47,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 3160,
+  "deletions": 23,
+  "files": 63,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/6958"
+ },
+ "requests": 7,
+ "log": []
+}

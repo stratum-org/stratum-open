@@ -1,0 +1,37 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4451,
+ "head": "d389b15f4757ce81f99e143452d5217bf9fbfeea",
+ "stratum": "declined",
+ "weight": 1.5,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 4451,
+  "title": "feat(launcher): add tile_close_app to tile hold menu",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-26T17:28:02Z",
+  "head": "d389b15f4757ce81f99e143452d5217bf9fbfeea",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #4266.",
+   "Changes tests."
+  ],
+  "score": 0.01,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   4266
+  ],
+  "additions": 30,
+  "deletions": 3,
+  "files": 9,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4451"
+ },
+ "requests": 8,
+ "log": []
+}

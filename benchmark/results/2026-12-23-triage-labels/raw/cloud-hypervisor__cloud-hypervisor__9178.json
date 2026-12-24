@@ -1,0 +1,35 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9178,
+ "head": "f6ba294f68adfc78dd71018308482837fd2a0368",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 9178,
+  "title": "block: Add built-in Network Block Device disk backend",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-26T22:34:10Z",
+  "head": "f6ba294f68adfc78dd71018308482837fd2a0368",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -6.88,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 4212,
+  "deletions": 44,
+  "files": 27,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9178"
+ },
+ "requests": 6,
+ "log": []
+}

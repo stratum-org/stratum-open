@@ -1,0 +1,34 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4353,
+ "head": "b8bcb3d672059fe6f10f084dfedc093bc9c378cc",
+ "stratum": "declined",
+ "weight": 1.5,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4353,
+  "title": "addons/hindi-panchang: the dark half of an adhik month keeps the adhik month's name",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-12-01T10:40:59Z",
+  "head": "b8bcb3d672059fe6f10f084dfedc093bc9c378cc",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.6,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 62,
+  "deletions": 1,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4353"
+ },
+ "requests": 6,
+ "log": []
+}

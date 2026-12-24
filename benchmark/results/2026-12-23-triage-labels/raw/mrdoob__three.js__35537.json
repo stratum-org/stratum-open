@@ -1,0 +1,31 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35537,
+ "head": "a17034b49fed8b7bce9271d64d2be982ae89afc6",
+ "stratum": "merged, other",
+ "weight": 5.2333,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 35537,
+  "title": "USDZExporter: Honor camera zoom in PerspectiveCamera",
+  "outcome": "merged",
+  "closed_at": "2026-11-16T09:37:09Z",
+  "head": "a17034b49fed8b7bce9271d64d2be982ae89afc6",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -1.84,
+  "findings": {},
+  "ci": "pending",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35537"
+ },
+ "requests": 6,
+ "log": []
+}

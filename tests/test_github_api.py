@@ -1,4 +1,5 @@
 import pytest
+import requests
 
 from stratum_open.findings import Finding
 from stratum_open.github import publish
@@ -47,7 +48,7 @@ def test_the_queue_leaves_out_an_issue_a_pr_closes_in_another_repository(monkeyp
     monkeypatch.setattr(gh, "graphql", graphql)
     [pull] = gh.open_pulls_with_comments(100)
     assert pull["linked_issues"] == [13]  # there, #12 is another issue than #12 here
-    assert "closingIssuesReferences(first:10){nodes{number repository{nameWithOwner}}}" in asked[0]
+    assert "closingIssuesReferences(first:10){nodes{number stateReason closedAt repository{nameWithOwner}}}" in asked[0]
     assert gh.linked_issues(7) == ["acme/other#12", 13]  # triage asks whether the PR links an issue, wherever it is, and names it
     assert "closingIssuesReferences(first:10){nodes{number repository{nameWithOwner}}}" in asked[1]
 
@@ -69,6 +70,27 @@ def test_an_issue_the_token_cant_read_costs_neither_the_queue_nor_the_pr(monkeyp
         gh.linked_issues(7)
 
 
+def test_reviews_the_token_cant_read_cost_the_queue_only_their_phrase(monkeypatch):
+    gh = GitHub("t", "acme/widget")
+    node = {"number": 7, "headRefOid": "a" * 40, "mergeable": "MERGEABLE", "reviewThreads": None, "latestOpinionatedReviews": {"nodes": [None]}}
+    path = ["repository", "pullRequests", "nodes", 0]
+    answer = {"data": {"repository": {"pullRequests": {"nodes": [node]}}},
+              "errors": [{"message": "Resource not accessible", "path": [*path, "reviewThreads"]},
+                         {"message": "Resource not accessible", "path": [*path, "latestOpinionatedReviews", "nodes", 0]}]}
+    monkeypatch.setattr(gh, "request", lambda *args, **kwargs: answer)
+    [pull] = gh.open_pulls_with_comments(100)
+    assert (pull["reviews"], pull["open_threads"], pull["mergeable"]) == (None, None, "MERGEABLE")
+
+
+def test_a_pr_isnt_done_when_an_issue_it_closes_cant_be_read(monkeypatch):
+    gh = GitHub("t", "acme/widget")
+    done = {"number": 3, "stateReason": "COMPLETED", "closedAt": "2026-02-01T00:00:00Z", "repository": {"nameWithOwner": "acme/widget"}}
+    nodes = [{"number": n, "createdAt": "2026-01-01T00:00:00Z", "closingIssuesReferences": {"nodes": closes}}
+             for n, closes in ((7, [done]), (8, [done, None]), (9, []))]
+    monkeypatch.setattr(gh, "graphql", lambda query, **variables: {"repository": {"pullRequests": {"nodes": nodes}}})
+    assert [(p["number"], p["done"]) for p in gh.open_pulls_with_comments(100)] == [(7, True), (8, False), (9, False)]
+
+
 @pytest.mark.parametrize("base, role, writes", [
     ("admin", "admin", True), ("write", "maintain", True), ("write", "write", True), ("read", "triage", False), ("read", "read", False), ("none", "none", False),
     ("write", "release-manager", True),  # a custom role that inherits Write or Maintain
@@ -79,6 +101,15 @@ def test_write_access_follows_the_base_role_github_reports(monkeypatch, base, ro
     gh = GitHub("t", "acme/widget")
     monkeypatch.setattr(gh, "request", lambda method, url, **kw: {"permission": base, "role_name": role, "user": {"login": "mona", "role_name": role}})
     assert (gh.permission("mona") in WRITE) == writes
+
+
+@pytest.mark.parametrize("status, body", [(404, b'{"message": "Not Found"}'), (200, b"{}"), (200, b'{"permission": null, "role_name": "admin"}')])
+def test_no_permission_in_githubs_answer_is_no_access(monkeypatch, status, body):
+    gh = GitHub("t", "acme/widget")
+    response = requests.Response()
+    response.status_code, response._content = status, body
+    monkeypatch.setattr(gh, "_send", lambda *args, **kwargs: response)
+    assert gh.permission("ghost") == "none"
 
 
 def test_a_label_with_a_slash_stays_one_path_segment(monkeypatch):
@@ -224,7 +255,7 @@ def ci_reader(monkeypatch, found, attempts=None):
         value = found[path.rsplit("/", 1)[1]]
         if isinstance(value, Exception):
             raise value
-        return iter(value)
+        return iter([v for v in value if params.get("event") in (None, v.get("event"))])
 
     def get(path, **params):
         asked.append((path, params))
@@ -287,6 +318,88 @@ def test_a_run_that_a_newer_one_cancelled_isnt_a_failure(monkeypatch):
     assert ci(first) == ci(first, check_run("lint", started="09:01")) == CI.FAILED
     assert ci(check_run("tests", started="08:00", completed="08:05"), first) == CI.FAILED
     assert ci(first, {**first, "started_at": "2026-03-02T09:02:00Z", "completed_at": "2026-03-02T09:03:00Z"}) == CI.FAILED
+
+
+def test_another_workflows_job_of_the_same_name_doesnt_replace_a_cancelled_one(monkeypatch):
+    # ci.yml's `build` was stopped part-way; docs.yml has a `build` too, and it passed.
+    stopped = {**check_run("build", "cancelled", started="09:00", completed="09:30"), "check_suite": {"id": 1}}
+    docs = {**check_run("build", started="09:00", completed="09:02"), "check_suite": {"id": 2}}
+    again = {**check_run("build", started="09:30", completed="09:40"), "check_suite": {"id": 3}}
+    ran = [{**workflow_run(name, "success", run_id=suite), "check_suite_id": suite} for suite, name in ((1, "ci"), (2, "docs"), (3, "ci"))]
+    found = {"check-runs": [], "statuses": [], "runs": ran}
+    gh, asked, _ = ci_reader(monkeypatch, found)
+
+    def ci(*runs):
+        found["check-runs"] = list(runs)
+        now, then = gh.ci_state("a" * 40, ignore=set()), gh.ci_state_at("a" * 40, "2026-03-02T10:00:00Z", ignore=set())
+        assert now == then
+        return now
+
+    assert ci(stopped, docs) == ci(stopped, {**docs, "started_at": "2026-03-02T09:01:00Z"}) == CI.FAILED
+    assert ci(stopped, docs, again) == ci(stopped, again) == CI.PASSED  # its own workflow did run again
+    del asked[:]
+    assert gh.ci_state("a" * 40, ignore=set()) == CI.PASSED
+    assert [path for path, _ in asked].count("runs") == 1  # the list that's read for a held workflow anyway
+    # Where a run's workflow isn't known, as on `push` or without `actions: read`, the name decides.
+    for runs in (ran[:1], ran[1:2], [], GitHubError(403, "Resource not accessible by integration")):
+        found["runs"] = runs
+        assert ci(stopped, docs) == CI.PASSED
+
+
+def test_a_failed_run_stops_counting_once_its_workflow_ran_the_job_again(monkeypatch):
+    # The PR was closed and reopened: ci.yml ran again on the same commit, in a check suite of its own.
+    failed = {**check_run("tests", "failure", started="09:00", completed="09:05"), "check_suite": {"id": 1}}
+    again = {**check_run("tests", started="09:30", completed="09:35"), "check_suite": {"id": 2}}
+    ran = [{**workflow_run(name, "success", run_id=suite), "check_suite_id": suite} for suite, name in ((1, "ci"), (2, "ci"), (3, "docs"))]
+    found = {"check-runs": [], "statuses": [], "runs": ran}
+    gh, asked, _ = ci_reader(monkeypatch, found)
+
+    def ci(*runs):
+        found["check-runs"] = list(runs)
+        now, then = gh.ci_state("a" * 40, ignore=set()), gh.ci_state_at("a" * 40, "2026-03-02T10:00:00Z", ignore=set())
+        assert now == then
+        return now
+
+    assert ci(failed, again) == ci(again, failed) == ci({**failed, "conclusion": "timed_out"}, again) == CI.PASSED
+    assert ci(failed, {**again, "status": "in_progress", "conclusion": None}) == CI.PENDING
+    # It still counts when the newer run skipped the job, is another workflow's, or is of the same suite, and for a job that didn't run again.
+    assert ci(failed, {**again, "conclusion": "skipped"}) == ci(failed, {**again, "check_suite": {"id": 3}}) == CI.FAILED
+    assert ci({**failed, "name": "lint"}, again) == CI.FAILED
+    found["check-runs"] = [failed, {**again, "check_suite": {"id": 1}}]
+    assert gh.ci_state("a" * 40, ignore=set()) == CI.FAILED
+    del asked[:]
+    assert ci({**again, "conclusion": "failure"}, {**failed, "conclusion": "success"}) == ci(failed, {**again, "conclusion": "failure"}) == CI.FAILED
+    assert "runs" not in [path for path, _ in asked]  # the last run failed: no request for that
+    for runs in (ran[:1], ran[1:2], [], GitHubError(403, "Resource not accessible by integration")):  # not known to be the same workflow
+        found["runs"] = runs
+        assert ci(failed, again) == CI.FAILED
+
+
+def test_a_failed_run_on_another_event_stops_counting_too(monkeypatch):
+    # A check of the PR's title failed; the title was edited, and the workflow's next run passed on the same commit.
+    failed = {**check_run("title", "failure", started="09:00", completed="09:01"), "check_suite": {"id": 1}}
+    again = {**check_run("title", started="09:30", completed="09:31"), "check_suite": {"id": 2}}
+    found = {"check-runs": [failed, again], "statuses": [], "runs": []}
+    gh, asked, _ = ci_reader(monkeypatch, found)
+
+    def ci(*runs):
+        found["runs"] = [{**workflow_run(name, "success", run_id=suite, event=event), "check_suite_id": suite}
+                         for suite, (name, event) in enumerate(runs, 1)]
+        now, then = gh.ci_state("a" * 40, ignore=set()), gh.ci_state_at("a" * 40, "2026-03-02T10:00:00Z", ignore=set())
+        assert now == then
+        return now
+
+    target, push = ("lint", "pull_request_target"), ("lint", "push")
+    assert ci(target, target) == ci(push, push) == CI.PASSED
+    # Another workflow's run replaces nothing, nor does the same one's on another event.
+    for other in (("docs", "pull_request_target"), ("lint", "pull_request"), push):
+        assert ci(target, other) == ci(other, target) == CI.FAILED
+    del asked[:]
+    assert ci(("lint", "pull_request"), ("lint", "pull_request")) == CI.PASSED
+    assert [params["event"] for path, params in asked if path == "runs"] == ["pull_request"] * 2  # nothing left to explain: no second list
+    # The second list doesn't bring back a cancelled push run that the pull_request one replaced.
+    found["check-runs"] += [{**failed, "name": "tests", "conclusion": "cancelled", "check_suite": {"id": 3}}, {**again, "name": "tests", "check_suite": {"id": 4}}]
+    assert ci(target, target, ("ci", "push"), ("ci", "pull_request")) == CI.PASSED
 
 
 def test_ci_whose_every_job_was_skipped_isnt_a_pass(monkeypatch):
@@ -388,6 +501,65 @@ def test_a_run_approved_after_the_pr_closed_was_held_when_it_closed(monkeypatch)
     assert gh.ci_state_at("a" * 40, closed, ignore={"Stratum"}) == CI.PASSED
 
 
+def ended_run(name, created, ended, run_id):
+    """A run that failed without a job, as GitHub leaves one that nobody approved."""
+    return {**workflow_run(name, "failure", run_id=run_id), "created_at": created, "run_started_at": created, "updated_at": ended}
+
+
+def job(name, run_id, **times):
+    """The check run of a workflow run's own job, which links to that run."""
+    return {**check_run(name, **times), "html_url": f"https://github.com/acme/widget/actions/runs/{run_id}/job/9"}
+
+
+def test_ci_nobody_approved_was_held_when_the_pr_closed(monkeypatch):
+    # laurent22/joplin#17148: GitHub ended the held runs, as failed, 1 to 3 seconds after the PR closed.
+    closed = "2026-03-02T10:00:00Z"
+    tests = ended_run("tests", "2026-03-02T09:58:00Z", "2026-03-02T10:00:01Z", 44)
+    # Checks made through the API go in any suite of the commit, here the held run's (kestra-io/kestra's run 43208772144).
+    posted = {**check_run("Stratum"), "html_url": "https://github.com/acme/widget/runs/8"}
+    found = {"check-runs": [job("cla", 43), posted], "statuses": [], "runs": [tests]}
+    gh, asked, _ = ci_reader(monkeypatch, found)
+
+    def at_close():
+        return gh.ci_state_at("a" * 40, closed, ignore={"Stratum"})
+
+    assert at_close() == CI.HELD and len(asked) == 3
+    found["check-runs"].append(job("test", 44, started="09:59", completed="10:01"))
+    assert at_close() == CI.PENDING  # it was running when the PR closed: not held
+    found["check-runs"][-1] = job("test", 44, started="10:01", completed="10:02")
+    assert at_close() == CI.PASSED  # its job was still queued: not held either
+    found["check-runs"].pop()
+    found["runs"] = [ended_run("tests", "2026-03-02T09:00:00Z", "2026-03-02T09:00:00Z", 44)]
+    assert at_close() == CI.PASSED  # a broken workflow file fails at once and has no job either
+
+
+def test_ci_nobody_approved_in_30_days_still_hasnt_run(monkeypatch):
+    # psf/requests at 1667efd1: the PR stayed open, and GitHub ended the held runs, as failed, 30 days after they were made.
+    tests = ended_run("tests", "2026-01-02T18:58:45Z", "2026-02-01T19:02:19Z", 44)
+    found = {"check-runs": [job("cla", 43)], "statuses": [], "runs": [tests]}
+    gh, asked, _ = ci_reader(monkeypatch, found)
+    assert gh.ci_state("a" * 40, ignore=set()) == CI.HELD and len(asked) == 3  # a review today
+    for closed in ("2026-01-10T00:00:00Z", "2026-03-10T00:00:00Z"):  # closed before the 30 days were over, and after
+        found["check-runs"] = [{**job("cla", 43), "started_at": "2026-01-02T18:59:00Z", "completed_at": "2026-01-02T18:59:10Z"}]
+        assert gh.ci_state_at("a" * 40, closed, ignore=set()) == CI.HELD
+    # spring-projects/spring-boot#52370: it can end them within the hour, days before the PR closes.
+    found["runs"] = [ended_run("tests", "2026-01-02T07:46:26Z", "2026-01-02T08:08:49Z", 44)]
+    assert gh.ci_state("a" * 40, ignore=set()) == gh.ci_state_at("a" * 40, "2026-01-05T15:36:54Z", ignore=set()) == CI.HELD
+    found["runs"] = [tests]
+    # GitHub moves `updated_at` of a run months later, so how long one lasted says nothing once it had a job.
+    found["check-runs"] = [job("test", 44), job("cla", 43)]
+    assert gh.ci_state("a" * 40, ignore=set()) == CI.PASSED
+    found["check-runs"] = [job("cla", 43)]
+    # Nor of one whose workflow file was broken (conda/conda#16402): with no name to read, GitHub calls it by its path.
+    path = ".github/workflows/tests.yml"
+    found["runs"] = [{**ended_run(path, "2026-01-02T18:58:45Z", "2026-06-02T09:00:00Z", 44), "path": path}]
+    assert gh.ci_state("a" * 40, ignore=set()) == gh.ci_state_at("a" * 40, "2026-03-10T00:00:00Z", ignore=set()) == CI.PASSED
+    found["runs"][0]["updated_at"] = "2026-02-01T19:02:19Z"
+    assert gh.ci_state("a" * 40, ignore=set()) == CI.HELD  # a workflow that has no name, held for 30 days
+    found["runs"] = [ended_run("tests", "2026-01-02T18:58:45Z", "2026-01-02T18:59:36Z", 44)]
+    assert gh.ci_state("a" * 40, ignore=set()) == CI.PASSED  # GitHub couldn't start it: no approval was missing
+
+
 def test_a_flood_of_findings_takes_few_requests_and_is_counted_in_full():
     sent = {}
 
@@ -399,3 +571,47 @@ def test_a_flood_of_findings_takes_few_requests_and_is_counted_in_full():
     publish.publish_check(Checks(), "a" * 40, findings, "", conclusion="failure")
     assert len(sent["annotations"]) == 500 and sent["annotations"][0]["title"] == "Worst"
     assert sent["title"] == "1 critical, 4999 medium"
+
+
+def test_open_pulls_with_comments_skips_drafts_before_the_cap(monkeypatch):
+    gh = GitHub("t", "acme/widget")
+    pages = [
+        {"pageInfo": {"hasNextPage": True, "endCursor": "c1"}, "nodes": [
+            {"number": 5, "isDraft": True, "comments": {"pageInfo": {"hasNextPage": True, "endCursor": "x"}, "nodes": []}},
+            {"number": 4, "isDraft": False, "comments": {"pageInfo": {"hasNextPage": False}, "nodes": []}},
+        ]},
+        {"pageInfo": {"hasNextPage": False, "endCursor": None}, "nodes": [
+            {"number": 3, "isDraft": True, "comments": {"pageInfo": {"hasNextPage": True, "endCursor": "y"}, "nodes": []}},
+            {"number": 2, "isDraft": False, "comments": {"pageInfo": {"hasNextPage": False}, "nodes": []}},
+            {"number": 1, "isDraft": False, "comments": {"pageInfo": {"hasNextPage": False}, "nodes": []}},
+        ]},
+    ]
+    asked_first, comment_queries = [], []
+
+    def graphql(query, **variables):
+        if "pullRequests(" in query:
+            asked_first.append(variables["first"])
+            idx = 0 if variables["cursor"] is None else 1
+            return {"repository": {"pullRequests": pages[idx]}}
+        comment_queries.append(variables["number"])
+        return {"repository": {"pullRequest": {"comments": {"pageInfo": {"hasNextPage": False}, "nodes": []}}}}
+
+    monkeypatch.setattr(gh, "graphql", graphql)
+    pulls = gh.open_pulls_with_comments(2)
+    assert [p["number"] for p in pulls] == [4, 2]
+    assert asked_first == [2, 2]  # stays at full page size after seeing a draft instead of shrinking to 1
+    assert comment_queries == []  # neither draft #5 nor #3 triggered extra comment pagination
+
+
+def test_open_pulls_with_comments_stops_on_an_empty_page(monkeypatch):
+    gh = GitHub("t", "acme/widget")
+    calls = 0
+
+    def graphql(query, **variables):
+        nonlocal calls
+        calls += 1
+        return {"repository": {"pullRequests": {"pageInfo": {"hasNextPage": True, "endCursor": "c1"}, "nodes": []}}}
+
+    monkeypatch.setattr(gh, "graphql", graphql)
+    assert gh.open_pulls_with_comments(100) == []
+    assert calls == 1

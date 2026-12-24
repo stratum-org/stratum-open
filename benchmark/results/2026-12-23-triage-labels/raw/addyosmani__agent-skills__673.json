@@ -1,0 +1,33 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 673,
+ "head": "b98deb4c705a7b852c78598262deb1e5ea86642f",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 673,
+  "title": "fix(validation): reject missing supporting symlink targets",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-13T20:06:12Z",
+  "head": "b98deb4c705a7b852c78598262deb1e5ea86642f",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.53,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 28,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/673"
+ },
+ "requests": 6,
+ "log": []
+}

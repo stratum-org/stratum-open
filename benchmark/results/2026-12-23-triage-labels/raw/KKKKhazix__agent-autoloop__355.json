@@ -1,0 +1,34 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 355,
+ "head": "c9c8d4f1070f1821e57175905d7f687dc9c42a64",
+ "stratum": "merged, first",
+ "weight": 3.7333,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 355,
+  "title": "perf(runs): \u6309\u89c4\u5219\u4ece\u4e2d\u53f0\u5206\u9875\u8bfb\u53d6\u5386\u53f2\u8f6e\u6b21",
+  "outcome": "merged",
+  "closed_at": "2026-11-20T01:16:56Z",
+  "head": "c9c8d4f1070f1821e57175905d7f687dc9c42a64",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -2.76,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 155,
+  "deletions": 28,
+  "files": 10,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/355"
+ },
+ "requests": 6,
+ "log": []
+}

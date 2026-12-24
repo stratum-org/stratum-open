@@ -1,0 +1,36 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 801,
+ "head": "4010ad4e7350349f59a90bb7e2ef2800dfdd94ab",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 801,
+  "title": "fix(code-review): keep skill entrypoint within bounded output",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-18T20:03:37Z",
+  "head": "4010ad4e7350349f59a90bb7e2ef2800dfdd94ab",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #791."
+  ],
+  "score": -3.08,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   791
+  ],
+  "additions": 251,
+  "deletions": 154,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/801"
+ },
+ "requests": 6,
+ "log": []
+}

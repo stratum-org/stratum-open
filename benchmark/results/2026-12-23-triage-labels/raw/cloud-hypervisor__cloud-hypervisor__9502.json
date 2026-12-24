@@ -1,0 +1,37 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9502,
+ "head": "db6fbd1e1169836fd5d4c40e3ed342e7ab90ef4a",
+ "stratum": "merged, first",
+ "weight": 1.6667,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 9502,
+  "title": "tests: wait for BlkIntegrityReader script to start before live migration",
+  "outcome": "merged",
+  "closed_at": "2026-11-28T10:27:25Z",
+  "head": "db6fbd1e1169836fd5d4c40e3ed342e7ab90ef4a",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #9481.",
+   "Changes tests."
+  ],
+  "score": 1.0,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   9481
+  ],
+  "additions": 14,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9502"
+ },
+ "requests": 6,
+ "log": []
+}

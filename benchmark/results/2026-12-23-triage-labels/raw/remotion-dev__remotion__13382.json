@@ -1,0 +1,33 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13382,
+ "head": "b8d0ff23cd8db9ddd6d5982cf2a33478d4ecb193",
+ "stratum": "merged, first",
+ "weight": 1.4,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 13382,
+  "title": "Add Michael Aubry to Experts",
+  "outcome": "merged",
+  "closed_at": "2026-11-13T15:37:29Z",
+  "head": "b8d0ff23cd8db9ddd6d5982cf2a33478d4ecb193",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.7,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 29,
+  "deletions": 2,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13382"
+ },
+ "requests": 6,
+ "log": []
+}

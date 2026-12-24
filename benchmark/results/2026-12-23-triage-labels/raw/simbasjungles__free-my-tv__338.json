@@ -1,0 +1,33 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 338,
+ "head": "db976010597fbc19ffd2c12ff9b1685977520bec",
+ "stratum": "merged, other",
+ "weight": 2.4667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 338,
+  "title": "Your photos on the screensaver: portraits and panoramas whole on black, the others fill the screen as today",
+  "outcome": "merged",
+  "closed_at": "2026-11-07T04:28:47Z",
+  "head": "db976010597fbc19ffd2c12ff9b1685977520bec",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -3.9,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 94,
+  "deletions": 62,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/338"
+ },
+ "requests": 7,
+ "log": []
+}

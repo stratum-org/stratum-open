@@ -1,0 +1,34 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4314,
+ "head": "8501ee95359a9ab8fa0485f142a8b57c1be4067b",
+ "stratum": "declined",
+ "weight": 1.5,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4314,
+  "title": "addons: Kannada Calendar, a Karnataka wall calendar from your Bangalore Press calendar link",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-22T16:33:45Z",
+  "head": "8501ee95359a9ab8fa0485f142a8b57c1be4067b",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -6.55,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 3568,
+  "deletions": 0,
+  "files": 43,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4314"
+ },
+ "requests": 6,
+ "log": []
+}

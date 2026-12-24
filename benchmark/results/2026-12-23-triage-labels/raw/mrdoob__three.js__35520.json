@@ -1,0 +1,34 @@
+{
+ "repo": "mrdoob/three.js",
+ "pr": 35520,
+ "head": "c4768a844041795ce92f084475ef22abdb5a4cee",
+ "stratum": "merged, other",
+ "weight": 5.2333,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 35520,
+  "title": "WebGPUBackend: Honor all MRT attachment formats in the render pipeline cache.",
+  "outcome": "merged",
+  "closed_at": "2026-11-14T09:15:58Z",
+  "head": "c4768a844041795ce92f084475ef22abdb5a4cee",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.7,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 66,
+  "deletions": 2,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/mrdoob/three.js/pull/35520"
+ },
+ "requests": 6,
+ "log": []
+}

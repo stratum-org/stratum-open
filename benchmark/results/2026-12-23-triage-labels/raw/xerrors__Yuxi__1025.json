@@ -1,0 +1,34 @@
+{
+ "repo": "xerrors/Yuxi",
+ "pr": 1025,
+ "head": "2706ecea92c2bb7aa2786ea09e1df0f5390e383a",
+ "stratum": "declined",
+ "weight": 1.0667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 1025,
+  "title": "feat: \u652f\u6301\u6280\u80fd\u3001\u5de5\u5177\u4e0e MCP \u81ea\u5b9a\u4e49\u663e\u793a\u540d",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-09-16T02:25:54Z",
+  "head": "2706ecea92c2bb7aa2786ea09e1df0f5390e383a",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -6.95,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 2790,
+  "deletions": 87,
+  "files": 54,
+  "note": "",
+  "url": "https://github.com/xerrors/Yuxi/pull/1025"
+ },
+ "requests": 26,
+ "log": []
+}

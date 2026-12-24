@@ -1,0 +1,33 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 10256,
+ "head": "beac3c07e02830a62989faef5f9ce0690b7c0e2a",
+ "stratum": "merged, other",
+ "weight": 1.0,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 10256,
+  "title": "Use London business days for Brent Last Day Financial futures expiry",
+  "outcome": "merged",
+  "closed_at": "2026-12-23T18:42:17Z",
+  "head": "beac3c07e02830a62989faef5f9ce0690b7c0e2a",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -4.09,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 179,
+  "deletions": 11,
+  "files": 6,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/10256"
+ },
+ "requests": 6,
+ "log": []
+}

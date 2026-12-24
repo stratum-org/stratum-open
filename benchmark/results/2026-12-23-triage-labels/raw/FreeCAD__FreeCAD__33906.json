@@ -1,0 +1,33 @@
+{
+ "repo": "FreeCAD/FreeCAD",
+ "pr": 33906,
+ "head": "bce070a34e77b785e1e772f1393c31423d792931",
+ "stratum": "merged, other",
+ "weight": 5.2,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 33906,
+  "title": "[ BIM ]: Main - Update SPDX / Copyright",
+  "outcome": "merged",
+  "closed_at": "2026-10-28T19:07:44Z",
+  "head": "bce070a34e77b785e1e772f1393c31423d792931",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -8.21,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 996,
+  "deletions": 1078,
+  "files": 54,
+  "note": "",
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/33906"
+ },
+ "requests": 26,
+ "log": []
+}

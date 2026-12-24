@@ -1,0 +1,34 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36387,
+ "head": "820120eb466ff2242d99f4c77ae6f8fa77f4bc9c",
+ "stratum": "merged, other",
+ "weight": 7.3,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36387,
+  "title": "wallet: rpc: Deprecate `encryptwallet` RPC for encrypting existing wallets.",
+  "outcome": "merged",
+  "closed_at": "2026-11-20T22:00:13Z",
+  "head": "820120eb466ff2242d99f4c77ae6f8fa77f4bc9c",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -3.44,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 165,
+  "deletions": 88,
+  "files": 19,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36387"
+ },
+ "requests": 22,
+ "log": []
+}

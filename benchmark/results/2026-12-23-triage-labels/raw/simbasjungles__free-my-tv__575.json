@@ -1,0 +1,33 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 575,
+ "head": "00697ee7eedd245af02e00a925745b778cf3546c",
+ "stratum": "merged, first",
+ "weight": 13.8,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 575,
+  "title": "Add Bluetooth settings button to home screen",
+  "outcome": "merged",
+  "closed_at": "2026-12-03T06:13:31Z",
+  "head": "00697ee7eedd245af02e00a925745b778cf3546c",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -2.68,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 8,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/575"
+ },
+ "requests": 6,
+ "log": []
+}

@@ -132,6 +132,38 @@ def test_the_code_of_a_file_in_ignore_paths_is_never_sent(gh, command):
     assert gh.replies[-1][2].startswith("It builds SQL from a string.")
 
 
+def about_dead_code(gh, comment, **finding):
+    """The prompt of a question about "Dead code", with its comment and the saved finding changed since."""
+    ctx, model = reviewed(gh, "It never runs.")
+    dead = next(c for c in gh.review_comments_ if "Dead code" in c["body"])
+    dead.update(comment)
+    summary, state = publish.current_state(gh.issue_comments(7), ctx.bot)
+    next(f for f in state.findings if f["title"] == "Dead code").update(finding)
+    summary["body"] = publish.replace_state(summary["body"], state)
+    gh.diff += "diff --git a/lib/people.py b/lib/people.py\nnew file mode 100644\n--- /dev/null\n+++ b/lib/people.py\n@@ -0,0 +1,1 @@\n+x = 1\n"
+    for path in ("app/users.py", "lib/people.py"):
+        gh.files[path, "a" * 40] = "".join(f"{path} {n}\n" for n in range(1, 60))
+    handle(ctx, *comment_event("/stratum ask why?", login="carol", inline_reply_to=dead["id"]))
+    return model.prompts[-1][1]
+
+
+def test_a_reply_to_a_comment_whose_file_moved_is_about_the_code_where_it_is_now(gh):
+    user = about_dead_code(gh, {"line": None, "original_line": 7}, path="lib/people.py", line_start=30)
+    assert "this inline comment on lib/people.py, line 30:\n<comment>\nDead code" in user
+    assert "Code around line 30 at the PR's head:" in user and "   30  lib/people.py 30" in user
+    assert user.index("## lib/people.py") < user.index("## app/users.py")  # first in the diff, so it's never cut
+
+
+def test_a_reply_to_an_outdated_comment_is_about_the_line_the_last_review_found(gh):
+    user = about_dead_code(gh, {"line": None, "original_line": 7}, line_start=30)
+    assert "this inline comment on app/users.py, line 30:" in user and "   30  app/users.py 30" in user
+
+
+def test_a_reply_to_a_comment_github_moved_since_the_review_keeps_its_line(gh):
+    user = about_dead_code(gh, {"line": 40})  # lines pushed above it, and no review of them yet
+    assert "this inline comment on app/users.py, line 40:" in user and "   40  app/users.py 40" in user
+
+
 def test_a_reply_to_someone_elses_inline_comment_is_about_that_comment(gh):
     ctx, model = reviewed(gh, "It doesn't say.")
     gh.review_comments_.append({"id": 4242, "body": "Why not use the ORM here? <!-- note -->", "path": "app/users.py", "line": 5,
@@ -275,6 +307,26 @@ def test_without_a_review_the_findings_say_none_yet(gh):
     ctx = context(gh, model)
     assert handle(ctx, *comment_event("/stratum ask why?", login="carol")) == "ask"
     assert "Findings of Stratum's review:\nNone yet." in model.prompts[-1][1]
+
+
+def test_findings_that_arent_shown_take_no_room_in_the_prompt(gh):
+    ctx, model = reviewed(gh, "Fine.")
+    summary, state = publish.current_state(gh.issue_comments(7), ctx.bot)
+    shown = [f["title"] for f in state.findings]
+    hidden = [{**state.findings[0], "title": f"Hidden {n}", "covered": True} for n in range(commands.MAX_ASK_FINDINGS)]
+    many = [{**state.findings[0], "title": f"More {n}"} for n in range(commands.MAX_ASK_FINDINGS)]
+    state.findings = hidden + state.findings + many
+    summary["body"] = publish.replace_state(summary["body"], state)
+    handle(ctx, *comment_event("/stratum ask why?", login="carol"))
+    listed = model.prompts[-1][1].split("Findings of Stratum's review:\n")[1].split("\n\n")[0].split("\n")
+    assert len(listed) == commands.MAX_ASK_FINDINGS and [line.split(" ", 3)[3] for line in listed[:len(shown)]] == shown
+
+
+def test_a_templates_hidden_comments_dont_push_the_authors_words_out(gh):
+    gh.pulls[7]["body"] = "<!--\n" + "Read the contributing guide before you send this.\n" * 50 + "-->\nAdds the import. Shows `<!--` and `-->` as text."
+    model = FakeModel("Fine.")
+    handle(context(gh, model), *comment_event("/stratum ask why?", login="carol"))
+    assert "PR description:\nAdds the import. Shows `<!--` and `-->` as text.\n" in model.prompts[-1][1]
 
 
 def test_the_diff_is_cut_to_the_models_context(gh):

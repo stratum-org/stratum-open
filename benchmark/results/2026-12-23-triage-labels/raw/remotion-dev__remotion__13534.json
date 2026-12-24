@@ -1,0 +1,34 @@
+{
+ "repo": "remotion-dev/remotion",
+ "pr": 13534,
+ "head": "c10e1b813163c560b664ddd6bf41ec7b6f2e5467",
+ "stratum": "merged, other",
+ "weight": 2.3667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 13534,
+  "title": "`@remotion/web-renderer`: Fix `canRenderMediaOnWeb()` for audio-only output without WebGL",
+  "outcome": "merged",
+  "closed_at": "2026-11-25T09:49:22Z",
+  "head": "c10e1b813163c560b664ddd6bf41ec7b6f2e5467",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.7,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 66,
+  "deletions": 2,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/remotion-dev/remotion/pull/13534"
+ },
+ "requests": 6,
+ "log": []
+}

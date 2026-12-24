@@ -1,0 +1,35 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 283,
+ "head": "514b4714b36e3237d5e6f19e63296efac481f87b",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 283,
+  "title": "For OnePlus TV - Q Series",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-25T17:23:01Z",
+  "head": "514b4714b36e3237d5e6f19e63296efac481f87b",
+  "key": "low_effort",
+  "reasons": [
+   "The description is empty or only a few words.",
+   "No linked issue.",
+   "Code changed with no test changes."
+  ],
+  "evidence": [],
+  "score": -8.68,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 2332,
+  "deletions": 126,
+  "files": 31,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/283"
+ },
+ "requests": 6,
+ "log": []
+}

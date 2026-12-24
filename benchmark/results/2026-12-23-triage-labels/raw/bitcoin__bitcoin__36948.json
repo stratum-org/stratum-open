@@ -1,0 +1,37 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36948,
+ "head": "1158797e8829e4e26478358dcd7ddcd9d93d7f02",
+ "stratum": "merged, first",
+ "weight": 1.2,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 36948,
+  "title": "indexes: Save progress on early flushes",
+  "outcome": "merged",
+  "closed_at": "2026-12-08T09:45:49Z",
+  "head": "1158797e8829e4e26478358dcd7ddcd9d93d7f02",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #36939.",
+   "Changes tests."
+  ],
+  "score": -0.19,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   36939
+  ],
+  "additions": 45,
+  "deletions": 27,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36948"
+ },
+ "requests": 6,
+ "log": []
+}

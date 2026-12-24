@@ -1,0 +1,36 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 407,
+ "head": "30d8fc10d77e5a03ef99d0434ce995a9df78afa1",
+ "stratum": "merged, other",
+ "weight": 2.4667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 407,
+  "title": "LG: Watch from the screensaver opens Nuvio when Open picks in is set to it",
+  "outcome": "merged",
+  "closed_at": "2026-10-31T03:43:34Z",
+  "head": "30d8fc10d77e5a03ef99d0434ce995a9df78afa1",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #406."
+  ],
+  "score": -0.84,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   406
+  ],
+  "additions": 15,
+  "deletions": 8,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/407"
+ },
+ "requests": 6,
+ "log": []
+}

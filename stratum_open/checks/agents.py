@@ -73,8 +73,12 @@ def instruction_file(path: str) -> bool:
 # ── invisible characters ─────────────────────────────────────────────────
 
 _BIDI = set(range(0x202A, 0x202F)) | set(range(0x2066, 0x206A))
+# Git and GitHub end a line only at "\n". Python also ends one at a carriage return, JavaScript there and at U+2028 and
+# U+2029, and C# and YAML at U+0085 too, so what looks like the rest of a comment can be code that runs.
+_LINE_ENDS = {0x0D: "CARRIAGE RETURN", 0x85: "NEXT LINE", 0x2028: "LINE SEPARATOR", 0x2029: "PARAGRAPH SEPARATOR"}
 _ZERO_WIDTH = {0x200B, 0x200C, 0x200D}
-_WORD_JOINER = 0x2060
+_SELECTORS = set(range(0xFE00, 0xFE10)) | set(range(0xE0100, 0xE01F0))  # each picks how the character before it looks
+_BLANK = {0x2060, 0x115F, 0x1160, 0x3164, 0xFFA0}  # the word joiner, and Hangul letters that show nothing and can name a variable
 _BOM = 0xFEFF
 _TAGS = range(0xE0000, 0xE0080)
 _PER_FILE = 3  # findings per file; the last one lists the remaining lines
@@ -113,28 +117,36 @@ def check_hidden_unicode(files: list[FileDiff]) -> list[Finding]:
 def hidden_characters(text: str, first_line: bool = False) -> list[str]:
     """The invisible characters in a line, in order. A single zero-width
     joiner or space between two non-ASCII characters is left out: emoji
-    sequences and scripts like Persian and the Indic ones need it there."""
+    sequences and scripts like Persian and the Indic ones need it there. So is
+    one variation selector after such a character (an emoji, say), or in a keycap."""
     found = []
     for index, char in enumerate(text):
         code = ord(char)
         if code == _BOM:
             if not (first_line and index == 0):
                 found.append(char)
-        elif code in _BIDI or code == _WORD_JOINER or code in _TAGS:
+        elif code in _BIDI or code in _LINE_ENDS or code in _BLANK or code in _TAGS:
             found.append(char)
-        elif code in _ZERO_WIDTH:
+        elif code in _ZERO_WIDTH or code in _SELECTORS:
             before = text[index - 1] if index else " "
             after = text[index + 1] if index + 1 < len(text) else " "
-            if before.isascii() or after.isascii() or ord(before) in _ZERO_WIDTH or ord(after) in _ZERO_WIDTH:
+            if code in _SELECTORS:
+                needed = after == "\u20e3" or not before.isascii() and ord(before) not in _SELECTORS
+            else:
+                needed = not (before.isascii() or after.isascii() or ord(after) in _ZERO_WIDTH)
+            if not needed or ord(before) in _ZERO_WIDTH:
                 found.append(char)
     return found
 
 
 def _describe(found: list[str]) -> str:
     tags = sum(1 for char in found if ord(char) in _TAGS)
+    selectors = sum(1 for char in found if ord(char) in _SELECTORS)
     names = []
-    for char in dict.fromkeys(char for char in found if ord(char) not in _TAGS):
-        names.append(f"U+{ord(char):04X} {unicodedata.name(char, '')}".strip())
+    for char in dict.fromkeys(char for char in found if ord(char) not in _TAGS and ord(char) not in _SELECTORS):
+        names.append(f"U+{ord(char):04X} {_LINE_ENDS.get(ord(char)) or unicodedata.name(char, '')}".strip())
     if tags:
         names.append(f"{count(tags, 'Unicode tag character')} (U+E0000–U+E007F), which can spell out hidden text")
+    if selectors:
+        names.append(f"{count(selectors, 'variation selector')} (U+FE00–U+FE0F, U+E0100–U+E01EF), which can spell out hidden text")
     return ", ".join(names)

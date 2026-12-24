@@ -1,0 +1,35 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36728,
+ "head": "fc6fcd57bf756215269ec375e19b433f63cdad8a",
+ "stratum": "declined",
+ "weight": 1.5667,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 36728,
+  "title": "test: check GetTotalBumpFees with a group discount",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-02T11:30:24Z",
+  "head": "fc6fcd57bf756215269ec375e19b433f63cdad8a",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -0.34,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 2,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36728"
+ },
+ "requests": 6,
+ "log": []
+}

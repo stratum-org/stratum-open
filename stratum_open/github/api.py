@@ -10,6 +10,7 @@ import base64
 import re
 import sys
 import time
+from datetime import datetime, timedelta
 from itertools import islice
 from typing import Any, Callable, Iterator
 
@@ -24,9 +25,10 @@ TIMEOUT = 30  # seconds, per call
 RETRIES = 2  # extra tries on 5xx and rate limits
 WRITE = {"admin", "write"}  # the permission() roles with write access
 _NEXT = re.compile(r'<([^>]+)>;\s*rel="next"')
-_COMMENTS = "pageInfo{hasNextPage endCursor} nodes{databaseId body author{login __typename}}"  # a page of a PR's comments, in GraphQL
+_COMMENTS = "pageInfo{hasNextPage endCursor} nodes{databaseId body createdAt author{login __typename}}"  # a page of a PR's comments, in GraphQL
 EMPTY_FILE = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"  # git's hash of a file with nothing in it
 PULL_PAGES = (50, 10)  # open PRs a query asks for, with their comments; the next size after GitHub gives up on one
+MERGEABLE_WAIT = 5  # seconds GitHub gets to work out which open PRs conflict, before it's asked again
 
 
 class GitHubError(Exception):
@@ -99,12 +101,12 @@ class GitHub:
             match = _NEXT.search(response.headers.get("Link", ""))
             url, params = (match.group(1), None) if match else (None, None)
 
-    def graphql(self, query: str, *, optional: str = "", **variables) -> dict:
-        """The answer's data. An error raises, except one about the `optional` field alone, which comes back null."""
+    def graphql(self, query: str, *, optional: tuple[str, ...] = (), **variables) -> dict:
+        """The answer's data. An error raises, except one about an `optional` field alone, which comes back null."""
         data = self.request("POST", "/graphql", json={"query": query, "variables": variables})
         if not isinstance(data, dict):
             raise GitHubError(200, "GraphQL answered with something that isn't an object")
-        errors = [e for e in data.get("errors") or [] if not (optional and isinstance(e, dict) and optional in (e.get("path") or []))]
+        errors = [e for e in data.get("errors") or [] if not (isinstance(e, dict) and set(optional) & set(e.get("path") or []))]
         if errors:
             raise GitHubError(200, "; ".join(e.get("message", "") for e in errors if isinstance(e, dict)))
         return data.get("data") or {}
@@ -153,13 +155,24 @@ class GitHub:
         return list(self.paginate(f"{self._r}/pulls", state="open"))
 
     def open_pulls_with_comments(self, limit: int) -> list[dict]:
-        """The newest `limit` open PRs, drafts included, newest first as
-        `/pulls` lists them, each with its "comments" in `issue_comments`'
-        shape. A PR has only what the triage queue reads: "number", "title",
-        "draft", "user" and "linked_issues", the issues of this repository it
-        closes. One GraphQL query per 50 PRs, and one more for each further
-        100 comments on a PR with more than 100: 1 point of GitHub's GraphQL
-        rate limit each, and no REST calls.
+        """The newest `limit` open, non-draft PRs, newest first as `/pulls`
+        lists them, each with its "comments" in `issue_comments`' shape. A PR
+        has only what the triage queue reads: "number", "title", "draft",
+        "user", "linked_issues", the issues of this repository it closes,
+        "done", whether each issue it closes was closed as completed after
+        the PR was opened, "mergeable" as GraphQL gives it, "open_threads",
+        whether one of its last 20 review threads is neither resolved nor
+        outdated, and "reviews", the last approval or request for changes of
+        each reviewer with write access. "on_head" is whether that was of the
+        PR's newest commit: GitHub moves a review to it when a push leaves the
+        PR's diff as it was, such as a merge of the base branch. "open_threads"
+        and "reviews" are None when they can't be read.
+
+        One GraphQL query per 50 PRs (drafts skipped without reading extra
+        comment pages), 2 points of GitHub's GraphQL rate limit each. One
+        more, 1 point, for each further 100 comments on a PR with more than
+        100, and one when GitHub hadn't worked out yet which PRs conflict. No
+        REST calls.
 
         GitHub gives up on a query after 10 seconds, and 50 PRs with long
         comment threads can take longer. So a page it gives up on is asked
@@ -167,17 +180,21 @@ class GitHub:
         the same cursor: the order and the limit stay the same."""
         owner, name = self.repo.split("/", 1)
         pulls: list[dict] = []
-        cursor, sizes = None, list(PULL_PAGES)
+        cursor, sizes, drafts = None, list(PULL_PAGES), False
         while len(pulls) < limit:
             try:
                 data = self.graphql(
                     "query($owner:String!,$name:String!,$first:Int!,$cursor:String){repository(owner:$owner,name:$name)"
                     "{pullRequests(states:OPEN,first:$first,after:$cursor,orderBy:{field:CREATED_AT,direction:DESC})"
-                    "{pageInfo{hasNextPage endCursor} nodes{number title isDraft author{login __typename}"
-                    "closingIssuesReferences(first:10){nodes{number repository{nameWithOwner}}}"
+                    "{pageInfo{hasNextPage endCursor} nodes{number title isDraft createdAt author{login __typename}"
+                    "closingIssuesReferences(first:10){nodes{number stateReason closedAt repository{nameWithOwner}}}"
+                    "headRefOid mergeable reviewThreads(last:20){nodes{isResolved isOutdated}}"
+                    "latestOpinionatedReviews(first:100,writersOnly:true){nodes{state submittedAt author{login __typename} commit{oid}}}"
                     "comments(first:100){" + _COMMENTS + "}}}}}",
-                    optional="closingIssuesReferences",  # an issue the token can't read mustn't cost the queue
-                    owner=owner, name=name, first=min(sizes[0], limit - len(pulls)), cursor=cursor,
+                    # An issue or a review the token can't read mustn't cost the queue.
+                    optional=("closingIssuesReferences", "reviewThreads", "latestOpinionatedReviews"),
+                    # Once any draft is seen, keep full page size so runs of drafts don't degrade into 1-PR queries.
+                    owner=owner, name=name, first=min(sizes[0], limit if drafts else limit - len(pulls)), cursor=cursor,
                 )
             except GitHubError as exc:
                 # A timeout is a GraphQL error (200) or the gateway's 502/504; a refusal or a rate limit isn't one.
@@ -188,25 +205,62 @@ class GitHub:
                 sizes.pop(0)
                 continue
             page = (data.get("repository") or {}).get("pullRequests") or {}
-            for node in page.get("nodes") or []:
-                if isinstance(node, dict) and isinstance(node.get("number"), int):
-                    author = node.get("author")
-                    pulls.append({"number": node["number"], "title": node.get("title") or "", "draft": bool(node.get("isDraft")),
-                                  "user": {"login": _login(author)} if author else None,
-                                  "linked_issues": _numbers(node.get("closingIssuesReferences"), self.repo),
-                                  "comments": self._all_comments(node["number"], node.get("comments") or {})})
+            nodes = page.get("nodes") or []
+            for node in nodes:
+                if not isinstance(node, dict) or not isinstance(node.get("number"), int):
+                    continue
+                if node.get("isDraft"):
+                    drafts = True
+                    continue
+                author = node.get("author")
+                closes = (node.get("closingIssuesReferences") or {}).get("nodes") or []
+                threads, reviews = ((node.get(name) or {}).get("nodes") for name in ("reviewThreads", "latestOpinionatedReviews"))
+                pulls.append({"number": node["number"], "title": node.get("title") or "", "draft": False,
+                              "user": {"login": _login(author)} if author else None,
+                              "linked_issues": _numbers(node.get("closingIssuesReferences"), self.repo),
+                              "done": bool(closes) and all(i and i.get("stateReason") == "COMPLETED" and (i["closedAt"] or "") > node["createdAt"]
+                                                          for i in closes),
+                              "mergeable": node.get("mergeable"),
+                              "open_threads": None if threads is None or None in threads else any(
+                                  not t["isResolved"] and not t["isOutdated"] for t in threads),
+                              "reviews": None if reviews is None or None in reviews else [
+                                  {"state": r["state"], "submitted_at": r["submittedAt"] or "", "user": {"login": _login(r["author"])},
+                                   "on_head": (r["commit"] or {}).get("oid") == node["headRefOid"]} for r in reviews],
+                              "comments": self._all_comments(node["number"], node.get("comments") or {})})
+                if len(pulls) >= limit:
+                    break
             info = page.get("pageInfo") or {}
-            if not info.get("hasNextPage") or not info.get("endCursor"):
+            if not nodes or not info.get("hasNextPage") or not info.get("endCursor"):
                 break
             cursor = info["endCursor"]
+        self._ask_mergeable_again([p for p in pulls if p["mergeable"] == "UNKNOWN"])
         return pulls[:limit]
+
+    def _ask_mergeable_again(self, pulls: list[dict]) -> None:
+        """GitHub works out whether a PR conflicts only once it's asked, and
+        forgets it for every open PR when the base branch moves, as it does
+        just before most rebuilds. One it still doesn't know stays UNKNOWN."""
+        if not pulls:
+            return
+        time.sleep(MERGEABLE_WAIT)
+        owner, name = self.repo.split("/", 1)
+        try:
+            data = self.graphql("query($owner:String!,$name:String!){repository(owner:$owner,name:$name){"
+                                + " ".join(f"p{p['number']}:pullRequest(number:{p['number']}){{mergeable}}" for p in pulls) + "}}",
+                                owner=owner, name=name)
+        except (GitHubError, requests.RequestException) as exc:
+            self.log(f"GitHub didn't say which open PRs conflict ({exc}), so the queue doesn't either.")
+            return
+        for pull in pulls:
+            pull["mergeable"] = ((data.get("repository") or {}).get(f"p{pull['number']}") or {}).get("mergeable")
 
     def _all_comments(self, number: int, page: dict) -> list[dict]:
         """A PR's comments, from the first page of them a query brought on."""
         owner, name = self.repo.split("/", 1)
         comments: list[dict] = []
         while True:
-            comments += [{"id": c.get("databaseId"), "body": c.get("body") or "", "user": {"login": _login(c.get("author"))}}
+            comments += [{"id": c.get("databaseId"), "body": c.get("body") or "", "created_at": c.get("createdAt") or "",
+                          "user": {"login": _login(c.get("author"))}}
                          for c in page.get("nodes") or [] if isinstance(c, dict)]
             info = page.get("pageInfo") or {}
             if not info.get("hasNextPage") or not info.get("endCursor"):
@@ -306,14 +360,15 @@ class GitHub:
     def ci_state(self, sha: str, *, ignore: set[str]) -> CI:
         """What the commit's checks, statuses and `pull_request` workflow
         runs say: failed when one failed, held when a workflow waits for a
-        maintainer's approval, pending while one runs, none when there are
-        none or every job was skipped, else passed. Stratum's own checks
-        (`ignore`, by name) and workflow don't count, nor does a cancelled
-        run when a later one has its name."""
-        runs = [r for r in self.paginate(f"{self._r}/commits/{sha}/check-runs") if r.get("name") not in ignore]
+        maintainer's approval or never got it, pending while one runs, none
+        when there are none or every job was skipped, else passed. Stratum's
+        own checks (`ignore`, by name) and workflow don't count, nor does a
+        cancelled or failed run that a later one of the same workflow replaced."""
+        checks = list(self.paginate(f"{self._r}/commits/{sha}/check-runs"))
+        runs = [r for r in checks if r.get("name") not in ignore]
         status = self.get(f"{self._r}/commits/{sha}/status")
         # The statuses come 30 to a page; `state` sums them all up. With none it says pending, which isn't one running.
-        return _ci_verdict(runs, [status.get("state")] if status.get("statuses") else [], lambda: self._held(sha))
+        return _ci_verdict(runs, [status.get("state")] if status.get("statuses") else [], lambda event: self._workflows(sha, event, checks))
 
     def ci_state_at(self, sha: str, when: str, *, ignore: set[str]) -> CI:
         """`ci_state` as it stood at `when`, a time as GitHub writes one: of
@@ -324,7 +379,8 @@ class GitHub:
         a workflow approved afterwards: its first attempt is still held."""
         # GitHub writes every time the same way (2026-01-31T12:00:00Z), so they compare as text.
         latest: dict[tuple, dict] = {}
-        for run in self.paginate(f"{self._r}/commits/{sha}/check-runs", filter="all"):
+        checks = list(self.paginate(f"{self._r}/commits/{sha}/check-runs", filter="all"))
+        for run in checks:
             key = ((run.get("check_suite") or {}).get("id"), run.get("name"))  # a job run again keeps both
             started = run.get("started_at") or ""
             if run.get("name") not in ignore and started <= when and started >= (latest.get(key, {}).get("started_at") or ""):
@@ -335,36 +391,37 @@ class GitHub:
         for status in self.paginate(f"{self._r}/commits/{sha}/statuses"):  # newest first
             if (status.get("created_at") or "") <= when:
                 states.setdefault(status.get("context") or "", status.get("state") or "")
-        return _ci_verdict(runs, list(states.values()), lambda: self._held(sha, when=when))
+        return _ci_verdict(runs, list(states.values()), lambda event: self._workflows(sha, event, checks, when=when))
 
-    def _held(self, sha: str, *, when: str | None = None) -> bool:
-        """Whether a `pull_request` workflow on the commit waits for a
-        maintainer to approve it, as GitHub has a first-time contributor's
-        fork PR wait. Such a run makes no check runs, so only the workflow
-        runs show it. Of each workflow the last run counts (created by
-        `when`, if given). Stratum's own workflow runs on
-        `pull_request_target`, which GitHub never holds, so the event leaves
-        it out.
+    def _workflows(self, sha: str, event: str | None, checks: list[dict], *, when: str | None = None) -> tuple[bool, dict]:
+        """Whether an `event` workflow on the commit (any, if None) waits
+        for a maintainer to approve it, as GitHub has a first-time
+        contributor's fork PR wait, and the event and workflow of each check
+        suite. A run that waits makes no check runs, so only the workflow runs
+        show it. Of each workflow the last run counts (created by `when`, if
+        given). Stratum's own workflow runs on `pull_request_target`, which
+        GitHub never holds, so `pull_request` leaves it out.
 
         Listing the runs takes `actions: read` on a private repo. Without it
         the answer is the checks' alone, as before, and a line says why. A
         rate limit is raised, as on any other read."""
         try:
-            found = list(self.paginate(f"{self._r}/actions/runs", head_sha=sha, event="pull_request"))
+            found = list(self.paginate(f"{self._r}/actions/runs", head_sha=sha, event=event))
         except GitHubError as exc:
             if exc.status not in (403, 404) or exc.rate_limited:
                 raise
             self.log(f"Couldn't list the workflow runs (GitHub answered {exc.status}), so CI waiting for a maintainer's "
                      "approval can't be told from CI that passed. The workflow's token needs `actions: read`.")
-            return False
+            return False, {}
         last: dict[object, dict] = {}
+        workflow = {}
         for run in found:
             created = run.get("created_at") or ""
-            key = run.get("workflow_id") or run.get("path") or run.get("name")
+            key = workflow[run.get("check_suite_id")] = run.get("event"), run.get("workflow_id") or run.get("path") or run.get("name")
             if (when is None or created <= when) and (
                     key not in last or (created, run.get("id") or 0) >= (last[key].get("created_at") or "", last[key].get("id") or 0)):
                 last[key] = run
-        return any(self._attempt_at(run, when).get("conclusion") == "action_required" for run in last.values())
+        return any(_held(self._attempt_at(run, when), checks, when) for run in last.values()), workflow
 
     def _attempt_at(self, run: dict, when: str | None) -> dict:
         """The attempt of a workflow run that stood at `when`. Approving a held
@@ -502,6 +559,10 @@ class GitHub:
             "name": name, "head_sha": head_sha, "status": "in_progress", "output": {"title": title[:255], "summary": summary[:65000]},
         })
 
+    def check_failed(self, sha: str, name: str) -> bool:
+        """Whether the commit has a failing check run with this name."""
+        return any(run.get("conclusion") == "failure" for run in self.paginate(f"{self._r}/commits/{sha}/check-runs", check_name=name))
+
     def check_run_output(self, run_id: int) -> dict:
         return (self.request("GET", f"{self._r}/check-runs/{run_id}", ok404=True) or {}).get("output") or {}
 
@@ -530,26 +591,71 @@ class GitHub:
         return self.request("PATCH", f"{self._r}/issues/{number}", json={"body": body})
 
 
-def _ci_verdict(runs: list[dict], states: list[str | None], held: Callable[[], bool]) -> CI:
-    """A failure counts first, whatever else is held or running, so `held`
-    (which reads the workflow runs) is asked only when nothing failed: a
-    failing PR costs no request, and a read that fails can't lose it."""
-    # With `cancel-in-progress`, a newer run of a workflow cancels the one before it, and the commit keeps both. So a
-    # cancelled run counts only when no other run of that name started after it (or in the same second, or is queued).
-    runs = [r for r in runs if r.get("conclusion") != "cancelled" or not any(
-        o.get("name") == r.get("name") and o.get("conclusion") != "cancelled"
-        and (not o.get("started_at") or o["started_at"] >= (r.get("started_at") or "")) for o in runs)]
-    if any(r.get("conclusion") in ("failure", "timed_out", "cancelled", "action_required") for r in runs) or any(
-        s in ("failure", "error") for s in states
-    ):
+_FAILED = ("failure", "timed_out", "cancelled", "action_required")
+
+
+def _held(run: dict, checks: list[dict], when: str | None) -> bool:
+    """Whether a workflow run waited for approval at `when` (now, if None), or
+    had waited in vain. GitHub ends a run nobody approved as failed when its
+    PR closes, or else after 30 days, and now and then before. It never had a
+    job, which a failure leaves among the commit's `checks`. A run GitHub
+    can't start, as when the workflow file is broken, has none either, but
+    fails within two minutes. The check suite can't tell: GitHub puts checks
+    made through its API, such as Stratum's own, in any suite of the commit."""
+    if run.get("conclusion") == "action_required":
+        return True
+    if run.get("conclusion") != "failure" or any(f"/actions/runs/{run['id']}/job/" in (check.get("html_url") or "") for check in checks):
+        return False
+    lasted = datetime.fromisoformat(run["updated_at"]) - datetime.fromisoformat(run["created_at"])
+    # GitHub moves `updated_at` months later, and a broken file, whose run is named by its path, then seems to have waited too.
+    if lasted > timedelta(days=31) and run.get("name") == run.get("path"):
+        return False
+    return bool(when) and run["updated_at"] >= when or lasted > timedelta(minutes=5)
+
+
+def _ci_verdict(runs: list[dict], states: list[str | None], workflows: Callable[[str | None], tuple[bool, dict]]) -> CI:
+    """A failure counts first, whatever else is held or running, so `workflows`
+    (which reads the workflow runs) is asked only when nothing failed, or when
+    a newer run may have replaced what did: any other failing PR costs no
+    request, and a read that fails can't lose it."""
+    if any(r.get("conclusion") in _FAILED for r in _current(runs, None)) or any(s in ("failure", "error") for s in states):
         return CI.FAILED
-    if held():
+    held, workflow = workflows("pull_request")
+    current = _current(runs, workflow)
+    if any(r.get("conclusion") in _FAILED and (r.get("check_suite") or {}).get("id") not in workflow for r in current):
+        # Not a `pull_request` run's: a check of the PR's title, say, runs on `pull_request_target`, and may have run again too.
+        current = _current(current, workflows(None)[1])
+    if any(r.get("conclusion") in _FAILED for r in current):
+        return CI.FAILED
+    if held:
         return CI.HELD
-    if not states and all(r.get("conclusion") == "skipped" for r in runs):
+    if not states and all(r.get("conclusion") == "skipped" for r in current):
         return CI.NONE
-    if any(r.get("status") != "completed" for r in runs) or any(s == "pending" for s in states):
+    if any(r.get("status") != "completed" for r in current) or any(s == "pending" for s in states):
         return CI.PENDING
     return CI.PASSED
+
+
+def _current(runs: list[dict], workflow: dict | None) -> list[dict]:
+    """`runs` without the cancelled and failed ones that a newer run replaced.
+    With `cancel-in-progress`, a newer run of a workflow cancels the one
+    before it, and closing and reopening a PR runs a failed one again; the
+    commit keeps both. So such a run counts only when no other run of that
+    name started after it (or in the same second, or is queued). One of
+    another workflow replaces nothing: `workflow` has each check suite's, as
+    far as it's known, or is None before it's read."""
+    def replaced(old: dict, new: dict) -> bool:
+        if new.get("name") != old.get("name") or new.get("conclusion") in _FAILED or (
+                new.get("started_at") and new["started_at"] < (old.get("started_at") or "")):
+            return False
+        suites = {(r.get("check_suite") or {}).get("id") for r in (old, new)}
+        known = {(workflow or {}).get(suite) for suite in suites}
+        if old["conclusion"] == "cancelled":
+            return len(known - {None}) < 2
+        # A failure still counts unless the same workflow, known to be, ran the job again and didn't skip it.
+        return new.get("conclusion") != "skipped" and len(suites) == 2 and (workflow is None or len(known) == 1 and None not in known)
+
+    return [r for r in runs if r.get("conclusion") not in _FAILED or not any(replaced(r, o) for o in runs)]
 
 
 def _repository(node: dict) -> str:

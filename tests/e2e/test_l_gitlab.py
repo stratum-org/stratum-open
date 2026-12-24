@@ -177,6 +177,14 @@ def test_triage_labels_and_status_off(gl, fake_model):
     assert gl.requests_to("GET", r"/merge_requests/7/closes_issues$")
 
 
+def test_an_mr_without_a_required_section_needs_work(gl, fake_model):
+    gl.add_mr(7, diff=DIFF, description="Adds a thing.\n\n## AI disclosure\n\nNone used.\n")
+    gl.set_policy('triage:\n  enabled: true\n  require_sections: ["AI disclosure", "How was it tested"]\n')
+    assert ci.main(env_for(gl, fake_model)) == 0
+    assert gl.mrs[7]["labels"] == ["triage: needs work"]
+    assert "- The description doesn't have every section this project asks for: add `How was it tested`.\n" in gl.summary_notes(7)[0]["body"]
+
+
 def test_the_summary_names_the_other_open_mrs_that_close_its_issues(gl, fake_model):
     for iid, closes, state in ((4, [3], "merged"), (7, [3, 5], "opened"), (9, [3], "opened")):
         gl.add_mr(iid, diff=DIFF, state=state)
@@ -373,6 +381,20 @@ def test_a_finding_stays_while_gitlab_leaves_out_its_files_diff(gl, fake_model, 
     assert seen[2] == (["triage: ready"], "success", True)
 
 
+def test_a_finding_stays_while_its_check_cant_read_the_file(gl, fake_model):
+    lines, seen = ["import pickle", "def load(data):", "    return pickle.loads(data)"], []
+    gl.add_mr(7, diff=diffs.added("app/run.py", lines))
+    for n, more in enumerate(([], ["def ("], ["def ("])):
+        text = [*lines, *more] if n < 2 else ["import json", *more]
+        gl.move_head(7, head := str(n) * 40, diffs.added("app/run.py", text))
+        gl.files[("app/run.py", head)] = "\n".join(text) + "\n"
+        assert ci.main(env_for(gl, fake_model)) == 0
+        [thread] = gl.threads(7)
+        seen.append(("`bandit/B301 in app/run.py`" in gl.summary_notes(7)[0]["body"], thread["notes"][0]["body"]))
+    assert [kept for kept, _ in seen] == [False, True, False]
+    assert publish.RESOLVED_MARKER not in seen[1][1] and "Resolved: the code this was about has changed." in seen[2][1]
+
+
 def test_an_empty_file_is_not_a_binary_one_so_emptying_it_clears_its_finding(gl, fake_model):
     gl.set_policy("triage:\n  enabled: true\n")
     gl.add_mr(7, diff=diffs.added("app/run.py", ["def run(x):", "    return eval(x)"]))
@@ -518,6 +540,42 @@ def test_ci_state_ignores_stratums_own_job_and_allowed_failures(gl):
     assert all(r["query"]["ref"] == [ref] for r in gl.requests_to("GET", r"/statuses$"))
 
 
+def test_a_job_that_a_newer_pipeline_ran_again_counts_as_it_stands_there(gl):
+    # "Run pipeline" on the MR starts a second pipeline on the same commit and ref, and GitLab lists the jobs of both.
+    gl.add_mr(7, diff=DIFF)
+    api = client(gl)
+    api.pull(7)
+
+    def ci(*jobs, **more):
+        gl.statuses[HEAD] = [{"id": n, "pipeline_id": pipeline, "name": name, "status": status, "ref": "refs/merge-requests/7/head", **more}
+                             for n, (pipeline, name, status) in enumerate(jobs, 1)]
+        return api.ci_state(HEAD, ignore={"stratum"})
+
+    failed, passed = (1, "tests", "failed"), (2, "tests", "success")
+    assert ci(failed, passed) == ci((1, "tests", "canceled"), passed) == CI.PASSED
+    assert ci(failed, passed, pipeline_id=None) == CI.PASSED  # an older GitLab doesn't say which pipeline: the later job
+    assert ci(failed, (2, "tests", "running")) == CI.PENDING
+    assert ci(passed, failed) == CI.PASSED  # retried in the older pipeline: the newer one is the MR's, as on its page
+    # Nothing replaced these: the newer pipeline failed too, didn't run the job, or has no job (or external status) of that name.
+    assert ci((1, "tests", "success"), (2, "tests", "failed")) == CI.FAILED
+    assert ci(failed, (2, "tests", "skipped"), (2, "lint", "success")) == ci(failed, (2, "tests", "manual"), (2, "lint", "success")) == CI.FAILED
+    assert ci((1, "jenkins", "failed"), passed) == CI.FAILED
+
+
+@pytest.mark.parametrize("jobs, expected", [
+    ({"tests": "skipped"}, CI.NONE),
+    ({"tests": "manual"}, CI.NONE),  # waits for someone to start it
+    ({"tests": "manual", "deploy": "skipped"}, CI.NONE),
+    ({"tests": "success", "deploy": "manual"}, CI.PASSED),
+    ({"tests": "manual", "lint": "pending"}, CI.PENDING),
+    ({"tests": "failed", "deploy": "skipped"}, CI.FAILED),
+])
+def test_ci_whose_jobs_were_all_skipped_or_never_started_isnt_a_pass(gl, jobs, expected):
+    gl.add_mr(7, diff=DIFF)
+    gl.statuses[HEAD] = [{"name": name, "status": status} for name, status in {"stratum": "running", **jobs}.items()]
+    assert client(gl).ci_state(HEAD, ignore={"stratum"}) == expected
+
+
 def test_file_text_and_size_limit(gl):
     gl.files[("src/a b.py", HEAD)] = "x = 'é'\n"
     api = client(gl)
@@ -607,10 +665,11 @@ def test_with_statuses_off_nothing_is_started(gl):
 
 def test_early_checks_is_off_on_gitlab_and_says_so(gl, fake_model):
     gl.add_mr(7, diff=DIFF)
-    gl.set_policy("review:\n  early_checks: true\n  learn_from_history: true\n")
+    gl.set_policy("review:\n  early_checks: true\n  learn_from_history: true\ntriage:\n  overlapping_prs: true\n")
     assert ci.main(env_for(gl, fake_model)) == 0
     body = gl.summary_notes(7)[0]["body"]
     assert "review.early_checks isn't run on GitLab yet" in body and "review.learn_from_history isn't read on GitLab yet" in body
+    assert "triage.overlapping_prs does nothing on GitLab" in body and publish.State.decode(body).triage["lines"] == ""
     assert [state for _, state in gl.status_history] == ["success"]  # posted once, never left running
 
 

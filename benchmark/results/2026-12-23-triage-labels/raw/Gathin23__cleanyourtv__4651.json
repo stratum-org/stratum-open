@@ -1,0 +1,33 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4651,
+ "head": "20d8b27cd781dccd59fd96b3a7afd1ed634c3e5c",
+ "stratum": "merged, first",
+ "weight": 8.6,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4651,
+  "title": "Troubleshooting: Sony TV app crashing on the broadcast keys with debug_view_attributes on",
+  "outcome": "merged",
+  "closed_at": "2026-12-01T10:39:28Z",
+  "head": "20d8b27cd781dccd59fd96b3a7afd1ed634c3e5c",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.13,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 8,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4651"
+ },
+ "requests": 6,
+ "log": []
+}

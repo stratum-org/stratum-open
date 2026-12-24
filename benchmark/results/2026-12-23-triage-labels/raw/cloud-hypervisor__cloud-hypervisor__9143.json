@@ -1,0 +1,33 @@
+{
+ "repo": "cloud-hypervisor/cloud-hypervisor",
+ "pr": 9143,
+ "head": "d1d613876dc26ad01c398144631b56ec7c3e9ef6",
+ "stratum": "merged, other",
+ "weight": 6.1667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 9143,
+  "title": "hypervisor: x86: Access LapicState registers without unsafe",
+  "outcome": "merged",
+  "closed_at": "2026-10-23T09:36:12Z",
+  "head": "d1d613876dc26ad01c398144631b56ec7c3e9ef6",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.88,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 5,
+  "deletions": 38,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9143"
+ },
+ "requests": 7,
+ "log": []
+}

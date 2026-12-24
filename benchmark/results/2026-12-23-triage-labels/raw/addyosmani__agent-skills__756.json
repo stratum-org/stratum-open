@@ -1,0 +1,33 @@
+{
+ "repo": "addyosmani/agent-skills",
+ "pr": 756,
+ "head": "ed37778a450abd5da024f55b8345c6ec5f2dea20",
+ "stratum": "merged, other",
+ "weight": 3.4333,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 756,
+  "title": "fix(evals): drop command names from the skill-fired graders after #714; record the re-run",
+  "outcome": "merged",
+  "closed_at": "2026-10-31T06:36:01Z",
+  "head": "ed37778a450abd5da024f55b8345c6ec5f2dea20",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.15,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 11,
+  "deletions": 9,
+  "files": 9,
+  "note": "",
+  "url": "https://github.com/addyosmani/agent-skills/pull/756"
+ },
+ "requests": 6,
+ "log": []
+}

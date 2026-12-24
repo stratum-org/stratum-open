@@ -1,0 +1,33 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4474,
+ "head": "7afcc79012f0fd7b5343dce59af0441ac9f6495b",
+ "stratum": "merged, other",
+ "weight": 7.0667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4474,
+  "title": "examples: TCL 50C6KS and 50P7L (G09, AS24, Chile) in tcl-g09-google-tv",
+  "outcome": "merged",
+  "closed_at": "2026-11-26T17:37:27Z",
+  "head": "7afcc79012f0fd7b5343dce59af0441ac9f6495b",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -2.28,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 40,
+  "deletions": 0,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4474"
+ },
+ "requests": 6,
+ "log": []
+}

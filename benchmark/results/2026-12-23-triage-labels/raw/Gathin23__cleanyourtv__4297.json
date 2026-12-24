@@ -1,0 +1,33 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4297,
+ "head": "59312ded9f312c7e1630061357d9b2f5228a08c0",
+ "stratum": "merged, other",
+ "weight": 7.0667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 4297,
+  "title": "examples: the HY300 Pro+ list carries what a second owner measured (#4296)",
+  "outcome": "merged",
+  "closed_at": "2026-11-22T16:26:05Z",
+  "head": "59312ded9f312c7e1630061357d9b2f5228a08c0",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes."
+  ],
+  "score": -1.34,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 10,
+  "deletions": 1,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4297"
+ },
+ "requests": 6,
+ "log": []
+}

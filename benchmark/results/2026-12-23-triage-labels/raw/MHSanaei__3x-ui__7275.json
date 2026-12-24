@@ -1,0 +1,36 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 7275,
+ "head": "36bd2487da7a3e9fb09e8693a1aada7be3a69a25",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": true,
+ "unchanged": true,
+ "row": {
+  "number": 7275,
+  "title": "perf(wirecodec): bound node envelope compression memory",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-30T19:51:30Z",
+  "head": "36bd2487da7a3e9fb09e8693a1aada7be3a69a25",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "Linked to #7274.",
+   "Changes tests."
+  ],
+  "score": -1.63,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [
+   7274
+  ],
+  "additions": 120,
+  "deletions": 3,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/7275"
+ },
+ "requests": 6,
+ "log": []
+}

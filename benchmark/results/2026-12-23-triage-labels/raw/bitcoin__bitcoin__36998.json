@@ -1,0 +1,34 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36998,
+ "head": "2d8410dd633aadd9bb2d8ca4476fd1543317b766",
+ "stratum": "merged, first",
+ "weight": 1.2,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 36998,
+  "title": "fuzz: DisableNextWrite in mempool targets",
+  "outcome": "merged",
+  "closed_at": "2026-12-03T11:02:26Z",
+  "head": "2d8410dd633aadd9bb2d8ca4476fd1543317b766",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -0.55,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 13,
+  "deletions": 0,
+  "files": 3,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36998"
+ },
+ "requests": 6,
+ "log": []
+}

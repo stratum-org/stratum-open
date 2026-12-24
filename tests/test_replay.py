@@ -229,6 +229,8 @@ def test_a_test_the_pr_deletes_isnt_evidence(gh):
     ("Fixes acme/other#5, fixes #5, fixes https://github.com/Acme/Other/issues/6", "main", ["acme/other#5", 5, "acme/other#6"]),
     ("See #12; the prefix #13 stays", "main", []),
     ("<!-- fixes #99, as the template suggests -->\nA tidy-up.", "main", []),
+    ("Run `make`.\n<!-- Write `fixes #98` or fixes #99 -->\nThen `make test`.", "main", []),
+    ("A `<!--` hid the rest. Fixes #12. Only `-->` ends it.", "main", [12]),
     ("Link the issue with `Fixes #123`.\r\n\r\nFixes #12", "main", [12]),
     ("Like so:\r\n\r\n```md\r\nCloses #45\r\n\r\nCloses #46\r\n```\r\nFixes #12", "main", [12]),
     ("~~~\n```\nCloses #45\n~~~\nFixes #12\n````\n```\nCloses #46", "main", [12]),  # a fence never closed runs to the end
@@ -299,6 +301,14 @@ def test_each_pr_shows_whether_a_coding_agent_wrote_it_and_the_policy_decides_wh
     rows = replay(gh).rows
     assert [row.key for row in rows] == ["ready", "needs_human", "needs_human", "needs_work", "ready"]
     assert rows[1].reasons == [AGENT_HUMAN]
+
+
+def test_required_sections_are_looked_for_in_the_description(gh):
+    add(gh, 14, body="Fixes #3. Strips the input before parsing it.\n\n## How was it tested?\n\npytest, and by hand.\n")
+    gh.files[POLICY] = "triage:\n  require_sections: [How was it tested]\n"
+    rows = {row.number: row for row in replay(gh, state="merged").rows}
+    assert rows[14].key == "ready" and rows[11].key == "needs_work"
+    assert rows[11].reasons == ["The description doesn't have every section this project asks for: add `How was it tested`."]
 
 
 def test_state_and_last_choose_the_prs(gh):

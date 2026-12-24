@@ -1,0 +1,34 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4350,
+ "head": "b6c6a029829c1b59a6dced8e31a44db570d156d3",
+ "stratum": "merged, first",
+ "weight": 8.6,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4350,
+  "title": "addons: add Winter Cabin screensaver",
+  "outcome": "merged",
+  "closed_at": "2026-11-22T16:26:04Z",
+  "head": "b6c6a029829c1b59a6dced8e31a44db570d156d3",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -4.61,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 1106,
+  "deletions": 0,
+  "files": 21,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4350"
+ },
+ "requests": 6,
+ "log": []
+}

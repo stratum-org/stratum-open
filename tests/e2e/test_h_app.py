@@ -726,6 +726,7 @@ def test_the_app_keeps_the_triage_queue_issue(fake_github, tmp_path, monkeypatch
 
     fake_github.add_pull(7, diff=DIFF, title="Add a thing")
     fake_github.add_pull(8, diff=DIFF, title="Second")
+    fake_github.opinions[7] = [{"state": "APPROVED", "login": "erin"}]
     logs: list[str] = []
     with monkeypatch.context() as patch:  # no workers or loops: the test runs each rebuild that's due
         patch.setattr("threading.Thread.start", lambda self: None)
@@ -741,7 +742,7 @@ def test_the_app_keeps_the_triage_queue_issue(fake_github, tmp_path, monkeypatch
     assert server.rebuild_due() == ["acme/widget"]
     [queue] = fake_github.issues
     assert queue["title"] == TITLE and queue["user"]["login"] == "stratum[bot]"
-    assert "#7 Add a thing" in queue["body"] and "#8" not in queue["body"]
+    assert "#7 Add a thing · approved by a maintainer" in queue["body"] and "#8" not in queue["body"]
 
     fake_github.pulls[7]["state"] = "closed"
     call(server, pr_event(number=7, action="closed"), delivery="d-2")

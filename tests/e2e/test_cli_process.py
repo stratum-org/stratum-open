@@ -226,6 +226,20 @@ def test_action_reviews_a_pr_event(fake_github, fake_model, tmp_path):
     assert_contract(fake_github, number=7, head=HEAD, stderr=result.stderr, stdout=result.stdout)
 
 
+def test_action_sorts_a_pr_again_when_its_description_is_edited_with_no_model_up(fake_github, fake_model, tmp_path):
+    fake_github.add_pull(7, diff=DIFF.replace(SQL_LINE, "cur = 1"), body="Adds the lookup that the issue asked for.\n\n## Testing\n")
+    fake_github.set_policy("triage:\n  enabled: true\n  require_sections: [Testing]\n")
+    fake_model.queue(Response.ok(json_reply([])))
+    run_stratum(["action"], env=action_env(fake_github, fake_model, tmp_path, pr_payload()))
+    assert fake_github.labels_on(7) == ["triage: needs work"]
+    fake_github.pulls[7]["body"] += "pytest\n"
+    env = {**action_env(fake_github, fake_model, tmp_path, pr_payload("edited")), "STRATUM_MODEL_ENDPOINT": "http://127.0.0.1:9/v1"}  # Ollama isn't started
+    result = run_stratum(["action"], env=env)
+    assert result.returncode == 0 and "PR #7: re-sorted as ready" in result.stdout, result.stdout + result.stderr
+    assert fake_github.labels_on(7) == ["triage: ready"] and "Couldn't do everything" not in fake_github.summary_comments(7)[0]["body"]
+    assert_contract(fake_github, number=7, head=HEAD, stderr=result.stderr, stdout=result.stdout)
+
+
 def test_action_labels_a_coding_agents_pr(fake_github, fake_model, tmp_path):
     fake_github.add_pull(7, diff=DIFF, author="devin-ai-integration[bot]",
                          body="Adds the user lookup.\n\nLink to Devin session: https://app.devin.ai/sessions/2931bc3673eb42ce")
@@ -256,6 +270,21 @@ def test_action_with_github_failing_posts_a_neutral_check_and_one_error_line(fak
     assert_no_traceback(result.stderr, result.stdout)
     [run] = fake_github.check_runs_for(HEAD)
     assert run["status"] == "completed" and run["conclusion"] == "neutral" and run["output"]["title"] == "Stratum couldn't finish"
+
+
+@pytest.mark.parametrize("severity, after", [("critical", ["failure"]), ("high", ["neutral", "neutral"])])
+def test_action_that_fails_posts_no_neutral_check_beside_a_failing_one(fake_github, fake_model, tmp_path, severity, after):
+    """GitHub counts a neutral run as passed, so it could let the PR through where the check is required. Beside one that
+    passes it changes nothing, and that one, from an earlier run of the workflow, may not count any more."""
+    fake_github.add_pull(7, diff=DIFF)
+    fake_github.ci_runs[HEAD] = [{"name": "tests", "status": "completed", "conclusion": "failure"}]
+    fake_model.default = Response.ok(json_reply([finding("app/users.py", SQL_LINE, line=5, severity=severity)]))
+    env = action_env(fake_github, fake_model, tmp_path, pr_payload())
+    assert run_stratum(["action"], env=env).returncode == 0
+    fake_github.fail("GET", r"/pulls/7$", 404, times=0)
+    result = run_stratum(["action"], env=env)
+    assert result.returncode == 1 and "Stratum couldn't finish: GitHub answered 404" in result.stdout
+    assert [run["conclusion"] for run in fake_github.check_runs_for(HEAD)] == after
 
 
 def test_action_with_a_bug_keeps_the_traceback_in_the_log(fake_github, fake_model, tmp_path, monkeypatch):

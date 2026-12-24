@@ -1,0 +1,33 @@
+{
+ "repo": "QuantConnect/Lean",
+ "pr": 9780,
+ "head": "c412e4cb7f6d403a43fd92c3d55c90f68959bbb6",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 9780,
+  "title": "Use ThreeMonths as the AccessionNumber default period",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-09-08T15:46:12Z",
+  "head": "c412e4cb7f6d403a43fd92c3d55c90f68959bbb6",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -3.88,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 34,
+  "deletions": 6,
+  "files": 4,
+  "note": "",
+  "url": "https://github.com/QuantConnect/Lean/pull/9780"
+ },
+ "requests": 6,
+ "log": []
+}

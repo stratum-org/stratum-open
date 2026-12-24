@@ -76,8 +76,10 @@ def check(
     files: list[FileDiff],
     worktree: Worktree | None,
     notes: list[str],
+    unchecked: dict[str, set[str] | None],
     *,
     name: str,
+    rules: tuple[str, ...],
     installed: bool,
     install: str,
     wanted: Callable[[FileDiff], bool],
@@ -93,10 +95,13 @@ def check(
     when it isn't `installed`; `marker`, the file at a module's or crate's
     root (`go.mod`, `Cargo.toml`). At most `max_roots` roots are read, in
     `timeout` seconds in all. Anything that keeps the tool from running, or
-    from finishing, goes in `notes` as a coverage line."""
+    from finishing, goes in `notes` as a coverage line. `unchecked` gets the
+    files to read, under each of `rules`, how the rules of what `run_root`
+    runs start; that takes out those it read."""
     targets = [file.path for file in files if file.status != "deleted" and not file.binary and file.added() and wanted(file)]
     if not targets:
         return []
+    unchecked.update({rule: set(targets) for rule in rules})
     if not installed:
         notes.append(f"{name} didn't run: {install}")
         return []

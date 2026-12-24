@@ -1,0 +1,33 @@
+{
+ "repo": "dani-garcia/vaultwarden",
+ "pr": 7915,
+ "head": "2a335ad3b420649f0c03d27692e5da5a91bb9f59",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 7915,
+  "title": "Add global master password policy setting",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-12-13T21:23:07Z",
+  "head": "2a335ad3b420649f0c03d27692e5da5a91bb9f59",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [],
+  "score": -4.51,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 70,
+  "deletions": 15,
+  "files": 6,
+  "note": "",
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7915"
+ },
+ "requests": 6,
+ "log": []
+}

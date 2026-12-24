@@ -1,0 +1,34 @@
+{
+ "repo": "KKKKhazix/agent-autoloop",
+ "pr": 422,
+ "head": "b682905d46f8ea76b7459320c54872471fce4254",
+ "stratum": "merged, other",
+ "weight": 2.4,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 422,
+  "title": "test(cli): pin join refusing a hub address that carries only a password",
+  "outcome": "merged",
+  "closed_at": "2026-11-27T01:12:44Z",
+  "head": "b682905d46f8ea76b7459320c54872471fce4254",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": 0.95,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 1,
+  "deletions": 0,
+  "files": 1,
+  "note": "",
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/422"
+ },
+ "requests": 6,
+ "log": []
+}

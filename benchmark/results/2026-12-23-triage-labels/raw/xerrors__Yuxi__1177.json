@@ -1,0 +1,34 @@
+{
+ "repo": "xerrors/Yuxi",
+ "pr": 1177,
+ "head": "45b7092d1121b5b44b6f80ddd310728946ba991b",
+ "stratum": "merged, other",
+ "weight": 1.5667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 1177,
+  "title": "perf(knowledge): RapidOCR \u9650\u5236 onnxruntime CPU \u7ebf\u7a0b\u4e0a\u9650\uff0c\u907f\u514d\u63a8\u7406\u5360\u6ee1\u670d\u52a1\u5668",
+  "outcome": "merged",
+  "closed_at": "2026-11-19T07:57:54Z",
+  "head": "45b7092d1121b5b44b6f80ddd310728946ba991b",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -0.76,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 18,
+  "deletions": 1,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/xerrors/Yuxi/pull/1177"
+ },
+ "requests": 8,
+ "log": []
+}

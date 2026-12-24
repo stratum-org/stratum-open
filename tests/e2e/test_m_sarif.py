@@ -70,6 +70,38 @@ def test_local_review_writes_sarif(fake_model, tmp_path):
         ("code/sql", "app.py"), ("model/bug", "app.py")}
 
 
+def test_local_review_reads_another_linters_sarif(tmp_path):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    env = {**os.environ, "GIT_CONFIG_GLOBAL": str(tmp_path / "gitconfig"), "GIT_CONFIG_NOSYSTEM": "1", "GIT_AUTHOR_NAME": "a", "GIT_AUTHOR_EMAIL": "a@x.y",
+           "GIT_COMMITTER_NAME": "a", "GIT_COMMITTER_EMAIL": "a@x.y"}
+    (tmp_path / "gitconfig").write_text("")
+
+    def git(*args):
+        subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, env=env)
+
+    git("init", "-q", "-b", "main")
+    (repo / "app.py").write_text("x = 1\n", encoding="utf-8")
+    git("add", ".")
+    git("commit", "-q", "-m", "init")
+    git("checkout", "-q", "-b", "feature")
+    (repo / "app.py").write_text("x = 1\ny = x == None\n", encoding="utf-8")
+    git("commit", "-q", "-am", "Compare")
+    lint, out = tmp_path / "lint.sarif", tmp_path / "out.sarif"
+    lint.write_text(json.dumps({"version": "2.1.0", "runs": [{"tool": {"driver": {"name": "ruff"}}, "results": [
+        {"ruleId": "E711", "level": "error", "message": {"text": "Comparison to `None`"}, "locations": [
+            {"physicalLocation": {"artifactLocation": {"uri": (repo / "app.py").as_uri()}, "region": {"startLine": 2}}}]}]}]}), encoding="utf-8")
+    command = ["review", "--local", "main", "--no-model", "--fail-on", "medium", "--read-sarif", str(lint), "--sarif", str(out)]
+    result = run_stratum(command, env={}, cwd=str(repo))
+    assert result.returncode == 1 and "app.py:2  MEDIUM maintainability  ruff: `Comparison to None`  [sarif/ruff/E711]" in result.stdout, result.stderr
+    assert f"{lint}: 1 result from ruff, 1 on lines this change adds." in result.stderr
+    assert [r["ruleId"] for r in read(out)["results"]] == ["sarif/ruff/E711"]
+
+    lint.write_text("")
+    result = run_stratum(command, env={}, cwd=str(repo))
+    assert (result.returncode, result.stdout) == (1, "") and result.stderr == f"Couldn't use {lint}: it's empty, so the tool probably failed.\n"
+
+
 def test_action_writes_sarif_on_a_pr_event(fake_github, fake_model, tmp_path):
     fake_github.add_pull(7, diff=DIFF)
     event = tmp_path / "event.json"

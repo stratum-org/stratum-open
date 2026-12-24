@@ -1,0 +1,31 @@
+{
+ "repo": "simbasjungles/free-my-tv",
+ "pr": 156,
+ "head": "997f15816d7fc971a782561a0e05d56389925f21",
+ "stratum": "merged, other",
+ "weight": 2.4667,
+ "first": false,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 156,
+  "title": "All Apps: hold OK to put an app on the shelf (or take it off)",
+  "outcome": "merged",
+  "closed_at": "2026-10-23T00:40:47Z",
+  "head": "997f15816d7fc971a782561a0e05d56389925f21",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [],
+  "score": -6.0,
+  "findings": {},
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 161,
+  "deletions": 6,
+  "files": 26,
+  "note": "",
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/156"
+ },
+ "requests": 6,
+ "log": []
+}

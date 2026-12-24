@@ -469,7 +469,7 @@ SECOND_PUSH = [
 
 def like_pr_55(monkeypatch, *, quiet):
     """The fake GitHub after both pushes of that review, with the policy's `review.quiet` as given."""
-    monkeypatch.setattr(runner, "_history", lambda ctx, files, pull: (list(NOTES), set(), [], {}))
+    monkeypatch.setattr(runner, "_history", lambda ctx, files, pull: (list(NOTES), set(), {}, {}))
     monkeypatch.setattr("stratum_open.checks.bandit.available", lambda: False)  # so the summary doesn't depend on what's installed
     gh = FakeGitHub(diff=PR_55, title="Read again only the files a failed model call held", linked=[51],
                     body="After a failed model call, the next review reads only the files that call held. Fixes #51.")

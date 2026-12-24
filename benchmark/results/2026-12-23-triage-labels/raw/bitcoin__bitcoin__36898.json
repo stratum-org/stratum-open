@@ -1,0 +1,34 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36898,
+ "head": "3b7f9f5be1d27f4e43526e75eacad0c1aee4b0e9",
+ "stratum": "declined",
+ "weight": 1.5667,
+ "first": false,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 36898,
+  "title": "script: reduce worst-case boolean scan time",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-17T18:12:25Z",
+  "head": "3b7f9f5be1d27f4e43526e75eacad0c1aee4b0e9",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Changes tests."
+  ],
+  "score": -1.05,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [],
+  "additions": 20,
+  "deletions": 9,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36898"
+ },
+ "requests": 6,
+ "log": []
+}

@@ -1,0 +1,38 @@
+{
+ "repo": "bitcoin/bitcoin",
+ "pr": 36845,
+ "head": "cd8de1943967189c0b0c31f3ef14d31ee113d4af",
+ "stratum": "declined",
+ "weight": 1.5667,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 36845,
+  "title": "txdb: invalidate cursor if first coin key can't be decoded",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-12T11:01:21Z",
+  "head": "cd8de1943967189c0b0c31f3ef14d31ee113d4af",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Linked to #35172.",
+   "Changes tests."
+  ],
+  "score": -0.53,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [
+   35172
+  ],
+  "additions": 23,
+  "deletions": 5,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/bitcoin/bitcoin/pull/36845"
+ },
+ "requests": 6,
+ "log": []
+}

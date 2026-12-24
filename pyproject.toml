@@ -19,7 +19,7 @@ classifiers = [
 
 [project.urls]
 Source = "https://github.com/stratum-org/stratum-open"
-Documentation = "https://github.com/stratum-org/stratum-open/tree/main/docs"
+Documentation = "https://stratum-open.readthedocs.io/en/latest/"
 
 [project.scripts]
 stratum-open = "stratum_open.cli:main"

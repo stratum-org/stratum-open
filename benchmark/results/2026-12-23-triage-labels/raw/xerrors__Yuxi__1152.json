@@ -1,0 +1,35 @@
+{
+ "repo": "xerrors/Yuxi",
+ "pr": 1152,
+ "head": "69407e9f2e38a5ccc6def1f1770ba365075dda7a",
+ "stratum": "declined",
+ "weight": 1.0667,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 1152,
+  "title": "feat(ocr): \u63a5\u5165\u81ea\u6258\u7ba1 MiniCPM-OCR \u5f15\u64ce",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-11T05:09:02Z",
+  "head": "69407e9f2e38a5ccc6def1f1770ba365075dda7a",
+  "key": "needs_human",
+  "reasons": [
+   "CI hasn't run: a maintainer needs to approve the workflows. Comment `/stratum review` once they've run to sort it again."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -4.36,
+  "findings": {},
+  "ci": "held",
+  "linked_issues": [],
+  "additions": 448,
+  "deletions": 2,
+  "files": 9,
+  "note": "",
+  "url": "https://github.com/xerrors/Yuxi/pull/1152"
+ },
+ "requests": 13,
+ "log": []
+}

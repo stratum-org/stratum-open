@@ -1,0 +1,37 @@
+{
+ "repo": "Gathin23/cleanyourtv",
+ "pr": 4312,
+ "head": "24a1cc33ce4bd944d84b4768750d47353776bd49",
+ "stratum": "declined",
+ "weight": 1.5,
+ "first": true,
+ "inside": false,
+ "unchanged": true,
+ "row": {
+  "number": 4312,
+  "title": "Launcher: an action another app starts to open the quick settings panel (#4286)",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-11-22T16:33:38Z",
+  "head": "24a1cc33ce4bd944d84b4768750d47353776bd49",
+  "key": "ready",
+  "reasons": [],
+  "evidence": [
+   "CI passes.",
+   "Linked to #4286.",
+   "Changes tests."
+  ],
+  "score": -0.9,
+  "findings": {},
+  "ci": "passed",
+  "linked_issues": [
+   4286
+  ],
+  "additions": 156,
+  "deletions": 0,
+  "files": 5,
+  "note": "",
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4312"
+ },
+ "requests": 7,
+ "log": []
+}

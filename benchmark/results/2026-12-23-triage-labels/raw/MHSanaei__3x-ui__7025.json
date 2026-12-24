@@ -1,0 +1,37 @@
+{
+ "repo": "MHSanaei/3x-ui",
+ "pr": 7025,
+ "head": "f647d844cc5517dc6bf6d9752657c4cbfe3d02aa",
+ "stratum": "merged, other",
+ "weight": 5.0,
+ "first": false,
+ "inside": true,
+ "unchanged": false,
+ "row": {
+  "number": 7025,
+  "title": "fix(frontend): improve inbound form accessibility for screen readers",
+  "outcome": "merged",
+  "closed_at": "2026-11-05T17:08:49Z",
+  "head": "f647d844cc5517dc6bf6d9752657c4cbfe3d02aa",
+  "key": "needs_human",
+  "reasons": [
+   "Protected path changed (`.github/workflows/ci.yml`)."
+  ],
+  "evidence": [
+   "Changes tests."
+  ],
+  "score": -5.92,
+  "findings": {
+   "paths/always-human": 1
+  },
+  "ci": "none",
+  "linked_issues": [],
+  "additions": 875,
+  "deletions": 110,
+  "files": 29,
+  "note": "",
+  "url": "https://github.com/MHSanaei/3x-ui/pull/7025"
+ },
+ "requests": 7,
+ "log": []
+}

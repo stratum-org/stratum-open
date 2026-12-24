@@ -1,0 +1,38 @@
+{
+ "repo": "jenkinsci/jenkins",
+ "pr": 27559,
+ "head": "d540eefb104604d9d74bee1e8b7b887424dd1de2",
+ "stratum": "declined",
+ "weight": 1.0,
+ "first": true,
+ "inside": false,
+ "unchanged": false,
+ "row": {
+  "number": 27559,
+  "title": "Show the Artifacts permission under the Job category in the authorization matrix",
+  "outcome": "closed unmerged",
+  "closed_at": "2026-10-17T10:05:31Z",
+  "head": "d540eefb104604d9d74bee1e8b7b887424dd1de2",
+  "key": "needs_work",
+  "reasons": [
+   "CI is failing."
+  ],
+  "evidence": [
+   "Linked to #27555.",
+   "Changes tests."
+  ],
+  "score": -0.76,
+  "findings": {},
+  "ci": "failed",
+  "linked_issues": [
+   27555
+  ],
+  "additions": 2,
+  "deletions": 2,
+  "files": 2,
+  "note": "",
+  "url": "https://github.com/jenkinsci/jenkins/pull/27559"
+ },
+ "requests": 5,
+ "log": []
+}

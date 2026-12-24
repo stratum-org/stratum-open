@@ -618,6 +618,23 @@ def test_a_manifest_with_a_finding_is_read_before_those_past_the_limit():
     assert ("nosuchpkg isn't on PyPI", FIXED) in pr.threads()
 
 
+def test_a_manifest_with_a_dependencys_finding_is_read_before_others_and_no_manifest_before_a_workflow():
+    def edited(path, old, new):
+        return f"diff --git a/{path} b/{path}\n--- a/{path}\n+++ b/{path}\n@@ -2 +2 @@\n-{old}\n+{new}\n"
+
+    # The first 25 get a finding about their path, and those in `new` one about a dependency.
+    protected = "".join(edited(f"a{n}/requirements.txt", "a==1.0", "a==1.1") for n in range(25))
+    new = "".join(edited(f"b{n}/requirements.txt", "a==1.0", f"b{n}==1.0") for n in range(19))
+    pr, read = PR(protected + new, "always_human:\n  paths: ['a*/**']\n"), []
+    pr.gh.file_text = lambda path, ref, **how: read.append(path)
+    for last in ("", edited("z/action.yml", "a: 1", "a: 2")):
+        assert pr.review()[1] == HUMAN
+        read.clear()
+        pr.push(protected + new + last, "b.txt")
+    pr.review()
+    assert len(read) == 20 and set(read) == {"z/action.yml", *(f"b{n}/requirements.txt" for n in range(19))}
+
+
 POETRY = ["[tool.poetry]", 'name = "x"', "[tool.poetry.dependencies]", 'a = "^1"', 'b = "^1"']
 
 
@@ -652,6 +669,18 @@ def test_a_dependency_with_a_finding_is_looked_up_again_though_its_file_cant_be_
     assert open_now == [listed or "New dependency: nosuchpkg"]
     assert all(closed == (FIXED if "isn't on PyPI" in title else COVERED) for title, closed in pr.threads() if closed)
     assert "Kept from an earlier review" not in pr.gh.issue_comments(7)[-1]["body"]
+
+
+@pytest.mark.parametrize("before, left", [("", ["deps/new"]), ('-plain = "0.9"\n', [])])
+def test_a_new_dependency_is_back_when_a_malware_record_goes_though_its_file_cant_be_read(before, left):
+    path, lines = "pyproject.toml", [*POETRY, 'plain = "1.0"']
+    pr, internet = PR(f"diff --git a/{path} b/{path}\n--- a/{path}\n+++ b/{path}\n@@ -5,{1 + bool(before)} +5,2 @@\n {lines[4]}\n{before}+{lines[5]}\n", OSV_ON), Internet()
+    pr.gh.files[path, "a" * 40] = "\n".join(lines) + "\n"
+    internet.malware = {"plain": ["1.0"]}
+    assert asked(pr, internet)[0] == ["deps/malicious"]
+    pr.push(pr.gh.diff, path)
+    internet.malware = {}
+    assert asked(pr, internet)[0] == left and ("plain 1.0 is listed as malicious", FIXED) in pr.threads()
 
 
 def test_a_finding_to_repeat_doesnt_take_the_place_of_a_malware_record(monkeypatch):

@@ -78,7 +78,7 @@ from collections import Counter
 from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
-from functools import cache, partial
+from functools import partial
 from itertools import pairwise
 from typing import Any
 from urllib.parse import quote, unquote
@@ -205,20 +205,7 @@ def _told(files: list[FileDiff], contents: dict[str, str] | None, previous: Sequ
     from stratum_open.engine import _where_now
 
     unread = {file.path: file for file in files if file.path not in (contents or {}) and file.status not in ("added", "deleted")}
-
-    @cache
-    def entries(path: str, kind: str) -> list[Entry]:
-        """Those the file has if what comes before each hunk is any of the headers."""
-        found: list[Entry] = []
-        for header in _HIDDEN_SECTIONS.get(kind, ()):
-            lines: list[tuple[int, str]] = []
-            for number, text in view(unread[path], contents):
-                if number > 1 and (not lines or number > lines[-1][0] + 1):
-                    lines.append((number - 1, header))
-                lines.append((number, _unescaped(text, kind)))
-            found += _SCANNERS[kind](lines)
-        return found
-
+    is_new, is_pinned = ({(dep.path, dep.line, normalise(in_code(dep.name), dep.ecosystem)) for dep in found} for found in (new, [dep for dep, _ in pinned]))
     told: dict[str, tuple[str, str, int]] = {}
     for data in previous:
         file, snippet = unread.get(data.get("path", "")), data.get("snippet") or ""
@@ -232,23 +219,23 @@ def _told(files: list[FileDiff], contents: dict[str, str] | None, previous: Sequ
         ecosystem, title = _ECOSYSTEM[kind], re.search(r"(`.*?`)(?: (\S+) (?:has|is listed) )?", finding.title)
         if not title or finding.rule == "deps/new" and f"(from {REGISTRY_NAMES[ecosystem]})" not in finding.detail:
             continue
-        added = {number for number, _ in checked_lines(file, contents, scope)}
+        added = dict(checked_lines(file, contents, scope))
         located = _where_now(finding, snippet, file)
         if located is None or located[0] not in added:
             continue
         dep, about = Dependency(title[1][1:-1], ecosystem, file.path, located[0]), normalise(title[1], ecosystem)
         told[finding.fingerprint] = finding.rule, dep.path, dep.line
-        if any((known.path, known.line) == (dep.path, dep.line) and normalise(in_code(known.name), ecosystem) == about
-               for known in ([pin[0] for pin in pinned] if title[2] else new)):
-            continue
-        if title[2]:  # about this one version
-            pinned.append((dep, title[2]))
-            continue
-        new.append(dep)
-        for number, name, _, at, text in entries(file.path, kind):
-            if number == dep.line and at in added and normalise(in_code(name), ecosystem) == about and (version := _exact_version(kind, text)):
-                pinned.append((replace(dep, line=at), version))
-                break
+        place = dep.path, dep.line, about
+        version = title[2] or _exact_version(kind, _unescaped(added[dep.line], kind))
+        if version and place not in is_pinned:
+            pinned.append((dep, version))
+            is_pinned.add(place)
+        # What is said of one version doesn't tell a new package from a bump. A review shows a record of malware in place of
+        # `deps/new`, so without a removed line that names the package, it's taken for new.
+        if place not in is_new and (not title[2] or finding.rule == "deps/malicious" and not any(
+                normalise(in_code(name), ecosystem) == about for text in file.removed() for name in _loose_names(kind, _unescaped(text, kind)))):
+            new.append(dep)
+            is_new.add(place)
     return told
 
 
@@ -1002,7 +989,7 @@ _CARGO_VERSION = re.compile(r"""^\s*(?P<q>["'])(?:[\^~=]|[<>]=?)?\s*(?:\d+(?:\.\
 def _scan_cargo(lines: list[tuple[int, str]]) -> list[Entry]:
     def crate(package: str) -> str:
         name = package.rpartition(".")[2].replace(_DOT, ".")
-        return replaced[1] if package.startswith("replace.") and (replaced := _CARGO_REPLACED.fullmatch(name)) else name
+        return replaced[1] if (replaced := _CARGO_REPLACED.fullmatch(name)) else name
 
     entries: list[Entry] = []
     packages: dict[str, int] = {}  # index in entries of each package, by its key with the tables it's in
@@ -1113,6 +1100,7 @@ def _npm_entries(stack: list[str], key: tuple[str, int], value: tuple[str, int])
 
 
 _PNPM_SECTIONS = {"overrides", "catalog", "catalogs", "configDependencies"}
+_PNPM_PAIR = re.compile(r"""(?<![^\s"'{,])([^\s"'{,]+)["']?\s*:\s*(?:[&!][^\s"'{},]*\s+)*["']?([^"'{},]+)""")
 
 
 class _Flat(yaml.SafeLoader):
@@ -1130,32 +1118,32 @@ def _scan_pnpm_workspace(lines: list[tuple[int, str]], added: Collection[int] = 
     entries: list[Entry] = []
     ordered = sorted(added)
 
-    def read(part: list[tuple[int, str]], hidden: bool) -> bool:
+    def read(part: list[tuple[int, str]]) -> bool:
         try:
             root = yaml.compose("\n".join(text for _, text in part), _Flat)
         except (yaml.YAMLError, RecursionError):
             return False
-        todo, done = [(root, ["", "pnpm", "overrides"] if hidden else ["", "pnpm"], 0)], set()
+        todo, done = [(root, ["", "pnpm"], 0)], set()
         for node, stack, alias in todo:
-            if not isinstance(node, yaml.MappingNode) or (id(node), *stack[2:3]) in done:
+            if not isinstance(node, yaml.CollectionNode) or (id(node), *stack[2:3]) in done:
                 continue
             done.add((id(node), *stack[2:3]))
-            for key, value in node.value:
-                if not isinstance(key, yaml.ScalarNode):
+            # `<<` takes what a mapping has, or each of a list of them.
+            for key, value in node.value if isinstance(node, yaml.MappingNode) else [(node, item) for item in node.value]:
+                if key is not node and not isinstance(key, yaml.ScalarNode):
                     continue
-                line, merged = part[key.start_mark.line][0], key.value == "<<"
-                for inner in value.value if merged and isinstance(value, yaml.SequenceNode) else [value]:
-                    start, end = inner.start_mark, inner.end_mark
-                    via = alias or (line if line in added and start.index < key.start_mark.index else 0)
-                    if merged or stack[2:] == ["catalogs"] or len(stack) == 2 and key.value in _PNPM_SECTIONS:
-                        todo.append((inner, stack if merged else [*stack, key.value], via))
-                    elif len(stack) > 2:
-                        spec = inner.value if isinstance(inner, yaml.ScalarNode) else ""
-                        first, last = part[start.line][0], part[end.line - (end.line > start.line and not end.column)][0]
-                        changed = [number for number in ordered[bisect_left(ordered, first):][:1] if number <= last]
-                        number = next((number for number in [*changed, line, via] if number in added), first)
-                        if not hidden or _NPM_SPEC.match(spec):
-                            entries.extend(_npm_entries(stack, (key.value, number), (spec, number)))
+                line, merged = part[key.start_mark.line][0], key is node or key.value == "<<"
+                start, end = value.start_mark, value.end_mark
+                via = alias or (line if line in added and start.index < key.start_mark.index else 0)
+                if merged or stack[2:] == ["catalogs"] or len(stack) == 2 and key.value in _PNPM_SECTIONS:
+                    todo.append((value, stack if merged else [*stack, key.value], via))
+                elif len(stack) > 2:
+                    # Thousands of entries can share one long text through its alias, and a real one is short.
+                    name, spec = key.value[-1000:], value.value[:1000] if isinstance(value, yaml.ScalarNode) else ""
+                    first, last = part[start.line][0], part[end.line - (end.line > start.line and not end.column)][0]
+                    changed = [number for number in ordered[bisect_left(ordered, first):][:1] if number <= last]
+                    number = next((number for number in [*changed, line, via] if number in added), first)
+                    entries.extend(_npm_entries(stack, (name, number), (spec, number)))
         return True
 
     parts: list[tuple[list[tuple[int, str]], bool]] = []  # and whether each is the rest of a section that starts above the diff
@@ -1163,12 +1151,14 @@ def _scan_pnpm_workspace(lines: list[tuple[int, str]], added: Collection[int] = 
         gap = not parts or number > parts[-1][0][-1][0] + 1
         if gap or parts[-1][1] and text[:1].strip(" \t#"):
             parts.append(([], gap and number > 1 and not text[:1].strip(" \t#")))
-        # A line ends for PyYAML at each of these, and for pnpm only at the first.
-        parts[-1][0].extend((number, row) for row in re.sub("[\x85\u2028\u2029]", " ", text).split("\r"))
+        # Of what isn't in this set, PyYAML ends a line at some, which pnpm doesn't, and refuses the rest, even in a comment.
+        parts[-1][0].extend((number, row) for row in re.sub("[^\r -~\xa0-\u2027\u202a-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]", " ", text).split("\r"))
     for part, hidden in parts:
-        if hidden or not read(part, hidden=False):
-            for row in part:
-                read([row], hidden=True)
+        if hidden or not read(part):
+            for number, text in part:
+                for name, spec in _PNPM_PAIR.findall(re.sub(r"(?:^|\s)#.*", "", text)):
+                    if _NPM_SPEC.match(spec):
+                        entries.extend(_npm_entries(["", "pnpm", "overrides"], (name, number), (spec.strip(), number)))
     return entries
 
 
@@ -1366,7 +1356,7 @@ def _exact_version(kind: str, text: str) -> str | None:
     elif ecosystem == "npm":
         if text[:4].lower() == "npm:":  # an alias: the version is after the target's name
             text = text[4:].rpartition("@")[2]
-        version = re.sub(r"^=?\s*v?", "", text)
+        version = re.sub(r"^=?\s*v?|\+\S*$", "", text)  # pnpm's `configDependencies` have a hash after a `+`
     elif kind == "cargo":
         spec = _toml_version(text)
         version = spec[1:].strip() if spec and spec.startswith("=") else None  # a bare "1.2.3" is ^1.2.3

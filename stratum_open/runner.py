@@ -895,7 +895,7 @@ def _contents(ctx: Context, files: list[FileDiff], head: str, *, around: bool = 
         except GitHubError:
             return None
 
-    fetch, moved = to_read(ctx.policy, files, around=around, first={f.get("path") for f in saved if f.get("source") == "check"})
+    fetch, moved = to_read(ctx.policy, files, around=around, first={f.get("path") for f in saved if str(f.get("rule")).startswith("deps/")})
     return read_contents(fetch, moved, read) or None
 
 
@@ -905,8 +905,9 @@ def to_read(policy: Policy, files: list[FileDiff], *, around: bool = False, firs
     were, beyond those, to read after them (see `read_contents`).
 
     The first list: workflows and manifests always (they're small; past the
-    limit, those with a finding of a check's, whose paths are `first`, go
-    before the rest, and new files last, since the diff has all their text), Python
+    limit, workflows go before manifests, those with a finding of the dependency
+    check, whose paths are `first`, before other manifests, and new ones last,
+    since the diff has all their text), Python
     files for Bandit when it's installed, unless `checks.bandit` is off (and
     for Ruff, when `checks.ruff` is on), and otherwise the Python files whose
     change touches async code, for the missing-await check, and with
@@ -932,7 +933,7 @@ def to_read(policy: Policy, files: list[FileDiff], *, around: bool = False, firs
         return workflow or manifest_kind(path) is not None
 
     live = [f for f in files if f.status != "deleted" and not f.binary]
-    fetch = sorted((f for f in live if wanted(f)), key=lambda f: (f.status == "added", f.path not in first))[:MAX_CONTEXT_FILES]
+    fetch = sorted((f for f in live if wanted(f)), key=lambda f: (f.status == "added", f.path not in first) if manifest_kind(f.path) else ())[:MAX_CONTEXT_FILES]
     # The files Bandit reads first, in bandit.plan's order: what the PR edits, then what it moved here.
     # A PR full of edited tests, or of files moved with edits, mustn't push the code out.
     python = sorted((f for f in live if f.path.endswith(".py")),

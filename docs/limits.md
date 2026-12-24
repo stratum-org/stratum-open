@@ -10,7 +10,7 @@ Numbers you may need when something is slow, cut short or rate limited.
 | Findings from one model call | 8, and 3 per file |
 | Text from your instruction files | 4,000 characters, from up to 5 files |
 | Comments on lines | 12 (`review.max_inline_comments`) |
-| Workflows and dependency files read in full | 20 a PR, those a check has found something in first. Of the rest, the checks see only the diff |
+| Workflows and dependency files read in full | 20 a PR: workflows first, then the dependency files with a finding on a dependency. Of the rest, the checks see only the diff |
 | Python files read by Bandit | 20 a PR |
 | Shell scripts read by ShellCheck | 20 a PR, up to 100,000 characters each |
 | A linter's file, with `--read-sarif` | 50 MB |

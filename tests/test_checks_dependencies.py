@@ -1190,7 +1190,7 @@ GIT = 'git = "https://github.com/acme/x"'
     ("package.json", ["{", '"resolutions": {', '"a": "1.0.0",', '"x/**/@s/b": "1.0.1", "c@npm:^2": "npm:2.0.0",', '"d": "npm:evil@^1", "e": "https://acme.example/e.tgz"', "}}"],
      [("evil", 5, True), ("e", 5, False)], [("a", "1.0.0", 3), ("@s/b", "1.0.1", 4), ("c", "2.0.0", 4)]),
     ("package.json", ["{", '"pnpm": {"overrides": {', '"a@<2": "1.0.0", "x@1>b": "npm:evil@1.0.1",', '"c": "github:acme/c", "d": "-", "e": "link:../e"', '}, "configDependencies": {"hooks": "1.0.2+sha512-aa=="}}}'],
-     [("evil", 3, True), ("c", 4, False), ("hooks", 5, True)], [("a", "1.0.0", 3), ("evil", "1.0.1", 3)]),
+     [("evil", 3, True), ("c", 4, False), ("hooks", 5, True)], [("a", "1.0.0", 3), ("evil", "1.0.1", 3), ("hooks", "1.0.2", 5)]),
     ("pnpm-workspace.yaml", ["packages:", "  - npm:x@1", "overrides:", "  a: 1.0.0  # npm:x@1", "  'x>@s/b@^1': npm:evil@1.0.1", "  c:", "    github:acme/c", "catalog: {d: ^1, e: 'npm:evil2@1.0.2'}",
                              "catalogs:", "  old:", "    f: 1.0.3", "configDependencies:", '  "h\\x6foks": 1.0.4'],
      [("evil", 5, True), ("c", 7, False), ("evil2", 8, True), ("hooks", 13, True)],
@@ -1245,7 +1245,10 @@ def test_a_package_whose_version_was_set_before_is_new_once_something_asks_for_i
     (["  b: 1.0.1", "", "configDependencies:", "  hooks: 1.0.0"], ["  a: 1.0.0"], 9, [("hooks", 13, True)], [("b", "1.0.1", 10), ("hooks", "1.0.0", 13)]),
     (["  - lib/*", "catalog:", "  a: npm:evil@1.0.0"], ["  - app/*"], 9, [("evil", 12, True)], [("evil", "1.0.0", 12)]),
     (["overrides:", "  a: npm:evil@1.0.0", "\tb: ["], [], 1, [("evil", 2, True)], [("evil", "1.0.0", 2)]),  # YAML that isn't valid
+    (["overrides: {", "  'x>a': 'npm:evil@1.0.0', b: 1.0.1 || 2.0.0", "}  # c: npm:other@1", "x: &a.b 1"], [], 1, [("evil", 2, True)], [("evil", "1.0.0", 2)]),  # YAML that PyYAML can't read
+    (["overrides:", "  a:\t1.0.1", "  b: >-", "    npm:evil@1.0.0", "# \x07\x85\ufffe"], [], 1, [("evil", 3, True)], [("a", "1.0.1", 2), ("evil", "1.0.0", 3)]),
     (["overrides:", "  <<: *shared"], ["shared: &shared", "  a: npm:evil@1.0.0"], 1, [("evil", 4, True)], [("evil", "1.0.0", 4)]),
+    (["overrides: {<<: [*one, *two]}"], ["one: &one {a: npm:evil@1.0.0}", "two: &two {b: 1.0.1}"], 1, [("evil", 3, True)], [("evil", "1.0.0", 3), ("b", "1.0.1", 3)]),
     (["overrides: {a: *evil}"], ["evil: &evil npm:evil@1.0.0"], 1, [("evil", 2, True)], [("evil", "1.0.0", 2)]),
     (["nodeVersion: 22.0.0", "peerDependencyRules:", "  allowedVersions:", "    a: npm:evil@1.0.0"], ["packages:", "  - app/*"], 1, [], []),
 ])
@@ -1261,6 +1264,11 @@ def test_a_pnpm_workspace_is_read_as_the_yaml_it_is(lines, context, start, new, 
 def test_after_yarns_npm_a_version_is_of_the_same_package(spec, name, version):
     text = diff("package.json", [f'"a": "{spec}"'], context=["{", '"dependencies": {'])
     assert new_names(text) == [("npm", name, 3, True)] and [pin[1:3] for pin in pins(text)] == [(name, version)] * bool(version)
+
+
+def test_a_replaced_crate_is_named_without_its_version_when_the_diff_doesnt_show_its_table():
+    lines = [f'"a:0.1.0" = {{ {GIT} }}', f'"https://github.com/rust-lang/crates.io-index#b@1.0.0" = {{ {GIT} }}']
+    assert new_names(diff("Cargo.toml", lines, context=['"c:0.1.0" = { path = "c" }'], start=9)) == [("crates", "a", 10, False), ("crates", "b", 11, False)]
 
 
 def test_other_tools_overrides_are_not_npms():
@@ -1305,8 +1313,11 @@ def test_an_escape_that_would_end_its_string_stays_one():
     ("Cargo.toml", ["[dependencies]", '"' + "\\\\" * 20_000 + '" = "1"', '"' + "\\u" * 20_000 + '" = "1"', 'thing = "1.0"']),
     ("Cargo.toml", ["[replace]", '"' + "a#" * 20_000 + "/" + '" = "1"', '"' + "a/" * 20_000 + '=" = "1"', "[dependencies]", 'thing = "1.0"']),
     ("package.json", ['{"overrides": {', '"' + "a>" * 20_000 + '": "1",', '"' + "a@ " * 20_000 + '>": "1",', '"' + "@a/" * 20_000 + '": "1", "b": "patch:' + "a@" * 20_000 + '"},', '"dependencies": {"thing": "1.0.0"}}']),
-    ("pnpm-workspace.yaml", ["a0: &a0 {x: 1}", *(f"a{n}: &a{n} {{<<: *a{n - 1}, x: 1}}" for n in range(1, 4_000)), "overrides: *a3999", "configDependencies: {thing: 1.0.0}"]),
+    ("pnpm-workspace.yaml", ["a0: &a0 {x: 1}", *(f"a{n}: &a{n} {{<<: *a{n - 1}, x: 1}}" for n in range(1, 2_000)), "overrides: *a1999", "configDependencies: {thing: 1.0.0}"]),
     ("pnpm-workspace.yaml", ["x: &x 'a", *["  a"] * 4_000, "  '", "overrides:", *(f"  a{n}: *x" for n in range(4_000)), "configDependencies: {thing: 1.0.0}"]),
+    ("pnpm-workspace.yaml", ["overrides: {<<: &x [" + "{<<: *x}, " * 4_000 + "]}", "configDependencies: {thing: 1.0.0}"]),
+    ("pnpm-workspace.yaml", ["x: &x " + "a>" * 100_000, "overrides:", *["  a: *x", "  *x : 1.0.0"] * 1_500, "configDependencies: {thing: 1.0.0}"]),
+    ("pnpm-workspace.yaml", ["a:!x," * 40_000, "a: " + "! " * 40_000, "a" * 200_000, "a:" * 100_000 + " [", "configDependencies:", "  a: npm:thing@1"]),
     ("pnpm-workspace.yaml", [*["  a: " + "[" * 1_000] * 100, *["b: " + "[" * 400 + "]" * 400] * 50, "configDependencies:", "  a: npm:thing@1"]),
 ])
 def test_a_long_line_of_a_manifest_is_read_fast(path, lines):

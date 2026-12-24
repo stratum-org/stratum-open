@@ -1001,7 +1001,7 @@ def plain(text: str) -> str:
 
 
 _TICKS = re.compile(r"`+")
-_TAG = re.compile(r"(\n[ \t>]*)<")
+_TAG = re.compile(r"([\r\n][ \t>]*)<")
 # What a line can start with, tabs written as spaces: a quote's mark, a list item's, a heading's, a rule or a heading's
 # underline, and a fence, after which backticks can't have another one on the line.
 _QUOTE = re.compile(r" {0,3}> ?")
@@ -1010,6 +1010,7 @@ _HEADING = re.compile(r" {0,3}#{1,6}(?: |$)")
 _RULE = re.compile(r" {0,3}([-*_])(?: *\1){2,} *$")
 _UNDERLINE = re.compile(r" {0,3}(?:=+|-+) *$")
 _OPENING = re.compile(r" {0,3}(`{3,}(?=[^`]*$)|~{3,})")
+_TABLE = re.compile(r"[\r\n](?=[^\r\n]*[|:])(?=[^\r\n]*-)[ \t\v\f>|:-]+(?=[\r\n]|$)")  # the row under a table's heading
 
 
 def put_in_code(text: str, pattern: re.Pattern) -> str:
@@ -1046,29 +1047,35 @@ def _pieces(text: str):
     rest). A run of backticks with no closing run of its length in the same
     paragraph, heading or list item is text. HTML isn't told from text."""
     for kind, block in _blocks(text):
-        if kind != "text":
-            yield kind, block
-            continue
-        start = at = 0
-        while at < len(block):
-            if block[at] == "\\":
-                kind, end = "escape", at + 2
-            elif block[at] == "`":
-                run = _TICKS.match(block, at).group()
-                close = next((tick for tick in _TICKS.finditer(block, at + len(run)) if tick.group() == run), None)
-                if close is None:
-                    at += len(run)
-                    continue
-                kind, end = "code", close.end()
-            else:
-                at += 1
+        pieces = list(_spans(block)) if kind == "text" else [(kind, block)]
+        # In a table a code span ends with its cell, at a `|` with no backslash. Where one here goes on past that, none of them can be relied on.
+        if _TABLE.search(block) and any(kind == "code" and re.search(r"(?<!\\)(?:\\\\)*\||[\r\n]", piece) for kind, piece in pieces):
+            pieces = [("text" if kind == "code" else kind, piece) for kind, piece in pieces]
+        yield from pieces
+
+
+def _spans(block: str):
+    """The pieces of a block that isn't fenced code."""
+    start = at = 0
+    while at < len(block):
+        if block[at] == "\\":
+            kind, end = "escape", at + 2
+        elif block[at] == "`":
+            run = _TICKS.match(block, at).group()
+            close = next((tick for tick in _TICKS.finditer(block, at + len(run)) if tick.group() == run), None)
+            if close is None:
+                at += len(run)
                 continue
-            if start < at:
-                yield "text", block[start:at]
-            yield kind, block[at:end]
-            start = at = end
-        if start < len(block):
-            yield "text", block[start:]
+            kind, end = "code", close.end()
+        else:
+            at += 1
+            continue
+        if start < at:
+            yield "text", block[start:at]
+        yield kind, block[at:end]
+        start = at = end
+    if start < len(block):
+        yield "text", block[start:]
 
 
 def _blocks(text: str):
@@ -1112,7 +1119,7 @@ def _blocks(text: str):
                 break
             line = line[mark.end():]
         opening = _OPENING.match(line)
-        if (paragraph and len(opened) == depth and line.strip(" ") and not opening and not _HEADING.match(line) and not _RULE.match(line)):
+        if paragraph and len(opened) == depth and line.strip(" ") and not opening and not _HEADING.match(line) and not _RULE.match(line):
             block += row  # `within` stays: a paragraph's line needn't repeat the marks of what it's in
             paragraph = not (inside and _UNDERLINE.match(line))
             continue
@@ -1128,10 +1135,10 @@ def _blocks(text: str):
 def close_code(text: str) -> str:
     """`text`, just cut short, with the code span the cut left open closed. The
     cut can go through the closing backticks too, so any at the end are dropped
-    first and written again. `plain()` closes a fenced block; a fence on the
-    only line is a code span to be, since other words come before it."""
+    first and written again. `plain()` closes a fenced block; none opens on the
+    first line, since other words come before it."""
     text = text.rstrip("`")
-    return text + next((run for kind, piece in _pieces(text) if kind == "text" or kind == "open" and "\n" not in piece for run in _TICKS.findall(piece)), "")
+    return text + next((run for kind, piece in _pieces("| " + text) if kind == "text" for run in _TICKS.findall(piece)), "")
 
 
 def one_line(text: str) -> str:

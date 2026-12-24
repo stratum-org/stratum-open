@@ -492,9 +492,9 @@ def _cell(text: str, limit: int, *, references: bool = True) -> str:
     text = " ".join(text.split())
     if len(text) > limit:
         text = close_code(text[:limit - 1].rstrip() + "…")
-    text = plain(text)
+    text = plain("| " + text)  # with what's before it, or it could open a block of code
     # demention() again: the name in "#12@name" isn't a mention until #12 is in code.
-    return (text if references else demention(put_in_code(text, _REFERENCE))).replace("|", "\\|")
+    return (text if references else demention(put_in_code(text, _REFERENCE)))[2:].replace("|", "\\|")
 
 
 # What GitHub links to an issue or a PR, outside code: #12, owner/repo#12, GH-12, and their URLs.

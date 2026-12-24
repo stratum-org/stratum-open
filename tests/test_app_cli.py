@@ -827,7 +827,7 @@ def served(request, tmp_path, monkeypatch):
 
     monkeypatch.setattr("stratum_open.app.from_env", lambda: app)
     monkeypatch.setattr("stratum_open.app.REQUEST_LIMIT", getattr(request, "param", 0.5))
-    monkeypatch.setattr("stratum_open.app.MAX_CONNECTIONS", 20, raising=False)
+    monkeypatch.setattr("stratum_open.app.MAX_CONNECTIONS", 20)
     monkeypatch.setattr(simple_server, "make_server", make_server)
     threading.Thread(target=cli.main, args=(["serve", "--host", "127.0.0.1", "--port", "0"],), daemon=True).start()
     server = started.get(timeout=5)

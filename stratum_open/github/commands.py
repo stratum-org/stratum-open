@@ -372,7 +372,7 @@ def _explain(ctx: Context, number: int, *, thread_root: int | None = None, fp: s
         600,
     )
     if not reply.ok or not reply.text.strip():
-        return f"The model couldn't answer just now ({_safe((reply.error or 'empty reply')[:300])}). Try again later."
+        return _safe(f"The model couldn't answer just now ({(reply.error or 'empty reply')[:300]}). Try again later.")
     # The model's words are posted as a comment: an @name in them must not page anyone, and
     # in a review thread a suggestion block in them would offer a commit (see _safe).
     return f"{_safe(reply.text.strip()[:20000])}\n\n<sub>Explained by `{ctx.model.name}`, the model this project runs.</sub>"
@@ -424,7 +424,7 @@ def _answer(ctx: Context, number: int, question: str, thread_root: int | None) -
     system, user = _ask_prompt(ctx, number, question, thread_root)
     answer = _call(ctx, system, user, ASK_ANSWER_TOKENS)
     if not answer.ok or not answer.text.strip():
-        return f"The model couldn't answer just now ({_safe((answer.error or 'empty reply')[:300])}). Try again later."
+        return _safe(f"The model couldn't answer just now ({(answer.error or 'empty reply')[:300]}). Try again later.")
     return f"{_safe(answer.text.strip()[:20000])}\n\n<sub>Answered by `{ctx.model.name}`, the model this project runs, from this PR and its review.</sub>"
 
 

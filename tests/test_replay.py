@@ -476,6 +476,8 @@ HOSTILE = [
     ("a | b", "a \\| b"),
     ("Thanks @mona, /stratum review", "Thanks `@mona`, `/stratum` review"),
     ("line\nbreak\r\nand\ttab", "line break and tab"),
+    ("~~~ <b> @mona", "~~~ &lt;b> `@mona`"),  # no block of code opens in a cell
+    ("> ``` <b> @mona", "> ``` &lt;b> `@mona`"),
 ]
 
 
@@ -497,6 +499,7 @@ def test_a_title_in_a_markdown_report_can_neither_break_the_table_nor_ping_anyon
     ("odd ` #8", "odd ` ``#8``"),  # the lone backtick would close a code span of one
     ("issue#9 and x#10", "issue#9 and x#10"),  # GitHub links neither
     ("Fix #12@mona", "Fix `#12` `@mona`"),  # with the number in code, GitHub would link the name
+    ("> ~~~ #12", "> ~~~ `#12`"),
 ])
 def test_the_markdown_report_to_share_puts_every_pr_and_issue_number_in_code(gh, title, cell):
     """Pasted into an issue or a discussion, a number GitHub links adds a "mentioned this" line to that PR or issue."""

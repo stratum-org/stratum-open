@@ -275,6 +275,12 @@ def test_the_answer_cannot_ping_run_commands_suggest_commits_or_forge_markers(gh
     assert publish.find_summary(gh.issue_comments(7), ctx.bot) == summary_before  # the answer isn't taken for the summary
 
 
+def test_a_model_error_that_starts_like_a_block_of_code_pings_nobody(gh):
+    ctx, _ = reviewed(gh, Reply("", "fake-7b", 0, error="~~~ <b> @alice"))
+    assert handle(ctx, *comment_event("/stratum ask why?", login="carol")) == "ask"
+    assert "(~~~ &lt;b> `@alice`). Try again later." in last_top_level(gh)
+
+
 def test_a_model_error_is_said_plainly_and_still_counts(gh):
     ctx, _ = reviewed(gh, Reply("", "fake-7b", 0, error="couldn't reach the model: ConnectTimeout"))
     assert handle(ctx, *comment_event("/stratum ask why?", login="carol")) == "ask"

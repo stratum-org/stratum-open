@@ -866,6 +866,12 @@ def test_demention_escapes_every_mention_github_would_link(text, escaped):
     # Three backticks open a block of code only where they start a line.
     ("Use ``` here.\n\n<b> @octocat and ``` there", "Use ``` here.\n\n&lt;b> `@octocat` and ``` there"),
     ("Use ``` here.\n- <b> @octocat ``` there", "Use ``` here.\n- &lt;b> `@octocat` ``` there"),
+    ("a ` b\r<b> ` c", "a ` b\r&lt;b> ` c"),
+    # In a table a code span ends with its cell.
+    ("| ` | <b> |\n|---|---|\n| @octocat | ` |", "| ` | &lt;b> |\n|---|---|\n| ``@octocat`` | ` |"),
+    ("| `a | b` `<b>` |\n|---|---|", "| `a | b` `&lt;b>` |\n|---|---|"),
+    ("| `List<String>` | `@Override` |\n|---|---|\n| `a \\| b` | c |", "| `List<String>` | `@Override` |\n|---|---|\n| `a \\| b` | c |"),
+    ("a - `Map<K | V>`:\n`<b>`", "a - `Map<K | V>`:\n`<b>`"),  # no table
 ])
 def test_a_stray_backtick_makes_no_code_of_what_comes_after_its_paragraph(text, shown):
     assert plain(text) == shown
@@ -910,6 +916,7 @@ def test_a_cut_closes_the_code_span_it_opened():
     assert close_code("like ```python @app.route('/`x`') …") == "like ```python @app.route('/`x`') …```"
     assert close_code("escape \\` in `notify @acme …") == "escape \\` in `notify @acme …`"  # the first one opens nothing
     assert close_code("cc ``@acme`") == "cc ``@acme``"  # cut inside the closing run
+    assert close_code("> ```java List<") == "> ```java List<```"  # other words come before it, so it's no fence
 
 
 # review.logic_pass: a second answer per chunk, from a prompt of its own.

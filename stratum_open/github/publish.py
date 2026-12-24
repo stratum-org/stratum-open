@@ -232,9 +232,9 @@ def _is_bot(comment: dict, bot: str) -> bool:
 def comment_body(finding: Finding, *, feedback: bool, by_fingerprint: bool = False) -> str:
     """An inline comment. `by_fingerprint`: its hint names the finding's
     fingerprint for a comment on the PR, where a reply can't be read."""
-    lines = [f"**{LABEL[finding.severity]} · {finding.category}:** {plain(finding.title)}", "", plain(finding.detail)]
+    lines = [plain(f"**{LABEL[finding.severity]} · {finding.category}:** {finding.title}"), "", plain(finding.detail)]
     if finding.suggestion:
-        lines += ["", f"**Fix:** {plain(finding.suggestion)}"]
+        lines += ["", plain(f"**Fix:** {finding.suggestion}")]
     lines = [unmarked("\n".join(lines))]
     # Code to commit can't be put in backticks the way demention() does, so a
     # suggestion with a line that would read as a `/stratum` command is left
@@ -466,14 +466,15 @@ class Summary:
 
 
 def render_summary(summary: Summary, state: State) -> str:
-    lines = ["### Stratum review", ""]
+    about = []
     if summary.model_summary:
-        lines.append(f"**What this PR does:** {plain(summary.model_summary)}")
+        about.append(plain(f"**What this PR does:** {summary.model_summary}"))
     if summary.matches_description in ("partly", "no"):
         word = "Partly" if summary.matches_description == "partly" else "No"
-        lines.append(f"**Matches its description:** {word}" + (f". {plain(summary.mismatch)}" if summary.mismatch else "."))
+        about.append(f"**Matches its description:** {word}. {summary.mismatch}".rstrip())
+    lines = ["### Stratum review", ""] + ([plain("\n".join(about))] if about else [])  # as one: it's one paragraph
     if summary.priorities:
-        lines += ["", "**Check first:**"] + [f"- {plain(p)}" for p in summary.priorities]
+        lines += ["", "**Check first:**"] + [plain(f"- {p}") for p in summary.priorities]
     if lines[-1] != "":
         lines.append("")
 
@@ -484,7 +485,7 @@ def render_summary(summary: Summary, state: State) -> str:
         state_word = (" (labels are off in this project's policy, so nothing was applied)" if not summary.policy.triage.enabled
                       else f" (not applied: {summary.label_held})" if summary.label_held else "")
         lines.append(f"**Triage:** `{label}`{state_word}")
-        lines += [f"- {plain(reason)}" for reason in summary.triage.reasons]
+        lines += [plain(f"- {reason}") for reason in summary.triage.reasons]
         if summary.triage.evidence:
             lines.append("- In its favour: " + " ".join(summary.triage.evidence))
         if summary.policy.triage.contributor_note and summary.triage.key in ("needs_work", "low_effort"):
@@ -525,7 +526,7 @@ def render_summary(summary: Summary, state: State) -> str:
     if summary.walkthrough:
         lines += ["<details><summary>Walkthrough</summary>", "", plain(summary.walkthrough), "", "</details>", ""]
     if summary.problems:
-        lines += ["**Couldn't do everything:**"] + [f"- {plain(p)}" for p in summary.problems] + [""]
+        lines += ["**Couldn't do everything:**"] + [plain(f"- {p}") for p in summary.problems] + [""]
     if folded:
         # Below the problems, so the check run's summary (the text before the first folded block) doesn't lose them to this one.
         lines += [f"<details><summary>{len(folded)} more from the model</summary>", ""] + _capped(folded) + ["", "</details>", ""]
@@ -550,7 +551,7 @@ def render_summary(summary: Summary, state: State) -> str:
                        "or more files is kept once.")
     if more_notes:
         details.append("More from the project's history:" + "".join(f"\n  - {note}" for note in more_notes))
-    lines += ["<details><summary>What was reviewed</summary>", ""] + [f"- {plain(d)}" for d in details] + ["", "</details>", ""]
+    lines += ["<details><summary>What was reviewed</summary>", ""] + [plain(f"- {d}") for d in details] + ["", "</details>", ""]
     lines.append("<sub>[Stratum Open](https://github.com/stratum-org/stratum-open): review and triage on a model the maintainers run. Comment `/stratum help` for commands.</sub>")
     body = SUMMARY_MARKER + "\n" + unmarked("\n".join(lines))
     encoded = state.encode()

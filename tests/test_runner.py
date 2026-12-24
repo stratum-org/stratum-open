@@ -920,6 +920,17 @@ def test_html_in_the_models_words_is_shown_and_folds_nothing():
     assert comment.count(ESCAPED) == 3 and HTML not in comment
 
 
+def test_a_fence_the_model_opens_after_other_words_hides_nothing_that_follows():
+    fence = "```\n\n<details> @octocat\n```"
+    finding = Finding("t", "Like so:\n```java\nList<String> a;", "low", "bug", "a.py", suggestion=fence)
+    body = publish.comment_body(finding, feedback=False)
+    assert "List<String> a;\n```\n\n**Fix:** ```\n\n&lt;details> `@octocat`\n```" in body
+    summary = publish.Summary(findings=[], inline=set(), policy=parse_policy(""), model_name="m", model_summary="Adds:\n```\nx", matches_description="no", mismatch=fence, priorities=[fence])
+    body = publish.render_summary(summary, publish.State())
+    assert "x\n```\n**Matches its description:** No. ```\n\n&lt;details> `@octocat`\n```" in body
+    assert "- ```\n\n&lt;details> `@octocat`\n```" in body
+
+
 def test_html_in_a_commands_reply_is_shown_and_folds_nothing(gh):
     finding = {"file": "app/users.py", "code": '    print("unreachable")', "line": 7, "severity": "critical", "category": "bug", "title": HTML, "detail": "It never runs."}
     ctx = context(gh, FakeModel(model_answer([finding]), f"{HTML}:\n\n```java\nList<String> all;\n```"))

@@ -519,7 +519,7 @@ def _triage_text(ctx: Context, number: int) -> str:
         return "Stratum hasn't sorted this PR yet."
     label = getattr(ctx.policy.triage.labels, found.get("key", "ready"), found.get("key"))
     lines = [f"This PR is sorted as `{label}`."]
-    lines += [f"- {plain(r)}" for r in found.get("reasons", [])]
+    lines += [plain(f"- {r}") for r in found.get("reasons", [])]
     if found.get("evidence"):
         lines.append("- In its favour: " + " ".join(found["evidence"]))
     if not ctx.policy.triage.enabled:

@@ -1,4 +1,5 @@
 import json
+import time
 
 import pytest
 from fakes import FakeModel
@@ -790,9 +791,43 @@ def test_demention_escapes_every_mention_github_would_link(text, escaped):
     ("- ` one\n- `List<String>` of @octocat", "- ` one\n- `List<String>` of ``@octocat``"),  # and what's code after it still is
     ("a `Map<String,\nInteger>`", "a `Map<String,\nInteger>`"),
     ("```java\nList<String> a;\n\nSet<String> b;\n```", "```java\nList<String> a;\n\nSet<String> b;\n```"),
+    # Three backticks open a block of code only where they start a line.
+    ("Use ``` here.\n\n<b> @octocat and ``` there", "Use ``` here.\n\n&lt;b> `@octocat` and ``` there"),
+    ("Use ``` here.\n- <b> @octocat ``` there", "Use ``` here.\n- &lt;b> `@octocat` ``` there"),
 ])
 def test_a_stray_backtick_makes_no_code_of_what_comes_after_its_paragraph(text, shown):
     assert plain(text) == shown
+
+
+@pytest.mark.parametrize("code", [
+    "~~~\nList<String> a;\n\n@Override\n~~~",
+    "~~~~ java\nList<String> a;\n~~~\n@Override\n~~~~~",
+    "Like so:\n   ```java\n   List<String> a;\n\n   @Override\n   ```",
+    "- one\n\n  ```java\n  List<String> a;\n\n  @Override\n  ```",
+    "1. ```java\n   List<String> a;\n\n   @Override\n   ```\n2. two",
+    "> ```java\n> List<String> a;\n>\n> @Override\n> ```",
+])
+def test_a_fenced_block_is_left_as_it_is_and_what_follows_it_is_not(code):
+    assert plain(code) == code
+    assert plain(code + "\n\n<b> @octocat") == code + "\n\n&lt;b> `@octocat`"
+
+
+@pytest.mark.parametrize("text, shown", [
+    ("```\na\n````\n<b> @octocat\n```", "```\na\n````\n&lt;b> `@octocat`\n```\n```"),  # a longer fence closes it, and the last one opens another
+    ("- a\n\n  ```\n<b> @octocat\n  ```", "- a\n\n  ```\n&lt;b> `@octocat`\n  ```\n```"),  # as does the end of its list item
+    ("> ```\n<b> @octocat\n> ```", "> ```\n&lt;b> `@octocat`\n> ```"),  # and of its quote
+    ("```` ` ```` <b>\n````", "```` ` ```` &lt;b>\n````\n````"),  # with a backtick after it on its line it's a span
+    ("```java\nList<String> a;", "```java\nList<String> a;\n```"),  # never closed, it would take in what's posted after it
+    ("a ` b\n<b> ` c", "a ` b\n&lt;b> ` c"),
+])
+def test_a_fenced_block_ends_where_github_ends_it(text, shown):
+    assert plain(text) == shown
+
+
+def test_lists_in_lists_take_no_long_time_to_read():
+    started = time.monotonic()
+    plain("- " * 16000 + "x" + "\n" * 32000)
+    assert time.monotonic() - started < 5
 
 
 def test_a_cut_closes_the_code_span_it_opened():

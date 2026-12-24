@@ -940,12 +940,32 @@ def plain(text: str) -> str:
     """Text from a PR or a model, to post or to put in a report: nobody named
     in it is paged, as in `demention()`, and each `<` outside code is written
     `&lt;`, so GitHub renders no HTML from it: a `<details>` would fold the
-    rest of the page, and a `</table>` would end a table."""
-    return demention("".join(piece.replace("<", "&lt;") if kind == "text" else piece for kind, piece in _pieces(text)))
+    rest of the page, and a `</table>` would end a table. So is one that
+    starts a line in a code span, where it would end the span. A block of code
+    that's never closed is closed here, or what's posted after it would be in
+    it. `text` has to start where its line does, or a fence can't be told."""
+    shown, end = [], ""
+    for kind, piece in _pieces(text):
+        if kind == "text":
+            piece = piece.replace("<", "&lt;")
+        elif kind == "code":
+            piece = _TAG.sub(r"\1&lt;", piece)
+        elif kind == "open":
+            end = ("" if piece.endswith("\n") else "\n") + re.match(" *(`+|~+)", piece)[1]
+        shown.append(piece)
+    return demention("".join(shown) + end)
 
 
 _TICKS = re.compile(r"`+")
-_BLOCKS = re.compile(r"\n\s*\n|\n(?=[ \t]*(?:(?:[-*+]|\d+[.)]|#+)[ \t]|<))")  # between paragraphs, and before a list item, a heading or a tag
+_TAG = re.compile(r"(\n[ \t>]*)<")
+# What a line can start with, tabs written as spaces: a quote's mark, a list item's, a heading's, a rule or a heading's
+# underline, and a fence, after which backticks can't have another one on the line.
+_QUOTE = re.compile(r" {0,3}> ?")
+_ITEM = re.compile(r" {0,3}(?:[-*+]|(\d{1,9})[.)])(?: {1,4}(?! )| |$)")
+_HEADING = re.compile(r" {0,3}#{1,6}(?: |$)")
+_RULE = re.compile(r" {0,3}([-*_])(?: *\1){2,} *$")
+_UNDERLINE = re.compile(r" {0,3}(?:=+|-+) *$")
+_OPENING = re.compile(r" {0,3}(`{3,}(?=[^`]*$)|~{3,})")
 
 
 def put_in_code(text: str, pattern: re.Pattern) -> str:
@@ -955,9 +975,9 @@ def put_in_code(text: str, pattern: re.Pattern) -> str:
     loose: set[int] = set()
     at = 0
     for kind, piece in _pieces(text):
-        if kind == "code":
+        if kind in ("code", "fence"):
             coded.update(range(at, at + len(piece)))
-        elif kind == "text":
+        elif kind != "escape":
             loose.update(len(run) for run in _TICKS.findall(piece))
         at += len(piece)
     # Backticks for the new code spans, as many as no unclosed run in the text has, so none of those can close one.
@@ -976,39 +996,98 @@ def put_in_code(text: str, pattern: re.Pattern) -> str:
 
 
 def _pieces(text: str):
-    """`text` as GitHub's Markdown reads it, in order: ("code", a code span),
+    """`text` as GitHub's Markdown reads it, in order: ("fence", a fenced block
+    of code), ("open", one that's never closed), ("code", a code span),
     ("escape", a backslash and the character it escapes) and ("text", the
-    rest). A run of backticks with no closing run of its length is text. A code
-    span ends with its paragraph or list item, so one or two backticks whose
-    closing run is past that are text too; three can be a fence."""
-    start = at = 0
-    while at < len(text):
-        if text[at] == "\\":
-            kind, end = "escape", at + 2
-        elif text[at] == "`":
-            run = _TICKS.match(text, at).group()
-            close = next((tick for tick in _TICKS.finditer(text, at + len(run)) if tick.group() == run), None)
-            if close is None or len(run) < 3 and _BLOCKS.search(text, at, close.start()):
-                at += len(run)
-                continue
-            kind, end = "code", close.end()
-        else:
-            at += 1
+    rest). A run of backticks with no closing run of its length in the same
+    paragraph, heading or list item is text. HTML isn't told from text."""
+    for kind, block in _blocks(text):
+        if kind != "text":
+            yield kind, block
             continue
-        if start < at:
-            yield "text", text[start:at]
-        yield kind, text[at:end]
-        start = at = end
-    if start < len(text):
-        yield "text", text[start:]
+        start = at = 0
+        while at < len(block):
+            if block[at] == "\\":
+                kind, end = "escape", at + 2
+            elif block[at] == "`":
+                run = _TICKS.match(block, at).group()
+                close = next((tick for tick in _TICKS.finditer(block, at + len(run)) if tick.group() == run), None)
+                if close is None:
+                    at += len(run)
+                    continue
+                kind, end = "code", close.end()
+            else:
+                at += 1
+                continue
+            if start < at:
+                yield "text", block[start:at]
+            yield kind, block[at:end]
+            start = at = end
+        if start < len(block):
+            yield "text", block[start:]
+
+
+def _blocks(text: str):
+    """`text` in the blocks that GitHub's Markdown divides it into, in order:
+    ("fence", ...) and ("open", ...) as in `_pieces`, and ("text", a paragraph
+    or any other block). A fence ends with the quote or list item it's in."""
+    within: list[int] = []  # the quotes (0) and list items (how far their text is indented) that the last line is in, outermost first
+    fence = ""  # what opened the block of code it's in
+    paragraph = empty = False  # whether it's a paragraph's, which the next line can go on with, and whether it's a list item with nothing in it yet
+    block = ""
+    for row in re.findall(r"[^\r\n]*(?:\r\n?|\n)|[^\r\n]+", text):
+        line, depth = row.rstrip("\r\n").expandtabs(4), 0
+        while depth < len(within):
+            if not line.strip(" "):  # a blank line goes on with list items, but not with a quote or an item that's still empty
+                rest = within[depth:]
+                depth += rest.index(0) if 0 in rest else len(rest) - empty
+                break
+            mark = re.match(" " * within[depth], line) if within[depth] else _QUOTE.match(line)
+            if not mark:
+                break
+            line = line[mark.end():]
+            depth += 1
+        inside = depth == len(within)
+        if fence and inside:
+            block += row
+            if re.fullmatch(f" {{0,3}}{fence[0]}{{{len(fence)},}} *", line):
+                yield "fence", block
+                block = fence = ""
+            continue
+        if fence:
+            yield "fence", block
+            block = fence = ""
+        opened = within[:depth]
+        while not line.startswith("    "):  # GitHub opens 100 list items in a line at most
+            on = paragraph and inside and len(opened) == depth  # it would end a paragraph, which not every list item can
+            if mark := _QUOTE.match(line):
+                opened.append(0)
+            elif len(opened) < depth + 100 and (mark := _ITEM.match(line)) and not _RULE.match(line) and not (on and (int(mark[1] or 1) != 1 or not line[mark.end():].strip(" "))):
+                opened.append(mark.end() if line[mark.end():].strip(" ") else len(mark.group().rstrip(" ")) + 1)
+            else:
+                break
+            line = line[mark.end():]
+        opening = _OPENING.match(line)
+        if (paragraph and len(opened) == depth and line.strip(" ") and not opening and not _HEADING.match(line) and not _RULE.match(line)):
+            block += row  # `within` stays: a paragraph's line needn't repeat the marks of what it's in
+            paragraph = not (inside and _UNDERLINE.match(line))
+            continue
+        if block:
+            yield "text", block
+        block, within, empty = row, opened, bool(opened) and not line.strip(" ") and len(opened) > depth
+        fence = opening[1] if opening else ""
+        paragraph = bool(line.strip(" ")) and not (opening or line.startswith("    ") or _HEADING.match(line) or _RULE.match(line))
+    if block:
+        yield ("text" if not fence else "fence" if within else "open"), block
 
 
 def close_code(text: str) -> str:
-    """`text`, just cut short, with the code span or block the cut left open
-    closed. The cut can go through the closing backticks too, so any at the
-    end are dropped first and written again."""
+    """`text`, just cut short, with the code span the cut left open closed. The
+    cut can go through the closing backticks too, so any at the end are dropped
+    first and written again. `plain()` closes a fenced block; a fence on the
+    only line is a code span to be, since other words come before it."""
     text = text.rstrip("`")
-    return text + next((run for kind, piece in _pieces(text) if kind == "text" for run in _TICKS.findall(piece)), "")
+    return text + next((run for kind, piece in _pieces(text) if kind == "text" or kind == "open" and "\n" not in piece for run in _TICKS.findall(piece)), "")
 
 
 def one_line(text: str) -> str:

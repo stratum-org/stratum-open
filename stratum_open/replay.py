@@ -72,8 +72,6 @@ CI_UNKNOWN = "Its CI isn't known: GitHub lists none, and may have dropped it."
 # The Action's job in examples/stratum.yml. A live review leaves its own job out of CI by the name
 # the runner gives it; afterwards only the example's name is known.
 ACTION_JOB = "stratum"
-# A fenced code block: up to a fence at least as long as its first, or to the end of the text.
-_FENCED = re.compile(r"^[ \t]*(`{3,}(?![^\n`]*`)|~{3,}).*?(?:^[ \t]*\1[`~]*[ \t\r]*$|\Z)", re.DOTALL | re.MULTILINE)
 # GitHub's closing keywords: "Fixes #12", "closes: owner/repo#12", "Resolved https://github.com/owner/repo/issues/12".
 _CLOSES = re.compile(
     r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?[ \t]+(?:https://github\.com/([\w.-]+/[\w.-]+)/issues/|([\w.-]+/[\w.-]+)?#)(\d+)\b",
@@ -241,8 +239,8 @@ def closing_issues(pull: dict, default_branch: str, repo: str) -> list[int | str
     if ((pull.get("base") or {}).get("ref") or default_branch) != default_branch:
         return []
     # A PR template's own "fixes #123" isn't the author's, in a comment or in code: GitHub links nothing in either.
-    body = _FENCED.sub("", _HTML_COMMENT.sub(r"\1", pull.get("body") or ""))
-    body = "".join("`" if kind == "code" else piece for kind, piece in _pieces(body))
+    body = _HTML_COMMENT.sub(r"\1", pull.get("body") or "")
+    body = "".join(piece if kind in ("text", "escape") else "`" for kind, piece in _pieces(body))
     found = ((url or name or repo, int(number)) for url, name, number in _CLOSES.findall(body))
     return list(dict.fromkeys(number if where.lower() == repo.lower() else f"{where.lower()}#{number}" for where, number in found))[:10]
 

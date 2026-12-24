@@ -257,6 +257,8 @@ def test_a_test_the_pr_deletes_isnt_evidence(gh):
     ("A lone ` here.\n\nFixes #12\n\nand ` there; ```Closes #45``` is a span", "main", [12]),
     ("- use ` here\r\n- Fixes #12\r\n- and ` there", "main", [12]),  # nor does a span cross into another list item
     ("# A ` here\nFixes #12\n# And ` there", "main", [12]),
+    ("- a\n\n  ```\n  Closes #45\nFixes #12", "main", [12]),  # a fence ends with its list item
+    ("Use ``` here.\n\nFixes #12\n\nand ``` there", "main", [12]),
     ("Fixes #12", "release-2", []),  # GitHub links issues only from a PR into the default branch
     (None, "main", []),
 ])

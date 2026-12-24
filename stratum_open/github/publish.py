@@ -88,11 +88,12 @@ def render_early(summary: Summary, state: State, raw_state: str, early: Early) -
     """The summary the checks post before the model has run. It carries the
     last review's state as it was, byte for byte, so the full review reads
     the same state as it would without this post. When that leaves too little
-    room, the end of the list of findings is cut off."""
+    room, the end of the list of findings is cut off, and then that of the rest."""
     body = render_summary(summary, replace(state))
     found, pending, rest = body[: body.rfind("\n<!-- stratum:state ")].partition("\n\n**The model's review:** ")
-    rest = pending + rest + "\n" + early.encode() + "\n" + (raw_state or State().encode())
-    return found[: COMMENT_LIMIT - len(rest)] + rest
+    rest, end = pending + rest, "\n" + early.encode() + "\n" + (raw_state or State().encode())
+    room = COMMENT_LIMIT - len(end)
+    return (found[: max(len(SUMMARY_MARKER) + 1, room - len(rest))] + rest)[:room] + end
 
 
 def stopped_body(body: str) -> str | None:

@@ -8,7 +8,7 @@ import json
 
 import pytest
 from fakes import FakeGitHub, FakeModel
-from test_findings_kept import SHELL, divisions, new_file
+from test_findings_kept import SHELL, divisions, new_file, unsent
 from test_runner import CLEAN, DIFF, DOWN, DOWN_REPLY, FIXED, NO, YES, model_answer, two_files
 
 from stratum_open import action
@@ -106,7 +106,8 @@ def test_the_early_post_of_a_push_keeps_the_last_verdict_and_doesnt_show_it():
     assert review_pull(context(gh, FakeModel(DOWN_REPLY)), 7).triage.key == "ready"  # nor does the push's own review use it
 
 
-def test_a_full_state_leaves_room_for_the_early_post_that_carries_it(tmp_path):
+@pytest.mark.parametrize("no_diff", [0, 20])  # the summary names ten of each kind, here with long paths
+def test_a_full_state_leaves_room_for_the_early_post_that_carries_it(tmp_path, no_diff):
     """Of a muted rule's findings, all are kept and none is shown, so the review's own text is short."""
     storage, (diff, found) = SQLiteStorage(str(tmp_path / "s.db")), divisions(180, "It's 0 at first.")
     title = "Division by zero in the total of the weekly report"
@@ -117,7 +118,9 @@ def test_a_full_state_leaves_room_for_the_early_post_that_carries_it(tmp_path):
     review_pull(ctx, 7)
     kept = publish.state_text(gh.issue_comments_[7][0]["body"])
     assert publish.State.decode(kept).cut and len(publish.State.decode(kept).findings) > 80
-    gh.move_head(7, "b" * 40, diff + "".join(new_file(f"b/{n}.py", *SHELL) for n in range(200)))
+    deep = "services/billing/src/main/python/com/example/platform/billing/invoicing/adapters/persistence/"
+    gh.move_head(7, "b" * 40, diff + "".join(new_file(f"b/{n}.py", *SHELL) for n in range(200))
+                 + "".join(unsent(f"{deep}{form}_{n}.py", form=form) for n in range(no_diff) for form in ("github", "binary")))
     early = post_early(ctx, 7)
     [summary] = gh.issue_comments_[7]
     assert len(early.early.inline) == 200 and summary["body"].startswith(publish.SUMMARY_MARKER) and publish.state_text(summary["body"]) == kept

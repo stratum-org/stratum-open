@@ -23,7 +23,7 @@ Left out: encode/httpx#3670. Not a bug: the stream's file comes from the builtin
 
 ## The run
 
-- **What it is:** the same 40 cases as [2026-11-07-planted-actions-cpu](../2026-11-07-planted-actions-cpu/summary.md), reviewed by two larger open models served through OpenRouter, as a reference for the small ones. Workflow runs: [qwen3-coder](https://github.com/AnshulPatil2005/stratum-open/actions/runs/42324332131) and [qwen-2.5-coder-32b-instruct](https://github.com/AnshulPatil2005/stratum-open/actions/runs/42324338865), 2026-11-07. Both together cost US$0.14 on an evaluation key.
+- **What it is:** the same 40 cases as [2026-11-07-planted-actions-cpu](../2026-11-07-planted-actions-cpu/summary.md), reviewed by two larger open models served through OpenRouter, as a reference for the small ones. Workflow runs: [qwen3-coder](https://github.com/stratum-org/stratum-open/actions/runs/42324332131) and [qwen-2.5-coder-32b-instruct](https://github.com/stratum-org/stratum-open/actions/runs/42324338865), 2026-11-07. Both together cost US$0.14 on an evaluation key.
 - **Settings:** the same prompt and settings as the small models: the `small` profile and an 8,192-token window. A model this size would normally get the `large` profile (a pass per file, a walkthrough), so these are like-for-like numbers, not each model's best.
 - **Times:** the times are a hosted GPU service's, so they don't compare with the free runner's.
 

@@ -1,4 +1,4 @@
-Machine: a GitHub-hosted `ubuntu-latest` runner (4 CPUs, 16 GB RAM, no GPU), the one the Action reviews on. Ollama 0.40.13, Q4_K_M weights, a 16,384-token context, and a 900 s limit per model call. [Workflow run](https://github.com/AnshulPatil2005/stratum-open/actions/runs/41428313841).
+Machine: a GitHub-hosted `ubuntu-latest` runner (4 CPUs, 16 GB RAM, no GPU), the one the Action reviews on. Ollama 0.40.13, Q4_K_M weights, a 16,384-token context, and a 900 s limit per model call. [Workflow run](https://github.com/stratum-org/stratum-open/actions/runs/41428313841).
 
 What this run shows so far, before any marking:
 

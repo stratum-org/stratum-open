@@ -4,8 +4,8 @@ All three ran on GitHub's free runners (4 CPUs, 16 GB RAM, no GPU) with the Acti
 
 | Run | Models | Variant |
 | --- | --- | --- |
-| [42396746900](https://github.com/AnshulPatil2005/stratum-open/actions/runs/42396746900) | `deepseek-coder-v2:16b`, `gpt-oss:20b` | none |
-| [42403403901](https://github.com/AnshulPatil2005/stratum-open/actions/runs/42403403901) | `gpt-oss:20b` | `reasoning-low` (`review.reasoning: low`, #35) |
+| [42396746900](https://github.com/stratum-org/stratum-open/actions/runs/42396746900) | `deepseek-coder-v2:16b`, `gpt-oss:20b` | none |
+| [42403403901](https://github.com/stratum-org/stratum-open/actions/runs/42403403901) | `gpt-oss:20b` | `reasoning-low` (`review.reasoning: low`, #35) |
 
 Both models are mixtures of experts: 16B and 21B parameters in all, but only 2.4B and 3.6B used for each token. That's why they fit the runner's 16 GB and run at small-model speed. A 30B mixture of experts at Q4 needs about 19 GB, so it doesn't fit.
 

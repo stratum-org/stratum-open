@@ -179,7 +179,7 @@ A changed rule needs a new list to be tested on: another `SEED`, with these 16 p
 - What the labels say on the day a PR is opened. Each PR was judged as it was when it was closed, with what its author fixed after a review. For the 702 that hadn't changed since they were opened, only CI is of a later day; the table has them apart.
 - Whether the labels save a maintainer time, or what a maintainer would say of these PRs.
 - What a live review would say, with a model, a track record or a project's own policy.
-- Anything about projects that rarely decline a PR, or about PHP and Ruby. [The protocol](protocol.md#what-this-cant-show) has the rest.
+- Anything about projects that rarely decline a PR, or about PHP and Ruby. `discourse/discourse`, a large Ruby project that might have passed, was left out by mistake: the rule on names found "course" in it. The script no longer does that, and the list stays as it was drawn. [The protocol](protocol.md#what-this-cant-show) has the rest.
 
 ## The run
 

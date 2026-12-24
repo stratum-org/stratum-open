@@ -1,6 +1,6 @@
 ## The run
 
-[42434564099](https://github.com/AnshulPatil2005/stratum-open/actions/runs/42434564099) ran on GitHub's free runners (4 CPUs, 16 GB RAM, no GPU) on 8 Nov 2026. It covered the 19 dev cases, each with the bug and as merged, using the Action's settings and `review.reasoning: off`.
+[42434564099](https://github.com/stratum-org/stratum-open/actions/runs/42434564099) ran on GitHub's free runners (4 CPUs, 16 GB RAM, no GPU) on 8 Nov 2026. It covered the 19 dev cases, each with the bug and as merged, using the Action's settings and `review.reasoning: off`.
 
 The question was whether a model that fits the repo's 10 GB Actions cache does better than `qwen2.5-coder:14b`. Download sizes come from Ollama's registry:
 

@@ -27,7 +27,7 @@ Left out: encode/httpx#3670. Not a bug: the stream's file comes from the builtin
 
 ## The run
 
-[42434564099](https://github.com/AnshulPatil2005/stratum-open/actions/runs/42434564099) ran on GitHub's free runners (4 CPUs, 16 GB RAM, no GPU) on 8 Nov 2026. It covered the 19 dev cases, each with the bug and as merged, using the Action's settings and `review.reasoning: off`.
+[42434564099](https://github.com/stratum-org/stratum-open/actions/runs/42434564099) ran on GitHub's free runners (4 CPUs, 16 GB RAM, no GPU) on 8 Nov 2026. It covered the 19 dev cases, each with the bug and as merged, using the Action's settings and `review.reasoning: off`.
 
 The question was whether a model that fits the repo's 10 GB Actions cache does better than `qwen2.5-coder:14b`. Download sizes come from Ollama's registry:
 
@@ -56,7 +56,7 @@ On the same 19 dev cases:
 | `gpt-oss:20b`, `reasoning: low`, `verify: strict` ([run](../2026-11-08-gpt-oss-actions-cpu/summary.md)) | 8 | 0 | 7 on all 39 | 3 of 122 on all 39 | 210 s |
 
 - **None of the three beats `qwen2.5-coder:14b`.** Each found fewer bugs and was slower.
-- **Their failed calls were timeouts.** A dense 12–14B model on 4 CPUs sometimes needs more than the 900 s limit; one other `gemma3` call stopped on Ollama's repeat limit.
+- **Their failed calls were timeouts.** A dense 12â€“14B model on 4 CPUs sometimes needs more than the 900 s limit; one other `gemma3` call stopped on Ollama's repeat limit.
 - **The models that fit the cache are dense, so they run at about the 14B's speed.** `gpt-oss:20b` is fast because it's a mixture of experts with few active parameters. Of the mixtures of experts checked, only `deepseek-coder-v2:16b` is under 9 GB, and it found 4 of 39 ([run](../2026-11-08-moe-actions-cpu/summary.md)).
 - **No model measured so far fits the cache and beats the 14B.** For a cached model, `qwen2.5-coder:14b` stays the best; overall, `gpt-oss:20b` is.
 

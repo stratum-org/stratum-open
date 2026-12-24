@@ -128,6 +128,11 @@ def test_a_rule_leaves_out_the_prs_whose_outcome_says_nothing(rule, pull):
     assert not rule or rule in triage_labels.RULES
 
 
+@pytest.mark.parametrize("name, lessons", [("discourse/discourse", False), ("0xZ0F/Z0FCourse_ReverseEngineering", True), ("a/course-material", True)])
+def test_a_project_whose_name_says_course_is_lessons_but_discourse_isnt(name, lessons):
+    assert bool(triage_labels.COLLECTION.search(name)) == lessons
+
+
 def test_who_has_write_access_is_seen_from_what_they_merge_and_close():
     pulls = [listed(number=1), listed(number=2, merged=False, by="omar"), listed(number=3, author=person("dana"), by="dana"),
              listed(number=4, author=person("lee"), authorAssociation="MEMBER", title="Continues #2", body="It takes over from #1.")]

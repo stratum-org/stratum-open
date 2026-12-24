@@ -67,7 +67,7 @@ LANGUAGES = ("Python", "JavaScript", "TypeScript", "Go", "Rust", "Java", "C++", 
 SIZES = {"large": ">=20000", "medium": "4000..8000"}  # stars
 SWEEP = 10  # PRs one person closes unmerged in a day, from which on it clears the queue and judges none of them
 MIN_MERGED, MIN_DECLINED, MIN_OUTSIDE = 30, 15, 10  # PRs a project must have once the rules have left some out
-COLLECTION = re.compile(r"awesome|algorithms|interview|tutorial|course|curriculum|cheat-?sheet|examples?\b|template|public-apis", re.I)  # a list or lessons, not software
+COLLECTION = re.compile(r"awesome|algorithms|interview|tutorial|(?<!dis)course|curriculum|cheat-?sheet|examples?\b|template|public-apis", re.I)  # a list or lessons, not software
 MIN_CODE = 0.5  # the share of those that change code: lists of links and prose take PRs too
 MAX_LANDED = 0.05  # of the PRs closed unmerged, the share that was in fact merged by hand
 LOOK_BACK = 400  # the newest PRs of the period that are read for a project

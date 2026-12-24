@@ -1,7 +1,7 @@
 ## The run
 
 - **What it is:** the 39 planted-bug cases, each reviewed with the bug and as merged (the clean control), on GitHub's free runners (4 CPUs, no GPU) with the Action's settings.
-- **The two runs:** one with the current method (variant `-`, [run](https://github.com/AnshulPatil2005/stratum-open/actions/runs/42383821042)) and one with `review.verify: strict` (variant `verify`, [run](https://github.com/AnshulPatil2005/stratum-open/actions/runs/42383815523)), both on 7 Nov 2026.
+- **The two runs:** one with the current method (variant `-`, [run](https://github.com/stratum-org/stratum-open/actions/runs/42383821042)) and one with `review.verify: strict` (variant `verify`, [run](https://github.com/stratum-org/stratum-open/actions/runs/42383815523)), both on 7 Nov 2026.
 - **Unmarked:** these findings haven't been marked, so the comparison rests on the clean control and the counts. **Near only with the bug** is a case where the planted line got a finding with the bug and none without it.
 
 ## What it shows

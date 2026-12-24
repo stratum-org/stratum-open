@@ -27,7 +27,7 @@ Left out: encode/httpx#3670. Not a bug: the stream's file comes from the builtin
 
 ## The run
 
-- **Machine:** GitHub-hosted `ubuntu-latest` runners (4 CPUs, 16 GB RAM, no GPU), the machine the Action reviews on. One job per model and shard. [Workflow run](https://github.com/AnshulPatil2005/stratum-open/actions/runs/42314995839), 2026-11-07.
+- **Machine:** GitHub-hosted `ubuntu-latest` runners (4 CPUs, 16 GB RAM, no GPU), the machine the Action reviews on. One job per model and shard. [Workflow run](https://github.com/stratum-org/stratum-open/actions/runs/42314995839), 2026-11-07.
 - **Settings:** Ollama 0.40.13 with its default Q4_K_M weights, the `small` profile, an 8,192-token window, and a 900 s limit per model call, as the Action has.
 - **Shown:** every planted line was in the prompt the model got, so no miss comes from a clipped diff.
 

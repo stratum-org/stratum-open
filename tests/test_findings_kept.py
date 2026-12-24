@@ -1643,6 +1643,43 @@ def test_a_run_that_reads_nothing_keeps_what_a_review_beside_it_posts():
     assert pr.review()[2] == "failure" and OPEN[0] in pr.threads()
 
 
+@pytest.mark.parametrize("how", [{}, {"retry": False}, {"edited": True}])
+def test_a_run_that_reads_nothing_leaves_the_label_and_the_check_run_of_a_review_beside_it(how):
+    """As when CI finishes, or for an ignore or an edit. The review writes its summary right after this run's, and this
+    run's label and check run come last."""
+    pr = PR(new_file("app/a.py", *TOTAL))
+    pr.review()
+    after_the_summary(pr, lambda: pr.review(DIVISION, full=True))
+    pr.review(**how)
+    assert [f["title"] for f in pr.state().findings] == ["Division by zero"]
+    assert (pr.gh.labels[7], pr.gh.checks[-1]["conclusion"]) == (["triage: needs work"], "failure")
+
+
+def test_an_older_copy_doesnt_undo_a_review_without_a_model():
+    """CI finishing and an edit sort only a commit that's been reviewed."""
+    pr = PR(new_file("app/a.py", *SHELL), "review:\n  endpoint: off\n")
+    ctx = dataclasses.replace(pr.ctx(), model=None)
+    review_pull(ctx, 7)
+    older = copy.deepcopy(pr.gh.issue_comments(7)[-1])
+    pr.push(new_file("app/a.py", *SHELL, "print(1)"), "app/a.py")
+    after_the_summary(pr, lambda: pr.gh.edit_comment(older["id"], older["body"]))
+    review_pull(ctx, 7)
+    assert pr.state().reviewed == pr.gh.pulls[7]["head"]["sha"]
+
+
+@pytest.mark.parametrize("summary", ["s", "Adds a total."])  # the model can say the same of the PR, and find something else
+def test_two_reviews_of_a_commit_that_end_together_keep_what_the_second_found(summary):
+    """A finding about a whole file has no code to look for, so it looked like one the first had dropped."""
+    pr = PR(new_file("app/a.py", *TOTAL))
+    pr.review()
+    second = pr.ctx()
+    second.model = FakeModel(json.dumps({"summary": summary, "matches_description": "yes", "findings": [{**WHOLE_FILE, "severity": "critical"}]}))
+    after_the_summary(pr, lambda: review_pull(second, 7, full=True))
+    pr.review(full=True)
+    assert [f["title"] for f in pr.state().findings] == ["No tests for this"]
+    assert (pr.gh.labels[7], pr.gh.checks[-1]["conclusion"]) == (["triage: needs work"], "failure")
+
+
 def test_a_comment_the_summary_doesnt_know_is_closed_when_its_ignored():
     pr = PR(new_file("app/a.py", *TOTAL))
     pr.review(DIVISION)

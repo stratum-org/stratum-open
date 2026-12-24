@@ -714,16 +714,24 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     # does a request later, so this looks twice. The review's is then drawn again, until it stays, as after an edit: what
     # the model said stands, and a newer commit is left to its own review. The redraw's check run is newer than the early
     # one. (With a wrong `bot`, no summary is ever found.)
-    if written and (result or 0 < restore < 3):
-        try:
+    try:
+        if written and (result or 0 < restore < 3):
             mine = publish.State.decode(body)
             for _ in range(2):
                 latest, fresh = publish.current_state(gh.issue_comments(number), ctx.bot)
-                if latest is not None and _meanwhile(mine, fresh, {})[1]:
+                if latest is not None and (_meanwhile(mine, fresh, {})[1] or _meanwhile(fresh, mine, {})[1]):
+                    # What this review never knew of, it hasn't dropped: another review found it.
+                    mine.findings += _meanwhile(fresh, state, moved)[0]
                     review_pull(replace(given, early=None), number, edited=True, again=mine, restore=restore + 1)
                     break
-        except (GitHubError, requests.RequestException) as exc:  # the review itself is posted
-            ctx.log(redact(f"couldn't check that the summary stayed: {type(exc).__name__}: {exc}"))
+        # When this run asked no model, a review may have written its summary since. This run's check run and label can then
+        # be newer than the review's, so they're drawn again from its summary.
+        elif written and not restore and state != again:
+            latest, fresh = publish.current_state(gh.issue_comments(number), ctx.bot)
+            if latest is not None and _meanwhile(fresh, publish.State.decode(body), {})[1]:
+                review_pull(replace(given, early=None), number, retry=retry, at=head, edited=edited, again=state)
+    except (GitHubError, requests.RequestException) as exc:  # the review itself is posted
+        ctx.log(redact(f"couldn't check that the summary stayed: {type(exc).__name__}: {exc}"))
     return Outcome(number, "published", findings, sorted_pr, result, body, early=early, head=head)
 
 

@@ -247,11 +247,11 @@ def test_the_chunk_the_model_was_shown_tells_which_file_a_shortened_path_is(othe
 def test_a_finding_that_fits_several_files_is_named_and_leaves_the_review_incomplete(code):
     added = {"api/util.py": "y = x / 0", "web/util.py": "y = x / 0", "app.py": "z = 2"}
     result = named("util.py", added, code=code)
-    assert (result.findings, result.unplaced, result.complete) == ([], ["Division by zero (`util.py`)"], False)
+    assert (result.findings, result.unplaced, result.complete) == ([], {"Division by zero (`util.py`)": "api/util.py"}, False)
     assert result.unread == result.unusable == {"api/util.py", "web/util.py"}
     # One the project wouldn't show wherever it was isn't missing.
     result = named("util.py", added, code=code, severity="low")
-    assert (result.findings, result.unplaced, result.complete) == ([], [], True)
+    assert (result.findings, result.unplaced, result.complete) == ([], {}, True)
 
 
 def test_a_reply_that_isnt_json_counts_as_a_failed_call():

@@ -2368,13 +2368,54 @@ def test_a_finding_that_fits_several_files_is_named_until_it_can_be_placed():
     reply = model_answer([{"file": "util.py", "code": "y = x / 0", "line": 2, "severity": "high", "category": "bug",
                            "title": "Division by zero", "detail": "It always fails."}] * 2)
     line = "- Left out, because the model's name for the file fits several changed ones: Division by zero (`util.py`)."
+
+    def named():
+        return gh.issue_comments_[7][0]["body"].split("\n").count(line) == 1 and gh.checks[-1]["conclusion"] == "neutral"
+
     review_pull(context(gh, FakeModel(reply)), 7)
-    assert line in gh.issue_comments_[7][0]["body"].split("\n") and gh.checks[-1]["conclusion"] == "neutral"
+    assert named()
     # A push that changes only the other file doesn't make them read.
     gh.compare[("a" * 40, "b" * 40)] = ["app.py"]
     gh.move_head(7, "b" * 40)
     review_pull(context(gh, FakeModel(reply)), 7)
-    assert line in gh.issue_comments_[7][0]["body"].split("\n") and gh.checks[-1]["conclusion"] == "neutral"
+    assert named()
+    # Nor does an ignore, an edit, or CI finishing, whether the model is down, says the same or isn't sent them again.
+    for answer, how in [(DOWN, {"retry": False}), (DOWN, {"edited": True}), (DOWN, {}), (reply, {}), (reply, {})]:
+        review_pull(context(gh, FakeModel(answer)), 7, **how)
+        assert named(), how
+    # What it says once it has read them again takes its place.
+    review_pull(context(gh, FakeModel(reply.replace("Division by zero", "Divides by zero"))), 7, full=True)
+    assert line.replace("Division", "Divides") in gh.issue_comments_[7][0]["body"].split("\n")
+    review_pull(context(gh, FakeModel(model_answer([]))), 7, full=True)
+    assert "Left out" not in gh.issue_comments_[7][0]["body"] and gh.checks[-1]["conclusion"] == "success"
+
+
+@pytest.mark.parametrize("off", [True, False])
+def test_a_finding_that_fits_several_files_goes_with_the_next_review_once_the_model_is_off(off):
+    gh = FakeGitHub(diff=two_files())
+    gh.comment(7, publish.SUMMARY_MARKER + "\n" + publish.State(head="a" * 40, reviewed="a" * 40, unread=["app/alpha.py"], unplaced={
+        "Division by zero (`a.py`)": "app/alpha.py", "One on a file read since (`b.py`)": "app/beta.py"}).encode())
+    for how, left in [({"retry": False}, ["Division by zero (`a.py`)"]), ({}, [] if off else ["Division by zero (`a.py`)"])]:
+        review_pull(context(gh, None if off else FakeModel(DOWN)), 7, **how)
+        assert list(publish.State.decode(gh.issue_comments_[7][0]["body"]).unplaced) == left
+
+
+def test_the_findings_that_fit_several_files_leave_room_in_the_summary():
+    names = [f"Finding {n:03} (`a.py`)" for n in range(200)]
+    gh = FakeGitHub(diff=two_files())
+    gh.comment(7, publish.SUMMARY_MARKER + "\n" + publish.State(
+        head="a" * 40, reviewed="a" * 40, unread=["app/alpha.py"], unplaced=dict.fromkeys(names, "app/alpha.py")).encode())
+    review_pull(context(gh, FakeModel()), 7, retry=False)
+    body = gh.issue_comments_[7][0]["body"]
+    kept = list(publish.State.decode(body).unplaced)
+    assert 10 < len(kept) < 100 and kept == names[:len(kept)] and "; and 190 more." in body
+
+
+@pytest.mark.parametrize("saved", [None, "text", ["a"], 3])
+def test_a_state_with_no_list_of_findings_that_fit_several_files_is_read(saved):
+    old = {"head": "a" * 40, "ignored": ["f" * 12], **({} if saved is None else {"unplaced": saved})}
+    state = publish.State.decode(f"<!-- stratum:state {base64.b64encode(json.dumps(old).encode()).decode()} -->")
+    assert (state.unplaced, state.ignored) == ({}, ["f" * 12])
 
 
 @pytest.mark.parametrize("cut_off, said", [(1, "1 of the per-file replies wasn't the JSON asked for or was"),

@@ -26,7 +26,9 @@ of what a maintainer ignored, of the paths of the files past the review's size
 limit and of those the model read only in part, as too big for one call (as many
 as fit, and how many more there are), which the summary goes on naming, and of
 the paths of any files the model hasn't read yet, each with how many reviews of
-the commit got no usable answer for it, and of the profile the review used.
+the commit got no usable answer for it, of the title of each finding whose file
+name fits several changed files, with that name and the first of the files (as
+many as fit), and of the profile the review used.
 That's how the next push reviews only what changed, plus those files (or
 everything, once the base branch is another one), how
 sorting an unchanged PR again keeps the model's verdict, how an edited title or

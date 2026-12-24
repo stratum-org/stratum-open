@@ -49,6 +49,7 @@ MAX_REVIEW_TEXT_FILES = 20  # files whose text is fetched for review.context_lin
 # The JSON size of the unread paths kept in the summary's state (about 60 paths), so they don't crowd the
 # findings out of the comment; past it, the next run reads everything since the old head.
 MAX_UNREAD_BYTES = 4000
+MAX_UNPLACED_BYTES = 2000  # likewise, of the findings left out as on a file name that fits several files
 # Reviews of one commit that may send a file and get no usable answer for it: one cut off or not
 # the JSON asked for, or a call that timed out or that the server refused (400, 413). Every event
 # on a commit (CI finishing, a reopen, a re-run) reviews it again, and each of these tends to
@@ -355,7 +356,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         if result.calls and not result.ran:  # no calls: nothing it was given could be sent
             problems.extend(model_problems(sorted({c["error"] for c in result.calls if c.get("error")}), per_file=engine.answered))
         else:
-            problems.extend(lost_replies(result.failed_calls, len(result.calls), result.salvaged_calls, result.unplaced))
+            problems.extend(lost_replies(result.failed_calls, len(result.calls), result.salvaged_calls))
     elif ctx.model is None and not endpoint_off(ctx.policy.review.endpoint):  # off is the maintainers' choice, not a problem: the details say it
         problems.append("No model is configured, so this review has only the checks.")
     if engine.unanswered:
@@ -398,6 +399,11 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         left = engine.unread | (set(state.unread) - read - set(packed.omitted if packed else []))
     by_path = {f.path: f for f in files}
     unread = sorted(p for p in left if p in by_path and sendable(by_path[p], policy.ignored))
+    # A finding that fits several files is named until the model has read the first of them again.
+    unplaced = result.unplaced if result else {}
+    if ctx.model is not None or not retry:
+        unplaced = {**{text: p for text, p in state.unplaced.items() if p in unread and p not in unplaced.values()}, **unplaced}
+    problems += lost_replies(0, 0, 0, unplaced)
     # A file past the size limit isn't sent again until it changes, so the summary goes on naming it.
     rest = {p for p, f in by_path.items() if p not in read and p not in left and sendable(f, policy.ignored)}
     omitted = [p for p in dict.fromkeys(state.omitted + (packed.omitted if packed else [])) if p in rest]
@@ -585,6 +591,8 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     due, named = state.unread if keep_head else unread + unsent, clipped + omitted
     while named and len(json.dumps(due + named)) > MAX_UNREAD_BYTES:
         named = named[:len(named) // 2]
+    while len(json.dumps(unplaced)) > MAX_UNPLACED_BYTES:
+        unplaced.popitem()
     new_state = publish.State(
         head=state.head if keep_head else head,
         reviewed=head if retry or ctx.model is None else state.reviewed,
@@ -598,7 +606,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         said_of="" if edited_since or not (kept.said_of.rstrip("?") == said_of or reads and (not partial or result and result.calls))
         else said_of + "?" * (stale and bool(matches)),
         model_summary=model_summary, matches_description=matches, mismatch=mismatch,
-        ignored=state.ignored, ignored_rules=state.ignored_rules, profile=engine.profile,
+        ignored=state.ignored, ignored_rules=state.ignored_rules, unplaced=unplaced, profile=engine.profile,
         triage={**(state.triage if held else sorted_pr.as_dict()), "additions": facts.additions, "deletions": facts.deletions,
                 "lines": changed_lines(files, base, policy) if policy.triage.overlapping_prs else ""},
     )
@@ -1334,7 +1342,7 @@ def _files(n: int) -> str:
     return count(n, "file")
 
 
-def lost_replies(failed: int, calls: int, in_part: int, unplaced: list[str], covered: bool = False) -> list[str]:
+def lost_replies(failed: int, calls: int, in_part: int, unplaced: dict[str, str] | None = None, covered: bool = False) -> list[str]:
     """The lines for the model calls that failed (`covered`: only per-file
     ones, on files the chunked review read), the replies read in part and the
     findings that fit several files."""
@@ -1349,8 +1357,8 @@ def lost_replies(failed: int, calls: int, in_part: int, unplaced: list[str], cov
         else:
             verb, pronoun = "weren't the JSON asked for or were", "they"
         lines.append(f"{in_part} of the model's replies {verb} cut off; anything {pronoun} found after the cut is missing.")
-    if unplaced := list(dict.fromkeys(unplaced)):
-        lines.append("Left out, because the model's name for the file fits several changed ones: " + "; ".join(unplaced[:10])
+    if unplaced:
+        lines.append("Left out, because the model's name for the file fits several changed ones: " + "; ".join(list(unplaced)[:10])
                      + (f"; and {len(unplaced) - 10} more." if len(unplaced) > 10 else "."))
     return lines
 

@@ -137,6 +137,7 @@ class State:
     clipped: list[str] = field(default_factory=list)  # paths the model has read only in part, as too big for one call
     omitted: list[str] = field(default_factory=list)  # paths the model hasn't read, as past the review's size limit
     omitted_more: int = 0  # about how many more of both there are, that had no room
+    unplaced: dict[str, str] = field(default_factory=dict)  # the model's findings left out as on a file name that fits several, each with the first of those files
     profile: str = ""  # `review.profile` as the review ran with it, for a run that can't ask the model its size
 
     def tries_by_path(self) -> dict[str, int]:
@@ -171,6 +172,7 @@ class State:
                 clipped=[str(x) for x in data.get("clipped", []) if isinstance(x, str)],
                 omitted=[str(x) for x in data.get("omitted", []) if isinstance(x, str)],
                 omitted_more=int(data.get("omitted_more") or 0),
+                unplaced={str(k): str(v) for k, v in data["unplaced"].items()} if isinstance(data.get("unplaced"), dict) else {},
                 profile=str(data.get("profile") or ""),
             )
         except (ValueError, TypeError, AttributeError):

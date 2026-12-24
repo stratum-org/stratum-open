@@ -224,7 +224,8 @@ class ReviewResult:
     failed_calls: int = 0
     salvaged_calls: int = 0  # replies that weren't the JSON asked for, read in part
     dropped: int = 0  # findings the model returned that couldn't be used
-    unplaced: list[str] = field(default_factory=list)  # of those, the ones on a file name that fits several files, to name in the summary
+    # Of those, the ones on a file name that fits several files, to name in the summary, each with the first of the files.
+    unplaced: dict[str, str] = field(default_factory=dict)
     unread: set[str] = field(default_factory=set)  # paths in a chunk whose call failed or was cut off, or that an unplaced finding fits
     # Of those, the paths in a chunk whose call is likely to fail again for the same input: the model
     # answered, but cut off, not in the JSON asked for or with an unplaced finding, or the call
@@ -455,7 +456,7 @@ def _kept(raw_findings: Any, by_path: dict[str, FileDiff], policy: Policy, resul
         if finding is not None and (_NARRATION.match(finding.title) and finding.severity != "critical" or not shown(finding, policy)):
             finding = None
         if finding is not None and len(paths) > 1:  # a guess could blame the wrong file
-            result.unplaced.append(f"{finding.title} ({in_code(_text(raw['file'], 300))})")
+            result.unplaced[f"{finding.title} ({in_code(_text(raw['file'], 300))})"] = paths[0]
             result.unread.update(paths)
             result.unusable.update(paths)
             finding = None

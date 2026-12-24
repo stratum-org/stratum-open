@@ -1932,6 +1932,7 @@ def test_the_summary_says_when_some_of_the_models_findings_had_no_room_until_all
             context = pr.ctx()
             context.model = None  # a full review, but nobody reads anything
             review_pull(context, 7, full=True)
+            assert missing + "\n" in pr.gh.issue_comments(7)[-1]["body"]  # and a command wouldn't change that
             kept = len(pr.review()[0])
             assert kept < len(found) and missing + " Comment `/stratum review`" in pr.gh.issue_comments(7)[-1]["body"]
             pr.push(diff + new_file("z.txt", f"z{n}") + unsent("y.py"), "z.txt", "y.py")

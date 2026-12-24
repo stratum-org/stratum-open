@@ -132,7 +132,7 @@ Otherwise, the label changes at the next push, or when a maintainer comments `/s
 
 Some things still wait for the next review:
 
-- **What the model said of the description.** If it said the code doesn't do what the description says, that stands until it judges the new text, also through a review in which it doesn't answer. If it said they match, that no longer counts.
+- **What the model said of the description.** If it said the code doesn't do what the description says, that stands until it judges the new text, also through a review in which it doesn't answer. If you've turned the model off since, it stands until the next push or `/stratum review`. If it said they match, that no longer counts.
 - **Closing a PR** that has no linked issue.
 - **An edit by a bot**, and an edit that changes the base branch.
 

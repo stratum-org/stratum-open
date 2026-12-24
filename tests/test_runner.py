@@ -1549,6 +1549,28 @@ def test_only_the_chunked_reviews_answer_is_a_verdict_on_the_new_text(chunked, v
     assert said(gh)[2][1] == verdict and gh.labels[7] == ["triage: needs work" if verdict == "no" else "triage: ready"]
 
 
+@pytest.mark.parametrize("policy", ["review:\n  endpoint: off\ntriage:\n  enabled: true\n", "triage:\n  enabled: true\n"], ids=["off", "none"])
+def test_with_no_model_any_more_a_review_drops_a_no_about_the_old_text_as_the_summary_says(policy):
+    from stratum_open.gitlab.api import gitlab_body
+
+    gh = FakeGitHub(diff=CLEAN, permissions={"mona": "write"})
+    review_pull(context(gh, FakeModel(NO)), 7)
+    ctx, review = context(gh, None, parse_policy(policy)), comment_event("/stratum review", login="mona")
+    handle(ctx, *review)
+    assert said(gh) == SAID_NO and EDITED not in gh.issue_comments_[7][0]["body"]  # it's still about this text
+    gh.pulls[7]["body"] = "Something else entirely, in more than forty characters."
+    for how in ({"edited": True}, {"retry": False}, {"at": "a" * 40}):
+        review_pull(ctx, 7, **how)
+        body = gh.issue_comments_[7][0]["body"]
+        assert said(gh) == SAID_NO and "Push a commit, or comment `/stratum review`, to drop that, as no model is on to look again." in body
+        assert "Push a commit to drop that," in gitlab_body(body)
+    handle(ctx, *review)
+    assert said(gh) == SAID_NOTHING and EDITED not in gh.issue_comments_[7][0]["body"]
+    model = FakeModel(YES)
+    review_pull(context(gh, model), 7, at="a" * 40)  # and on again
+    assert said(gh) == SAID_YES and len(model.prompts) == 1
+
+
 def test_a_no_outlasts_an_edit_when_the_unread_files_are_too_many_to_list(monkeypatch):
     monkeypatch.setattr("stratum_open.runner.MAX_UNREAD_BYTES", 5)  # the state then keeps the old head, here none
     gh = FakeGitHub(diff=two_files())

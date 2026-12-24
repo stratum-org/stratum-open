@@ -490,16 +490,17 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     # another run meanwhile (`fresh`) too. A run that reads only some of the files replaces it with something
     # worse, never better (as between the calls of one review); one that reads them all replaces it.
     # After an edit it stands too, until the model gives its verdict on the new text (`stale`), or any edit, and any
-    # review the model doesn't answer, would clear a "no". Not a "yes", which was to the old text.
+    # review the model doesn't answer, would clear a "no". Not a "yes", which was to the old text. With no model to ask
+    # any more, `/stratum review` does clear it, or only a push could.
     answered = result is not None and bool(result.matches_description)
     kept = next((s for s in sorted((fresh, state), key=lambda s: s.said_of != said_of) if edited or s.said_of == said_of
-                 or not answered and head in (s.head, s.reviewed) and s.base in ("", base)), publish.State())
+                 or not answered and head in (s.head, s.reviewed) and s.base in ("", base) and (ctx.model or not full)), publish.State())
     edited_since = (facts.title, facts.body) != (pull.get("title") or "", pull.get("body") or "")
     stale = edited_since or not answered and kept.said_of != said_of
     partial = not reads or incremental and any(f.path not in changed for f in sent)
     if partial and state.lost:
         problems.append("An earlier review found more than this comment has room to keep, so some of what the model found is missing here."
-                        + ("" if getattr(gh, "platform", "") == "GitLab" else " Comment `/stratum review` to have it look again."))
+                        + ("" if ctx.model is None or getattr(gh, "platform", "") == "GitLab" else " Comment `/stratum review` to have it look again."))
     model_summary = large.summary if large and large.synthesized else result.summary if result and result.ran else ""
     model_summary = (kept.model_summary or model_summary) if partial else (model_summary or kept.model_summary)
     matches, mismatch = (result.matches_description, result.mismatch) if result else ("", "")
@@ -510,7 +511,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     elif stale and matches:
         problems.append("The title or description was edited after the model read it, or the diff it's sent has changed, so what it says of the "
                         "description may be out of date. "
-                        f"Push a commit{publish.RETRY_COMMAND} to have it look again.")
+                        f"Push a commit{publish.RETRY_COMMAND} to " + ("have it look again." if ctx.model is not None else "drop that, as no model is on to look again."))
     sorted_pr = triage(
         facts, findings, policy, matches_description=matches, mismatch=mismatch,
         record=record, agent=agent,

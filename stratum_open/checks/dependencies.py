@@ -418,11 +418,11 @@ def _changes_ascii(encoding: str, code: str) -> bool:
     whether the quotes and braces of `code` are others in it: a character of Shift_JIS, GBK or Big5 can take in the backslash
     after it. An ordinary file in one of those has characters there that aren't UTF-8, so nothing is said about it."""
     text = "+AAo-\\u000a~~\x1b"
-    marks = re.compile(r"""\\[\\"']|["'{}]""").findall
+    marks = re.compile(r"""\\(?:[\\"']|N\{)|["'{}]""").findall
     try:
         return len(encoding) > 40 or text.encode().decode(encoding, "replace") != text or any(  # not looked up when longer, as in `patterns._utf8`
             marks(part) != marks(part.encode().decode(encoding, "replace"))
-            for part in re.findall(r"""(?<![^\x00-\x7f])[^\x00-\x7f\ufffd]++(?!\ufffd)[\\"'{}]*""", code))
+            for part in re.findall(r"""(?<![^\x00-\x7f])[^\x00-\x7f\ufffd]++(?!\ufffd)[\\"'{}N]*""", code))
     except (LookupError, ValueError):  # Python can't read the file either
         return False
 

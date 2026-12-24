@@ -203,7 +203,8 @@ def test_a_python_file_whose_comment_can_be_code_in_its_encoding_needs_a_maintai
         assert finding.title.startswith("Python doesn't read") and f"`{encoding}`" in finding.detail and "pip" not in finding.detail
 
 
-@pytest.mark.parametrize("line", ['x = "%s\\"; ran = True  # "', "x = f'%s{{globals().update(ran=True)}%s}'"], ids=["quote", "brace"])
+@pytest.mark.parametrize("line", ['x = "%s\\"; ran = True  # "', "x = f'%s{{globals().update(ran=True)}%s}'",
+                                  "x = f'%s\\N{globals().update(ran=True)}'"], ids=["quote", "brace", "name"])
 @pytest.mark.parametrize("encoding, character", [("shift_jis", "\u00df"), ("cp932", "\u00df"), ("gbk", "\u4e2d"), ("gb18030", "\u4e2d"), ("big5", "\u4e2d")])
 def test_a_python_file_whose_string_ends_elsewhere_in_its_encoding_needs_a_maintainer(encoding, character, line):
     line, ran = line.replace("%s", character), {}

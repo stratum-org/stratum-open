@@ -33,6 +33,7 @@ measured yet.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import posixpath
@@ -132,13 +133,16 @@ def run_module(worktree: str, root: str, paths: list[str], seconds: float, notes
         # Given one package with no file to build here, go vet stops before it checks any.
         packages = built
         issues, problem = vet(worktree, folder, packages, seconds - (time.monotonic() - started))
-    if problem and len(packages) > 1 and (sound := building(worktree, folder, packages, seconds - (time.monotonic() - started))):
+    if problem and len(packages) > 1:
         # What go vet prints doesn't name the packages it read, and one with an import nobody has keeps it from reading any.
-        found, again = vet(worktree, folder, sound, seconds - (time.monotonic() - started))
-        if not again:
-            if missing := [path for path in paths if path not in excluded and _package(path, root) not in sound]:
-                notes.append(problem.removesuffix("there are missing.") + f"are missing for {tools.listed(missing)}.")
-            issues, packages, problem = found, sound, ""
+        with contextlib.suppress(tools.Skipped):  # no time left for this: what the first run found still counts
+            sound = building(worktree, folder, packages, seconds - (time.monotonic() - started))
+            found, again = vet(worktree, folder, sound, seconds - (time.monotonic() - started)) if sound else ([], problem)
+            if not again:
+                if missing := [path for path in paths if path not in excluded and _package(path, root) not in sound]:
+                    notes.append(problem.removesuffix("there are missing.") + f"are missing for {tools.listed(missing)}.")
+                # The first run can have read a package whose tests don't build.
+                issues, packages, problem = issues + [issue for issue in found if issue not in issues], sound, ""
     read = set() if problem else {path for path in paths if _package(path, root) in packages} - excluded
     left = seconds - (time.monotonic() - started)
     if find_program("staticcheck") is not None and not problem and left > 1:

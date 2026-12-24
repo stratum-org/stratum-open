@@ -20,7 +20,7 @@ A quiet run doesn't prove much. Each rule reports only shapes it's sure of, so i
 | `code/missing-await` | Medium | A Python coroutine called without `await`, when the same call is awaited elsewhere in the file |
 | `code/await-sync-file` | High | `await` on a method of a plain Python file from `open()`, which raises an error |
 
-These read every file as UTF-8. Save a file in another encoding, such as Shift_JIS or GBK, as UTF-8 to have it checked in full.
+Save your source files as UTF-8, since these read every file that way.
 
 In test files, only the secrets with a known shape are reported. Values in files named like `config.example` are left alone.
 

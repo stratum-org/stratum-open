@@ -867,6 +867,25 @@ def test_real_go_vet_tells_the_packages_that_build_from_those_that_dont(monkeypa
     assert notes[0].endswith("`), so its findings are missing for `bad/a.go`, `uses/a.go`, `t/a.go`.")
 
 
+@needs_go
+def test_real_go_vet_keeps_what_it_found_in_a_package_whose_tests_dont_build(monkeypatch, tmp_path):
+    files = {"a.go": GO_FILE, "t/a.go": GO_FILE}
+    root = write(go_module(tmp_path), files | {"t/a_test.go": "package m_test\n\nvar Y = missing\n"})
+    diff = parse_diff("".join(new_file(path, text) for path, text in files.items()))
+    notes, unchecked = [], {}
+    assert {f.path for f in go_vet.check(diff, Worktree(str(root)), notes, unchecked)} == set(files), notes
+    assert unchecked["go-vet/"] == {"t/a.go"} and len(notes) == 1 and notes[0].endswith("so its findings are missing for `t/a.go`.")
+
+    # Nor is it lost when there's no time to tell which packages build.
+    def slow(*args):
+        raise tools.Skipped("too slow")
+
+    monkeypatch.setattr(go_vet, "building", slow)
+    notes, unchecked = [], {}
+    assert {f.path for f in go_vet.check(diff, Worktree(str(root)), notes, unchecked)} == set(files), notes
+    assert unchecked["go-vet/"] == set(files) and len(notes) == 1 and notes[0].endswith("so its findings there are missing.")
+
+
 @needs_clippy
 def test_real_clippy_reports_a_correctness_lint_on_an_added_line(tmp_path):
     root = rust_crate(tmp_path, text="#![allow(clippy::eq_op)]\n" + RUST_FILE)

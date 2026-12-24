@@ -200,7 +200,7 @@ _PASSWORD_WORDS = re.compile(r"(?i)p[a4@][s5$]{2}(?:w[o0]rd)?|s[e3]cr[e3]t")
 _SWITCH = re.compile(r"(?<=[a-z])(?=[A-Z\d])|(?<=[A-Z])(?=\d)|(?<=\d)(?=[A-Za-z])")
 # Where backticks hold a string. Elsewhere, and in a comment, they hold a command, a name or a bit of code, and in Go
 # often a field's name (`aws_secret_access_key`), so one that's only words isn't a secret at any length.
-# A line that was generated isn't read for them: finding out for each whether it's code takes quadratic time.
+# A line that was generated isn't read for them: telling its code from its text can take quadratic time.
 _BACKTICKS = JAVASCRIPT | {".go"}
 _PLACEHOLDER = re.compile(
     r"(?i)change[_-]?me|example|dummy|test|sample|placeholder|your|fake|redacted|xxx|\*{3}|\.{3}|[<>]|\$\{|\{\{|%\(|%s|^\$"
@@ -326,7 +326,8 @@ _JS_GLOBAL = r"(?<![\w.$])(?:window|globalThis|global)\s*\??\.\s*"
 _JS_EVAL = re.compile(
     rf"""(?:{_JS_GLOBAL}|(?<![\w.$])(?:window|globalThis|global|self)\s*(?:\?\.\s*)?\[\s*["'`]|(?<![\w.$])(?<!\bfunction ))"""
     r"""(?P<fn>eval)(?:["'`]\s*\])?\s*(?:\)\s*)?(?:\?\.\s*)?\("""
-    rf"""|(?:\bnew\s+(?:{_JS_GLOBAL})?|{_JS_GLOBAL}|(?<![\w.$])(?<!\bfunction ))(?P<ctor>Function)\s*\("""
+    # Without `new` or the global object it can also be a method of that name, as in a Babel plugin, or "Function(s)" in prose.
+    rf"""|(?:\bnew\s+(?:{_JS_GLOBAL})?|{_JS_GLOBAL}|(?<![\w.$])(?<!\bfunction )(?!Function(?:\s|\(s\)|\([^()]*\)(?:\s*\{{|:))))(?P<ctor>Function)\s*\("""
 )
 # A call whose first argument is a fixed string: nothing from outside gets in.
 _LITERAL_ARG = re.compile(r"""\(\s*[rRbBuU]?(?P<q>["'`])[^"'`{}%\\]*(?P=q)\s*[,)]""")
@@ -445,10 +446,11 @@ _REGEX = re.compile(r"/(?![/*])(?:[^\\/\[]++|\\.|\[(?:[^\\\]]++|\\.)*+\])++/")
 # What a regex can follow in JavaScript. After a name, a value or a `)` a `/` divides, except after the `)` of an `if`.
 _BEFORE_REGEX = re.compile(
     r"(?:[(,=:\[!&|?{;*%^~]|=>|(?<!\+)\+|(?<!-)-"
-    r"|(?<![\w.$])(?:return|typeof|instanceof|case|in|of|do|else|delete|void|throw|new|yield|await))$"
+    r"|(?<![\w.$])(?:return|typeof|instanceof|case|default|in|of|do|else|delete|void|throw|new|yield|await))$"
 )
 _CONTROL = re.compile(r"(?<![\w.$])(?:if|while|for|for\s+await|with)\s*$")
 _REGEX_USED = re.compile(r"[dgimsuvy]*\s*\.\s*(?:test|exec)\s*\(")
+_DIVISOR = re.compile(r"""[dgimsuvy]*+\s*+[\w$("'`\[{]""")
 # What starts the code inside a string: `${` in a JavaScript template, and in Python and C# a `{` after one of these prefixes.
 _FIELD = {**dict.fromkeys(JAVASCRIPT | {".kt", ".scala"}, "${"), ".rb": "#{", ".php": "{$"}
 _FIELD_PREFIX = re.compile(r"(?<!\w)(?:[rR]?[fFtT]|[fFtT][rR]|\$@?|@\$)$")
@@ -461,7 +463,8 @@ def _scan(text: str, ext: str) -> tuple[str, tuple[tuple[int, int, str, str | No
     """The line's code, with a NUL for each character of a string's text, a
     comment or a JavaScript regex. And every string literal as (start, end,
     quote, body), where the body leaves out the code that the string's fields
-    hold: `a {} b` for `f"a {x} b"`. A quote left open (a docstring or string
+    hold, but not a string that a field gives as it is: `a {} {"b""c"}` for
+    `f"a {x} {"b" if y else "c"}"`. A quote left open (a docstring or string
     that continues on the next line) runs to the end of the line with a body
     of None: there is no complete literal to read.
 
@@ -483,6 +486,8 @@ def _scan(text: str, ext: str) -> tuple[str, tuple[tuple[int, int, str, str | No
                     i += len(quote)
                     code += quote
                     found.append((start, i, quote, body))
+                    if quote != "`" and not stack[-1][4]:  # a template can have a tag that sees to its values
+                        stack[-1][3] += f"{quote}{body}{quote}"
                 continue
             if field and text.startswith(field, i) and not (field == "{" and text.startswith("{{", i)):
                 stack[-1][3:] = body + field, []
@@ -514,9 +519,11 @@ def _scan(text: str, ext: str) -> tuple[str, tuple[tuple[int, int, str, str | No
             end = text.find("*/", i + 2) + 2
             end = end if end > 1 else n
             code += "\0" * (end - i)
-        elif char == "/" and ext in JAVASCRIPT and (regex := _REGEX.match(text, i)) and _is_regex(regex, code.rstrip("\0 \t"), control):
+        elif (char == "/" and ext in JAVASCRIPT and (regex := _REGEX.match(text, i))
+              and (sure := _is_regex(regex, code.rstrip("\0 \t"), control)) is not False):
             end = regex.end()
-            code += "/" + "\0" * (end - i - 2) + "/"
+            # A quote in it opens no string either way, but a call in it can run when it's a division.
+            code += "/" + "\0" * (end - i - 2) + "/" if sure else text[i:end]
         elif char == "}" and quote and not brackets:
             stack[-1][3:] = body + char, None
             code += char
@@ -536,14 +543,19 @@ def _scan(text: str, ext: str) -> tuple[str, tuple[tuple[int, int, str, str | No
     return code, tuple(found)
 
 
-def _is_regex(regex: re.Match, before: str, control: bool | None) -> bool:
+def _is_regex(regex: re.Match, before: str, control: bool | None) -> bool | None:
     """Whether what looks like a JavaScript regex is one, not two divisions or
-    the ends of two tags, from the line's code before it."""
+    the ends of two tags, from the line's code before it. None when it can be
+    either: after a block or an object, or what the line above ends with."""
+    text, end = regex.string, regex.end()
     if not before:
-        return regex[0][1] not in "> \t"
-    if before.endswith((")", "}")) and (control is None or before.endswith("}")):  # that of an `if` or of a block, maybe
-        return bool(_REGEX_USED.match(regex.string, regex.end()))
-    return control if before.endswith(")") else bool(_BEFORE_REGEX.search(before[-12:]))
+        return False if regex[0][1] in "> \t" else None if _DIVISOR.match(text, end) else True
+    if before.endswith(")") and control is not None:
+        return control
+    used = bool(_REGEX_USED.match(text, end))
+    if before.endswith((")", "}")):
+        return None if used else False
+    return bool(_BEFORE_REGEX.search(before[-12:])) or used and before.endswith(("<", ">"))
 
 
 # A Python file bigger than this isn't parsed to find its multi-line strings: it was generated,

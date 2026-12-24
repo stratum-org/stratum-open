@@ -449,6 +449,11 @@ def test_running_strings_as_code_is_high(path, line):
     ("web/app.js", "redis['eval'](script);"),
     ("web/app.ts", "function call(fn: Function) {"),
     ("web/app.js", "if (fn instanceof Function) (a, b);"),
+    # A method of that name, and prose.
+    ("web/app.js", "  Function(path, state) {"),
+    ("web/app.ts", "  Function(node: ESTree.Function): void;"),
+    ("web/app.jsx", "<h2>Function (beta)</h2>"),
+    ("web/app.jsx", "<th>Function(s)</th>"),
 ])
 def test_eval_lookalikes_are_not_flagged(path, line):
     assert "code/eval" not in rules(run(diff(path, [line])))
@@ -597,6 +602,11 @@ def test_other_shell_commands_in_go_are_not_flagged(lines):
     ("app.js", "f(a => /'/.test(a)); eval(code)", {"code/eval"}),
     ("app.js", "x = 1 + /'/.exec(s).index; eval(code)", {"code/eval"}),
     ("app.js", "case /'/.test(s): eval(code)", {"code/eval"}),
+    ("app.js", "if (a > /'/.exec(s).index) eval(code)", {"code/eval"}),
+    # A `/` that divides what the line above ends with, or an object.
+    ("app.js", "  /eval(code)/ 2", {"code/eval"}),
+    ("app.js", "x = {} /eval(code)/g.test(1)", {"code/eval"}),
+    ("app.js", "export default /eval(b)/", set()),
     ("app.js", "if (a) /eval(b)/.test(s)", set()),
     # A quote in a comment opens no string.
     ("app.js", "f(a /* don't */); eval(code)", {"code/eval"}),
@@ -829,6 +839,8 @@ def test_a_secret_in_a_docstring_is_still_found():
     ("db.rb", 'db.exec("SELECT #{names["a"]} FROM users WHERE id = 1")'),
     ("Db.kt", 'db.rawQuery("SELECT ${names["a"]} FROM users WHERE id = 1", null)'),
     ("db.php", '$db->query("SELECT {$names["a"]} FROM users WHERE id = 1");'),
+    ("db.py", """cur.execute(f"{'INSERT INTO' if new else 'REPLACE INTO'} {table} VALUES (1)")"""),
+    ("db.ts", 'db.query(`${all ? "SELECT * FROM" : "DELETE FROM"} ${table}`)'),
 ])
 def test_sql_built_from_strings_is_high(path, line):
     assert only(run(diff(path, [line])), "code/sql").severity == "high"

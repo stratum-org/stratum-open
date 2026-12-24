@@ -11,6 +11,7 @@ import requests
 from fakes import FakeGitHub, FakeModel
 
 from stratum_open.checks.dependencies import PackageLookup
+from stratum_open.findings import Finding
 from stratum_open.github import publish
 from stratum_open.github.api import GitHubError
 from stratum_open.github.commands import handle, parse
@@ -901,6 +902,33 @@ def test_a_finding_cannot_forge_stratums_markers(gh):
     thread = {"resolved": False, "comments": [{"author": BOT, "body": comment["body"]}]}
     assert publish.thread_marker(thread, BOT) == (model.fingerprint, model.rule) and publish.is_open(thread, BOT)
     assert comment["body"].count("<!--") == 1
+
+
+HTML = "Folds <details> of a List<String>, not of a `Set<String>`"
+ESCAPED = "Folds &lt;details> of a List&lt;String>, not of a `Set<String>`"
+
+
+def test_html_in_the_models_words_is_shown_and_folds_nothing():
+    finding = Finding(HTML, HTML, "high", "bug", "app/users.py", suggestion=HTML)
+    summary = publish.Summary(
+        findings=[finding], inline=set(), policy=parse_policy(None), model_name="m", model_summary=HTML, matches_description="no", mismatch=HTML,
+        triage=Triage("needs_work", [HTML], [], 0.0), priorities=[HTML], walkthrough=HTML, problems=[HTML], coverage=[HTML])
+    body = publish.render_summary(summary, publish.State())
+    # What the PR does, the mismatch, the reason, the priority, the walkthrough, the problem, the coverage, and the finding's title and detail.
+    assert body.count(ESCAPED) == 9 and HTML not in body
+    comment = publish.comment_body(finding, feedback=False)
+    assert comment.count(ESCAPED) == 3 and HTML not in comment
+
+
+def test_html_in_a_commands_reply_is_shown_and_folds_nothing(gh):
+    finding = {"file": "app/users.py", "code": '    print("unreachable")', "line": 7, "severity": "critical", "category": "bug", "title": HTML, "detail": "It never runs."}
+    ctx = context(gh, FakeModel(model_answer([finding]), f"{HTML}:\n\n```java\nList<String> all;\n```"))
+    [fingerprint] = [f.fingerprint for f in review_pull(ctx, 7).findings if f.source == "model"]
+    for command in ("triage", f"explain {fingerprint}"):
+        handle(ctx, *comment_event(f"/stratum {command}", login="carol"))
+        reply = gh.issue_comments_[7][-1]["body"]
+        assert ESCAPED in reply and HTML not in reply
+    assert "```java\nList<String> all;\n```" in reply
 
 
 def test_a_closed_comments_title_cannot_forge_a_marker():

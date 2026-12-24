@@ -23,7 +23,7 @@ from stratum_open.github import publish
 from stratum_open.github.api import WRITE, GitHubError
 from stratum_open.model import Reply
 from stratum_open.policy import Commands, endpoint_off
-from stratum_open.review import call_model, demention, described, parse, parse_with_rest, plain  # noqa: F401  (parse: re-exported) It lives next to demention(), which keeps model text from matching it
+from stratum_open.review import call_model, described, parse, parse_with_rest, plain  # noqa: F401  (parse: re-exported) It lives next to demention(), which keeps model text from matching it
 from stratum_open.runner import Context, excluded, from_fork, record_for, review_pull
 from stratum_open.util import redact
 
@@ -502,10 +502,10 @@ def _numbered(text: str, line: int, around: int = 20) -> str:
 
 
 def _safe(text: str) -> str:
-    """Model text made safe to post. demention(), as for explain: an @name
-    pages nobody and no line reads as a command. And unmarked(): no hidden
+    """Model text made safe to post. plain(): an @name pages nobody, no line
+    reads as a command and no HTML is rendered. And unmarked(): no hidden
     marker, and no suggestion block."""
-    return demention(publish.unmarked(text))
+    return plain(publish.unmarked(text))
 
 
 def _fingerprint(comment: dict, bot: str) -> str | None:
@@ -519,7 +519,7 @@ def _triage_text(ctx: Context, number: int) -> str:
         return "Stratum hasn't sorted this PR yet."
     label = getattr(ctx.policy.triage.labels, found.get("key", "ready"), found.get("key"))
     lines = [f"This PR is sorted as `{label}`."]
-    lines += [f"- {r}" for r in found.get("reasons", [])]
+    lines += [f"- {plain(r)}" for r in found.get("reasons", [])]
     if found.get("evidence"):
         lines.append("- In its favour: " + " ".join(found["evidence"]))
     if not ctx.policy.triage.enabled:

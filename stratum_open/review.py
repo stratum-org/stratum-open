@@ -447,10 +447,7 @@ def _kept(raw_findings: Any, by_path: dict[str, FileDiff], policy: Policy, resul
     `result.dropped`. `asked`: the paths in the chunk it's the answer to."""
     kept = []
     for raw in raw_findings if isinstance(raw_findings, list) else []:
-        paths = _match_path(_text(raw.get("file"), 300), by_path) if isinstance(raw, dict) else []
-        if len(paths) > 1:  # the chunk it was shown can tell which, or else the code it quotes
-            paths = [path for path in paths if path in asked] or paths
-            paths = [path for path in paths if _locate(_text(raw.get("code"), 2000), by_path[path], near=None)] or paths
+        paths = _match_path(_text(raw.get("file"), 300), by_path, asked, _text(raw.get("code"), 2000)) if isinstance(raw, dict) else []
         finding = _to_finding(raw, by_path[paths[0]]) if paths else None
         # "Update query has no WHERE clause" starts like narration too, and a missed critical one costs the most.
         if finding is not None and (_NARRATION.match(finding.title) and finding.severity != "critical" or not shown(finding, policy)):
@@ -834,16 +831,21 @@ def _matches(wanted: list[str], side: list[tuple[int, str]], file: FileDiff, nea
     return matches
 
 
-def _match_path(name: str, by_path: dict[str, FileDiff]) -> list[str]:
-    """The files a model can mean by `name`: several when it shortened a path to what they have in common."""
+def _match_path(name: str, by_path: dict[str, FileDiff], asked: Collection[str] = (), code: str = "") -> list[str]:
+    """The files a model can mean by `name`: several when it shortened a path to what they have in common, and neither
+    the chunk it was shown (`asked`) nor the `code` it quotes tells which. Then a file with that whole path is the one."""
     name = name.strip().strip("'\"`").removeprefix("## ").lstrip("/")
     # git's prefix in a diff, unless one of the files is in a folder of that name.
     if name.startswith(("a/", "b/")) and not any(f"/{path}".endswith(f"/{name}") for path in by_path):
         name = name[2:]
-    if name in by_path:
-        return [name]
-    whole = max((path for path in by_path if name.endswith("/" + path)), key=len, default="")  # `./api/util.py` doesn't mean util.py
-    return [path for path in by_path if path.endswith("/" + name) or path == whole]
+    whole = max((path for path in by_path if f"/{name}".endswith(f"/{path}")), key=len, default="")  # `./api/util.py` doesn't mean util.py
+    paths = [path for path in by_path if path.endswith("/" + name) or path == whole]
+    if len(paths) > 1:
+        paths = [path for path in paths if path in asked] or paths
+        # A line that moved from util.py to web/util.py is in both.
+        paths = [path for path in paths if _locate(code, by_path[path], near=None)
+                 or path == name and _norm(code) in _norm(" ".join(by_path[path].removed()))] or paths
+    return [name] if name in paths else paths
 
 
 # An @name, as GitHub would link it. GitHub links any @name that doesn't
@@ -920,11 +922,13 @@ def demention(text: str) -> str:
 
 
 def plain(text: str) -> str:
-    """A title or a line of text from a PR, to post or to put in a report:
-    nobody named in it is paged, as in `demention()`, and each `<` outside
-    code is written `&lt;`, so GitHub renders no HTML from it: a `<details>`
-    would fold the rest of the page, and a `</table>` would end a table."""
-    return demention("".join(piece.replace("<", "&lt;") if kind == "text" else piece for kind, piece in _pieces(text)))
+    """Text from a PR or a model, to post or to put in a report: nobody named
+    in it is paged, as in `demention()`, and each `<` outside code is written
+    `&lt;`, so GitHub renders no HTML from it: a `<details>` would fold the
+    rest of the page, and a `</table>` would end a table. Backticks on two
+    lines are code only when they're a fence: a new paragraph can come between."""
+    return demention("".join(piece if kind != "text" and ("\n" not in piece or piece.startswith("```")) else piece.replace("<", "&lt;")
+                             for kind, piece in _pieces(text)))
 
 
 _TICKS = re.compile(r"`+")

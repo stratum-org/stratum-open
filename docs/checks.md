@@ -46,16 +46,16 @@ These read GitHub Actions workflows and actions.
 
 ### Dependencies
 
-These read `requirements*.txt`, `pyproject.toml`, `package.json`, `Cargo.toml` and `go.mod`. Go modules are listed as new but not looked up in a registry.
+These read `requirements*.txt`, `pyproject.toml`, `hatch.toml`, `uv.toml`, `package.json`, `pnpm-workspace.yaml`, `Cargo.toml`, `go.mod` and `go.work`. Go modules are listed as new but not looked up in a registry.
 
 | Rule | Severity | Looks for |
 | --- | --- | --- |
-| `deps/new` | Low, needs a maintainer | Any new dependency, or one that now comes from git or a URL, or from another owner's module through a `replace` in `go.mod` |
+| `deps/new` | Low, needs a maintainer | Any new dependency, or one that now comes from git or a URL, or from another owner's module through a `replace` in `go.mod` or `go.work` |
 | `deps/missing` | High, needs a maintainer | A package that doesn't exist: a typo, or a name an AI made up that someone could register |
 | `deps/lookalike` | High, needs a maintainer | A name one typo away from a popular package |
 | `deps/young` | High, needs a maintainer | A package first published less than 30 days ago |
 
-A version bump isn't a new dependency. `always_human.new_dependencies: false` stops `deps/new` from asking for a maintainer, and `dependencies.min_package_age_days` changes the 30 days.
+A version bump isn't a new dependency. Nor is a line that only sets the version of a package something else asks for, such as an entry in `overrides`, `resolutions`, a pnpm catalog or uv's `constraint-dependencies`. One that puts another package in its place (`"a": "npm:b@1.0.0"`), or takes it from git, a URL or another index, is reported, and so is an entry in Cargo's `[patch]` or `[replace]` that does so. `always_human.new_dependencies: false` stops `deps/new` from asking for a maintainer, and `dependencies.min_package_age_days` changes the 30 days.
 
 ### Coding agents and hidden text
 

@@ -214,7 +214,8 @@ def test_a_python_file_in_an_encoding_that_reads_ascii_as_it_is_is_fine():
     ("requirements.txt", "requirements"), ("requirements/dev.in", "requirements"), ("dev-requirements.txt", "requirements"),
     ("requirements_test.txt", "requirements"), ("MANIFEST.in", None), ("docs/notes.txt", None),
     ("web/package.json", "npm"), ("package-lock.json", None), ("pyproject.toml", "pyproject"), ("crates/a/Cargo.toml", "cargo"),
-    ("go.mod", "go"), ("go.sum", None),
+    ("go.mod", "go"), ("go.sum", None), ("go.work", "go"), ("go.work.sum", None), ("hatch.toml", "hatch"), ("uv.toml", "uv"),
+    ("pnpm-workspace.yaml", "pnpm"), ("pnpm-lock.yaml", None),
     ("app.requirements.in", "requirements"), ("requirements-dev.lock.txt", "requirements"), ("myrequirements.txt", None), ("requirementsdev.txt", None),
 ])
 def test_manifests_are_recognised(path, kind):
@@ -1174,6 +1175,99 @@ def test_writing_a_name_without_its_escapes_adds_no_package():
     assert new_names(diff("package.json", ['    "@acme/ui": "^1.0.0"'], removed=[r'    "@acme\/ui": "^1.0.0"'], context=["{", '  "dependencies": {'])) == []
 
 
+# ── what changes the packages that something else asks for ────────────────
+
+GIT = 'git = "https://github.com/acme/x"'
+
+
+@pytest.mark.parametrize("path,lines,new,pinned", [
+    ("go.work", ["use (", "\t./a", ")", "replace example.com/x => ./x", "replace github.com/a/b => github.com/evil/b v1.0.0"], [("github.com/a/b", 5, False)], []),
+    ("hatch.toml", ["[envs.default]", 'dependencies = ["one"]', "[env]", 'requires = ["two==1.0"]', "[build.targets.wheel.hooks.custom]", 'dependencies = [', '  "three",', "]"],
+     [("one", 2, True), ("two", 4, True), ("three", 7, True)], [("two", "1.0", 4)]),
+    ("hatch.toml", ["envs.default.scripts = {a = 'b'}", "envs.default.extra-dependencies = ['one']"], [("one", 2, True)], []),
+    ("package.json", ["{", '"overrides": {', '"a": "1.0.0",', '"b": {".": "1.0.1", "c@^2": "npm:evil@1.0.2"},', '"d": "github:acme/d", "e": "$a", "f": "file:../f"', "}}"],
+     [("evil", 4, True), ("d", 5, False)], [("a", "1.0.0", 3), ("b", "1.0.1", 4), ("evil", "1.0.2", 4)]),
+    ("package.json", ["{", '"resolutions": {', '"a": "1.0.0",', '"x/**/@s/b": "1.0.1", "c@npm:^2": "npm:2.0.0",', '"d": "npm:evil@^1", "e": "https://acme.example/e.tgz"', "}}"],
+     [("evil", 5, True), ("e", 5, False)], [("a", "1.0.0", 3), ("@s/b", "1.0.1", 4), ("c", "2.0.0", 4)]),
+    ("package.json", ["{", '"pnpm": {"overrides": {', '"a@<2": "1.0.0", "x@1>b": "npm:evil@1.0.1",', '"c": "github:acme/c", "d": "-", "e": "link:../e"', '}, "configDependencies": {"hooks": "1.0.2+sha512-aa=="}}}'],
+     [("evil", 3, True), ("c", 4, False), ("hooks", 5, True)], [("a", "1.0.0", 3), ("evil", "1.0.1", 3)]),
+    ("pnpm-workspace.yaml", ["packages:", "  - npm:x@1", "overrides:", "  a: 1.0.0  # npm:x@1", "  'x>@s/b@^1': npm:evil@1.0.1", "  c:", "    github:acme/c", "catalog: {d: ^1, e: 'npm:evil2@1.0.2'}",
+                             "catalogs:", "  old:", "    f: 1.0.3", "configDependencies:", '  "h\\x6foks": 1.0.4'],
+     [("evil", 5, True), ("c", 7, False), ("evil2", 8, True), ("hooks", 13, True)],
+     [("a", "1.0.0", 4), ("evil", "1.0.1", 5), ("evil2", "1.0.2", 8), ("f", "1.0.3", 11), ("hooks", "1.0.4", 13)]),
+    ("Cargo.toml", ["[patch.crates-io]", f"a = {{ {GIT} }}", 'b = { path = "../b" }', f'c = {{ package = "real-c", {GIT} }}', "[patch.crates-io.d]", GIT, '[patch."https://github.com/acme/y"]', 'e = "=1.0.0"', 'f = { version = "1", registry = "other" }'],
+     [("a", 2, False), ("real-c", 4, False), ("d", 6, False), ("e", 8, True), ("f", 9, False)], [("e", "1.0.0", 8)]),
+    ("Cargo.toml", ["[replace]", f'"a:0.1.0" = {{ {GIT} }}', f'"https://github.com/rust-lang/crates.io-index#b@1.0.0" = {{ {GIT} }}', '"c:0.1.0" = { path = "c" }'],
+     [("a", 2, False), ("b", 3, False)], []),
+    ("pyproject.toml", ["[tool.uv]", 'constraint-dependencies = ["a<2", "b==1.0"]', "override-dependencies = [", '  "c==1.1",', '  "d @ https://acme.example/d-1.0.tar.gz",', "]", 'build-constraint-dependencies = ["e @ git+https://github.com/acme/e"]'],
+     [("d", 5, False), ("e", 7, False)], [("b", "1.0", 2), ("c", "1.1", 4)]),
+    ("pyproject.toml", ["[tool.uv]", "[tool.uv.sources]", 'a = { index = "other" }', 'b = { index = "PyPI" }', 'c = { workspace = true }', "[tool.uv.sources.d]", 'index = "other"'],
+     [("a", 3, False), ("d", 7, False)], []),
+    ("uv.toml", ['constraint-dependencies = ["a<2", "b==1.0"]', "override-dependencies = [", '  "c @ git+https://github.com/acme/c",', "]", "[pip]", 'index-url = "https://pypi.org/simple"'], [("c", 3, False)], [("b", "1.0", 1)]),
+])
+@pytest.mark.parametrize("start,end", [("", ""), ("", "\r"), ("\ufeff", "")])
+def test_only_what_brings_in_another_package_is_new_where_a_version_is_set_for_all(path, lines, new, pinned, start, end):
+    text = diff(path, [start + lines[0] + end, *(line + end for line in lines[1:])], new=True)
+    assert sorted((found[1:] for found in new_names(text)), key=lambda found: found[1]) == new
+    assert sorted((pin[1:] for pin in pins(text)), key=lambda pin: pin[2]) == pinned
+    # Each finding names the line, says whether the package itself is new, and is there once.
+    found = [f for f in check(text) if f.rule == "deps/new"]
+    assert sorted((f.line_start, f.title.split(" `")[0]) for f in found) == [(line, "New dependency:" if registry else "New source for") for _, line, registry in new]
+
+
+@pytest.mark.parametrize("path,context,old,new", [
+    ("package.json", ["{", '"overrides": {'], '"a": "npm:evil@1.0.0"', '"b": "npm:evil@1.0.1"'),
+    ("package.json", ["{", '"overrides": {'], '"a": "github:acme/a#v1"', '"a": "github:acme/a#v2"'),
+    ("package.json", [], '"x>a": "github:acme/a#v1"', '"x>a": "github:acme/a#v2"'),
+    ("pnpm-workspace.yaml", ["overrides:"], "  a: npm:evil@1.0.0", "  'x>b': npm:evil@1.0.1"),
+    ("pnpm-workspace.yaml", ["overrides:"], "  a: github:acme/a#v1", "  a: github:acme/a#v2"),
+    ("pnpm-workspace.yaml", [], "  a: github:acme/a#v1", "  a: github:acme/a#v2"),
+    ("pnpm-workspace.yaml", ["configDependencies:"], "  hooks: 1.0.0", "  hooks: 1.0.1"),
+    ("Cargo.toml", ["[patch.crates-io]"], 'a = { git = "https://github.com/acme/a", tag = "1" }', 'a = { git = "https://github.com/acme/a", tag = "2" }'),
+    ("uv.toml", [], 'override-dependencies = ["a @ git+https://github.com/acme/a@1"]', 'override-dependencies = ["a @ git+https://github.com/acme/a@2"]'),
+    ("hatch.toml", ["[envs.default]"], 'dependencies = ["a==1.0"]', 'dependencies = ["a==1.1"]'),
+    ("go.work", [], "replace github.com/a/b => github.com/c/b v1.0.0", "replace github.com/a/b => github.com/c/b v1.1.0"),
+])
+def test_a_bump_of_what_is_swapped_already_is_not_new(path, context, old, new):
+    assert new_names(diff(path, [new], removed=[old], context=context, start=1 if context else 9)) == []
+    assert len(new_names(diff(path, [new], context=context, start=1 if context else 9))) == 1
+
+
+def test_a_package_whose_version_was_set_before_is_new_once_something_asks_for_it():
+    text = diff("package.json", ['"dependencies": {"evil": "^1.0.0"}}'], context=["{", '"overrides": {"evil": "1.0.0"},'])
+    assert new_names(text) == [("npm", "evil", 3, True)]
+    text = diff("pyproject.toml", ["[project]", 'dependencies = ["evil"]'], context=["[tool.uv]", 'constraint-dependencies = ["evil<2"]'])
+    assert new_names(text) == [("pypi", "evil", 4, True)]
+
+
+@pytest.mark.parametrize("lines,context,start,new,pinned", [
+    (["  a: npm:evil@1.0.0"], ["  b: 1.0.0"], 9, [("evil", 10, True)], [("evil", "1.0.0", 10)]),  # the section's name isn't shown
+    (["  b: 1.0.1", "", "configDependencies:", "  hooks: 1.0.0"], ["  a: 1.0.0"], 9, [("hooks", 13, True)], [("b", "1.0.1", 10), ("hooks", "1.0.0", 13)]),
+    (["  - lib/*", "catalog:", "  a: npm:evil@1.0.0"], ["  - app/*"], 9, [("evil", 12, True)], [("evil", "1.0.0", 12)]),
+    (["overrides:", "  a: npm:evil@1.0.0", "\tb: ["], [], 1, [("evil", 2, True)], [("evil", "1.0.0", 2)]),  # YAML that isn't valid
+    (["overrides:", "  <<: *shared"], ["shared: &shared", "  a: npm:evil@1.0.0"], 1, [("evil", 4, True)], [("evil", "1.0.0", 4)]),
+    (["overrides: {a: *evil}"], ["evil: &evil npm:evil@1.0.0"], 1, [("evil", 2, True)], [("evil", "1.0.0", 2)]),
+    (["nodeVersion: 22.0.0", "peerDependencyRules:", "  allowedVersions:", "    a: npm:evil@1.0.0"], ["packages:", "  - app/*"], 1, [], []),
+])
+def test_a_pnpm_workspace_is_read_as_the_yaml_it_is(lines, context, start, new, pinned):
+    text = diff("pnpm-workspace.yaml", lines, context=context, start=start)
+    assert [found[1:] for found in new_names(text)] == new and [pin[1:] for pin in pins(text)] == pinned
+
+
+@pytest.mark.parametrize("spec,name,version", [
+    ("npm:^1.0.0", "a", None), ("npm:1.0.0", "a", "1.0.0"), ("npm:>=1 <2", "a", None), ("npm:1.0.0-rc.1", "a", "1.0.0-rc.1"), ("npm:7zip@1.0.0", "7zip", "1.0.0"), ("npm:1.evil", "1.evil", None),
+    ("patch:b@npm%3A1.0.0#./b.patch", "b", None), ("patch:a@npm%3Aevil@1.0.0#./a.patch", "evil", None),
+])
+def test_after_yarns_npm_a_version_is_of_the_same_package(spec, name, version):
+    text = diff("package.json", [f'"a": "{spec}"'], context=["{", '"dependencies": {'])
+    assert new_names(text) == [("npm", name, 3, True)] and [pin[1:3] for pin in pins(text)] == [(name, version)] * bool(version)
+
+
+def test_other_tools_overrides_are_not_npms():
+    lines = ["{", '"eslintConfig": {"overrides": [{"files": "a/b", "parser": "npm:x@1"}]},', '"overrides": [{"files": "*.ts", "extends": "acme/config"}],', '"x": {"resolutions": {"a": "acme/a"}}}']
+    assert new_names(diff("package.json", lines, new=True)) == [] and pins(diff("package.json", lines, new=True)) == []
+
+
 def test_an_escape_that_would_end_its_string_stays_one():
     lines = ["[dependencies]", 'near = {features = ["\\u0022", "\\\\u0022"], path = "../near"}', 'thing = "1.0"']
     assert new_names(diff("Cargo.toml", lines, new=True)) == [("crates", "thing", 3, True)]
@@ -1209,6 +1303,11 @@ def test_an_escape_that_would_end_its_string_stays_one():
     ("requirements.txt", ["git+https://" + "a/" * 20_000 + "-1" * 20_000 + "#" + "&egg=" * 10_000, "-e " * 20_000, "--ed" + "a" * 40_000, "https://a/" + "-1" * 20_000 + ".zi", "thing"]),
     ("requirements.txt", ["a" * 40_000 + ":", "-" + " -" * 20_000, "a" + " " * 40_000 + "b", "https://" + "@" * 40_000, *["a \\"] * 40_000, "", "thing"]),
     ("Cargo.toml", ["[dependencies]", '"' + "\\\\" * 20_000 + '" = "1"', '"' + "\\u" * 20_000 + '" = "1"', 'thing = "1.0"']),
+    ("Cargo.toml", ["[replace]", '"' + "a#" * 20_000 + "/" + '" = "1"', '"' + "a/" * 20_000 + '=" = "1"', "[dependencies]", 'thing = "1.0"']),
+    ("package.json", ['{"overrides": {', '"' + "a>" * 20_000 + '": "1",', '"' + "a@ " * 20_000 + '>": "1",', '"' + "@a/" * 20_000 + '": "1", "b": "patch:' + "a@" * 20_000 + '"},', '"dependencies": {"thing": "1.0.0"}}']),
+    ("pnpm-workspace.yaml", ["a0: &a0 {x: 1}", *(f"a{n}: &a{n} {{<<: *a{n - 1}, x: 1}}" for n in range(1, 4_000)), "overrides: *a3999", "configDependencies: {thing: 1.0.0}"]),
+    ("pnpm-workspace.yaml", ["x: &x 'a", *["  a"] * 4_000, "  '", "overrides:", *(f"  a{n}: *x" for n in range(4_000)), "configDependencies: {thing: 1.0.0}"]),
+    ("pnpm-workspace.yaml", [*["  a: " + "[" * 1_000] * 100, *["b: " + "[" * 400 + "]" * 400] * 50, "configDependencies:", "  a: npm:thing@1"]),
 ])
 def test_a_long_line_of_a_manifest_is_read_fast(path, lines):
     start = time.process_time()

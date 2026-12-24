@@ -8,14 +8,16 @@ import json
 
 import pytest
 from fakes import FakeGitHub, FakeModel
-from test_findings_kept import SHELL, new_file
+from test_findings_kept import SHELL, divisions, new_file
 from test_runner import CLEAN, DIFF, DOWN, DOWN_REPLY, FIXED, NO, YES, model_answer, two_files
 
 from stratum_open import action
+from stratum_open.findings import slug
 from stratum_open.github import commands, publish
 from stratum_open.github.api import GitHubError
 from stratum_open.policy import parse_policy
 from stratum_open.runner import Context, post_early, review_pull, stop_early
+from stratum_open.storage import SQLiteStorage
 
 BOT = "stratum[bot]"
 HEAD = "a" * 40
@@ -103,6 +105,24 @@ def test_the_early_post_of_a_push_keeps_the_last_verdict_and_doesnt_show_it():
     assert publish.state_text(body) == kept and publish.State.decode(body).matches_description == "no"
     assert "Matches its description" not in body and "What this PR does" not in body
     assert review_pull(context(gh, FakeModel(DOWN_REPLY)), 7).triage.key == "ready"  # nor does the push's own review use it
+
+
+def test_a_full_state_leaves_room_for_the_early_post_that_carries_it(tmp_path):
+    """Of a muted rule's findings, all are kept and none is shown, so the review's own text is short."""
+    storage, (diff, found) = SQLiteStorage(str(tmp_path / "s.db")), divisions(180, "It's 0 at first.")
+    title = "Division by zero in the total of the weekly report"
+    storage.mute("acme/widget", f"model:{slug(title)}", by="mona")
+    gh = GitHub(diff=diff)
+    ctx = context(gh, FakeModel(model_answer(findings=[{**f, "title": f"{title}, number {n}"} for n, f in enumerate(found[::3])])), EARLY + "  max_inline_comments: 200\n")
+    ctx.storage, ctx.feedback = storage, True
+    review_pull(ctx, 7)
+    kept = publish.state_text(gh.issue_comments_[7][0]["body"])
+    assert publish.State.decode(kept).cut and len(publish.State.decode(kept).findings) > 80
+    gh.move_head(7, "b" * 40, diff + "".join(new_file(f"b/{n}.py", *SHELL) for n in range(200)))
+    early = post_early(ctx, 7)
+    [summary] = gh.issue_comments_[7]
+    assert len(early.early.inline) == 200 and summary["body"].startswith(publish.SUMMARY_MARKER) and publish.state_text(summary["body"]) == kept
+    assert len(summary["body"]) <= publish.COMMENT_LIMIT
 
 
 def test_the_early_post_on_a_commit_read_in_part_keeps_its_verdict():

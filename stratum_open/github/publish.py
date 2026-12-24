@@ -32,11 +32,12 @@ _FINDING = re.compile(r"<!-- stratum:finding ([0-9a-f]{12}) (\S+) -->(?![\s\S]*<
 # A fence that opens a suggestion block, which GitHub offers to commit. Only
 # where a run of backticks or tildes starts, so the search stays linear.
 _SUGGESTION = re.compile(r"((?<!`)`{3,}|(?<!~)~{3,})([ \t]*)suggestion", re.IGNORECASE)
-MAX_STATE_FINDINGS = 80
+MAX_STATE_FINDINGS = 220  # of the checks', the most to save: as each takes 290 characters or more, `_fit` always leaves some out first
 MAX_LISTED = 15
 QUIET_SHOWN = 5  # `review.quiet`: the model's findings in view at most, on the lines or in the summary; the rest are folded
 QUIET_NOTES = 3  # ... and the history notes shown; the rest go under "What was reviewed"
 COMMENT_LIMIT = 65000
+MIN_TEXT = 4000  # characters of a comment that the state leaves to its text, which may be longer in the next one that carries it
 MAX_ANNOTATIONS = 500  # on the check run, the most severe first: each 50 are a request, and a repo's Actions token has 1,000 an hour
 LABEL = {"critical": "Critical", "high": "High", "medium": "Medium", "low": "Low"}
 # How every inline comment of Stratum's starts: with its severity, or struck through once it's closed.
@@ -141,12 +142,7 @@ class State:
         return dict(zip(self.unread, self.tries)) if len(self.tries) == len(self.unread) else {}
 
     def encode(self) -> str:
-        data = asdict(self)
-        data["findings"] = data["findings"][:MAX_STATE_FINDINGS]
-        # In UTF-8, since escapes take up to three times the room and names from the PR in here could then fill the
-        # comment. A lone surrogate has no UTF-8 form, so it stays an escape.
-        raw = json.dumps(data, separators=(",", ":"), ensure_ascii=False).encode("utf-8", "backslashreplace")
-        return f"<!-- stratum:state {base64.b64encode(raw).decode('ascii')} -->"
+        return f"<!-- stratum:state {base64.b64encode(_json(asdict(self))).decode('ascii')} -->"
 
     @classmethod
     def decode(cls, body: str) -> State:
@@ -180,6 +176,30 @@ class State:
             return cls()
 
 
+def _json(data: dict[str, Any]) -> bytes:
+    # In UTF-8, since escapes take up to three times the room and names from the PR in here could then fill the
+    # comment. A lone surrogate has no UTF-8 form, so it stays an escape.
+    return json.dumps(data, separators=(",", ":"), ensure_ascii=False).encode("utf-8", "backslashreplace")
+
+
+def _fit(body: str, state: State) -> str:
+    """The state as it's written in a summary, with what there's no room for next to `body` taken out of it: the lines
+    for the queue, and then the last findings."""
+    room = COMMENT_LIMIT - max(len(body), MIN_TEXT) - 1
+    encoded = state.encode()
+    if len(encoded) > room and state.triage.get("lines"):
+        state.triage = {**state.triage, "lines": ""}
+        encoded = state.encode()
+    while len(encoded) > room and state.findings:
+        over, state.cut = (len(encoded) - room) * 3 // 4, True  # base64 has 4 characters for 3 bytes
+        while over >= 0 and state.findings:
+            *state.findings, dropped = state.findings
+            over -= len(_json(dropped)) + 1
+            state.lost = dropped.get("source") == "model" and not dropped.get("covered") or state.lost
+        encoded = state.encode()
+    return encoded
+
+
 def state_text(body: str) -> str:
     """The state as it's written in a summary, or "" when there's none."""
     match = _STATE.search(body or "")
@@ -187,9 +207,9 @@ def state_text(body: str) -> str:
 
 
 def replace_state(body: str, state: State) -> str:
-    if _STATE.search(body):
-        return _STATE.sub(lambda _: state.encode(), body)
-    return body + "\n" + state.encode()
+    match = _STATE.search(body)
+    before, after = (body[:match.start()], body[match.end():]) if match else (body + "\n", "")
+    return before + _fit(before + after, state) + after
 
 
 def state_finding(finding: Finding, snippet: str) -> dict[str, Any]:
@@ -554,15 +574,7 @@ def render_summary(summary: Summary, state: State) -> str:
     lines += ["<details><summary>What was reviewed</summary>", ""] + [f"- {plain(d)}" for d in details] + ["", "</details>", ""]
     lines.append("<sub>[Stratum Open](https://github.com/stratum-org/stratum-open): review and triage on a model the maintainers run. Comment `/stratum help` for commands.</sub>")
     body = SUMMARY_MARKER + "\n" + unmarked("\n".join(lines))
-    encoded = state.encode()
-    if len(body) + len(encoded) > COMMENT_LIMIT and state.triage.get("lines"):  # before any finding goes
-        state.triage = {**state.triage, "lines": ""}
-        encoded = state.encode()
-    while len(body) + len(encoded) > COMMENT_LIMIT and state.findings:
-        state.findings, state.cut = state.findings[:MAX_STATE_FINDINGS], True
-        dropped = state.findings.pop()
-        state.lost = dropped.get("source") == "model" and not dropped.get("covered") or state.lost
-        encoded = state.encode()
+    encoded = _fit(body, state)
     return body[: COMMENT_LIMIT - len(encoded) - 1] + "\n" + encoded
 
 

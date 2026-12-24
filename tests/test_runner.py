@@ -438,13 +438,29 @@ def test_a_muted_rule_closes_its_threads(gh, tmp_path):
 
 def test_the_lines_for_the_queue_leave_the_summary_before_any_finding_does():
     summary = publish.Summary(findings=[], inline=set(), policy=parse_policy(None), model_name=None)
-    found = [{"title": f"Finding {n}", "source": "model", "detail": "x" * 480} for n in range(publish.MAX_STATE_FINDINGS)]
+    found = [{"title": f"Finding {n}", "source": "model", "detail": "x" * 480} for n in range(80)]
     for findings, kept in ((found[:60], True), (found, False)):
         state = publish.State(findings=list(findings), triage={"key": "ready", "lines": "0123abcd" * 1000})
         body = publish.render_summary(summary, state)
         left = publish.State.decode(body)
         assert len(body) <= publish.COMMENT_LIMIT and body.startswith(publish.SUMMARY_MARKER)
         assert left.findings == findings and not left.cut and left.triage["key"] == "ready" and bool(left.triage["lines"]) == kept
+
+
+@pytest.mark.parametrize("notes", [[], ["A note on the project's history, of some length. " * 5] * 40])
+def test_the_state_keeps_as_many_findings_as_fit_in_the_comment(notes):
+    summary = publish.Summary(findings=[], inline=set(), policy=parse_policy(None), model_name=None, notes=notes)
+    found = [{"title": f"Finding {n:03}", "source": "check", "detail": "x" * 200} for n in range(400)]
+    text = len(publish.render_summary(summary, publish.State())) - len(publish.State().encode())
+    for n in range(100, 400, 30):
+        body = publish.render_summary(summary, state := publish.State(findings=found[:n]))
+        left, room = publish.State.decode(body), publish.COMMENT_LIMIT - max(text, publish.MIN_TEXT)
+        assert left.findings == found[:len(left.findings)] and (left.cut, left.lost) == (len(left.findings) < n, False)
+        assert len(state.encode()) <= room and (not left.cut or len(publish.State(findings=found[:len(left.findings) + 1]).encode()) > room - 20)
+        for rule in range(60):  # ignores that come before the next redraw: GitHub refuses a longer comment
+            left.ignored_rules.append(f"model:a-rule-of-some-length-{rule}")
+            body = publish.replace_state(body, left)
+        assert len(body) <= publish.COMMENT_LIMIT and publish.State.decode(body).ignored_rules == left.ignored_rules
 
 
 @pytest.mark.parametrize("key, shown", [("needs_work", True), ("low_effort", True), ("ready", False), ("needs_human", False)])

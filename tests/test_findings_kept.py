@@ -1156,11 +1156,11 @@ def test_what_another_run_heard_from_a_registry_meanwhile_isnt_called_fixed_with
 
 
 def test_comments_another_review_posted_and_had_no_room_to_save_stay_open():
-    diff, found = divisions(27, "It's 0 at first.")
-    pr = PR(diff, "review:\n  max_inline_comments: 100\n")
+    diff, found = divisions(45, "It's 0 at first.")
+    pr = PR(diff, "review:\n  max_inline_comments: 200\n")
     pr.midway(lambda: pr.review(*found))
     pr.review()
-    assert len(pr.threads()) == publish.MAX_STATE_FINDINGS + 1 and not any(why for _, why in pr.threads())
+    assert len(pr.threads()) == len(found) > saved(pr)[0]["model"] and not any(why for _, why in pr.threads())
 
 
 # ── a file with no diff to read ──────────────────────────────────────────
@@ -1910,6 +1910,15 @@ def test_the_models_findings_have_the_first_places_in_the_state():
     assert "model:returns-the-wrong-name" in rules and "code/shell" in rules
 
 
+def test_every_finding_that_fits_stays_when_nobody_can_read_its_file():
+    diff, found = divisions(34, "It's 0 at first.")
+    pr = PR(diff)
+    pr.review(*found)
+    assert saved(pr) == ({"model": len(found)}, False)
+    pr.push("".join(unsent(f["file"]) for f in found[::3]), *(f["file"] for f in found[::3]))
+    assert len(pr.review()[0]) == len(found) == 102 and "may be missing" not in pr.gh.issue_comments(7)[-1]["body"]
+
+
 def test_a_comment_with_no_room_for_all_findings_drops_the_other_checks_first():
     diff, found = divisions(15, "The count is 0 on the first run. " * 12)
     diff += new_file("app/b.py", "def pack():", *shells(30))
@@ -1923,7 +1932,7 @@ def test_a_comment_with_no_room_for_all_findings_drops_the_other_checks_first():
 
 def test_the_summary_says_when_some_of_the_models_findings_had_no_room_until_all_is_read_again():
     missing = "An earlier review found more than this comment has room to keep, so some of what the model found is missing here."
-    for files, detail in ((20, "The count is 0 on the first run. " * 12), (27, "It's 0 at first.")):  # too long, too many
+    for files, detail in ((20, "The count is 0 on the first run. " * 12), (45, "It's 0 at first.")):  # long ones, and short ones
         diff, found = divisions(files, detail)
         pr = PR(diff + new_file("z.txt", "z"))
         assert len(pr.review(*found)[0]) == len(found) and missing not in pr.gh.issue_comments(7)[-1]["body"]
@@ -1958,15 +1967,15 @@ def test_nothing_is_called_missing_when_only_what_the_checks_find_again_had_no_r
     assert pr.review() == first and "missing" not in pr.gh.issue_comments(7)[-1]["body"]
 
 
-@pytest.mark.parametrize("others, found, kept", [
-    (new_file("app/a.py", "def pack():", *shells(publish.MAX_STATE_FINDINGS - 1)), [], None),  # too long for the comment
-    (*divisions(27, "It's 0 at first."), {"model": publish.MAX_STATE_FINDINGS}),  # too many
+@pytest.mark.parametrize("others, found", [
+    (new_file("app/a.py", "def pack():", *shells(publish.MAX_STATE_FINDINGS)), []),  # past the most that are looked at, too
+    divisions(45, "It's 0 at first."),
 ])
-def test_the_summary_says_when_a_finding_on_a_file_nobody_can_read_may_be_lost(others, found, kept):
+def test_the_summary_says_when_a_finding_on_a_file_nobody_can_read_may_be_lost(others, found):
     deploy = new_file("z/deploy.py", *SHELL)
     pr = PR(deploy + others)
     pr.review(*found)
-    assert saved(pr) == (kept or saved(pr)[0], True)
+    assert saved(pr)[1]
     for _ in range(2):
         pr.push(unsent("z/deploy.py"), "z/deploy.py")
         assert pr.review() == ([], READY, "neutral")

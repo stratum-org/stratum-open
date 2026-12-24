@@ -591,8 +591,8 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         unread=due,
         tries=state.tries if keep_head else unread_tries + [0] * len(unsent),
         clipped=named[:len(clipped)], omitted=named[len(clipped):], omitted_more=omitted_more + len(clipped) + len(omitted) - len(named),
-        findings=saved, cut=len(findings) + len(covered) > publish.MAX_STATE_FINDINGS or bool((state.cut or state.lost is not False) and no_diff),
-        lost=any(f["source"] == "model" and not f.get("covered") for f in saved[publish.MAX_STATE_FINDINGS:]) or (partial or keep_head) and state.lost,
+        findings=saved, cut=bool((state.cut or state.lost is not False) and no_diff),
+        lost=(partial or keep_head) and state.lost,
         # "", so the next run that can ask the model does: it's off, or all that was due is too big to send.
         said_of="" if edited_since or not (kept.said_of.rstrip("?") == said_of or reads and (not partial or result and result.calls))
         else said_of + "?" * (stale and bool(matches)),

@@ -491,8 +491,9 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     # worse, never better (as between the calls of one review); one that reads them all replaces it.
     # After an edit it stands too, until the model reads the new text (`stale`),
     # or any edit would clear a "no". Not a "yes", which was to the old text.
-    kept = next((s for s in (fresh, state) if edited or s.said_of == said_of), publish.State())
-    stale = edited and kept.said_of != said_of or (facts.title, facts.body) != (pull.get("title") or "", pull.get("body") or "")
+    # The edit's run saves no `said_of`, and by that an ignore after it knows to keep it too.
+    kept = next((s for s in (fresh, state) if edited or s.said_of == said_of or not (reads or s.said_of) and s.head == head), publish.State())
+    stale = not reads and kept.said_of != said_of or (facts.title, facts.body) != (pull.get("title") or "", pull.get("body") or "")
     partial = not reads or incremental and any(f.path not in changed for f in sent)
     if partial and state.lost:
         problems.append("An earlier review found more than this comment has room to keep, so some of what the model found is missing here."

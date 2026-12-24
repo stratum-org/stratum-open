@@ -1480,6 +1480,19 @@ def test_an_edit_keeps_a_no_and_drops_a_yes_until_the_model_reads_the_new_text(a
         assert said(gh) == SAID_YES and len(model.prompts) == 1 and EDITED not in gh.issue_comments_[7][0]["body"]
 
 
+def test_an_ignore_after_an_edit_keeps_a_no_until_the_model_reads_the_new_text_or_a_push():
+    gh = FakeGitHub(diff=CLEAN, permissions={"mona": "write"})
+    review_pull(context(gh, FakeModel(NO)), 7)
+    edit(gh, body="Something else entirely, in more than forty characters.")
+    ignore = comment_event("/stratum ignore model:dead-code", login="mona")
+    handle(context(gh, FakeModel()), *ignore)
+    assert said(gh) == SAID_NO and EDITED in gh.issue_comments_[7][0]["body"]
+    gh.compare[("a" * 40, "b" * 40)] = ["app/util.py"]
+    gh.move_head(7, "b" * 40, CLEAN.replace("int(x)", "float(x)"))
+    handle(context(gh, FakeModel()), *ignore)
+    assert said(gh) == SAID_NOTHING
+
+
 @pytest.mark.parametrize("before, answer", [(YES, NO), (NO, YES)])
 def test_an_edit_keeps_what_a_review_said_of_the_new_text_meanwhile(before, answer):
     gh = FakeGitHub(diff=CLEAN)

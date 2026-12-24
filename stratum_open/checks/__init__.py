@@ -91,7 +91,7 @@ def run_checks(
     and description, for the heuristics. `worktree` is a checkout of the PR's
     head, for the checks that build the code (go vet, Clippy); `notes` gets a
     coverage line for each of those that couldn't run, or finish, and for the
-    files Bandit or go vet didn't read.
+    files Bandit, go vet or Clippy didn't read.
     `unanswered` gets the names of the dependencies no registry, or OSV,
     answered about: what `previous`, the last review's findings, says of
     those is repeated. `unchecked` gets, for each check by how its rules

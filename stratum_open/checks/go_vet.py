@@ -118,8 +118,7 @@ def run_module(worktree: str, root: str, paths: list[str], seconds: float, notes
     packages holding `paths`, from the module at `root`. `notes` gets a line
     naming those of `paths` that aren't built on this machine."""
     folder = os.path.join(worktree, *root.split("/")) if root else worktree
-    folders = {posixpath.relpath(posixpath.dirname(path) or ".", root or ".") for path in paths}
-    packages = sorted("." if rel == "." else "./" + rel for rel in folders)
+    packages = sorted({_package(path, root) for path in paths})
     started = time.monotonic()
     issues, problem = vet(worktree, folder, packages, seconds)
     excluded = left_out(worktree, folder, packages, seconds - (time.monotonic() - started))
@@ -133,7 +132,14 @@ def run_module(worktree: str, root: str, paths: list[str], seconds: float, notes
         # Given one package with no file to build here, go vet stops before it checks any.
         packages = built
         issues, problem = vet(worktree, folder, packages, seconds - (time.monotonic() - started))
-    read = set() if problem else set(paths) - excluded
+    if problem and len(packages) > 1 and (sound := building(worktree, folder, packages, seconds - (time.monotonic() - started))):
+        # What go vet prints doesn't name the packages it read, and one with an import nobody has keeps it from reading any.
+        found, again = vet(worktree, folder, sound, seconds - (time.monotonic() - started))
+        if not again:
+            if missing := [path for path in paths if path not in excluded and _package(path, root) not in sound]:
+                notes.append(problem.removesuffix("there are missing.") + f"are missing for {tools.listed(missing)}.")
+            issues, packages, problem = found, sound, ""
+    read = set() if problem else {path for path in paths if _package(path, root) in packages} - excluded
     left = seconds - (time.monotonic() - started)
     if find_program("staticcheck") is not None and not problem and left > 1:
         found, problem = staticcheck(worktree, folder, packages, left)
@@ -159,6 +165,21 @@ def left_out(worktree: str, folder: str, packages: list[str], seconds: float) ->
     return {posixpath.normpath(f"{tools.relative(worktree, package['Dir'])}/{name}")
             for package in _json_objects(result.stdout) if (ignored := package.get("IgnoredGoFiles"))
             for name in (ignored if any(map(package.get, others)) else [*ignored, "."])}
+
+
+def building(worktree: str, folder: str, packages: list[str], seconds: float) -> list[str]:
+    """Those of `packages` that build, with their tests and all they import.
+    Empty when go can't say."""
+    program = find_program("go")
+    if program is None:
+        return []
+    result = tools.run([program, "list", "-e", "-export", "-test", "-json=Dir,Export", *packages],
+                       cwd=folder, timeout=seconds, name="go vet", env=tools.build_env())
+    builds: dict[str | None, bool] = {}
+    for package in _json_objects(result.stdout):  # a package, and again with its tests
+        where = tools.relative(worktree, package.get("Dir") or "")
+        builds[where] = builds.get(where, True) and bool(package.get("Export"))
+    return [package for package in packages if builds.get(tools.relative(worktree, os.path.join(folder, package)))]
 
 
 def vet(worktree: str, folder: str, packages: list[str], seconds: float) -> tuple[list[tools.Issue], str]:
@@ -276,6 +297,12 @@ def _json_objects(text: str) -> list[dict]:
         if isinstance(value, dict):
             found.append(value)
         at = end
+
+
+def _package(path: str, root: str) -> str:
+    """The package a file is in, as go is given it from the module at `root`."""
+    rel = posixpath.relpath(posixpath.dirname(path) or ".", root or ".")
+    return "." if rel == "." else "./" + rel
 
 
 def _module(worktree: str, folder: str) -> str:

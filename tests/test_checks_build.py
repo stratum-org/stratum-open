@@ -353,6 +353,25 @@ def test_a_crate_that_doesnt_build_is_a_coverage_line_not_a_finding(monkeypatch,
     assert notes == ["Clippy couldn't build the crate (`error: no such command: 'clippy'`), so its findings there are missing."]
 
 
+def test_clippy_reads_which_files_were_built_as_cargo_before_1_100_lays_them_out(monkeypatch, tmp_path):
+    installed(monkeypatch, "cargo")
+    paths = ["crates/a/src/lib.rs", "crates/a/src/win.rs", "crates/a/build.rs"]
+    write(tmp_path, {"Cargo.toml": '[workspace]\nmembers = ["crates/a"]\n', "crates/a/Cargo.toml": "[package]\n", **dict.fromkeys(paths, RUST_FILE)})
+    write(tmp_path / "target" / "debug", {
+        "deps/a_b-1f.d": "/t/deps/a_b-1f.d: crates/a/src/lib.rs\n\ncrates/a/src/lib.rs:\n", "deps/a_b-2e.d": "crates/a/src/win.rs:\n",
+        "build/a-3d/build_script_build-3d.d": "crates/a/build.rs:\n", "deps/other-4c.d": "crates/a/src/win.rs:\n"})
+
+    def built(kind, name, crate="a"):
+        return json.dumps({"reason": "compiler-artifact", "manifest_path": str(tmp_path / "crates" / crate / "Cargo.toml"), "target": {"kind": [kind]},
+                           "filenames": [str(tmp_path / "target" / "debug" / name)]})
+
+    fake_run(monkeypatch, (0, "\n".join([built("lib", "deps/liba_b-1f.rmeta"), built("custom-build", "build/a-3d/build-script-build"),
+                                         built("lib", "deps/libother-4c.rmeta", "other")]), ""))
+    notes, unchecked = [], {}
+    clippy.check(parse_diff("".join(new_file(path, RUST_FILE) for path in paths)), Worktree(str(tmp_path)), notes, unchecked)
+    assert notes == ["Not read by Clippy, since the build on this machine leaves it out: `crates/a/src/win.rs`"] and unchecked == {"clippy/": {paths[1]}}
+
+
 def test_the_folder_of_a_crate_that_doesnt_build_stays_in_its_code_span(monkeypatch, tmp_path):
     installed(monkeypatch, "cargo")
     folder = "x` @acme `y"
@@ -832,6 +851,22 @@ def test_real_go_vet_on_code_that_doesnt_build(tmp_path):
     assert len(notes) == 1 and notes[0].startswith("go vet couldn't build every package of the module (") and "missing" in notes[0]
 
 
+@needs_go
+@pytest.mark.parametrize("bad", ["package bad\n\nvar X = missing\n", "package bad\n\nimport \"example.com/none\"\n\nvar X = none.Y\n"],
+                         ids=["a type error", "an import nobody has"])
+def test_real_go_vet_tells_the_packages_that_build_from_those_that_dont(monkeypatch, tmp_path, bad):
+    monkeypatch.setenv("GOPROXY", "off")
+    broken_test = {"t/a.go": GO_FILE, "t/a_test.go": "package m\n\nvar Y = missing\n"}
+    files = {"a.go": GO_FILE, "bad/a.go": bad, "uses/a.go": "package uses\n\nimport \"example.com/m/bad\"\n\nvar Y = bad.X\n", "clean/a.go": "package clean\n"}
+    root = write(go_module(tmp_path), files | broken_test)
+    notes, unchecked = [], {}
+    findings = go_vet.check(parse_diff("".join(new_file(path, text) for path, text in (files | broken_test).items())), Worktree(str(root)), notes, unchecked)
+    assert {(f.rule, f.path) for f in findings} == {("go-vet/printf", "a.go")}, notes
+    assert unchecked["go-vet/"] == {"bad/a.go", "uses/a.go", "t/a.go"}
+    assert len(notes) == 1 and notes[0].startswith("go vet couldn't build every package of the module (`")
+    assert notes[0].endswith("`), so its findings are missing for `bad/a.go`, `uses/a.go`, `t/a.go`.")
+
+
 @needs_clippy
 def test_real_clippy_reports_a_correctness_lint_on_an_added_line(tmp_path):
     root = rust_crate(tmp_path, text="#![allow(clippy::eq_op)]\n" + RUST_FILE)
@@ -860,3 +895,32 @@ def test_real_clippy_on_code_that_doesnt_build(tmp_path):
     notes = []
     assert clippy.check(parse_diff(new_file("src/lib.rs", text)), Worktree(str(root)), notes) == []
     assert len(notes) == 1 and notes[0].startswith("Clippy couldn't build the crate (`cannot find value 'missing'")
+
+
+@needs_clippy
+def test_real_clippy_names_the_files_the_build_leaves_out(tmp_path):
+    files = {"src/lib.rs": "mod with;\n#[cfg(windows)]\nmod win;\n#[cfg(feature = \"more\")]\nmod more;\n#[path = \"a b/c.rs\"]\npub mod c;\n",
+             "src/with.rs": "", "src/win.rs": "", "src/more.rs": "", "src/a b/c.rs": RUST_FILE, "src/main.rs": "fn main() {}\n",
+             "examples/e.rs": "fn main() {}\n", "build.rs": "fn main() {}\n"}
+    root = write(rust_crate(tmp_path), files | {"Cargo.toml": '[package]\nname = "my-c"\nversion = "0.1.0"\nedition = "2021"\n[features]\nmore = []\n'})
+    diff = parse_diff("".join(new_file(path, text or "//") for path, text in files.items()))
+    for _ in range(2):  # the second time cargo has it all built already
+        notes, unchecked = [], {}
+        findings = clippy.check(diff, Worktree(str(root)), notes, unchecked)
+        assert [(f.rule, f.path) for f in findings] == [("clippy/eq_op", "src/a b/c.rs")]
+        assert notes == ["Not read by Clippy, since the build on this machine leaves it out: `src/win.rs`, `src/more.rs`, `examples/e.rs`"]
+        assert unchecked == {"clippy/": {"src/win.rs", "src/more.rs", "examples/e.rs"}}
+
+
+@needs_clippy
+def test_real_clippy_tells_what_it_read_of_a_crate_that_doesnt_build(tmp_path):
+    files = {"src/lib.rs": RUST_FILE, "src/main.rs": "fn main() {\n    missing\n}\n"}
+    root = write(rust_crate(tmp_path), files)
+    notes, unchecked = [], {}
+    findings = clippy.check(parse_diff("".join(new_file(path, text) for path, text in files.items())), Worktree(str(root)), notes, unchecked)
+    assert [(f.rule, f.path) for f in findings] == [("clippy/eq_op", "src/lib.rs")] and unchecked == {"clippy/": {"src/main.rs"}}
+    assert len(notes) == 1 and notes[0].endswith("so its findings are missing for `src/main.rs`.")
+    # Nothing is missing when what doesn't build isn't in the PR.
+    notes, unchecked = [], {}
+    clippy.check(parse_diff(new_file("src/lib.rs", RUST_FILE)), Worktree(str(root)), notes, unchecked)
+    assert notes == [] and unchecked == {"clippy/": set()}

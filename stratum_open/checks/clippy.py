@@ -10,7 +10,10 @@ example and bench targets, which Clippy builds only with `--all-targets`.
 Compiling the crate runs its code: its build scripts, the procedural macros
 it uses, and any program `.cargo/config.toml` puts in rustc's place. That's
 why a PR it mustn't build is refused. A crate that doesn't build gets a
-coverage line, never a finding: a compile error is for the project's CI.
+coverage line, never a finding: a compile error is for the project's CI. So
+does a changed file that the build leaves out: one behind a feature that's
+off, say. cargo prints what it built, and rustc lists the files of each beside
+it.
 
 Only the lints of Clippy's `correctness` group are kept, CORRECTNESS, code
 that is outright wrong or does nothing: `a == a`, an index past the end of
@@ -30,11 +33,13 @@ measured yet.
 
 from __future__ import annotations
 
+import glob
 import json
 import os
 import re
 import tomllib
 from functools import partial
+from typing import Any
 
 from stratum_open.checks import tools
 from stratum_open.checks.common import extension, find_program, is_test_path
@@ -115,12 +120,20 @@ def run_crate(worktree: str, root: str, paths: list[str], seconds: float, unchec
             except FileNotFoundError:
                 pass
     targets = set(paths)
+
+    def changed(named: str) -> str | None:
+        return next((p for p in (tools.relative(worktree, os.path.join(base, named)) for base in above) if p in targets), None)
+
     issues, error = [], ""
+    read: set[str | None] = set()  # None for those the PR doesn't change
     for line in result.stdout.splitlines():
         try:
             item = json.loads(line)
         except ValueError:
             continue
+        if isinstance(item, dict) and item.get("reason") == "compiler-artifact" and tools.relative(
+                worktree, str(item.get("manifest_path"))) == tools.relative(worktree, os.path.join(folder, "Cargo.toml")):
+            read.update(map(changed, _sources(item)))
         message = item.get("message") if isinstance(item, dict) and item.get("reason") == "compiler-message" else None
         if not isinstance(message, dict):
             continue
@@ -134,8 +147,7 @@ def run_crate(worktree: str, root: str, paths: list[str], seconds: float, unchec
         for span in message.get("spans") or []:
             if not isinstance(span, dict) or not span.get("is_primary") or not isinstance(span.get("line_start"), int):
                 continue
-            named = str(span.get("file_name") or "")
-            path = next((p for p in (tools.relative(worktree, os.path.join(base, named)) for base in above) if p in targets), None)
+            path = changed(str(span.get("file_name") or ""))
             if path is None:
                 continue
             text = str(message.get("message") or "")
@@ -147,12 +159,31 @@ def run_crate(worktree: str, root: str, paths: list[str], seconds: float, unchec
                 suggestion=f"See https://rust-lang.github.io/rust-clippy/master/index.html#{lint} for what it means and how to fix it.",
             ))
             break
-    problem = ""
+    problem, unread = "", [path for path in paths if path not in read]
     if error or result.returncode != 0:
         where = f"the crate in {in_code(root)}" if root else "the crate"
         first = tools.first_line(error) or tools.first_line(result.stderr)
         reason = tools.code_span(first) if first else f"exit code {result.returncode}"
-        problem = f"Clippy couldn't build {where} ({reason}), so its findings there are missing."
-    else:
-        unchecked["clippy/"] -= targets
+        missing = "there are missing" if len(unread) == len(paths) else f"are missing for {tools.listed(unread)}"
+        problem = f"Clippy couldn't build {where} ({reason}), so its findings {missing}." if unread else ""
+    elif not read:  # cargo keeps the lists somewhere else: the crate was built, so its files count as read
+        read = targets
+    elif unread:
+        problem = f"Not read by Clippy, since the build on this machine leaves it out: {tools.listed(unread)}"
+    unchecked["clippy/"] -= read
     return issues, problem
+
+
+def _sources(artifact: dict[str, Any]) -> list[str]:
+    """The files that something cargo built was made from. rustc lists them in
+    a file beside it, a line each: `a_b-1f2e.d` for `liba_b-1f2e.rmeta`. A
+    build script's is `build_script_build-1f2e.d`, without the hash from
+    Cargo 1.100 on."""
+    sources = []
+    for built in artifact.get("filenames") or []:
+        folder, name = os.path.split(os.path.splitext(str(built))[0])
+        name = name.replace("-", "_") + "*" if "custom-build" in artifact["target"]["kind"] else name.removeprefix("lib")
+        for info in glob.glob(os.path.join(glob.escape(folder), f"{name}.d")):
+            with open(info, encoding="utf-8", errors="replace") as handle:
+                sources += [line[:-2].replace("\\ ", " ") for line in handle if line.endswith(":\n")]
+    return sources

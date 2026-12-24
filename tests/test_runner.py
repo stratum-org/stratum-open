@@ -1383,7 +1383,7 @@ def test_an_edited_title_or_description_has_the_model_asked_again(key, answer, v
     gh.pulls[7][key] += "."
     # An ignore asks the model nothing, and doesn't settle it for the runs after it.
     handle(context(gh, FakeModel()), *comment_event("/stratum ignore model:dead-code", login="mona"))
-    assert said(gh) == SAID_NOTHING
+    assert said(gh) == SAID_NO and EDITED in gh.issue_comments_[7][0]["body"]
     model = FakeModel(answer)
     for _ in range(2):  # CI finished, twice
         review_pull(context(gh, model), 7, at="a" * 40)
@@ -1518,6 +1518,68 @@ def test_an_ignore_after_an_edit_keeps_a_no_until_the_model_reads_the_new_text_o
     gh.compare[("a" * 40, "b" * 40)] = ["app/util.py"]
     gh.move_head(7, "b" * 40, CLEAN.replace("int(x)", "float(x)"))
     handle(context(gh, FakeModel()), *ignore)
+    assert said(gh) == SAID_NOTHING
+
+
+@pytest.mark.parametrize("sorted_at_once", [True, False], ids=["the edit's run", "no run for the edit"])
+@pytest.mark.parametrize("answer, label, verdict", [(NO, "triage: needs work", "no"), (YES, "triage: ready", "")])
+def test_a_review_the_model_gives_no_verdict_in_doesnt_count_as_one_that_read_the_new_text(answer, label, verdict, sorted_at_once):
+    gh = FakeGitHub(diff=CLEAN, permissions={"mona": "write"})
+    review_pull(context(gh, FakeModel(answer)), 7)
+    gh.pulls[7]["body"] = "Something else entirely, in more than forty characters."
+    if sorted_at_once:
+        edit(gh)
+    model = FakeModel(DOWN_REPLY, "Looks fine.", "Looks fine.")
+    for asked in (1, 2, 3, 3):  # after two answers of no use the file isn't sent again, and an ignore doesn't change that
+        review_pull(context(gh, model), 7, at="a" * 40)
+        handle(context(gh, FakeModel()), *comment_event("/stratum ignore model:dead-code", login="mona"))
+        assert len(model.prompts) == asked and gh.labels[7] == [label] and said(gh)[2][1] == verdict
+        assert (EDITED in gh.issue_comments_[7][0]["body"]) == (verdict == "no")
+    review_pull(context(gh, FakeModel(YES)), 7, full=True)
+    assert said(gh) == SAID_YES and EDITED not in gh.issue_comments_[7][0]["body"]
+
+
+@pytest.mark.parametrize("chunked, verdict", [(DOWN_REPLY, "no"), (YES, "yes")])
+def test_only_the_chunked_reviews_answer_is_a_verdict_on_the_new_text(chunked, verdict):
+    per_file, walk = json.dumps({"change_summary": "Converts.", "findings": []}), json.dumps({"summary": "Converts.", "walkthrough": "It converts."})
+    gh, policy = FakeGitHub(diff=CLEAN), parse_policy("review:\n  profile: large\n  lens_files: 0\ntriage:\n  enabled: true\n")
+    review_pull(context(gh, FakeModel(per_file, NO, walk), policy), 7)
+    gh.pulls[7]["body"] = "Something else entirely, in more than forty characters."
+    review_pull(context(gh, FakeModel(per_file, chunked, walk), policy), 7)
+    assert said(gh)[2][1] == verdict and gh.labels[7] == ["triage: needs work" if verdict == "no" else "triage: ready"]
+
+
+def test_a_no_outlasts_an_edit_when_the_unread_files_are_too_many_to_list(monkeypatch):
+    monkeypatch.setattr("stratum_open.runner.MAX_UNREAD_BYTES", 5)  # the state then keeps the old head, here none
+    gh = FakeGitHub(diff=two_files())
+    review_pull(context(gh, FakeModel(NO, DOWN), policy=SPLIT), 7)
+    gh.pulls[7]["body"] = "Something else entirely, in more than forty characters."
+    review_pull(context(gh, FakeModel(DOWN_REPLY), policy=SPLIT), 7)
+    assert publish.State.decode(gh.issue_comments_[7][0]["body"]).head == "" and said(gh)[2] == SAID_NO[2]
+
+
+@pytest.mark.parametrize("answers, run, verdict", [([YES], {"full": True}, "yes"), (["Looks fine."] * 2, {"at": "a" * 40}, "no")])
+def test_a_verdict_on_the_text_as_it_is_goes_before_one_on_an_older_text(answers, run, verdict):
+    """An ignore that read the summary before the reviews of the new text wrote it, and wrote it after, puts back the one before."""
+    gh = FakeGitHub(diff=CLEAN)
+    review_pull(context(gh, FakeModel(NO)), 7)
+    before = gh.issue_comments_[7][0]["body"]
+    gh.pulls[7]["body"] = "Something else entirely, in more than forty characters."
+    for answer in answers:
+        review_pull(context(gh, FakeModel(answer)), 7)
+    linked = gh.linked_issues
+    gh.linked_issues = lambda number: (gh.edit_comment(gh.issue_comments_[7][0]["id"], before), linked(number))[1]
+    review_pull(context(gh, FakeModel(DOWN_REPLY)), 7, **run)
+    assert said(gh)[2][1] == verdict
+
+
+def test_a_no_about_another_base_doesnt_outlast_a_review_the_model_doesnt_answer():
+    gh = FakeGitHub(diff=CLEAN)
+    gh.pulls[7]["base"] = {"ref": "main"}
+    review_pull(context(gh, FakeModel(NO)), 7)
+    gh.pulls[7]["base"] = {"ref": "release"}
+    gh.move_head(7, "a" * 40, two_files())  # the same commit
+    review_pull(context(gh, FakeModel(DOWN_REPLY)), 7)
     assert said(gh) == SAID_NOTHING
 
 

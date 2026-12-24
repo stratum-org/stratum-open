@@ -20,7 +20,8 @@ the last review's findings (title, detail, file, lines, the code they're on,
 and whether there was room for all of them, and for all of the model's), of
 what the model said about the PR as a whole
 (its summary, whether the change matches its description, and if not, why, with
-a hash of the title, description and diff it said it about),
+a hash of the title, description and diff it said it about, or was asked about
+since without a verdict),
 of what a maintainer ignored, of the paths of the files past the review's size
 limit and of those the model read only in part, as too big for one call (as many
 as fit, and how many more there are), which the summary goes on naming, and of

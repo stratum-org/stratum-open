@@ -299,7 +299,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         changed = changed | retried
         # An edited description, say: what the model said is about the old one, and no file is due that would have
         # it asked again. It reads them all, and is told what it already found, so it doesn't say it twice.
-        if state.said_of != said_of and not any(f.path in changed for f in sent):
+        if state.said_of.rstrip("?") != said_of and not any(f.path in changed for f in sent):
             changed, incremental = set(paths), False
 
     notes, hotspots, boundary, file_notes = _history(ctx, files, pull)
@@ -489,11 +489,13 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     # What the model says of the PR as a whole. While what it judges is the same, what it said stands, in
     # another run meanwhile (`fresh`) too. A run that reads only some of the files replaces it with something
     # worse, never better (as between the calls of one review); one that reads them all replaces it.
-    # After an edit it stands too, until the model reads the new text (`stale`),
-    # or any edit would clear a "no". Not a "yes", which was to the old text.
-    # The edit's run saves no `said_of`, and by that an ignore after it knows to keep it too.
-    kept = next((s for s in (fresh, state) if edited or s.said_of == said_of or not (reads or s.said_of) and s.head == head), publish.State())
-    stale = not reads and kept.said_of != said_of or (facts.title, facts.body) != (pull.get("title") or "", pull.get("body") or "")
+    # After an edit it stands too, until the model gives its verdict on the new text (`stale`), or any edit, and any
+    # review the model doesn't answer, would clear a "no". Not a "yes", which was to the old text.
+    answered = result is not None and bool(result.matches_description)
+    kept = next((s for s in sorted((fresh, state), key=lambda s: s.said_of != said_of) if edited or s.said_of == said_of
+                 or not answered and head in (s.head, s.reviewed) and s.base in ("", base)), publish.State())
+    edited_since = (facts.title, facts.body) != (pull.get("title") or "", pull.get("body") or "")
+    stale = edited_since or not answered and kept.said_of != said_of
     partial = not reads or incremental and any(f.path not in changed for f in sent)
     if partial and state.lost:
         problems.append("An earlier review found more than this comment has room to keep, so some of what the model found is missing here."
@@ -506,7 +508,8 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     if stale and matches == "yes":
         matches = ""
     elif stale and matches:
-        problems.append("The title or description was edited after the model read it, so what it says of the description may be out of date. "
+        problems.append("The title or description was edited after the model read it, or the diff it's sent has changed, so what it says of the "
+                        "description may be out of date. "
                         f"Push a commit{publish.RETRY_COMMAND} to have it look again.")
     sorted_pr = triage(
         facts, findings, policy, matches_description=matches, mismatch=mismatch,
@@ -590,7 +593,8 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         findings=saved, cut=len(findings) + len(covered) > publish.MAX_STATE_FINDINGS or bool((state.cut or state.lost is not False) and no_diff),
         lost=any(f["source"] == "model" and not f.get("covered") for f in saved[publish.MAX_STATE_FINDINGS:]) or (partial or keep_head) and state.lost,
         # "", so the next run that can ask the model does: it's off, or all that was due is too big to send.
-        said_of=said_of if not stale and (kept.said_of or (reads and (not partial or result.calls))) else "",
+        said_of="" if edited_since or not (kept.said_of.rstrip("?") == said_of or reads and (not partial or result and result.calls))
+        else said_of + "?" * (stale and bool(matches)),
         model_summary=model_summary, matches_description=matches, mismatch=mismatch,
         ignored=state.ignored, ignored_rules=state.ignored_rules, profile=engine.profile,
         triage={**(state.triage if held else sorted_pr.as_dict()), "additions": facts.additions, "deletions": facts.deletions,

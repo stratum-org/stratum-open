@@ -118,7 +118,8 @@ class State:
     # release wrote it, which doesn't say.
     lost: bool | None = False
     # What the model said of the PR as a whole, as in `Summary`; "" when it hasn't answered. `said_of`: a hash
-    # of what it said it of (the title, the description, and the diff of the files it can be sent).
+    # of what it said it of (the title, the description, and the diff of the files it can be sent), with a "?" when it
+    # was asked about that and gave no verdict, so the one here is on an older title or description.
     said_of: str = ""
     model_summary: str = ""
     matches_description: str = ""

@@ -90,6 +90,8 @@ def test_secrets_are_critical(line):
     ("a.go", "\tpassword := `9f8e7d6c5b4a3210`"),
     ("a.js", "const password = `9f8e7d6c5b4a3210`;"),
     ("a.ts", "login({ user, password: `9f8e7d6c5b4a3210` })"),
+    ("a.ts", "log(`as ${login({ user, password: `9f8e7d6c5b4a3210` })}`)"),
+    ("a.ts", "if (user) /`/.test(user) || login({ user, password: `9f8e7d6c5b4a3210` })"),
 ])
 def test_a_secret_is_found_in_each_languages_own_declaration(path, line):
     assert "code/secret" in rules(run(diff(path, [line])))
@@ -413,6 +415,17 @@ def test_a_long_line_of_unfinished_tokens_is_read_in_one_pass(start):
     ("app.py", "exec(compile(source, name, 'exec'))"),
     ("web/app.js", "const value = eval(request.body.expr);"),
     ("web/app.ts", "const fn = new Function('a', body);"),
+    # The same functions by another way.
+    ("web/app.js", "window['eval'](cmd);"),
+    ("web/app.js", 'self["eval"](cmd);'),
+    ("web/app.js", "globalThis.eval(cmd);"),
+    ("web/app.js", "window?.eval?.(cmd);"),
+    ("web/app.js", "(0, eval)(cmd);"),
+    ("web/app.js", "(1, globalThis.eval)(cmd);"),
+    ("web/app.js", "const fn = Function('a', body);"),
+    ("web/app.js", "const fn = new window.Function(body);"),
+    ("app.py", "builtins.exec(source)"),
+    ("app.py", '__builtins__["eval"](text)'),
 ])
 def test_running_strings_as_code_is_high(path, line):
     finding = only(run(diff(path, [line])), "code/eval")
@@ -430,6 +443,12 @@ def test_running_strings_as_code_is_high(path, line):
     ("app.go", "x := eval(y)"),
     ("web/app.js", "const m = regex.exec(text);"),
     ("web/app.js", "const root = new Function('return this')();"),
+    ("web/app.js", "const root = Function('return this')();"),
+    ("web/app.js", "(0, eval)('this');"),
+    ("web/app.js", "self.eval(expression);"),  # often a method: `const self = this`
+    ("web/app.js", "redis['eval'](script);"),
+    ("web/app.ts", "function call(fn: Function) {"),
+    ("web/app.js", "if (fn instanceof Function) (a, b);"),
 ])
 def test_eval_lookalikes_are_not_flagged(path, line):
     assert "code/eval" not in rules(run(diff(path, [line])))
@@ -442,6 +461,19 @@ def test_eval_lookalikes_are_not_flagged(path, line):
     ("tools/run.py", ["subprocess.run(", "    command,", "    shell=True,", ")"]),
     ("tools/run.js", ["const { exec } = require('child_process');", "exec(`git checkout ${branch}`);"]),
     ("tools/run.js", ["child_process.execSync('ls ' + dir);"]),
+    # Not only the first call of a line counts.
+    ("tools/run.py", ['os.system("clear"); os.system(cmd)']),
+    ("tools/run.py", ['os.system("clear"); subprocess.run(cmd, shell=True)']),
+    ("tools/run.py", ['subprocess.run("ls", shell=True); subprocess.run(cmd, shell=True)']),
+    ("tools/run.py", ['subprocess.run("ls"); subprocess.run(', "    cmd, shell=True)"]),
+    ("tools/run.py", ['subprocess.run(cmd, env=load(run("env")), shell=True)']),
+    ("tools/run.js", ["child_process.exec('ls'); child_process.exec(cmd);"]),
+    ("tools/run.js", ["const { exec } = require('child_process');", "child_process.exec('ls'); exec(cmd);"]),
+    ("tools/run.js", ["child_process.exec('ls'); spawn(cmd, { shell: true });"]),
+    ("tools/run.js", ["log('spawn(x)'); spawn(cmd, { shell: true }); // shell: false"]),
+    ("tools/run.js", ["require('child_process').exec(cmd);"]),
+    ("tools/run.js", ["child_process['execSync'](cmd);"]),
+    ("tools/run.py", ['__import__("os").system(cmd)']),
 ])
 def test_shell_commands_built_at_run_time_are_high(path, lines):
     assert only(run(diff(path, lines)), "code/shell").severity == "high"
@@ -454,6 +486,10 @@ def test_shell_commands_built_at_run_time_are_high(path, lines):
     ("tools/run.py", ["subprocess.run(['git', 'log', ref])"]),
     ("tests/test_run.py", ["subprocess.run(cmd, shell=True)"]),
     ("tools/run.js", ["exec(command);"]),  # no child_process: some other exec
+    ("tools/run.py", ['subprocess.run("ls )", shell=True); subprocess.run("ls", shell=True)']),
+    ("tools/run.py", ["subprocess.run(cmd)", 'subprocess.run("ls", shell=True)']),
+    ("tools/run.js", ["child_process.exec('ls'); child_process.exec('pwd');"]),
+    ("tools/run.js", ["spawn(cmd, args); // not with { shell: true }"]),
 ])
 def test_fixed_commands_and_argument_lists_are_not_flagged(path, lines):
     assert "code/shell" not in rules(run(diff(path, lines)))
@@ -468,6 +504,9 @@ HEURISTICS = Policy(checks=Checks(heuristics=True))
     ['exec.Command("bash", "-c", fmt.Sprintf(`grep "x" %v | wc -l`, path)).Run() // count'],
     ['line := "git clone " + url', 'exec.Command("sh", "-c", line).Run()'],
     ['line += " > " + out', 'exec.Command("sh", "-c", line).Run()'],
+    ['exec.Command("sh", "-c", "ls").Run(); exec.Command("sh", "-c", "ls "+name).Run()'],
+    ['log(`C:\\`); exec.Command("sh", "-c", "ls "+name).Run()'],
+    ['f(/* don\'t */ a); exec.Command("sh", "-c", "ls "+name).Run()'],
 ])
 def test_shell_commands_put_together_in_go_are_found_with_heuristics_on(lines):
     finding = only(run(diff("tools/run.go", lines), HEURISTICS), "heuristic/go-shell")
@@ -526,6 +565,42 @@ def test_other_shell_commands_in_go_are_not_flagged(lines):
     ("app.py", 's = f"{d["#"]}"; eval(code)', {"code/eval"}),
     ("app.py", 's = f"{d["a"]}"  # was eval(code)', set()),
     ("app.py", 's = f"{{" + eval(code) + "}}"', {"code/eval"}),
+    # What it fills in is code, and so is what a template does. The rest of either is text.
+    ("app.py", 's = f"a {eval(code)} b"', {"code/eval"}),
+    ("app.py", 's = f"""{f"{os.system(code)}"}', {"code/shell"}),
+    ("app.py", 's = rf"\\{eval(code)}"', {"code/eval"}),
+    ("app.py", 's = t"{eval(code)}"', {"code/eval"}),
+    ("app.py", 's = f"{ {"a": 1}["a"] + eval(code):>{width}}"', {"code/eval"}),
+    ("app.py", 's = f"{day:%d \'%y} {eval(code)}"', {"code/eval"}),
+    ("app.py", 's = f"{day:%d \'%y}"; eval(code)', {"code/eval"}),
+    ("app.py", 's = f"{a} eval(b) {c}"', set()),
+    ("app.py", 's = f"{{eval(code)}}"', set()),
+    ("app.py", """s = f"{log('eval(b)')}\"""", set()),
+    ("app.py", 's = f"\\N{EM DASH} eval(b)"', set()),
+    ("app.py", 's = rf"\\N{eval(code)}"', {"code/eval"}),
+    ("app.py", 's = "{eval(code)}"', set()),
+    ("app.js", "const s = `a ${eval(code)} b`", {"code/eval"}),
+    ("app.js", "const s = `a ${list.map((x) => { return `${eval(x)}` })} b`", {"code/eval"}),
+    ("app.js", "const s = `${a}`; eval(code)", {"code/eval"}),
+    ("app.js", "const s = `${a ? `eval(b)` : {}} eval(b)`", set()),
+    ("app.js", "const s = `\\${eval(b)}`", set()),
+    ("app.js", "const s = '${eval(b)}'", set()),
+    # Before a `/`, an `if (...)` has no value to divide, and a call has one.
+    ("app.js", "if (a(b)) /'/.test(s) && eval(code)", {"code/eval"}),
+    ("app.js", "if (a) { b() } /'/.test(s) && eval(code)", {"code/eval"}),
+    ("app.js", "  && b) /'/.test(s) && eval(code)", {"code/eval"}),
+    ("app.js", "f(a) / b['c'] / eval(code)", {"code/eval"}),
+    ("app.js", "x = a[0] / eval(code) / 2", {"code/eval"}),
+    ("app.js", "i++ / eval(code) / 2", {"code/eval"}),
+    ("app.js", "x.return / eval(code) / 2", {"code/eval"}),
+    ("app.js", "    /'/.test(s) && eval(code)", {"code/eval"}),
+    ("app.js", "f(a => /'/.test(a)); eval(code)", {"code/eval"}),
+    ("app.js", "x = 1 + /'/.exec(s).index; eval(code)", {"code/eval"}),
+    ("app.js", "case /'/.test(s): eval(code)", {"code/eval"}),
+    ("app.js", "if (a) /eval(b)/.test(s)", set()),
+    # A quote in a comment opens no string.
+    ("app.js", "f(a /* don't */); eval(code)", {"code/eval"}),
+    ("app.js", "f(a /* eval(b) */)", set()),
 ])
 def test_a_call_in_a_trailing_comment_is_not_flagged(path, line, expected):
     assert set(rules(run(diff(path, [line])))) & {"code/eval", "code/shell"} == expected
@@ -747,6 +822,13 @@ def test_a_secret_in_a_docstring_is_still_found():
     ("db.ts", "name = name.replace(/'/g, ''); db.query(`SELECT * FROM users WHERE name = '${name}'`)"),
     ("Db.kt", 'db.rawQuery("SELECT * FROM users WHERE id = $id", null)'),
     ("Db.kt", 'db.rawQuery("""SELECT * FROM $TABLE WHERE id = $id""", null)'),
+    # SQL in what a string fills in, and quotes there in SQL.
+    ("db.py", """print(f"{cur.execute(f'SELECT * FROM users WHERE id = {user_id}')}")"""),
+    ("db.ts", "log(`${await db.query(`SELECT * FROM users WHERE id = ${id}`)}`)"),
+    ("db.ts", "db.query(`UPDATE ${quote(schema, `users`)} SET name = '${name}'`)"),
+    ("db.rb", 'db.exec("SELECT #{names["a"]} FROM users WHERE id = 1")'),
+    ("Db.kt", 'db.rawQuery("SELECT ${names["a"]} FROM users WHERE id = 1", null)'),
+    ("db.php", '$db->query("SELECT {$names["a"]} FROM users WHERE id = 1");'),
 ])
 def test_sql_built_from_strings_is_high(path, line):
     assert only(run(diff(path, [line])), "code/sql").severity == "high"
@@ -793,6 +875,10 @@ def test_a_sql_tag_from_a_driver_is_trusted():
     ("Db.kt", 'client.sql("SELECT * FROM users WHERE id = $1 AND name = \\$name")'),
     ("Db.java", 'client.sql("SELECT * FROM users WHERE id = $id")'),
     ("db.go", 'db.Query("SELECT * FROM users WHERE id = $1", id)'),
+    # The value goes into the text around the query, not into it.
+    ("db.py", """print(f"{cur.execute('SELECT * FROM users WHERE id = 1')}")"""),
+    ("db.ts", "log(`${await db.query(`SELECT * FROM users WHERE id = 1`)}`)"),
+    ("db.ts", 'db.query("SELECT 1"); // `SELECT * FROM users WHERE id = ${id}`'),
 ])
 def test_parameterised_sql_and_prose_are_not_flagged(path, line):
     assert "code/sql" not in rules(run(diff(path, [line])))

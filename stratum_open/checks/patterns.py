@@ -317,8 +317,17 @@ def _secret_word(name: str) -> str:
 
 # ── strings run as code ──────────────────────────────────────────────────
 
-_PY_EVAL = re.compile(r"(?<![\w.$])(?<!\bdef )(?P<fn>eval|exec)\s*\(")
-_JS_EVAL = re.compile(r"(?<![\w.$])(?<!\bfunction )(?P<fn>eval)\s*\(|\bnew\s+(?P<ctor>Function)\s*\(")
+_PY_EVAL = re.compile(
+    r"""(?:(?<![\w.$])(?<!\bdef )|\b(?:__)?builtins(?:__)?(?:\.|\[["']))(?P<fn>eval|exec)(?:["']\])?\s*\("""
+)
+# The global object's `eval` is the same function, and so is the one that `(0, eval)(code)` calls. `self` is often a
+# class's own name for `this`, so `self.eval()` can be any method.
+_JS_GLOBAL = r"(?<![\w.$])(?:window|globalThis|global)\s*\??\.\s*"
+_JS_EVAL = re.compile(
+    rf"""(?:{_JS_GLOBAL}|(?<![\w.$])(?:window|globalThis|global|self)\s*(?:\?\.\s*)?\[\s*["'`]|(?<![\w.$])(?<!\bfunction ))"""
+    r"""(?P<fn>eval)(?:["'`]\s*\])?\s*(?:\)\s*)?(?:\?\.\s*)?\("""
+    rf"""|(?:\bnew\s+(?:{_JS_GLOBAL})?|{_JS_GLOBAL}|(?<![\w.$])(?<!\bfunction ))(?P<ctor>Function)\s*\("""
+)
 # A call whose first argument is a fixed string: nothing from outside gets in.
 _LITERAL_ARG = re.compile(r"""\(\s*[rRbBuU]?(?P<q>["'`])[^"'`{}%\\]*(?P=q)\s*[,)]""")
 # new Function() takes its code last, so every argument has to be fixed.
@@ -354,11 +363,15 @@ def _eval(path: str, number: int, text: str, ext: str) -> list[Finding]:
 # ── shell commands ───────────────────────────────────────────────────────
 
 _SHELL_TRUE = re.compile(r"\bshell\s*=\s*True\b")
-_SUBPROCESS_CALL = re.compile(r"\b(?:subprocess\.)?(?:run|call|check_call|check_output|Popen)\s*\(")
+_SUBPROCESS_CALL = re.compile(r"\b(?:run|call|check_call|check_output|Popen)\s*\($")
 _PY_SHELL_CALL = re.compile(
     r"\b(?:os\.(?:system|popen)|subprocess\.(?:getoutput|getstatusoutput)|(?:asyncio\.)?create_subprocess_shell)\s*\("
+    r"""|\b__import__\(\s*["']os["']\s*\)\.(?:system|popen)\s*\("""
 )
-_JS_CP_EXEC = re.compile(r"\b(?:child_process|childProcess|cp)\.exec(?:Sync)?\s*\(")
+_JS_CP_EXEC = re.compile(
+    r"""(?:\b(?:child_process|childProcess|cp)|\brequire\s*\(\s*["'`](?:node:)?child_process["'`]\s*\))\s*"""
+    r"""(?:\??\.\s*exec(?:Sync)?|(?:\?\.\s*)?\[\s*["'`]exec(?:Sync)?["'`]\s*\])\s*\("""
+)
 _JS_BARE_EXEC = re.compile(r"(?<![\w.$])exec(?:Sync)?\s*\(")
 # An import of `exec`, over several lines too. In a file with no `child_process`, it's from another module.
 _JS_OTHER_EXEC = re.compile(r"""\bexec(?:Sync)?\b(?!\s*(?:as\b|:))[^;"'`()]{0,200}\b(?:from|(?:require|import)\s*\()\s*["'`]""")
@@ -380,30 +393,23 @@ _GO_BUILT = re.compile(
 
 
 def _shell(path: str, number: int, text: str, ext: str, lines: dict[int, str], child_process: bool) -> list[Finding]:
-    risky = False
+    risky, calls = False, []
     if ext in PYTHON:
-        call = _code_search(_PY_SHELL_CALL, text, ext)
-        if call:
-            risky = not _LITERAL_ARG.match(text, call.end() - 1)
-        elif _code_search(_SHELL_TRUE, text, ext):
-            risky = not _constant_command(lines, number)
+        calls = _code_matches(_PY_SHELL_CALL, text, ext)
+        risky = _shell_true(text, number, ext, lines)
     elif ext in JAVASCRIPT:
-        call = _code_search(_JS_CP_EXEC, text, ext)
-        if call is None and child_process:  # a bare exec() is child_process's only if it's imported
-            call = _code_search(_JS_BARE_EXEC, text, ext)
-        if call:
-            risky = not _LITERAL_ARG.match(text, call.end() - 1)
-        else:
-            call = _code_search(_JS_SHELL_OPTION, text, ext)
-            risky = bool(call and call.group("on"))
+        calls = _code_matches(_JS_CP_EXEC, text, ext)
+        if child_process:  # a bare exec() is child_process's only if it's imported
+            calls += _code_matches(_JS_BARE_EXEC, text, ext)
+        call = _JS_SHELL_OPTION.search(_scan(text, ext)[0])
+        risky = bool(call and call.group("on"))
     elif ext == ".go":
-        call = _code_search(_GO_SHELL, text, ext)
-        if call:
+        for call in _code_matches(_GO_SHELL, text, ext):
             command = text[call.end():]
             name = re.match(r"\w+(?=\))", command)  # often put together on the line above
             above = name and re.match(rf"\s*{name[0]}\s*[:+]?=\s*(.*)", lines.get(number - 1, ""))
-            risky = bool(_GO_BUILT.match(above[1] if above else command))
-    if not risky:
+            risky = risky or bool(_GO_BUILT.match(above[1] if above else command))
+    if not risky and all(_LITERAL_ARG.match(text, call.end() - 1) for call in calls):
         return []
     return [_finding(
         path, number, "heuristic/go-shell" if ext == ".go" else "code/shell",
@@ -421,87 +427,123 @@ def _shell(path: str, number: int, text: str, ext: str, lines: dict[int, str], c
     )]
 
 
-def _code_search(pattern: re.Pattern, text: str, ext: str) -> re.Match | None:
-    """The first match that's code, not text inside a string or a comment: a
-    regex, a message or a note that mentions `shell=True` runs nothing."""
-    return next((m for m in pattern.finditer(text) if _is_code(text, m.start(), ext)), None)
+def _code_matches(pattern: re.Pattern, text: str, ext: str) -> list[re.Match]:
+    """The matches that are code, not text inside a string or a comment: a
+    regex, a message or a note that mentions `os.system(` runs nothing."""
+    return [m for m in pattern.finditer(text) if _is_code(text, m.start(), ext)]
+
+
+def _is_code(text: str, pos: int, ext: str) -> bool:
+    """Whether `pos` is code, or the quote that opens a string."""
+    return _scan(text, ext)[0][pos] != "\0"
 
 
 # What starts a comment after code. Each language has its own: `//` is floor division in Python,
 # and `#` starts a private field in JavaScript.
 _COMMENT_MARKER = {**dict.fromkeys(PYTHON, "#"), **dict.fromkeys(JAVASCRIPT | {".go"}, "//")}
-
-
-def _is_code(text: str, pos: int, ext: str) -> bool:
-    """Whether `pos` is code: not inside a string, and not after the line's
-    comment marker (the first one that isn't inside a string)."""
-    if _in_string(text, pos, ext):
-        return False
-    marker = _COMMENT_MARKER.get(ext)
-    if marker is None:
-        return True
-    start = text.find(marker)
-    for begin, end, _, _ in _strings(text, ext):
-        if begin < start < end:
-            start = text.find(marker, end)
-    return not 0 <= start < pos
-
-
-def _in_string(text: str, pos: int, ext: str) -> bool:
-    """Whether `pos` falls inside a string literal opened earlier on the line,
-    including one that opens here and closes on a later line."""
-    return any(start < pos < end for start, end, _, _ in _strings(text, ext))
-
-
-# A regex in JavaScript, whose quotes and `//` open no string and no comment. After a name or a `)`, a `/` divides, and
-# a line can start with the `/>` that ends a tag.
-_REGEX = re.compile(
-    r"(?:^(?!/[>\s])|(?<=[(,=:\[!&|?{;])|(?<=[(,=:\[!&|?{;>] )|(?<=\breturn ))"
-    r"/(?![/*])(?:[^\\/\[]++|\\.|\[(?:[^\\\]]++|\\.)*+\])++/"
+_REGEX = re.compile(r"/(?![/*])(?:[^\\/\[]++|\\.|\[(?:[^\\\]]++|\\.)*+\])++/")
+# What a regex can follow in JavaScript. After a name, a value or a `)` a `/` divides, except after the `)` of an `if`.
+_BEFORE_REGEX = re.compile(
+    r"(?:[(,=:\[!&|?{;*%^~]|=>|(?<!\+)\+|(?<!-)-"
+    r"|(?<![\w.$])(?:return|typeof|instanceof|case|in|of|do|else|delete|void|throw|new|yield|await))$"
 )
-# What an f-string fills in, which can hold the string's own quote since Python 3.12, or a `{{`, which is only a `{`.
-_FIELD = re.compile(r"""\{\{|\{(?:[^{}"'\\]++|"[^"\\]*+"|'[^'\\]*+')*+\}""")
+_CONTROL = re.compile(r"(?<![\w.$])(?:if|while|for|for\s+await|with)\s*$")
+_REGEX_USED = re.compile(r"[dgimsuvy]*\s*\.\s*(?:test|exec)\s*\(")
+# What starts the code inside a string: `${` in a JavaScript template, and in Python and C# a `{` after one of these prefixes.
+_FIELD = {**dict.fromkeys(JAVASCRIPT | {".kt", ".scala"}, "${"), ".rb": "#{", ".php": "{$"}
+_FIELD_PREFIX = re.compile(r"(?<!\w)(?:[rR]?[fFtT]|[fFtT][rR]|\$@?|@\$)$")
+_PLAIN_CODE = re.compile(r"""[^"'`/#()\[\]{}:]+""")
+_PLAIN_TEXT = re.compile(r"""[^"'`\\{}$#]+""")
 
 
 @functools.lru_cache(maxsize=1)  # the checks ask about the same line several times in a row
-def _strings(text: str, ext: str) -> tuple[tuple[int, int, str, str | None], ...]:
-    """Every string literal on a line as (start, end, quote, body), from one
-    left-to-right scan. A regex for this is easy to write and easy to get
-    exponentially wrong: `\\.` and "any character" both match a backslash, and
-    a minified line with thousands of escapes then backtracks for minutes. A
-    quote left open (a docstring or string that continues on the next line)
-    runs to the end of the line with a body of None: code after it is inside a
-    string, but there is no complete literal to read. A JavaScript regex is
-    listed the same way."""
-    found: list[tuple[int, int, str, str | None]] = []
-    i, n = 0, len(text)
+def _scan(text: str, ext: str) -> tuple[str, tuple[tuple[int, int, str, str | None], ...]]:
+    """The line's code, with a NUL for each character of a string's text, a
+    comment or a JavaScript regex. And every string literal as (start, end,
+    quote, body), where the body leaves out the code that the string's fields
+    hold: `a {} b` for `f"a {x} b"`. A quote left open (a docstring or string
+    that continues on the next line) runs to the end of the line with a body
+    of None: there is no complete literal to read.
+
+    It's one left-to-right scan. A regex for this is easy to write and easy to
+    get exponentially wrong: `\\.` and "any character" both match a backslash,
+    and a minified line with thousands of escapes then backtracks for minutes."""
+    code, found, i, n = "", [], 0, len(text)
+    # What's open, the innermost last: a string's start, quote, what starts a field in it and its body so far. Then, when
+    # it's the code of a field that is being read, its open brackets, each with whether it's an `if (` or the like.
+    stack: list[list] = [[0, "", "", "", []]]
+    control = None  # that of the bracket closed last, or None when it was opened on another line
     while i < n:
-        char = text[i]
-        if char == "/" and ext in JAVASCRIPT and (regex := _REGEX.match(text, i)):
-            found.append((i, regex.end(), char, None))
-            i = regex.end()
-            continue
-        if char not in "\"'`":
-            i += 1
-            continue
-        quote = text[i:i + 3] if text[i:i + 3] in ('"""', "'''") else char
-        j = i + len(quote)
-        fills_in = _F_PREFIX.search(text, i - 2, i)
-        while j < n:
-            if text[j] == "\\":
-                j += 2
-            elif fills_in and (field := _FIELD.match(text, j)):
-                j = field.end()
-            elif text.startswith(quote, j):
-                found.append((i, j + len(quote), quote, text[i + len(quote):j]))
-                i = j + len(quote)
-                break
+        start, quote, field, body, brackets = stack[-1]
+        char, end = text[i], i + 1
+        if brackets is None:
+            if text.startswith(quote, i):
+                stack.pop()
+                if quote != "}":  # one that ends a format spec ends its field too
+                    i += len(quote)
+                    code += quote
+                    found.append((start, i, quote, body))
+                continue
+            if field and text.startswith(field, i) and not (field == "{" and text.startswith("{{", i)):
+                stack[-1][3:] = body + field, []
+                code += field
+                i += len(field)
+                continue
+            if char == "\\" and not (ext == ".go" and quote == "`"):
+                named = text.startswith("\\N{", i) and "r" not in text[max(0, start - 2):start].lower()
+                end = i + (3 if named else 1 if field == "{" and text.startswith("{", i + 1) else 2)
+            elif char == "{" == field:
+                end = i + 2
+            elif plain := _PLAIN_TEXT.match(text, i):
+                end = plain.end()
+            stack[-1][3] += text[i:end]
+            code += "\0" * (min(end, n) - i)
+        elif char in "\"'`":
+            quote = text[i:i + 3] if text[i:i + 3] in ('"""', "'''") else char
+            if ext in _FIELD:
+                field = _FIELD[ext] if quote == "`" or quote != "'" and ext not in JAVASCRIPT else ""
             else:
-                j += 1
+                field = "{" if _FIELD_PREFIX.search(text, i - 2, i) else ""
+            stack.append([i, quote, field, "", None])
+            code += quote
+            end = i + len(quote)
+        elif (marker := _COMMENT_MARKER.get(ext)) and text.startswith(marker, i):
+            code += "\0" * (n - i)
+            end = n
+        elif text.startswith("/*", i) and ext in _BLOCK_COMMENTS:
+            end = text.find("*/", i + 2) + 2
+            end = end if end > 1 else n
+            code += "\0" * (end - i)
+        elif char == "/" and ext in JAVASCRIPT and (regex := _REGEX.match(text, i)) and _is_regex(regex, code.rstrip("\0 \t"), control):
+            end = regex.end()
+            code += "/" + "\0" * (end - i - 2) + "/"
+        elif char == "}" and quote and not brackets:
+            stack[-1][3:] = body + char, None
+            code += char
+        elif char == ":" and field == "{" and not brackets:
+            stack.append([i, "}", "{", "", None])  # a format spec: text up to the field's end
+            code += char
         else:
-            found.append((i, n, quote, None))  # open to the end of the line
-            break
-    return tuple(found)
+            if char in "([{":
+                brackets.append(char == "(" and bool(_CONTROL.search(code, max(0, i - 20))))
+            elif char in ")]}":
+                control = brackets.pop() if brackets else None
+            elif plain := _PLAIN_CODE.match(text, i):
+                end = plain.end()
+            code += text[i:end]
+        i = end
+    found += [(start, n, quote, None) for start, quote, *_ in stack[1:] if quote != "}"]
+    return code, tuple(found)
+
+
+def _is_regex(regex: re.Match, before: str, control: bool | None) -> bool:
+    """Whether what looks like a JavaScript regex is one, not two divisions or
+    the ends of two tags, from the line's code before it."""
+    if not before:
+        return regex[0][1] not in "> \t"
+    if before.endswith((")", "}")) and (control is None or before.endswith("}")):  # that of an `if` or of a block, maybe
+        return bool(_REGEX_USED.match(regex.string, regex.end()))
+    return control if before.endswith(")") else bool(_BEFORE_REGEX.search(before[-12:]))
 
 
 # A Python file bigger than this isn't parsed to find its multi-line strings: it was generated,
@@ -575,17 +617,28 @@ def _utf8(lines: dict[int, str]) -> bool:
     return True
 
 
-def _constant_command(lines: dict[int, str], number: int) -> bool:
-    """Whether the call this `shell=True` belongs to, found up to five lines
-    above, runs a fixed string."""
-    for start in range(number, number - 6, -1):
-        if start not in lines:
+def _shell_true(text: str, number: int, ext: str, lines: dict[int, str]) -> bool:
+    """Whether a `shell=True` on the line belongs to a call, opened there or up
+    to five lines above, that isn't known to run a fixed string."""
+    code, here = _scan(text, ext)[0], 0
+    for above in range(number - 1, number - 7, -1):
+        opened: list[int] = []
+        for token in re.finditer(rf"[()]|{_SHELL_TRUE.pattern}", code):
+            if token[0] == "(":
+                opened.append(token.start())
+            elif token[0] == ")":
+                del opened[-1:]
+            elif token.start() >= here:
+                if not opened:
+                    break
+                if not (_SUBPROCESS_CALL.search(text, max(0, opened[-1] - 40), opened[-1] + 1) and _LITERAL_ARG.match(text, opened[-1])):
+                    return True
+        else:
             return False
-        if _SUBPROCESS_CALL.search(lines[start]):
-            joined = " ".join(lines[n].strip() for n in range(start, number + 1))
-            call = _SUBPROCESS_CALL.search(joined)
-            return bool(_LITERAL_ARG.match(joined, call.end() - 1))
-    return False
+        if above not in lines or len(lines[above]) > MAX_LINE:
+            return True
+        text, code, here = f"{lines[above]}\n{text}", f"{_scan(lines[above], ext)[0]}\n{code}", here + len(lines[above]) + 1
+    return True
 
 
 # ── SQL from strings ─────────────────────────────────────────────────────
@@ -627,7 +680,7 @@ def _calls_raw(body: str) -> bool:
 
 
 def _sql(path: str, number: int, text: str, ext: str, own_tag: bool = False) -> list[Finding]:
-    for start, end, quote, body in _strings(text, ext):
+    for start, end, quote, body in _scan(text, ext)[1]:
         if body is None or not _SQL.search(body) or not (_SQL_UPPER.search(body) or _SQL_SIGNS.search(body)):
             continue
         before, after = text[:start], text[end:]
@@ -635,10 +688,10 @@ def _sql(path: str, number: int, text: str, ext: str, own_tag: bool = False) -> 
             (_F_PREFIX.search(before) and "{" in body)
             or (
                 quote in ('"', "`", '"""') and "${" in body
-                and not (quote == "`" and not own_tag and _SQL_TAG.search(before) and not _calls_raw(body))
+                and not (quote == "`" and not own_tag and _SQL_TAG.search(before) and not _calls_raw(text[start:end]))
             )
             or (ext == ".rb" and quote == '"' and "#{" in body)
-            or (ext == ".php" and quote == '"' and re.search(r"\$[A-Za-z_]", body))
+            or (ext == ".php" and quote == '"' and re.search(r"\$[A-Za-z_]", text[start:end]))
             # A name in capitals is a constant in Kotlin, most often a table's, and `\$` is only a `$`.
             or (ext == ".kt" and quote in ('"', '"""') and re.search(r"(?<!\\)\$[a-z_]", body))
         )

@@ -27,13 +27,7 @@
   "deletions": 2,
   "files": 3,
   "note": "",
-  "url": "https://github.com/remotion-dev/remotion/pull/13534",
-  "agent": {
-   "verdict": "possible",
-   "signals": [
-    "branch"
-   ]
-  }
+  "url": "https://github.com/remotion-dev/remotion/pull/13534"
  },
  "requests": 6,
  "log": []

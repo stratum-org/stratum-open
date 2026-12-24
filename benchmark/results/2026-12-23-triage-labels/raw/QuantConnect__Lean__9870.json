@@ -26,11 +26,7 @@
   "deletions": 0,
   "files": 2,
   "note": "",
-  "url": "https://github.com/QuantConnect/Lean/pull/9870",
-  "agent": {
-   "verdict": "no",
-   "signals": []
-  }
+  "url": "https://github.com/QuantConnect/Lean/pull/9870"
  },
  "requests": 6,
  "log": []

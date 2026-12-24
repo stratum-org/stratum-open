@@ -31,13 +31,7 @@
   "deletions": 1,
   "files": 3,
   "note": "",
-  "url": "https://github.com/xerrors/Yuxi/pull/1054",
-  "agent": {
-   "verdict": "possible",
-   "signals": [
-    "branch"
-   ]
-  }
+  "url": "https://github.com/xerrors/Yuxi/pull/1054"
  },
  "requests": 8,
  "log": []

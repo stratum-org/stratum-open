@@ -30,13 +30,7 @@
   "deletions": 15,
   "files": 37,
   "note": "",
-  "url": "https://github.com/simbasjungles/free-my-tv/pull/287",
-  "agent": {
-   "verdict": "possible",
-   "signals": [
-    "instructions"
-   ]
-  }
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/287"
  },
  "requests": 6,
  "log": []

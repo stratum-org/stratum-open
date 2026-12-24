@@ -30,11 +30,7 @@
   "deletions": 14,
   "files": 4,
   "note": "",
-  "url": "https://github.com/jenkinsci/jenkins/pull/27635",
-  "agent": {
-   "verdict": "no",
-   "signals": []
-  }
+  "url": "https://github.com/jenkinsci/jenkins/pull/27635"
  },
  "requests": 6,
  "log": []

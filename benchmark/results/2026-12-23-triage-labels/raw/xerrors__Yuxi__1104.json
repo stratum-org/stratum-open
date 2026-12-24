@@ -43,13 +43,7 @@
   "deletions": 1699,
   "files": 852,
   "note": "",
-  "url": "https://github.com/xerrors/Yuxi/pull/1104",
-  "agent": {
-   "verdict": "possible",
-   "signals": [
-    "instructions"
-   ]
-  }
+  "url": "https://github.com/xerrors/Yuxi/pull/1104"
  },
  "requests": 46,
  "log": []

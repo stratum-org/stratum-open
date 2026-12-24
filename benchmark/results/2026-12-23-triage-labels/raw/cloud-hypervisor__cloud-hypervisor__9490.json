@@ -26,11 +26,7 @@
   "deletions": 7,
   "files": 2,
   "note": "",
-  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9490",
-  "agent": {
-   "verdict": "no",
-   "signals": []
-  }
+  "url": "https://github.com/cloud-hypervisor/cloud-hypervisor/pull/9490"
  },
  "requests": 6,
  "log": []

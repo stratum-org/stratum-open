@@ -26,13 +26,7 @@
   "deletions": 1,
   "files": 4,
   "note": "",
-  "url": "https://github.com/addyosmani/agent-skills/pull/669",
-  "agent": {
-   "verdict": "possible",
-   "signals": [
-    "branch"
-   ]
-  }
+  "url": "https://github.com/addyosmani/agent-skills/pull/669"
  },
  "requests": 6,
  "log": []

@@ -28,13 +28,7 @@
   "deletions": 11,
   "files": 7,
   "note": "",
-  "url": "https://github.com/simbasjungles/free-my-tv/pull/66",
-  "agent": {
-   "verdict": "possible",
-   "signals": [
-    "instructions"
-   ]
-  }
+  "url": "https://github.com/simbasjungles/free-my-tv/pull/66"
  },
  "requests": 6,
  "log": []

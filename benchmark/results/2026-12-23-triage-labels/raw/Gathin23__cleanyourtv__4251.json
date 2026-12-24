@@ -27,13 +27,7 @@
   "deletions": 10,
   "files": 2,
   "note": "",
-  "url": "https://github.com/Gathin23/cleanyourtv/pull/4251",
-  "agent": {
-   "verdict": "possible",
-   "signals": [
-    "branch"
-   ]
-  }
+  "url": "https://github.com/Gathin23/cleanyourtv/pull/4251"
  },
  "requests": 7,
  "log": []

@@ -44,14 +44,7 @@
   "deletions": 35,
   "files": 3000,
   "note": "",
-  "url": "https://github.com/addyosmani/agent-skills/pull/656",
-  "agent": {
-   "verdict": "possible",
-   "signals": [
-    "branch",
-    "instructions"
-   ]
-  }
+  "url": "https://github.com/addyosmani/agent-skills/pull/656"
  },
  "requests": 65,
  "log": []

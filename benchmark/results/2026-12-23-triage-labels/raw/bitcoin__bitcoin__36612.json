@@ -26,11 +26,7 @@
   "deletions": 347,
   "files": 6,
   "note": "",
-  "url": "https://github.com/bitcoin/bitcoin/pull/36612",
-  "agent": {
-   "verdict": "no",
-   "signals": []
-  }
+  "url": "https://github.com/bitcoin/bitcoin/pull/36612"
  },
  "requests": 6,
  "log": []

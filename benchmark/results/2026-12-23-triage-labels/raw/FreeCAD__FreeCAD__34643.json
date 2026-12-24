@@ -26,11 +26,7 @@
   "deletions": 10,
   "files": 4,
   "note": "",
-  "url": "https://github.com/FreeCAD/FreeCAD/pull/34643",
-  "agent": {
-   "verdict": "no",
-   "signals": []
-  }
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/34643"
  },
  "requests": 9,
  "log": []

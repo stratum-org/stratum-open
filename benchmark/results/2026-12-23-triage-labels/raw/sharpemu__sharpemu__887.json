@@ -27,11 +27,7 @@
   "deletions": 11282,
   "files": 779,
   "note": "",
-  "url": "https://github.com/sharpemu/sharpemu/pull/887",
-  "agent": {
-   "verdict": "no",
-   "signals": []
-  }
+  "url": "https://github.com/sharpemu/sharpemu/pull/887"
  },
  "requests": 16,
  "log": []

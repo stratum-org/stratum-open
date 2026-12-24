@@ -30,11 +30,7 @@
   "deletions": 0,
   "files": 1,
   "note": "",
-  "url": "https://github.com/FreeCAD/FreeCAD/pull/33921",
-  "agent": {
-   "verdict": "no",
-   "signals": []
-  }
+  "url": "https://github.com/FreeCAD/FreeCAD/pull/33921"
  },
  "requests": 6,
  "log": []

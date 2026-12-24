@@ -26,11 +26,7 @@
   "deletions": 5,
   "files": 1,
   "note": "",
-  "url": "https://github.com/evcc-io/evcc/pull/36199",
-  "agent": {
-   "verdict": "no",
-   "signals": []
-  }
+  "url": "https://github.com/evcc-io/evcc/pull/36199"
  },
  "requests": 5,
  "log": []

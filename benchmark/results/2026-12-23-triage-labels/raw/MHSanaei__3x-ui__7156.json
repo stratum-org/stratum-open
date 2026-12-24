@@ -32,13 +32,7 @@
   "deletions": 77,
   "files": 34,
   "note": "",
-  "url": "https://github.com/MHSanaei/3x-ui/pull/7156",
-  "agent": {
-   "verdict": "possible",
-   "signals": [
-    "instructions"
-   ]
-  }
+  "url": "https://github.com/MHSanaei/3x-ui/pull/7156"
  },
  "requests": 7,
  "log": []

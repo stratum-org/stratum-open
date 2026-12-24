@@ -136,6 +136,7 @@ Among the PRs still as they were opened, a project counts for as much as it has 
 - **91 PRs were read, not 120.** Only 14 have `low effort`, and at most 4 of a label come from one project, which leaves 11 of the 40 planned.
 - **The three agents are the same model,** Claude Opus 5.6 (`claude-opus-5-6`). So the two readers agreeing on 96% of the PRs says little about whether they're right.
 - **The readers' remarks aren't published.** They're blunt, and about the work of people who can be identified. The `note` column of `read-1.csv` and `read-2.csv` is empty for that reason, and the answers are as given. Neither reader noted that it knew a PR. Whether they could reach the network wasn't recorded; the log of their commands shows none that tried.
+- **`raw/` leaves one field out.** `replay` also guesses whether a coding agent wrote a PR. This benchmark doesn't use that, and it would be a claim about the work of people who can be identified.
 - **The check of held CI was made afterwards.** The protocol wants it before the run, and the logs don't show it. On 24 December the same code answered `held` for the protocol's example, as it should.
 - In the readers' tables above, `needs_human` is `needs a maintainer`.
 

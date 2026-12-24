@@ -29,11 +29,7 @@
   "deletions": 18,
   "files": 2,
   "note": "",
-  "url": "https://github.com/addyosmani/agent-skills/pull/588",
-  "agent": {
-   "verdict": "no",
-   "signals": []
-  }
+  "url": "https://github.com/addyosmani/agent-skills/pull/588"
  },
  "requests": 6,
  "log": []

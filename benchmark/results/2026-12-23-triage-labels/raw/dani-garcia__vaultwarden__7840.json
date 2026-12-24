@@ -26,11 +26,7 @@
   "deletions": 2,
   "files": 2,
   "note": "",
-  "url": "https://github.com/dani-garcia/vaultwarden/pull/7840",
-  "agent": {
-   "verdict": "no",
-   "signals": []
-  }
+  "url": "https://github.com/dani-garcia/vaultwarden/pull/7840"
  },
  "requests": 6,
  "log": []

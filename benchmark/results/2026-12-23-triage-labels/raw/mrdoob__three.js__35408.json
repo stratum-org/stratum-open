@@ -27,11 +27,7 @@
   "deletions": 2,
   "files": 3,
   "note": "",
-  "url": "https://github.com/mrdoob/three.js/pull/35408",
-  "agent": {
-   "verdict": "no",
-   "signals": []
-  }
+  "url": "https://github.com/mrdoob/three.js/pull/35408"
  },
  "requests": 6,
  "log": []

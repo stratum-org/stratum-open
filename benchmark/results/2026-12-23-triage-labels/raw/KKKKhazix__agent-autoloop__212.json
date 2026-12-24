@@ -30,13 +30,7 @@
   "deletions": 28,
   "files": 4,
   "note": "",
-  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/212",
-  "agent": {
-   "verdict": "possible",
-   "signals": [
-    "branch"
-   ]
-  }
+  "url": "https://github.com/KKKKhazix/agent-autoloop/pull/212"
  },
  "requests": 6,
  "log": []

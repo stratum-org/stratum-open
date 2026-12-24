@@ -91,6 +91,13 @@ agents:
       # The resolver's footer, on branch openhands-fix-issue-3.
       - https://github.com/sid288791/store-service/pull/4
 
+  - name: Claude Code
+    emails: ["noreply@anthropic.com"]
+    markers: ["Generated with [Claude Code]"]
+    sources:
+      # The defaults of `attribution.commit` (the trailer on the commits it makes) and `attribution.pr` (the footer of the PRs it opens).
+      - https://code.claude.com/docs/en/settings-reference
+
   - name: aider
     emails: ["aider@aider.chat"]
     sources:

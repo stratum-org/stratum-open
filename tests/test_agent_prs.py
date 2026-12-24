@@ -61,6 +61,8 @@ def test_a_commit_by_an_agent_or_co_authored_by_one_is_strong():
     assert result.signals[0].text == "2 of 3 commits are by or co-authored by Devin and Cursor"
     assert detect(pull(), [], [by_cursor]).signals[0].text == "its commit is by or co-authored by Cursor"
     assert detect(pull(), [], [by_cursor, by_cursor]).signals[0].text == "all 2 commits are by or co-authored by Cursor"
+    by_claude = commit(message="Fix the parser\n\n🤖 Generated with Claude Code\n\nCo-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>")
+    assert detect(pull(), [], [by_claude]).signals[0].text == "its commit is by or co-authored by Claude Code"
     # A PR with more commits than the one page read says so.
     assert detect(pull(commits=150), [], [by_cursor] + [commit()] * 99).signals[0].text == (
         "1 of the first 100 commits is by or co-authored by Cursor")
@@ -71,6 +73,8 @@ def test_an_agents_footer_in_the_description_is_medium():
     result = detect(pull(body=body), [], [])
     assert result.verdict == LIKELY and [(s.kind, s.strength) for s in result.signals] == [("description", "medium")]
     assert result.signals[0].text == "the description carries OpenAI Codex's footer (`chatgpt.com/codex/tasks/`)"
+    result = detect(pull(body="Fixes the parser.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"), [], [])
+    assert result.likely and result.signals[0].text == "the description carries Claude Code's footer (`Generated with [Claude Code]`)"
 
 
 def test_weak_signals_alone_are_only_possible():
@@ -87,7 +91,7 @@ def test_weak_signals_alone_are_only_possible():
 def test_a_persons_pr_stays_no():
     """No signal fires on a PR a person wrote, even one that used an editor's
     completions, names an agent in prose, or has a review bot's summary."""
-    body = ("I used Copilot's completions and asked Cursor about the regex. Devin and Codex weren't involved.\n\n"
+    body = ("I used Copilot's completions and asked Cursor and Claude Code about the regex. Devin and Codex weren't involved.\n\n"
             "<!-- This is an auto-generated comment: release notes by coderabbit.ai -->\n## Summary by CodeRabbit\n- Fixes the parser")
     commits = [
         commit(message="Fix the parser\n\nCo-authored-by: Copilot <copilot@github.com>"),  # VS Code's git.addAICoAuthor, which counts completions

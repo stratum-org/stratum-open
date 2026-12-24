@@ -49,6 +49,7 @@ from stratum_open.util import redact
 
 MAX_BODY = 25 * 1024 * 1024  # GitHub's own webhook payload limit
 REQUEST_LIMIT = 30.0  # seconds a whole request may take to arrive; GitHub Enterprise Server waits as long, github.com 10
+MAX_CONNECTIONS = 100  # open at once: each takes a thread and a file, and a process often gets no more than 256 files
 DELIVERY_TTL = 3600.0  # seconds a delivery ID is remembered
 MAX_DELIVERIES = 5000
 JOBS_DAYS = 14

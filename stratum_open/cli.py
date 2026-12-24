@@ -661,21 +661,39 @@ def _serve(args) -> int:
     from socketserver import ThreadingMixIn
     from wsgiref.simple_server import WSGIServer, make_server
 
-    from stratum_open.app import REQUEST_LIMIT, from_env
+    from stratum_open.app import MAX_CONNECTIONS, REQUEST_LIMIT, from_env
+
+    def hang_up(request):
+        # Not the handler's `timeout`: every byte starts that again, and it ends in a traceback.
+        # This ends the request as if the client had hung up.
+        try:
+            request.shutdown(socket.SHUT_RD)
+        except OSError:  # the client already has
+            pass
+
+    connections: list[socket.socket] = []  # the open ones, oldest first
 
     class Threaded(ThreadingMixIn, WSGIServer):
         daemon_threads = True
+        request_queue_size = MAX_CONNECTIONS  # those not taken up yet: with the standard 5, a burst of deliveries is refused
+        lock = threading.Lock()
+
+        def process_request(self, request, client_address):
+            with self.lock:
+                connections.append(request)
+                # The new one stays: a delivery arrives at once, so the oldest is one that keeps its place without sending.
+                if len(connections) > MAX_CONNECTIONS:
+                    hang_up(connections.pop(0))
+            super().process_request(request, client_address)
+
+        def shutdown_request(self, request):
+            with self.lock:
+                if request in connections:
+                    connections.remove(request)
+            super().shutdown_request(request)
 
         def finish_request(self, request, client_address):
-            # Not the handler's `timeout`: every byte starts that again, and it ends in a traceback.
-            # This ends the request as if the client had hung up.
-            def hang_up():
-                try:
-                    request.shutdown(socket.SHUT_RD)
-                except OSError:  # the client already has
-                    pass
-
-            timer = threading.Timer(REQUEST_LIMIT, hang_up)
+            timer = threading.Timer(REQUEST_LIMIT, hang_up, (request,))
             timer.start()
             try:
                 super().finish_request(request, client_address)

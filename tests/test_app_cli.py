@@ -813,8 +813,8 @@ def test_serve_takes_its_port_from_the_flag_then_the_variable(monkeypatch, capsy
 
 @pytest.fixture
 def served(request, tmp_path, monkeypatch):
-    """What `stratum-open serve` runs, on a free port, with half a second for a request to arrive
-    if the test gives no other limit. `ended` gets every connection the server is done with."""
+    """What `stratum-open serve` runs, on a free port, with 20 connections open at most and half a second for a
+    request to arrive if the test gives no other limit. `ended` gets every connection the server is done with."""
     app = Server(Auth(), "s3cret", SQLiteStorage(str(tmp_path / "s.db")), str(tmp_path / "repos"), env={}, workers=0, log=lambda line: None)
     started, make = queue.Queue(), simple_server.make_server
 
@@ -827,6 +827,7 @@ def served(request, tmp_path, monkeypatch):
 
     monkeypatch.setattr("stratum_open.app.from_env", lambda: app)
     monkeypatch.setattr("stratum_open.app.REQUEST_LIMIT", getattr(request, "param", 0.5))
+    monkeypatch.setattr("stratum_open.app.MAX_CONNECTIONS", 20, raising=False)
     monkeypatch.setattr(simple_server, "make_server", make_server)
     threading.Thread(target=cli.main, args=(["serve", "--host", "127.0.0.1", "--port", "0"],), daemon=True).start()
     server = started.get(timeout=5)
@@ -867,6 +868,27 @@ def test_serve_answers_a_delivery_that_comes_slowly(served):
             client.sendall(whole[start:start + 100])
             time.sleep(0.05)
         assert client.recv(4096).startswith(b"HTTP/1.0 202 Accepted")
+
+
+@pytest.mark.parametrize("served", [REQUEST_LIMIT], indirect=True)
+def test_serve_hangs_up_on_the_oldest_connection_when_too_many_are_open(served):
+    idle = [socket.create_connection(served.server_address, timeout=2) for _ in range(20)]
+    with socket.create_connection(served.server_address, timeout=2) as client:
+        client.sendall(delivery(pr_event()))
+        assert client.recv(4096).startswith(b"HTTP/1.0 202 Accepted")
+    assert idle[0].recv(4096) == b""  # let go
+    idle[1].sendall(delivery(pr_event()))  # the others are still open
+    assert idle[1].recv(4096).startswith(b"HTTP/1.0 202 Accepted")
+    assert {served.ended.get(timeout=2) for _ in range(3)} and served.ended.empty()
+
+
+@pytest.mark.parametrize("served", [REQUEST_LIMIT], indirect=True)
+def test_serve_keeps_a_burst_of_deliveries_waiting(served):
+    with served.lock:  # it takes up none for now
+        burst = [socket.create_connection(served.server_address, timeout=2) for _ in range(20)]
+        for client in burst:
+            client.sendall(delivery(pr_event()))
+    assert all(client.recv(4096).startswith(b"HTTP/1.0 202 Accepted") for client in burst)
 
 
 def test_serve_prints_no_traceback_for_a_client_that_goes_away(served, monkeypatch, capsys):

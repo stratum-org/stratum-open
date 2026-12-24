@@ -1750,6 +1750,54 @@ def test_two_first_reviews_that_end_together_leave_one_summary(call):
     assert len(pr.gh.issue_comments(7)) == 1 + len(older)
 
 
+def test_what_another_review_wrote_while_this_one_posted_its_comments_stays():
+    pr = PR(new_file("app/a.py", *TOTAL))
+    pr.review()
+    before(pr, "create_review", lambda: pr.review({**WHOLE_FILE, "severity": "critical"}, full=True))
+    pr.review(DIVISION, full=True)
+    assert {f["title"] for f in pr.state().findings} == {"No tests for this", "Division by zero"}
+    assert (pr.gh.labels[7], pr.gh.checks[-1]["conclusion"]) == (["triage: needs work"], "failure")
+
+
+def test_the_label_is_the_last_summarys_when_one_review_drops_what_another_keeps():
+    pr, found = PR(new_file("app/a.py", *TOTAL)), {**WHOLE_FILE, "severity": "critical"}
+    for call in ("pull", "issue_comments"):  # answers, which a later change doesn't reach
+        setattr(pr.gh, call, lambda number, read=getattr(pr.gh, call): copy.deepcopy(read(number)))
+    pr.review(found)
+    before(pr, "review_threads", lambda: pr.review(full=True))
+    pr.review(found, full=True)
+    assert (pr.state().triage["key"], pr.gh.labels[7]) == ("needs_work", ["triage: needs work"])
+
+
+def test_a_review_that_writes_its_summary_again_keeps_what_another_one_found():
+    """An ignore's late write replaced the first's, and the second ended before the first had written its own again."""
+    pr = PR(new_file("app/a.py", *TOTAL))
+    pr.review()
+    summary = copy.deepcopy(pr.gh.issue_comments(7)[-1])
+
+    def replaced():
+        pr.gh.edit_comment(summary["id"], summary["body"])
+        pr.midway(lambda: pr.review({**WHOLE_FILE, "severity": "critical"}, full=True))
+
+    after_the_summary(pr, replaced)
+    pr.review(DIVISION, full=True)
+    assert {f["title"] for f in pr.state().findings} == {"No tests for this", "Division by zero"}
+    assert (pr.gh.labels[7], pr.gh.checks[-1]["conclusion"]) == (["triage: needs work"], "failure")
+
+
+def test_an_edit_sorts_a_pr_with_no_model_after_an_ignores_late_write_undid_its_review():
+    """The ignore's own redraw comes after that write, and reads all that the review did."""
+    pr = PR(new_file("app/a.py", *SHELL), "review:\n  endpoint: off\n")
+    ctx = dataclasses.replace(pr.ctx(), model=None)
+    review_pull(ctx, 7)
+    older = copy.deepcopy(pr.gh.issue_comments(7)[-1])
+    pr.push(new_file("app/a.py", *SHELL, "print(1)"), "app/a.py")
+    review_pull(ctx, 7)
+    pr.gh.edit_comment(older["id"], older["body"])
+    review_pull(ctx, 7, retry=False)
+    assert pr.state().reviewed == pr.gh.pulls[7]["head"]["sha"] and review_pull(ctx, 7, edited=True).status == "published"
+
+
 def test_a_comment_the_summary_doesnt_know_is_closed_when_its_ignored():
     pr = PR(new_file("app/a.py", *TOTAL))
     pr.review(DIVISION)

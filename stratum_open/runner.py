@@ -225,7 +225,7 @@ def _by_fingerprint(ctx: Context, pull: dict) -> bool:
 
 
 def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = True, retry: bool = True, at: str = "",
-                edited: bool = False, again: publish.State | None = None, restore: int = 0) -> Outcome:
+                edited: bool = False, again: publish.State | None = None, restore: int = 0, dropped: dict[str, str] | None = None) -> Outcome:
     """`retry=False` makes no model call at all (a redraw, like an ignore):
     what the model hasn't read is left for the next review. `at`: the commit
     the caller checked; when the PR's head is another one by now, nothing is
@@ -235,7 +235,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     base branch: otherwise that's a review's to do, and it reads the new text.
     `again`: when this run starts over, the state it had. `restore`: that's
     what it wrote and another run replaced, so it's drawn again, for the
-    first, second or third time."""
+    first, second or third time. `dropped`: what it closed then, and why."""
     gh = ctx.gh
     pull = gh.pull(number)
     if pull.get("state") != "open":
@@ -253,6 +253,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     paths = [f.path for f in files]
     comments = gh.issue_comments(number)
     existing, state = publish.current_state(comments, ctx.bot)
+    seen = existing["body"] if existing else ""
     if again and restore:
         state = again
     early = publish.Early.decode(existing["body"], head) if existing else None  # `review.early_checks` posted the checks first
@@ -333,7 +334,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         exclude_fingerprints=ignored, exclude_rules=ignored_rules,
         log=(lambda prompt, reply: ctx.storage.record_job(gh.repo, number, "prompt", "logged", prompt_log=f"{prompt}\n\n---\n\n{reply}")),
     )
-    policy, findings, result, gone = engine.policy, engine.findings, engine.review, dict(engine.gone)
+    policy, findings, result, gone = engine.policy, engine.findings, engine.review, {**(dropped or {}), **engine.gone}
     # Before the check sweep below, which would call an ignored check "fixed".
     hidden: list[Finding] = []  # left out for being like comments maintainers rejected before (review.learn_from_history)
     for finding in engine.excluded:
@@ -465,7 +466,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
                 return review_pull(given, number, full=full, retry=retry, at=at, edited=edited, again=state)
             if late:
                 moved.update(_follow(ctx, replace(fresh, findings=late), files, since))
-                carried, closed = carry(late, files, set(), set(paths) - set(state.unread) if restore else set(), engine.unchecked)
+                carried, closed = carry([f for f in late if f.get("fingerprint") not in (dropped or {})], files, set(), set(), engine.unchecked)
                 engine.found.extend(carried)
                 gone = {**closed, **gone}
                 state.findings = state.findings + late
@@ -586,7 +587,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         named = named[:len(named) // 2]
     new_state = publish.State(
         head=state.head if keep_head else head,
-        reviewed=head if retry else state.reviewed,
+        reviewed=head if retry or ctx.model is None else state.reviewed,
         base=state.base if keep_head else base,
         unread=due,
         tries=state.tries if keep_head else unread_tries + [0] * len(unsent),
@@ -673,6 +674,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     # A review wrote it while this went through the comments. Not when starting over left the state as it was: a damaged one can look new to itself.
     if result is None and state != again and _meanwhile(fresh, state, moved)[1]:
         return review_pull(given, number, full=full, retry=retry, at=at, edited=edited, again=state)
+    beside = _meanwhile(fresh, state, moved)[0]  # what another review found, which wrote it since this one's findings were settled
     runs = [early.check_run if early else 0]
     # Once another run has replaced the early post, the ones after it post check runs newer than the early one, and a neutral
     # one of those would hide a failure here. So a review's result is posted as the newest too.
@@ -696,6 +698,11 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
 
     if policy.triage.enabled and not facts.draft:
         labels = label_names(latest_pull)  # a command or a CI re-sort may have changed them during the review
+        if latest and latest["body"] != seen:  # another run wrote its summary meanwhile, and may have set its label since
+            try:
+                labels = label_names(gh.pull(number))
+            except GitHubError as exc:
+                ctx.log(f"couldn't read the labels again: {exc}")
         if agent is not None and policy.triage.agent_prs.label:
             try:
                 publish.apply_agent_label(gh, number, policy, agent.likely, agent.commits_read, labels)
@@ -724,13 +731,14 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     try:
         if written and (result or 0 < restore < 3):
             mine = publish.State.decode(body)
+            mine.findings += beside
             for _ in range(2):
                 comments = gh.issue_comments(number)
                 latest, fresh = publish.current_state(comments, ctx.bot)
                 if latest is not None and _meanwhile(mine, fresh, {})[1]:
                     # What this review never knew of, it hasn't dropped: another review found it.
                     mine.findings += _meanwhile(fresh, state, moved)[0]
-                    review_pull(replace(given, early=None), number, edited=True, again=mine, restore=restore + 1)
+                    review_pull(replace(given, early=None), number, edited=True, again=mine, restore=restore + 1, dropped=gone)
                     break
         # When this run asked no model, a review may have written its summary since. This run's check run and label can then
         # be newer than the review's, so they're drawn again from its summary.

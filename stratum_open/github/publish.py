@@ -108,7 +108,7 @@ def stopped_body(body: str) -> str | None:
 class State:
     head: str = ""  # the last commit reviewed; the model read it all except `unread`
     # The commit the last review was for. `head` stays at an older one when `unread` is too long to keep, and moves
-    # with a redraw (an ignore's), which isn't a review.
+    # with a redraw (an ignore's), which isn't a review unless no model is on.
     reviewed: str = ""
     base: str = ""  # the base branch of the diff read up to `head`; "" in an older release's state
     # The model's findings, and the checks' that take a registry's or OSV's answer, with "snippet". Then, with "covered", those

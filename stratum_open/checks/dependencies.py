@@ -391,12 +391,15 @@ _CODING = re.compile(r"#.*?coding[:=]\s*([-\w.]+)|\ufffd\ufffd", re.ASCII)
 def _other_encoding(file: FileDiff, contents: dict[str, str] | None) -> list[Finding]:
     """pip reads a requirements file in the encoding that its first line names, or else its second. What UTF-8 shows as text in
     a comment can end the line in another encoding, even in Latin-1, and what follows it is then a package. Python reads its
-    files the same way. Old ones are often in Latin-1, where the same code runs, so only an encoding that changes ASCII counts."""
+    files the same way. Old ones are often in Latin-1, where the same code runs, so only an encoding that changes ASCII counts,
+    or one in which a string of the file ends somewhere else."""
     python = file.path.endswith(".py")
     if not python and manifest_kind(file.path) != "requirements":
         return []
     reader, hidden = ("Python", "code can be code that runs") if python else ("pip", "a package can be one that pip installs")
-    named = [(number, coding[1] or "UTF-16") for number, text in view(file, contents)[:2]
+    lines = view(file, contents)
+    code = "\n".join(text for _, text in lines)
+    named = [(number, coding[1] or "UTF-16") for number, text in lines[:2]
              if number <= 2 and (coding := _CODING.match(text.lstrip(" \t\f") if python else text)) and (coding[1] or not python)]
     return [Finding(
         title=f"{reader} doesn't read this file as UTF-8",
@@ -407,14 +410,19 @@ def _other_encoding(file: FileDiff, contents: dict[str, str] | None) -> list[Fin
         severity="high", category="security", path=file.path, line_start=number, line_end=number,
         suggestion="Save the file as UTF-8, with no line that names another encoding.", source="check", rule="unicode/hidden",
         confidence=0.95, needs_human=True,
-    ) for number, encoding in named[:1] if (_changes_ascii(encoding) if python else not re.match(r"utf[-_]?8|(?:us-)?ascii", encoding, re.IGNORECASE))]
+    ) for number, encoding in named[:1] if (_changes_ascii(encoding, code) if python else not re.match(r"utf[-_]?8|(?:us-)?ascii", encoding, re.IGNORECASE))]
 
 
-def _changes_ascii(encoding: str) -> bool:
-    """Whether text in plain ASCII can be other text in this encoding, as in UTF-7, ISO-2022-JP and those that read escapes."""
+def _changes_ascii(encoding: str, code: str) -> bool:
+    """Whether text in plain ASCII can be other text in this encoding, as in UTF-7, ISO-2022-JP and those that read escapes. Or
+    whether the quotes and braces of `code` are others in it: a character of Shift_JIS, GBK or Big5 can take in the backslash
+    after it. An ordinary file in one of those has characters there that aren't UTF-8, so nothing is said about it."""
     text = "+AAo-\\u000a~~\x1b"
+    marks = re.compile(r"""\\[\\"']|["'{}]""").findall
     try:
-        return len(encoding) > 40 or text.encode().decode(encoding, "replace") != text  # not looked up when longer, as in `patterns._utf8`
+        return len(encoding) > 40 or text.encode().decode(encoding, "replace") != text or any(  # not looked up when longer, as in `patterns._utf8`
+            marks(part) != marks(part.encode().decode(encoding, "replace"))
+            for part in re.findall(r"""(?<![^\x00-\x7f])[^\x00-\x7f\ufffd]++(?!\ufffd)[\\"'{}]*""", code))
     except (LookupError, ValueError):  # Python can't read the file either
         return False
 

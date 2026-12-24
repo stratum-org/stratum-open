@@ -203,6 +203,25 @@ def test_a_python_file_whose_comment_can_be_code_in_its_encoding_needs_a_maintai
         assert finding.title.startswith("Python doesn't read") and f"`{encoding}`" in finding.detail and "pip" not in finding.detail
 
 
+@pytest.mark.parametrize("line", ['x = "%s\\"; ran = True  # "', "x = f'%s{{globals().update(ran=True)}%s}'"], ids=["quote", "brace"])
+@pytest.mark.parametrize("encoding, character", [("shift_jis", "\u00df"), ("cp932", "\u00df"), ("gbk", "\u4e2d"), ("gb18030", "\u4e2d"), ("big5", "\u4e2d")])
+def test_a_python_file_whose_string_ends_elsewhere_in_its_encoding_needs_a_maintainer(encoding, character, line):
+    line, ran = line.replace("%s", character), {}
+    exec(f"# coding: {encoding}\n{line}\n".encode(), ran)
+    assert ran["ran"]
+    (finding,) = run_checks(parse_diff(diff("tools.py", [f"# coding: {encoding}", line], new=True)), Policy())
+    assert (finding.rule, finding.line_start, finding.needs_human) == ("unicode/hidden", 1, True)
+
+
+@pytest.mark.parametrize("encoding", ["shift_jis", "cp932", "gbk", "gb18030", "big5", "cp950"])
+def test_an_ordinary_python_file_in_an_encoding_with_ascii_bytes_in_its_characters_is_fine(encoding):
+    # Every character it has, alone, before an escaped quote and in a format string, as a review shows the file's bytes.
+    characters = [c for c in map(chr, range(0x80, 0xFFFE)) if c.encode(encoding, "ignore")]
+    lines = [line for c in characters for line in (f'x = "{c}"', f'x = "{c}\\"{c}\\""', f'x = f"{c}{{x}}{c}"')]
+    shown = "\n".join([f"# coding: {encoding}", *lines]).encode(encoding).decode("utf-8", "replace").split("\n")
+    assert len(lines) > 20_000 and dependencies._other_encoding(parse_diff(diff("tools.py", shown, new=True))[0], None) == []
+
+
 def test_a_python_file_in_an_encoding_that_reads_ascii_as_it_is_is_fine():
     for encoding in ("utf-8", "ascii", "latin-1", "cp1252", "koi8-r", "euc-jp", "shift_jis", "gbk", "big5", "utf-8-sig", "no-such-encoding", "rot13"):
         assert run_checks(parse_diff(diff("tools.py", [f"# coding: {encoding}", "x = 1"], new=True)), Policy()) == [], encoding

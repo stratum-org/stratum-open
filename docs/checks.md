@@ -20,6 +20,8 @@ A quiet run doesn't prove much. Each rule reports only shapes it's sure of, so i
 | `code/missing-await` | Medium | A Python coroutine called without `await`, when the same call is awaited elsewhere in the file |
 | `code/await-sync-file` | High | `await` on a method of a plain Python file from `open()`, which raises an error |
 
+These read every file as UTF-8. Save a file in another encoding, such as Shift_JIS or GBK, as UTF-8 to have it checked in full.
+
 In test files, only the secrets with a known shape are reported. Values in files named like `config.example` are left alone.
 
 *(after 0.3.0)* In a `.env` file or a Dockerfile, the value needs no quotes: `API_KEY=...`, `ENV API_KEY=...`, `ENV API_KEY ...` and `ARG API_KEY=...` count too. There it also has to look generated, with 12 or more letters and digits in a row and no order to them. So a password you'd set for a local database (`postgres`, `password123`) isn't reported, and neither is a real one that's short or made of words.
@@ -62,7 +64,7 @@ A version bump isn't a new dependency. `always_human.new_dependencies: false` st
 | Rule | Severity | Looks for |
 | --- | --- | --- |
 | `agents/instructions` | High, needs a maintainer | A change to a file that steers coding agents: `AGENTS.md`, `CLAUDE.md`, `.cursor/rules/`, `.github/copilot-instructions.md`, `.vscode/mcp.json` and others |
-| `unicode/hidden` | High, needs a maintainer | Characters that don't show on screen, or that make code read in a different order than it runs. Also a requirements file that tells pip to read it in an encoding other than UTF-8, and a Python file in an encoding where plain ASCII can be other text, such as UTF-7 |
+| `unicode/hidden` | High, needs a maintainer | Characters that don't show on screen, or that make code read in a different order than it runs. Also a requirements file that tells pip to read it in an encoding other than UTF-8, and a Python file whose code can be other code in the encoding it names, such as UTF-7 |
 
 ### Your own rules
 

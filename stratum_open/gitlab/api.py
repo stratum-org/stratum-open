@@ -448,7 +448,7 @@ class GitLab:
             if label is None:
                 self.request("POST", f"{self._p}/labels", json={"name": name, "color": f"#{color.lstrip('#')}", "description": description})
             elif label.get("description") == OLD_READY:
-                self.request("PUT", url, json={"description": description})
+                self.request("PUT", url, json={"new_name": name, "description": description})  # it asks for a name or a color
         except GitLabError as exc:
             if label is None and exc.status != 409:  # two runs created it at once
                 raise

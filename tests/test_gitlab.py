@@ -191,11 +191,11 @@ def test_the_example_pipeline_checks_out_nothing_of_the_mr():
     assert '--branch "$CI_DEFAULT_BRANCH"' in script and "CI_COMMIT" not in script and "CI_MERGE_REQUEST_SOURCE" not in script
 
 
-@pytest.mark.parametrize("client, refusal, change", [
-    (GitHub("t", "acme/widget"), GitHubError(403, "no"), "PATCH"),
-    (GitLab("t", "acme/widget", api="https://gitlab.example/api/v4"), GitLabError(403, "no"), "PUT"),
+@pytest.mark.parametrize("client, refusal, change, named", [
+    (GitHub("t", "acme/widget"), GitHubError(403, "no"), "PATCH", {}),
+    (GitLab("t", "acme/widget", api="https://gitlab.example/api/v4"), GitLabError(403, "no"), "PUT", {"new_name": "triage: ready"}),
 ], ids=["github", "gitlab"])
-def test_a_ready_label_that_says_the_evidence_looks_good_is_put_right(monkeypatch, client, refusal, change):
+def test_a_ready_label_that_says_the_evidence_looks_good_is_put_right(monkeypatch, client, refusal, change, named):
     """`ready` needs no evidence by default. A repo's label keeps the text it was made with, so 0.3.0's is changed there, and nobody's own is."""
     described, sent, refused = "Stratum: evidence looks good; ready for a maintainer's review", [], []
 
@@ -206,7 +206,7 @@ def test_a_ready_label_that_says_the_evidence_looks_good_is_put_right(monkeypatc
         return {"name": "triage: ready", "description": described}
 
     monkeypatch.setattr(client, "request", request)
-    right = {"description": "Stratum: nothing found that needs fixing first; ready for a maintainer's review"}
+    right = {**named, "description": "Stratum: nothing found that needs fixing first; ready for a maintainer's review"}
     publish.apply_label(client, 7, Policy(), "ready", [])
     assert sent[:2] == [("GET", None), (change, right)] and len(sent) == 3
     refused.append(refusal)

@@ -7,7 +7,7 @@ import time
 
 import pytest
 
-from stratum_open.areas import areas
+from stratum_open.areas import _BUILD_OUTPUT, areas
 from stratum_open.checks import patterns, tests_weakened
 from stratum_open.checks.common import is_test_path
 from stratum_open.model import _FENCE_ANYWHERE, parse_json, salvage
@@ -27,6 +27,7 @@ def line(start: str, unit: str, end: str = "", length: int = LENGTH) -> str:
 CASES = {
     "areas": (areas, line("", "spec/")),
     "areas test name": (areas, line("", ".spec", "/a")),
+    "build output": (_BUILD_OUTPUT.search, line("//# sourceMappingURL=", " ", "\nx")),
     "test path": (is_test_path, line("", ".spec", "/a")),
     "secret without quotes": (patterns._UNQUOTED.findall, line("", "#token=", "'")),
     "secret without a value": (patterns._UNQUOTED.findall, line("ENV TOKEN", " ", "'")),

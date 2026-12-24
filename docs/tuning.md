@@ -29,6 +29,8 @@ review:
     - "migrations/**"      # yours
 ```
 
+If your project commits what its build makes, add that folder too. Output in `build/` and `coverage/` is left out of the one-file-at-a-time passes only when the file shows that a tool wrote it, and some compilers leave no sign.
+
 **4. Have the model check itself.** `review.verify` makes one short extra call per finding, asking whether it's real. Use `strict` for models up to about 8B and `lenient` for ones around 14B. `gpt-oss` gets `strict` by itself. The wrong one for your model can throw away good findings too.
 
 **5. Let it learn from you.** [See below](#teach-it-what-you-reject).

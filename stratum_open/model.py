@@ -121,7 +121,7 @@ class Model:
             else:
                 data = self.session.get(f"{self.endpoint}/models", headers=self._auth(), timeout=10).json()
                 entry = next((m for m in data.get("data", []) if isinstance(m, dict) and m.get("id") == self.name), {})
-                found = entry.get("context_length") or entry.get("context_window") or (entry.get("top_provider") or {}).get("context_length")
+                found = entry.get("context_length") or entry.get("context_window") or (entry.get("top_provider") or {}).get("context_length") or entry.get("max_model_len")
                 context = int(found) if isinstance(found, (int, float)) else None
         except (requests.RequestException, ValueError, TypeError, AttributeError):
             pass

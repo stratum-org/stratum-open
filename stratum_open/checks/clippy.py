@@ -162,9 +162,10 @@ def run_crate(worktree: str, root: str, paths: list[str], seconds: float, unchec
     problem, unread = "", [path for path in paths if path not in read]
     if error or result.returncode != 0:
         where = f"the crate in {in_code(root)}" if root else "the crate"
-        # rustup prints its progress as `info: ` lines before the error when it has to fetch the pinned toolchain;
-        # they say nothing about the failure, so the reason is the first line that's left.
-        stderr = "\n".join(line for line in result.stderr.splitlines() if not line.startswith("info: "))
+        # rustup prints its progress as `info: ` lines before the error when it has to fetch the pinned toolchain, and
+        # `warn: ` lines when it auto-installs one (rustup 1.29.1 and later); they say nothing about the failure, so
+        # the reason is the first line that's left.
+        stderr = "\n".join(line for line in result.stderr.splitlines() if not line.startswith(("info: ", "warn: ")))
         first = tools.first_line(error) or tools.first_line(stderr)
         reason = tools.code_span(first) if first else f"exit code {result.returncode}"
         missing = "there are missing" if len(unread) == len(paths) else f"are missing for {tools.listed(unread)}"

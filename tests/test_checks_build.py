@@ -356,6 +356,17 @@ def test_a_crate_that_doesnt_build_is_a_coverage_line_not_a_finding(monkeypatch,
     notes = []
     assert clippy.check(parse_diff(new_file("src/lib.rs", RUST_FILE)), Worktree(str(root)), notes) == []
     assert notes == ["Clippy couldn't build the crate (`error: could not download file`), so its findings there are missing."]
+    # rustup 1.29.1 and later prints `warn: ` lines too, when it auto-installs the pinned toolchain and cargo then fails.
+    fake_run(monkeypatch, (101, "", (
+        "info: syncing channel updates for nightly-2026-05-04-x86_64-unknown-linux-gnu\n"
+        "info: downloading 4 components\n"
+        "warn: the missing active toolchain `nightly-2026-05-04-x86_64-unknown-linux-gnu` has been auto-installed\n"
+        "warn: this might cause rustup commands to take longer time to finish than expected\n"
+        "info: you may opt out with `RUSTUP_AUTO_INSTALL=0` or `rustup set auto-install disable`\n"
+        "error: 'cargo-clippy' is not installed for the toolchain 'nightly-2026-05-04-x86_64-unknown-linux-gnu'.\n")))
+    notes = []
+    assert clippy.check(parse_diff(new_file("src/lib.rs", RUST_FILE)), Worktree(str(root)), notes) == []
+    assert notes == ["Clippy couldn't build the crate (`error: 'cargo-clippy' is not installed for the toolchain 'nightly-2026-05-04-x86_64-unknown-linux-gnu'.`), so its findings there are missing."]
 
 
 def test_first_line_goes_on_to_the_next_line_when_the_first_ends_in_a_colon():

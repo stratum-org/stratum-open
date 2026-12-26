@@ -876,9 +876,19 @@ def _matches(wanted: list[str], side: list[tuple[int, str]], file: FileDiff, nea
     return matches
 
 
+# The status the prompt shows after a file, optionally followed by a line number, or just the line number.
+_PATH_SUFFIX = re.compile(
+    r" \((?:added|deleted|modified|renamed)\)(?::\d+(?:-\d+)?)?$"
+    r"|:\d+(?:-\d+)?$"
+)
+
+
 def _match_path(name: str, by_path: dict[str, FileDiff]) -> list[str]:
     """The files a model can mean by `name`: several when it shortened a path to what they have in common."""
     name = name.strip().strip("'\"`").removeprefix("## ").lstrip("/")
+    # Only drop a status or line number when no file is really named that way, such as `notes (added)`.
+    if not any(f"/{path}".endswith(f"/{name}") for path in by_path):
+        name = _PATH_SUFFIX.sub("", name)
     # git's prefix in a diff, unless one of the files is in a folder of that name.
     if name.startswith(("a/", "b/")) and not any(f"/{path}".endswith(f"/{name}") for path in by_path):
         name = name[2:]

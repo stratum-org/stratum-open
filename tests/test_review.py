@@ -242,6 +242,33 @@ def test_bad_parts_of_a_reply_are_dropped_not_passed_on():
     assert result.dropped == 3
 
 
+@pytest.mark.parametrize("file", [
+    "app/users.py (added)",
+    "app/users.py (deleted)",
+    "app/users.py (modified)",
+    "app/users.py (renamed)",
+    "app/users.py:3",
+    "app/users.py:3-4",
+    "app/users.py (modified):3",
+    "## app/users.py (modified)",
+], ids=["added", "deleted", "modified", "renamed", "line", "line-range", "status-and-line", "prompt-heading"])
+def test_a_status_or_line_number_after_the_path_still_finds_the_file(file):
+    data = json.loads(answer())
+    data["findings"][0]["file"] = file
+    result = run(FakeModel(json.dumps(data)))
+    assert [finding.path for finding in result.findings] == ["app/users.py"]
+    assert result.complete
+
+
+@pytest.mark.parametrize("file", ["nope.py (modified)", "app/users.py (urgent)", "app/users.py:abc"])
+def test_a_path_with_an_unknown_suffix_is_still_dropped(file):
+    data = json.loads(answer())
+    data["findings"][0]["file"] = file
+    result = run(FakeModel(json.dumps(data)))
+    assert result.findings == []
+    assert result.dropped == 1
+
+
 def named(file, added, **said):
     """A review of a PR that adds a line to each file of `added`, with a finding whose file the model wrote as `file`."""
     diff = "".join(f"diff --git a/{p} b/{p}\n--- a/{p}\n+++ b/{p}\n@@ -1 +1,2 @@\n x = 1\n+{line}\n" for p, line in added.items())
@@ -258,6 +285,17 @@ def named(file, added, **said):
 ], ids=["dropped", "on-another-file", "shortened", "gits-prefix-before-it", "gits-prefix"])
 def test_a_folder_called_a_or_b_isnt_taken_for_the_prefix_git_writes(file, paths, meant):
     assert [f.path for f in named(file, dict.fromkeys(paths, "y = x / 0")).findings] == [meant]
+
+
+def test_a_status_after_a_b_folder_path_still_finds_the_file():
+    result = named("b/app.py (modified)", {"b/app.py": "y = x / 0"})
+    assert [finding.path for finding in result.findings] == ["b/app.py"] and result.complete
+
+
+@pytest.mark.parametrize("path", ["notes (added)", "docs/notes (added)"])
+def test_a_file_whose_own_name_ends_with_a_status_is_still_found(path):
+    result = named("notes (added)", {path: "y = x / 0"})
+    assert [finding.path for finding in result.findings] == [path] and result.complete
 
 
 def test_a_name_that_holds_a_whole_path_means_that_file():

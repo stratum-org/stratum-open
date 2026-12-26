@@ -3,6 +3,7 @@
 Thanks for helping. Stratum Open is for maintainers who are short on review
 time, so it holds itself to what it asks of contributors:
 
+- **Be kind.** Everyone here follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 - **Open an issue first** for anything bigger than a small fix, so we agree on
   the change before you spend time on it.
 - **Explain the change in the PR:** what it does, why, and how you checked it.

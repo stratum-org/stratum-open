@@ -271,6 +271,8 @@ def local_review(base: str, *, make_model=model_from_policy, no_build: str = "",
     from stratum_open.sarif import read as read_sarif
 
     try:
+        # Check for a repository before `git diff` can print its long no-index usage text.
+        _git(".", "rev-parse", "--git-dir")
         # The flags keep out what the user's git config can change: an external
         # diff tool, textconv filters, other prefixes than a/ and b/, paths
         # relative to a subfolder, the number of context lines, and submodules

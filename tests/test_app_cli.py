@@ -288,6 +288,22 @@ def committed(tmp_path, monkeypatch):
     return repo, git
 
 
+@pytest.mark.parametrize("how", [["--local", "main"], ["--staged"]])
+def test_local_review_outside_a_repo_shows_the_short_git_error(tmp_path, monkeypatch, how):
+    empty = tmp_path / "gitconfig"
+    empty.write_text("")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(empty))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    monkeypatch.chdir(tmp_path)
+
+    with pytest.raises(SystemExit) as exit_:
+        cli.main(["review", *how, "--no-model"])
+
+    message = str(exit_.value.code)
+    assert "not a git repository" in message
+    assert "usage:" not in message
+
+
 def test_review_staged_reads_only_what_is_staged(committed, capsys, monkeypatch):
     repo, git = committed
     (repo / "sub").mkdir()

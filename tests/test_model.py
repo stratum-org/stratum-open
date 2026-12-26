@@ -67,6 +67,15 @@ def test_a_hosted_server_reports_context_and_the_name_gives_the_size():
     assert (info.billions, info.context, info.local) == (31, 131072, False)
 
 
+def test_a_vllm_server_reports_its_context_as_max_model_len():
+    session = FakeSession({
+        ("GET", "http://gpu.example:8000/api/version"): requests.ConnectionError(),
+        ("GET", "http://gpu.example:8000/v1/models"): {"data": [{"id": "Qwen/Qwen2.5-Coder-32B-Instruct", "max_model_len": 16384}]},
+    })
+    info = Model("http://gpu.example:8000/v1", "Qwen/Qwen2.5-Coder-32B-Instruct", session=session).describe()
+    assert (info.billions, info.context, info.local) == (32, 16384, False)
+
+
 def test_describe_never_fails():
     session = FakeSession({("GET", "https://example.invalid/api/version"): requests.ConnectionError(),
                            ("GET", "https://example.invalid/v1/models"): requests.ConnectionError()})

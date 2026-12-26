@@ -351,6 +351,11 @@ def test_a_crate_that_doesnt_build_is_a_coverage_line_not_a_finding(monkeypatch,
     notes = []
     assert clippy.check(parse_diff(new_file("src/lib.rs", RUST_FILE)), Worktree(str(root)), notes) == []
     assert notes == ["Clippy couldn't build the crate (`error: no such command: 'clippy'`), so its findings there are missing."]
+    # rustup's progress lines come before the error when it can't fetch the pinned toolchain: the error is the reason.
+    fake_run(monkeypatch, (1, "", "info: syncing channel updates for 1.85.0\nerror: could not download file\n"))
+    notes = []
+    assert clippy.check(parse_diff(new_file("src/lib.rs", RUST_FILE)), Worktree(str(root)), notes) == []
+    assert notes == ["Clippy couldn't build the crate (`error: could not download file`), so its findings there are missing."]
 
 
 def test_first_line_goes_on_to_the_next_line_when_the_first_ends_in_a_colon():

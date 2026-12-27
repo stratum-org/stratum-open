@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from stratum_open.diff import FileDiff
 from stratum_open.findings import Finding
-from stratum_open.policy import Policy
+from stratum_open.policy import POLICY_PATH, AlwaysHuman, Policy
 from stratum_open.util import in_code
 
 
 def check(files: list[FileDiff], policy: Policy) -> list[Finding]:
+    # Without paths of its own a project has the default ones, often with no policy file at all: don't say that it chose them.
+    chosen = "always_human.paths" in policy.explicit or policy.always_human.paths != AlwaysHuman().paths
     findings = []
     for file in files:
         # A rename counts from either side: moving a file out of a protected
@@ -21,6 +23,9 @@ def check(files: list[FileDiff], policy: Policy) -> list[Finding]:
             detail=(
                 f"{in_code(protected[0])} is protected by this project's policy (`always_human.paths`), "
                 "so a maintainer must review this change before it merges."
+                if chosen else
+                f"{in_code(protected[0])} is protected by default, so a maintainer must review this change before it merges. "
+                f"A project can choose other paths with `always_human.paths` in `{POLICY_PATH}`."
             ),
             severity="medium",
             category="workflow",

@@ -6,7 +6,7 @@ import pytest
 
 from stratum_open.checks import agents, patterns, run_checks, unreadable, workflows
 from stratum_open.diff import parse_diff
-from stratum_open.policy import AlwaysHuman, Checks, Dependencies, Policy
+from stratum_open.policy import AlwaysHuman, Checks, Dependencies, Policy, parse_policy
 
 
 def diff(path, added=(), removed=(), context=(), *, start=1, new=False):
@@ -41,6 +41,18 @@ def test_a_protected_path_needs_a_maintainer():
     assert finding.needs_human and finding.severity == "medium" and finding.category == "workflow"
     assert finding.source == "check" and finding.path == ".stratum/policy.yml" and finding.line_start is None
     assert "protected" in finding.detail
+
+
+def test_a_path_protected_by_default_isnt_said_to_be_the_projects_choice():
+    """Most repositories have no policy file: "this project's policy" would send their maintainers looking for one."""
+    text = diff(".github/workflows/ci.yml", ["name: CI"])
+    for policy in (Policy(), parse_policy("triage:\n  enabled: true\n"), parse_policy("always_human: [")):
+        detail = only(run(text, policy), "paths/always-human").detail
+        assert "protected by default" in detail and "this project's policy" not in detail
+    own = AlwaysHuman(paths=(".github/**",))
+    for policy in (parse_policy("always_human:\n  paths: ['.github/workflows/**', '.stratum/**']\n"), replace(Policy(), always_human=own)):
+        detail = only(run(text, policy), "paths/always-human").detail
+        assert "protected by this project's policy" in detail and "by default" not in detail
 
 
 def test_an_ordinary_path_is_not_protected():

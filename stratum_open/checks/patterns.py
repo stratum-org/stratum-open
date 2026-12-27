@@ -49,7 +49,9 @@ def scope(path: str) -> frozenset[str]:
     if not _TEMPLATE_FILE.search(basename(path).lower()):
         rules.add("secret/token")
         if not test:
-            rules.add("secret/assigned")
+            rules.add("secret/generated")
+            if not _NEAR_TESTS.search(path):
+                rules.add("secret/assigned")
             if _ENV_FILE.match(path):
                 rules.add("secret/unquoted")
     if not test:
@@ -85,8 +87,10 @@ def check(files: list[FileDiff], contents: dict[str, str] | None = None, *, go_s
         whole = (contents or {}).get(file.path) is not None or file.status == "added"
         starts = _code_starts(lines, whole) if ext in PYTHON else {}
         code_lines = {n: line[starts.get(n, 0):] for n, line in lines.items()} if starts else lines
+        near_tests = _NEAR_TESTS.search(file.path) is not None
+        rust_tests = _rust_tests(file, lines, whole) if ext == ".rs" and not test and not near_tests else set()
         for number, text in added:
-            findings.extend(_secrets(file.path, number, text, lines, test))
+            findings.extend(_secrets(file.path, number, text, lines, test, near_tests or number in rust_tests))
             # The file's text can be a push behind the diff: trim only a line the two agree on.
             if number in starts and lines.get(number) == text:
                 text = text[starts[number]:]
@@ -227,16 +231,47 @@ _ENV_LOOKUP = re.compile(r"environ|getenv|process\.env|\bENV\[|\bsecrets\.|\benv
 _TEMPLATE_FILE = re.compile(r"\.(?:example|sample|template|tmpl|dist)(?:\.|$)")
 
 
-def _secrets(path: str, number: int, text: str, lines: dict[int, str], test: bool) -> list[Finding]:
+# Tests that `is_test_path` doesn't know: Rust's and Django's `tests.rs` and `tests.py`, a folder of end-to-end tests, and a
+# stand-in for a server (`fake_camera.rs`).
+_NEAR_TESTS = re.compile(r"(?i)(?:^|/)(?:e2e/|(?:\w+_)?tests?\.(?:py|rs)$|(?:fake|mock)_\w+\.\w+$|\w+_(?:fake|mock)\.\w+$)")
+_CFG_TEST = re.compile(r"\s*#\[cfg\((?:test|all\(test\b.*)\)\]\s*(?:(?:pub(?:\([^)]*\))?\s+)?mod\s+\w+\s*\{\s*)?$")
+_TEST_MOD = re.compile(r"(?:pub(?:\([^)]*\))?\s+)?mod\s+\w+\s*\{\s*$")
+
+
+def _rust_tests(file: FileDiff, lines: dict[int, str], whole: bool) -> set[int]:
+    """The lines of a Rust file inside its `#[cfg(test)] mod tests { ... }`, where most of its tests are. The module ends
+    at the first line that starts with a `}`. Without the whole file, git's hunk header says that a hunk starts in one."""
+    parts = [(False, lines.items())] if whole else [
+        (re.fullmatch(r"(?:pub )?mod tests? \{", hunk.header.strip()) is not None,
+         [(line.new, line.text) for line in hunk.lines if line.new is not None]) for hunk in file.hunks]
+    found: set[int] = set()
+    for inside, part in parts:
+        marked = False  # the line above says `#[cfg(test)]`
+        for number, text in part:
+            if inside:
+                found.add(number)
+                inside = not text.startswith("}")
+            elif _CFG_TEST.match(text):
+                inside, marked = text.rstrip().endswith("{") and not text[:1].isspace(), not text[:1].isspace()
+            elif marked and not text.lstrip().startswith(("#[", "//")):
+                inside, marked = _TEST_MOD.match(text) is not None, False
+    return found
+
+
+def _secrets(path: str, number: int, text: str, lines: dict[int, str], test: bool, near_tests: bool = False) -> list[Finding]:
+    """`near_tests`: this line is in a test that isn't in a test file. A made-up password (`hunter2`) is what belongs there,
+    so the value has to look like a program made it, as a key that leaked does."""
     if _TEMPLATE_FILE.search(basename(path).lower()):
         return []
-    ext, kind = extension(path), _token_kind(text) or _private_key(number, text, lines)
+    ext, kind = extension(path), _token_kind(text, test or near_tests) or _private_key(number, text, lines)
     if kind is None and not test:
         for match in itertools.chain(_ASSIGNED.finditer(text), _UNQUOTED.finditer(text) if _ENV_FILE.match(path) else ()):
             if match.group("q") == "`" and (ext not in _BACKTICKS or len(text) > MAX_LINE or is_comment(text)
                                             or _WORDY.fullmatch(match.group("value")) or not _is_code(text, match.start("q"), ext)):
                 continue
             if not match.group("q") and not _generated(match.group("value")):
+                continue
+            if near_tests and not (_generated(match.group("value")) or _mixed(match.group("value"))):
                 continue
             if _real_value(match.group("value")) and _fixed(match.group("value"), match.group("q"), path):
                 kind = f"a hard-coded {_secret_word(match.group('name'))}"
@@ -255,16 +290,29 @@ def _secrets(path: str, number: int, text: str, lines: dict[int, str], test: boo
     )]
 
 
-def _token_kind(text: str) -> str | None:
+def _token_kind(text: str, in_test: bool = False) -> str | None:
     for kind, pattern in _TOKENS:
         for match in pattern.finditer(text):
             token = match.group(0)
-            if _PLACEHOLDER.search(token) or len(set(token)) < 8:
+            if _PLACEHOLDER.search(token) or len(set(token)) < 8 or in_test and _counts_up(token):
                 continue
             if token.startswith("sk-") and not (any(c.isdigit() for c in token) and any(c.isupper() for c in token)):
                 continue
             return kind
     return None
+
+
+def _counts_up(token: str) -> bool:
+    """Whether most of a token is letters or digits in order (`ghp_abcdefghi...`). A provider's random ones aren't, so it
+    was typed for the test that it's in."""
+    ordered, run, before = 0, 1, -1
+    for code in [*map(ord, token), -1]:
+        if code == before + 1 and before > 0:
+            run += 1
+        else:
+            ordered, run = ordered + (run if run >= 9 else 0), 1
+        before = code
+    return ordered * 2 > len(token)
 
 
 def _private_key(number: int, text: str, lines: dict[int, str]) -> str | None:
@@ -297,6 +345,11 @@ def _generated(value: str) -> bool:
                 and not re.search("1234|4321|010203", "".join(digits))):
             return True
     return False
+
+
+def _mixed(value: str) -> bool:
+    """A long value that keeps switching between capitals and small letters, with few digits or none."""
+    return len(value) >= 24 and len(_SWITCH.findall(value)) * 4 >= len(value)
 
 
 def _fixed(value: str, quote: str, path: str) -> bool:

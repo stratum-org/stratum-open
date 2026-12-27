@@ -182,6 +182,56 @@ def test_a_call_the_prs_removed_line_awaited_counts_without_the_full_text():
     assert [(f.line_start, f.rule) for f in findings] == [(11, "code/missing-await")]
 
 
+def edited(old, new, header="async def run(self):"):
+    """A diff of one hunk that turns `old` into `new`, both given as lines."""
+    lines = [f"-{line}" for line in old] + [f"+{line}" for line in new]
+    return parse_diff("\n".join(["diff --git a/app.py b/app.py", "--- a/app.py", "+++ b/app.py",
+                                 f"@@ -2,{len(old)} +2,{len(new)} @@ {header}", *lines]) + "\n")
+
+
+@pytest.mark.parametrize("old", [
+    ["    return await s.store(w).get(x)"],
+    ["    return await s.store(w)[x]"],
+    ["    return await s.store(w)(x)"],
+    ["    return await s.store(')', w).get(x)"],
+    ["    return await s.store((w or {})['a']).get(x)"],
+    ["    return await s.store(", "        w,  # the store's :)", "    ).get(x)"],
+    ["    return (await s.store(w)", "        .get(x))"],
+    ["    async for x in await s.store(w).list():", "        pass"],
+])
+def test_a_call_the_removed_line_only_starts_from_isnt_awaited(old):
+    """`await s.store(w).get(x)` awaits what `get` gives. `s.store()` is an ordinary call, there and in the new code."""
+    new = ["    store = s.store(w)", "    async for y in s.store(w):", "        pass", "    return await s.store(w).get(y)"]
+    files = edited(old, new)
+    text = "\n".join(["async def run(self):", *new]) + "\n"
+    assert awaits.check(files, {"app.py": text}) == [] and awaits.check(files) == []
+
+
+@pytest.mark.parametrize("old", [
+    ["    return await s.store(w)"],
+    ["    return (await s.store(w)).get(x)"],
+    ["    return [await s.store(w), (y)]"],
+    ["    await s.store(')', w)  # .get(x)"],
+    ["    await s.store(", "        w,", "    )", "    (a or b).get(x)"],
+    ["    await s.store(a).get(x)", "    await s.store(w)"],
+])
+def test_a_call_the_removed_line_awaited_whole_still_counts(old):
+    new = ["    store = s.store(w)"]
+    files = edited(old, new)
+    assert [f.line_start for f in awaits.check(files, {"app.py": "async def run(self):\n    store = s.store(w)\n"})] == [2]
+    assert [f.line_start for f in awaits.check(files)] == [2]
+
+
+def test_a_removed_await_can_end_on_a_line_the_pr_keeps():
+    def diff(end):
+        return parse_diff("\n".join([
+            "diff --git a/app.py b/app.py", "--- a/app.py", "+++ b/app.py", "@@ -2,3 +2,3 @@ async def run(self):",
+            "-    x = await s.store(", "+    x = s.store(", "         w,", f"     {end}",
+        ]) + "\n")
+    assert [f.line_start for f in awaits.check(diff(")"))] == [2]
+    assert awaits.check(diff(").get(y)")) == []
+
+
 def test_unparseable_files_and_other_languages_are_skipped():
     assert flagged("async def broken(:\n    await x()\n    x()\n") == []
     assert flagged("async function f() { await g(); g(); }", path="app.js") == []

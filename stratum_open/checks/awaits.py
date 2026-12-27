@@ -9,7 +9,8 @@ awaited it. So a call is flagged when:
 - it's on an added line inside an `async def` (not inside a nested `def` or
   `lambda`),
 - the same callee (`self._fin.close`, `ensure_awaitable`) is awaited
-  somewhere in the file, or on a line the PR removed,
+  somewhere in the file, or on a line the PR removed (`await store(x).get(y)`
+  awaits what `get` gives, and says nothing about `store`),
 - and its value isn't awaited, passed to another call (`create_task(f())`,
   `gather(f())`), entered by `async with`, looped over by `async for` (unless
   the file or a removed line loops over `await f()`), yielded, or put in a name
@@ -31,6 +32,10 @@ from stratum_open.findings import Finding
 RULE = "code/missing-await"
 _AWAITED = re.compile(r"\bawait\s+([A-Za-z_][\w.]*)\s*\(")
 _AWAITED_LOOP = re.compile(r"^[ \t]*async\s+for\s.*\sin[\s(]+await\s+([A-Za-z_][\w.]*)\s*\(", re.MULTILINE)
+# The brackets of a call, and the strings and comments that can have others in them.
+_CALL_TOKENS = re.compile(r'''"""(?:[^\\]|\\.)*?"""|\'{3}(?:[^\\]|\\.)*?\'{3}|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\#[^\n]*|[()\[\]{}]''', re.DOTALL)
+# What makes a call the start of a longer expression: `f().x`, on the next line too, `f()(y)` and `f()[0]`.
+_GOES_ON = re.compile(r"(?:\s|\\\n|\#[^\n]*\n)*\.|[ \t]*[(\[]")
 _ASYNC_DEF = re.compile(r"^\s*async\s+def\s")
 
 
@@ -44,8 +49,7 @@ def check(files: list[FileDiff], contents: dict[str, str] | None = None, failed:
         if not added:
             continue
         # The names each hunk's removed lines awaited.
-        removed = [(hunk, {m.group(1) for line in hunk.lines if line.kind == "-" for m in _AWAITED.finditer(line.text)})
-                   for hunk in file.hunks]
+        removed = [(hunk, _removed_awaits(hunk)) for hunk in file.hunks]
         text = (contents or {}).get(file.path)
         tree = _parse(text) if text is not None else None
         if tree is not None:
@@ -53,7 +57,8 @@ def check(files: list[FileDiff], contents: dict[str, str] | None = None, failed:
             # The names an `async for` loops over as `await f()`, in the file or in a hunk's old lines.
             loops = {name for node in ast.walk(tree) if isinstance(node, ast.AsyncFor) or getattr(node, "is_async", 0) for name in _awaits(node.iter)}
             for hunk in file.hunks:
-                loops.update(_AWAITED_LOOP.findall("\n".join(line.text for line in hunk.lines if line.kind != "+")))
+                old = "\n".join(line.text for line in hunk.lines if line.kind != "+")
+                loops.update(m.group(1) for m in _AWAITED_LOOP.finditer(old) if _is_whole(old, m.end()))
             hits = _from_tree(tree, added, [(_anchor(hunk), name) for hunk, names in removed for name in names], loops)
         else:
             hits = _from_lines(removed, added)
@@ -93,6 +98,32 @@ def _name(node: ast.AST) -> str | None:
 def _awaits(node: ast.AST) -> set[str]:
     return {name for n in ast.walk(node) if isinstance(n, ast.Await) and isinstance(n.value, ast.Call)
             for name in [_name(n.value.func)] if name}
+
+
+def _removed_awaits(hunk: Hunk) -> set[str]:
+    """The names a hunk's removed lines await a call of. The call can end on a line below that the PR keeps."""
+    old = [line for line in hunk.lines if line.kind != "+"]
+    names = set()
+    for at, line in enumerate(old):
+        for match in _AWAITED.finditer(line.text) if line.kind == "-" else ():
+            if match.group(1) not in names and _is_whole("\n".join([line.text, *(below.text for below in old[at + 1:])]), match.end()):
+                names.add(match.group(1))
+    return names
+
+
+def _is_whole(text: str, at: int) -> bool:
+    """Whether the call whose `(` ends at `at` is all that's awaited. In
+    `await store(x).get(y)` it isn't: `store()` is called without one. Nor is
+    it known to be when the text stops before the call does."""
+    depth = 1
+    for token in _CALL_TOKENS.finditer(text, at):
+        if token[0] in ("(", "[", "{"):
+            depth += 1
+        elif token[0] in (")", "]", "}"):
+            depth -= 1
+            if not depth:
+                return not _GOES_ON.match(text, token.end())
+    return False
 
 
 def _anchor(hunk) -> int:

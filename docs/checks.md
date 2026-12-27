@@ -20,6 +20,8 @@ A quiet run doesn't prove much. Each rule reports only shapes it's sure of, so i
 | `code/missing-await` | Medium | A Python coroutine called without `await`, when the same call is awaited elsewhere in the file |
 | `code/await-sync-file` | High | `await` on a method of a plain Python file from `open()`, which raises an error |
 
+*(after 0.3.0)* In Python, `code/sql` leaves a query alone when everything put into it is a constant of the same file, a number, or a value whose quotes are doubled, as in `"'" + name.replace("'", "''") + "'"`. The last one counts only in a file that imports a driver for SQLite, DuckDB or Postgres, since doubling isn't enough in MySQL. In PHP, it leaves a query alone when what's put into it is fixed text, an `int`, or a row of question marks for a prepared statement, as in `$in = implode(',', array_fill(0, count($ids), '?'))`. Anything the check can't follow, such as an attribute or an imported name, is still reported.
+
 Save your source files as UTF-8, since these read every file that way.
 
 In test files, only the secrets with a known shape are reported. *(after 0.3.0)* A Rust file's own `#[cfg(test)]` module, `tests.rs`, `tests.py`, an `e2e/` folder and files such as `fake_server.rs` are tests too, but there a password or key is also reported when it looks generated. Values in files named like `config.example` are left alone.

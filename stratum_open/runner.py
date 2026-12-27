@@ -41,6 +41,7 @@ from stratum_open.util import count, in_code, redact
 
 MAX_BANDIT_FILES = 20
 MAX_CONTEXT_FILES = 20
+MAX_SQL_FILES = 20  # PHP files read in full for where the values in their SQL come from
 MAX_PROMISE_FILES = 20  # JavaScript and TypeScript files read in full for checks.floating_promises
 MAX_SCRIPT_FILES = 20  # shell scripts, and files that may be one, read in full for checks.shellcheck
 MAX_MOVED_FILES = 20  # files moved into a check's scope, which the checks read in full
@@ -938,7 +939,8 @@ def to_read(policy: Policy, files: list[FileDiff], *, around: bool = False, firs
     since the diff has all their text), Python
     files for Bandit when it's installed, unless `checks.bandit` is off (and
     for Ruff, when `checks.ruff` is on), and otherwise the Python files whose
-    change touches async code, for the missing-await check, and with
+    change touches async code, for the missing-await check, or adds SQL put
+    together from strings, for where its values come from (PHP files too), and with
     `checks.install_time` on `setup.py`, for the names it imports. With
     `checks.floating_promises` on and its parser installed, the JavaScript
     and TypeScript files that add a line starting with a call. With
@@ -950,7 +952,7 @@ def to_read(policy: Policy, files: list[FileDiff], *, around: bool = False, firs
     The moved files are needed because the diff shows none of their lines as
     added. The ones the checks gain most on come first, so a PR padded with
     moved data files can't push a moved code file out."""
-    from stratum_open.checks import bandit, gained, moved_in, promises, ruff, shellcheck
+    from stratum_open.checks import bandit, gained, moved_in, patterns, promises, ruff, shellcheck
     from stratum_open.checks.awaits import touches_async
     from stratum_open.checks.common import moved_in as moved_into
     from stratum_open.checks.dependencies import manifest_kind
@@ -967,7 +969,8 @@ def to_read(policy: Policy, files: list[FileDiff], *, around: bool = False, firs
     python = sorted((f for f in live if f.path.endswith(".py")),
                     key=lambda f: (not bandit.scope(f.path), moved_into(f, bandit.scope), -f.additions))
     whole = (policy.checks.bandit and bandit.available()) or (policy.checks.ruff and ruff.available())
-    fetch += (python if whole else [f for f in python if touches_async(f) or (policy.checks.install_time and f.path.rsplit("/", 1)[-1] == "setup.py")])[:MAX_BANDIT_FILES]
+    fetch += (python if whole else [f for f in python if touches_async(f) or patterns.worth_reading(f) or (policy.checks.install_time and f.path.rsplit("/", 1)[-1] == "setup.py")])[:MAX_BANDIT_FILES]
+    fetch += [f for f in live if f.path.lower().endswith(".php") and patterns.worth_reading(f)][:MAX_SQL_FILES]
     if policy.checks.floating_promises and promises.available():
         fetch += [f for f in live if promises.worth_reading(f)][:MAX_PROMISE_FILES]
     if policy.checks.shellcheck and shellcheck.available():

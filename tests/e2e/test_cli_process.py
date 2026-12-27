@@ -10,8 +10,6 @@ import subprocess
 
 import pytest
 
-from stratum_open.checks import bandit
-
 from conftest import DIFF, SQL_LINE, head_of
 from contract import assert_contract, assert_no_traceback, run_stratum
 from fake_model import Response, finding, json_reply
@@ -127,9 +125,10 @@ def test_replay_reads_closed_prs_and_writes_nothing(fake_github, fake_model, tmp
     assert "| #7 Add a thing | merged | triage: needs work |" in report.read_text(encoding="utf-8")
     assert {r["method"] for r in fake_github.requests} == {"GET"}
     assert fake_github.posted_text() == "" and not fake_github.labels and not fake_github.closed
-    # The repo, its policy and the list; then a PR's diff, its three CI reads, its commits and, for Bandit, its Python file.
+    # The repo, its policy and the list; then a PR's diff, its three CI reads, its commits and its Python file: Bandit reads
+    # it, and so does the SQL check, for where the query's values come from.
     # #7's CI had failed, so its workflow runs aren't read.
-    assert data["requests"] == len(fake_github.requests) == 3 + 2 * (5 + bandit.available()) - 1
+    assert data["requests"] == len(fake_github.requests) == 3 + 2 * 6 - 1
     assert [p["agent"] for p in data["pulls"]] == [{"verdict": "no", "signals": []}] * 2
     assert fake_github.token not in result.stdout + result.stderr
 

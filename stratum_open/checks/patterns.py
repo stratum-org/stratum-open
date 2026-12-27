@@ -5,7 +5,9 @@ Each rule matches only shapes it's sure of, so a finding is worth reading but
 a quiet run proves little. Lines are judged one at a time: a call or a SQL
 string split over several lines is mostly missed. When the whole of a
 Python file is at hand, its parser marks the lines inside multi-line strings,
-so a docstring's prose isn't read as code. Test files are skipped for
+so a docstring's prose isn't read as code. SQL in it that's put together only
+from the file's own constants, numbers and quoted values isn't reported, nor in
+a whole PHP file SQL that takes in only fixed text, numbers and rows of `?`. Test files are skipped for
 everything but token-shaped secrets, which leak just the same from a test.
 A file moved to where more of the rules apply (out of `tests/`, or to another
 language) is checked in full.
@@ -21,6 +23,8 @@ import re
 import warnings
 
 from stratum_open.checks.common import basename, checked_lines, extension, is_comment, is_test_path, view
+from stratum_open.checks import sql_values_php
+from stratum_open.checks.sql_values import Values
 from stratum_open.diff import FileDiff
 from stratum_open.findings import Finding
 
@@ -87,9 +91,11 @@ def check(files: list[FileDiff], contents: dict[str, str] | None = None, *, go_s
         whole = (contents or {}).get(file.path) is not None or file.status == "added"
         starts = _code_starts(lines, whole) if ext in PYTHON else {}
         code_lines = {n: line[starts.get(n, 0):] for n, line in lines.items()} if starts else lines
+        values: Values | sql_values_php.Values | None | bool = False  # not read yet: only a line with a SQL finding needs it
         near_tests = _NEAR_TESTS.search(file.path) is not None
         rust_tests = _rust_tests(file, lines, whole) if ext == ".rs" and not test and not near_tests else set()
         for number, text in added:
+            shown = text
             findings.extend(_secrets(file.path, number, text, lines, test, near_tests or number in rust_tests))
             # The file's text can be a push behind the diff: trim only a line the two agree on.
             if number in starts and lines.get(number) == text:
@@ -105,11 +111,23 @@ def check(files: list[FileDiff], contents: dict[str, str] | None = None, *, go_s
                     if (failed is not None and ext in JAVASCRIPT and not (whole or other_exec or shell)
                             and _shell(file.path, number, text, ext, code_lines, True)):
                         failed.add(file.path)
-                if ext in SQL_HOSTS:
-                    findings.extend(_sql(file.path, number, text, ext, own_sql_tag))
+                if ext in SQL_HOSTS and (sql := _sql(file.path, number, text, ext, own_sql_tag)):
+                    if values is False:
+                        values = _query_values(lines, whole, ext)
+                    if not (values and lines.get(number) == shown and _all_fixed(values, number, lines)):
+                        findings.extend(sql)
             if ext not in DOCS and not test:
                 findings.extend(_cors(file.path, number, text))
     return findings
+
+
+def worth_reading(file: FileDiff) -> bool:
+    """Whether a changed Python or PHP file adds SQL put together from strings,
+    so its full text is worth fetching: only that says where the values come
+    from. A new file's diff has all of it already."""
+    ext = extension(file.path)
+    return (ext in PYTHON | {".php"} and file.status != "added" and not is_test_path(file.path)
+            and any(len(text) <= MAX_LINE and not is_comment(text) and _sql(file.path, number, text, ext) for number, text in file.added()))
 
 
 def _finding(path: str, number: int, rule: str, title: str, detail: str, suggestion: str,
@@ -631,16 +649,8 @@ def _code_starts(lines: dict[int, str], whole: bool) -> dict[int, int]:
     than the Python running the review), nothing is listed and every line is
     read as code. A guess from part of the file, or a reading of the quotes
     that differs from Python's, would hide real calls whenever it was wrong."""
-    if not whole or list(lines) != list(range(1, len(lines) + 1)) or not _utf8(lines):
-        return {}
-    text = "\n".join(lines.values())
-    if len(text) > MAX_PARSE or "\r" in text:  # a lone CR is a line break to Python, not to `view`
-        return {}
-    try:
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")  # an invalid escape like "\d" is a SyntaxWarning
-            tree = ast.parse(text)
-    except (SyntaxError, ValueError, RecursionError, MemoryError):
+    tree = _tree(lines, whole)
+    if tree is None:
         return {}
     starts: dict[int, int] = {}
     nodes: list[ast.AST] = [tree]
@@ -658,6 +668,21 @@ def _code_starts(lines: dict[int, str], whole: bool) -> dict[int, int]:
             starts[node.end_lineno] = len(end.encode()[:node.end_col_offset].decode(errors="ignore"))
         nodes.extend(ast.iter_child_nodes(node))
     return starts
+
+
+def _tree(lines: dict[int, str], whole: bool) -> ast.Module | None:
+    """A Python file, parsed, when `lines` is all of it."""
+    if not whole or list(lines) != list(range(1, len(lines) + 1)) or not _utf8(lines):
+        return None
+    text = "\n".join(lines.values())
+    if len(text) > MAX_PARSE or "\r" in text:  # a lone CR is a line break to Python, not to `view`
+        return None
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")  # an invalid escape like "\d" is a SyntaxWarning
+            return ast.parse(text)
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return None
 
 
 def _utf8(lines: dict[int, str]) -> bool:
@@ -776,6 +801,32 @@ def _sql(path: str, number: int, text: str, ext: str, own_tag: bool = False) -> 
                 confidence=0.7,
             )]
     return []
+
+
+def _query_values(lines: dict[int, str], whole: bool, ext: str) -> Values | sql_values_php.Values | None:
+    """What the values in a Python or PHP file come from, when all of it is at hand and Python's parses."""
+    if ext == ".php":
+        text = "\n".join(lines.values())
+        return sql_values_php.Values(text) if whole and len(text) <= MAX_PARSE and list(lines) == list(range(1, len(lines) + 1)) else None
+    tree = _tree(lines, whole) if ext in PYTHON else None
+    try:
+        return Values(tree) if tree is not None else None
+    except RecursionError:
+        return None
+
+
+def _all_fixed(values: Values | sql_values_php.Values, number: int, lines: dict[int, str]) -> bool:
+    """Whether the SQL on a line is put together only from what can't hold a stranger's quote."""
+    if isinstance(values, sql_values_php.Values):
+        here = sum(len(lines[above]) + 1 for above in range(1, number))
+        try:
+            return all(values.fixed_at(here + start) for start, _, _, body in _scan(lines[number], ".php")[1] if body and _SQL.search(body))
+        except RecursionError:  # as below
+            return False
+    try:
+        return values.fixed_on(number, lambda text: bool(_SQL.search(text.replace("\n", " "))))
+    except RecursionError:  # an expression hundreds of parts long
+        return False
 
 
 # ── CORS ─────────────────────────────────────────────────────────────────

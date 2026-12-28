@@ -2103,7 +2103,8 @@ mod tests {{
 pub const TOKEN: &str = "{2}";
 """
 # Put together here, so that this file has no key in it.
-MADE_BY_A_PROGRAM = ["a8f3k2l9q0w8" + "e7r6", "aFDbbDdGiUSGCgRbCvAHpM" + "NokcQDnIDbDhaVYb"]
+MADE_BY_A_PROGRAM = ["a8f3k2l9q0w8" + "e7r6", "aFDbbDdGiUSGCgRbCvAHpM" + "NokcQDnIDbDhaVYb", "kQzWv7Rt" + "LmXpBnYc"]
+MADE_UP = ["hunter22", "correct-horse-battery-staple", "signInWithThisPassword"]
 
 
 def secrets(path, lines, **kwargs):
@@ -2111,8 +2112,9 @@ def secrets(path, lines, **kwargs):
 
 
 def test_a_made_up_password_in_a_rust_files_own_tests_is_not_a_secret():
-    lines = RUST.format("hunter22", "hunter22", "s3cret-token").strip("\n").split("\n")
-    assert secrets("src/lib.rs", lines) == [2, 15]
+    for value in MADE_UP:
+        lines = RUST.format("hunter22", value, "s3cret-token").strip("\n").split("\n")
+        assert secrets("src/lib.rs", lines) == [2, 15]
 
 
 @pytest.mark.parametrize("value", [*MADE_BY_A_PROGRAM, "ghp_" + "aB3dE5gH7jK9mN1pQ3sT5vX7zA9cE1gI3kM5"])
@@ -2162,7 +2164,8 @@ def test_a_rust_files_text_from_before_the_push_says_nothing_of_its_new_lines():
 
 @pytest.mark.parametrize("path", ["src/tests.rs", "src/net/http_test.rs", "shop/tests.py", "e2e/run.sh", "src/fake_camera.rs", "src/camera_mock.rs"])
 def test_a_made_up_password_in_a_test_by_another_name_is_not_a_secret(path):
-    assert secrets(path, ['password = "hunter22"']) == []
+    for value in MADE_UP:
+        assert secrets(path, [f'password = "{value}"']) == []
     for value in MADE_BY_A_PROGRAM:
         assert secrets(path, [f'password = "{value}"']) == [1]
 
@@ -2178,6 +2181,7 @@ def test_a_token_typed_in_order_is_a_secret_only_outside_of_tests(token):
     assert secrets("jobs/run_test.go", line) == secrets("src/tests.rs", line) == [] and secrets("jobs/run.go", line) == [1]
 
 
-def test_a_file_moved_out_of_the_tests_is_read_for_made_up_passwords():
-    text = "diff --git a/src/tests.rs b/src/login.rs\nsimilarity index 100%\nrename from src/tests.rs\nrename to src/login.rs\n"
-    assert "code/secret" in rules(run(text, contents={"src/login.rs": 'const PASSWORD: &str = "hunter22";\n'}))
+@pytest.mark.parametrize("old, new, value", [("src/tests.rs", "src/login.rs", "hunter22"), ("tests/README.md", "e2e/README.md", MADE_BY_A_PROGRAM[0])])
+def test_a_file_moved_to_where_more_secrets_are_reported_is_read_for_them(old, new, value):
+    text = f"diff --git a/{old} b/{new}\nsimilarity index 100%\nrename from {old}\nrename to {new}\n"
+    assert "code/secret" in rules(run(text, contents={new: f'const PASSWORD: &str = "{value}";\n'}))

@@ -22,6 +22,7 @@ import itertools
 import re
 import warnings
 
+from stratum_open.areas import _WORD
 from stratum_open.checks.common import basename, checked_lines, extension, is_comment, is_test_path, view
 from stratum_open.checks import sql_values_php
 from stratum_open.checks.sql_values import Values
@@ -291,7 +292,7 @@ def _secrets(path: str, number: int, text: str, lines: dict[int, str], test: boo
                 continue
             if not match.group("q") and not _generated(match.group("value")):
                 continue
-            if near_tests and not (_generated(match.group("value")) or _mixed(match.group("value"))):
+            if near_tests and not _mixed(match.group("value")):
                 continue
             if _real_value(match.group("value")) and _fixed(match.group("value"), match.group("q"), path):
                 kind = f"a hard-coded {_secret_word(match.group('name'))}"
@@ -325,14 +326,8 @@ def _token_kind(text: str, in_test: bool = False) -> str | None:
 def _counts_up(token: str) -> bool:
     """Whether most of a token is letters or digits in order (`ghp_abcdefghi...`). A provider's random ones aren't, so it
     was typed for the test that it's in."""
-    ordered, run, before = 0, 1, -1
-    for code in [*map(ord, token), -1]:
-        if code == before + 1 and before > 0:
-            run += 1
-        else:
-            ordered, run = ordered + (run if run >= 9 else 0), 1
-        before = code
-    return ordered * 2 > len(token)
+    runs = [len(list(run)) for _, run in itertools.groupby(enumerate(token), lambda at: ord(at[1]) - at[0])]
+    return sum(run for run in runs if run >= 9) * 2 > len(token)
 
 
 def _private_key(number: int, text: str, lines: dict[int, str]) -> str | None:
@@ -368,8 +363,9 @@ def _generated(value: str) -> bool:
 
 
 def _mixed(value: str) -> bool:
-    """A long value that keeps switching between capitals and small letters, with few digits or none."""
-    return len(value) >= 24 and len(_SWITCH.findall(value)) * 4 >= len(value)
+    """Whether a value of 12 characters or more changes between words, capitals and digits as often as random ones do: every
+    four characters on average, or sooner. The words of a password that a person made up are longer."""
+    return len(value) >= 12 and len(_WORD.findall(value)) * 4 >= len(value)
 
 
 def _fixed(value: str, quote: str, path: str) -> bool:

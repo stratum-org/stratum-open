@@ -78,6 +78,10 @@ def test_moving_a_file_out_of_a_protected_folder_counts():
     "password: str = 'p4ssw0rdLong'",
     'login(password="s3cr3tPa55")',
     'login(password="§$%&/()=?+")',
+    'SESSION_COOKIE_SECRET_KEY = "session_cookie_secret_key"',
+    '"mysql-production-password": "mysql-production-password",',
+    'JWT_SECRET_KEY = "this_is_a_jwt_secret_key"',
+    'ACCESS_TOKEN = "a8f3k2l9.access_token"',
     'login(password="Пароль2024")',
     'API_KEY = "a8f3k2l9q0w8e7r6"  # TODO: read it from the environment, with os.getenv',
     "client = Client(environment='production', access_token='a8f3k2l9q0w8e7r6')",
@@ -106,6 +110,7 @@ def test_secrets_are_critical(line):
     ("a.ts", "login({ user, password: `9f8e7d6c5b4a3210` })"),
     ("a.ts", "log(`as ${login({ user, password: `9f8e7d6c5b4a3210` })}`)"),
     ("a.ts", "if (user) /`/.test(user) || login({ user, password: `9f8e7d6c5b4a3210` })"),
+    ("docker-compose.yml", 'SERVICE_INTERNAL_TOKEN: "service_internal_token"'),
 ])
 def test_a_secret_is_found_in_each_languages_own_declaration(path, line):
     assert "code/secret" in rules(run(diff(path, [line])))
@@ -119,6 +124,10 @@ def test_a_secret_is_found_in_each_languages_own_declaration(path, line):
     ("a.js", "const token = `${prefix}9f8e7d6c5b4a3210`;"),
     ("a.go", "secretAccessKey = `aws_secret_access_key`"),
     ("a.rs", 'const MODEL_PRIVATE_KEY: &str = "__pydantic_private__";'),
+    ("a.py", 'PASSWORD_RECOVERY_TOKEN = "password_recovery_token"'),
+    ("a.py", '"audio.stt.azure.api_key": "AUDIO_STT_AZURE_API_KEY",'),
+    ("a.py", '"BRAVE_SEARCH_API_KEY": "web.search.brave_search_api_key",'),
+    ("a.rs", 'Self::ProjectSecretApiKey => "project_secret_api_key",'),
 ])
 def test_a_name_or_a_bit_of_code_in_quotes_is_not_a_secret(path, line):
     assert "code/secret" not in rules(run(diff(path, [line])))

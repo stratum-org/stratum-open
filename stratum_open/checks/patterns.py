@@ -302,6 +302,8 @@ def _secrets(path: str, number: int, text: str, lines: dict[int, str], test: boo
                 continue
             if near_tests and not _mixed(match.group("value")):
                 continue
+            if ext in SQL_HOSTS and _names_itself(match.group("name"), match.group("value")):
+                continue
             if _real_value(match.group("value")) and _fixed(match.group("value"), match.group("q"), path):
                 kind = f"a hard-coded {_secret_word(match.group('name'))}"
                 break
@@ -345,6 +347,15 @@ def _private_key(number: int, text: str, lines: dict[int, str]) -> str | None:
         return None
     following = text[match.end():].replace("\\n", " ") + " " + lines.get(number + 1, "")
     return "a private key" if _KEY_BODY.search(following) else None
+
+
+def _names_itself(name: str, value: str) -> bool:
+    """Whether the value for a token or an API key only says its name again, or is a setting's path that ends in it
+    (`"web.search.brave_api_key"` for `BRAVE_API_KEY`): in code it's what the key is looked up by. In a file of settings it
+    can be the token itself. So can a password, or a secret that signs things, anywhere, and then anyone can guess it."""
+    name, words = (re.sub(r"[_.]", "", text).lower() for text in (name, value))
+    return name.endswith(("token", "apikey", "accesskey")) and (
+        name.endswith(words) or "." in value and bool(_WORDY.fullmatch(value)) and words.endswith(name))
 
 
 def _real_value(value: str) -> bool:

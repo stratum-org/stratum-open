@@ -96,7 +96,8 @@ def check(files: list[FileDiff], contents: dict[str, str] | None = None, *, go_s
         rust_tests = _rust_tests(file, lines, whole) if ext == ".rs" and not test and not near_tests else set()
         for number, text in added:
             shown = text
-            findings.extend(_secrets(file.path, number, text, lines, test, near_tests or number in rust_tests))
+            in_tests = near_tests or number in rust_tests and lines.get(number) == text
+            findings.extend(_secrets(file.path, number, text, lines, test, in_tests))
             # The file's text can be a push behind the diff: trim only a line the two agree on.
             if number in starts and lines.get(number) == text:
                 text = text[starts[number]:]
@@ -252,27 +253,28 @@ _TEMPLATE_FILE = re.compile(r"\.(?:example|sample|template|tmpl|dist)(?:\.|$)")
 # Tests that `is_test_path` doesn't know: Rust's and Django's `tests.rs` and `tests.py`, a folder of end-to-end tests, and a
 # stand-in for a server (`fake_camera.rs`).
 _NEAR_TESTS = re.compile(r"(?i)(?:^|/)(?:e2e/|(?:\w+_)?tests?\.(?:py|rs)$|(?:fake|mock)_\w+\.\w+$|\w+_(?:fake|mock)\.\w+$)")
-_CFG_TEST = re.compile(r"\s*#\[cfg\((?:test|all\(test\b.*)\)\]\s*(?:(?:pub(?:\([^)]*\))?\s+)?mod\s+\w+\s*\{\s*)?$")
-_TEST_MOD = re.compile(r"(?:pub(?:\([^)]*\))?\s+)?mod\s+\w+\s*\{\s*$")
+_CFG_TEST = re.compile(r"#\[cfg\((?:test\)\]|all\((?:[^()]*,\s*)?test\b)")
+_TESTS_MOD = re.compile(r"(?:pub(?:\([^)]*\))?\s+)?mod\s+tests?\s*\{")
 
 
 def _rust_tests(file: FileDiff, lines: dict[int, str], whole: bool) -> set[int]:
-    """The lines of a Rust file inside its `#[cfg(test)] mod tests { ... }`, where most of its tests are. The module ends
-    at the first line that starts with a `}`. Without the whole file, git's hunk header says that a hunk starts in one."""
-    parts = [(False, lines.items())] if whole else [
-        (re.fullmatch(r"(?:pub )?mod tests? \{", hunk.header.strip()) is not None,
-         [(line.new, line.text) for line in hunk.lines if line.new is not None]) for hunk in file.hunks]
+    """The lines of a Rust file that are only built for its tests: the indented ones below `mod tests {`, where most of its
+    tests are, or below what `#[cfg(test)]` marks. Without the whole file, git's hunk header names the item that a hunk
+    starts in. That item can have ended above the hunk, so there too the next line that isn't indented ends it."""
+    removed = {line.strip() for line in file.removed()}  # the header is from the old file
+    parts = [lines.items()] if whole else [
+        [(0, "" if hunk.header in removed else hunk.header), *((line.new, line.text) for line in hunk.lines if line.new is not None)]
+        for hunk in file.hunks]
     found: set[int] = set()
-    for inside, part in parts:
-        marked = False  # the line above says `#[cfg(test)]`
+    for part in parts:
+        marked = inside = False
         for number, text in part:
-            if inside:
+            if text[:1].strip():
+                marked = marked or bool(_CFG_TEST.match(text))
+                inside = text.rstrip().endswith("{") and (marked or bool(_TESTS_MOD.match(text)))
+                marked = marked and bool(re.match(r"//|#\[.*\]\s*$", text))
+            elif inside:
                 found.add(number)
-                inside = not text.startswith("}")
-            elif _CFG_TEST.match(text):
-                inside, marked = text.rstrip().endswith("{") and not text[:1].isspace(), not text[:1].isspace()
-            elif marked and not text.lstrip().startswith(("#[", "//")):
-                inside, marked = _TEST_MOD.match(text) is not None, False
     return found
 
 

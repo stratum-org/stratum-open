@@ -2128,6 +2128,13 @@ def test_a_key_that_a_program_made_is_a_secret_in_a_rust_files_own_tests_too(val
     ("impl Client {", "#[cfg(not(test))]\n mod live {", [43]),
     ("impl Client {", '#[cfg(any(test, feature = "demo"))]\n mod demo {', [43]),  # built for more than the tests
     ("impl Client {", "#[cfg(test)]\n use super::fake;", [43]),  # only one import is for the tests
+    ("impl Client {", "#[cfg(test)]\n impl Client {", []),
+    ("impl Client {", "#[cfg(all(unix, test))]\n mod checks {", []),
+    ("impl Client {", "#[cfg(all(unix, not(test)))]\n mod live {", [43]),
+    # The module can have ended just above the hunk, or in it.
+    ("mod tests {", "#[inline]\n impl Client {", [43]),
+    ("mod tests {", "/// Signs in.\n #[inline(always)] impl Client {", [43]),
+    ("mod tests {", "}\n \n impl Client {", [44]),
 ])
 def test_an_edit_to_a_rust_file_says_whether_its_in_the_tests(header, attribute, expected):
     context = f" {attribute}\n" if attribute else ""
@@ -2135,6 +2142,22 @@ def test_an_edit_to_a_rust_file_says_whether_its_in_the_tests(header, attribute,
     text = (f"diff --git a/src/lib.rs b/src/lib.rs\n--- a/src/lib.rs\n+++ b/src/lib.rs\n@@ -40,{count} +40,{count + 1} @@ {header}\n"
             f"{context}     fn login() {{\n+        let password = \"hunter22\";\n")
     assert [f.line_start for f in run(text) if f.rule == "code/secret"] == expected
+
+
+def test_a_rust_module_that_isnt_the_tests_anymore_is_read_in_full():
+    text = ("diff --git a/src/lib.rs b/src/lib.rs\n--- a/src/lib.rs\n+++ b/src/lib.rs\n@@ -1,2 +1,2 @@\n-mod tests {\n+mod login {\n     use super::*;\n"
+            "@@ -40,1 +40,2 @@ mod tests {\n     fn login() {\n+        let password = \"hunter22\";\n")
+    assert [f.line_start for f in run(text) if f.rule == "code/secret"] == [41]
+
+
+@pytest.mark.parametrize("end", ["}", "    }", "    } }"])
+def test_code_below_a_rust_files_tests_is_read_in_full_however_they_end(end):
+    assert secrets("src/lib.rs", ["#[cfg(test)]", "mod tests {", '    const PASSWORD: &str = "hunter22";', end, 'pub const PASSWORD: &str = "hunter22";']) == [5]
+
+
+def test_a_rust_files_text_from_before_the_push_says_nothing_of_its_new_lines():
+    text = diff("src/lib.rs", ['    let password = "hunter22";'], start=3)
+    assert "code/secret" in rules(run(text, contents={"src/lib.rs": "#[cfg(test)]\nmod tests {\n    use super::*;\n}\n"}))
 
 
 @pytest.mark.parametrize("path", ["src/tests.rs", "src/net/http_test.rs", "shop/tests.py", "e2e/run.sh", "src/fake_camera.rs", "src/camera_mock.rs"])

@@ -210,15 +210,15 @@ _ENV_FILE = re.compile(
     r"|dev(?:el(?:opment)?|container)?)(?:[/._-]|$))"
     r"(?:.*/)?(?:[^/]*\.env(?:[._-][^/]*)?|\.envrc|(?:[^/]*\.)?(?:docker|container)file(?:[._-][^/]*)?)$"
 )
-# Left out: the names whose values a frontend's build puts in its pages, the keys that Stripe, Mapbox and PostHog give out
-# for a page to carry, and the key a new Django project starts with.
+# Left out: the names whose values a frontend's build puts in its pages, the values that start with `pk_` or `pk.`, as Stripe's
+# and Mapbox's keys for a page to carry do, and the key a new Django project starts with.
 # After `TOKEN= SHA=3f7a...` the token is empty: the value is the next name's.
 _UNQUOTED = re.compile(
     rf"""(?ix)
     (?:(?P<env>^\s*env\s+)|^\#+|(?<!\S))
     (?!\w*public_|vite_|react_app_|vue_app_|nuxt_env_|gatsby_|storybook_|mix_)
     {_NAME}(?:\s*=(?!\s+\w+=[^\s=])\s*|(?(env)\s+["']?|(?!)))
-    (?P<q>)(?P<value>(?!pk[._]|phc_|django-insecure-)[^\s"'`]+)(?(env)["']?)(?!\S)
+    (?P<q>)(?P<value>(?!pk[._]|django-insecure-)[^\s"'`]+)(?(env)["']?)(?!\S)
     """
 )
 # The words of a password, also with digits for letters (`P@ssw0rd`): they don't make the rest of it any harder to guess.
@@ -237,6 +237,10 @@ _PLACEHOLDER = re.compile(
     r"|^(?:#?\{|\\\()[$@]{0,2}[a-z_]++(?:(?:[?&]?\.|->)[a-z_]++\d{0,2}|\[[\w.:-]*\]|\([a-z_.]*\))*+(?:![rsa])?(?::\W{0,3}\d{0,3}\w?)?[})[]$"
     # A text kept elsewhere, in Home Assistant's `strings.json`.
     r"|^\[%key:[\w:]+%\]$"
+    # The pattern that a token has to match, and what's said when it doesn't.
+    r"|^\^?\[[^\]]+\](?:[+*]|\{[\d,]+\})\$?$|^invalid[_-][a-z_-]+$"
+    # The keys that Stripe, Mapbox and PostHog give out for a page to carry.
+    r"|^pk_live_|^pk\.eyJ|^phc_"
     # The address of an Ethereum token's contract.
     r"|^0x[\da-f]{40}$"
     # Keys for a developer's machine, the same for everybody: the first of the chain that Hardhat and Anvil run, and

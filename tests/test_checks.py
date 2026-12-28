@@ -78,6 +78,9 @@ def test_moving_a_file_out_of_a_protected_folder_counts():
     "password: str = 'p4ssw0rdLong'",
     'login(password="s3cr3tPa55")',
     'login(password="§$%&/()=?+")',
+    'CLICKUP_TOKEN = "pk_' + "61234567_K7QP2ZXW9MLR4TVBK7QP2ZXW9M" + '"',
+    'password = "[a-f]{8}!x9"',
+    'token = "invalid_9f8e' + '7d6c5b4a3210"',
     'SESSION_COOKIE_SECRET_KEY = "session_cookie_secret_key"',
     '"mysql-production-password": "mysql-production-password",',
     'JWT_SECRET_KEY = "this_is_a_jwt_secret_key"',
@@ -179,6 +182,13 @@ def test_docs_naming_the_private_key_format_are_not():
     "if password == 'hunter2hunter2':",
     'token_url = "https://example.org/oauth/token"',
     "tokenizer = 'bert-base-uncased-v2'",
+    'errors[CONF_ACCESS_TOKEN] = "invalid_access_token"',
+    'token = r"^[a-zA-Z0-9]{16,}$"',
+    'token = "[0-9a-f]{64}"',
+    # Keys for a page to carry.
+    'STRIPE_KEY_TOKEN = "pk_live_' + "k7Qp2ZxW9mLr4TvBk7Qp2ZxW9m" + '"',
+    'MAPBOX_TOKEN = "pk.' + "eyJ1Ijoia7Qp2ZxW9mLr4TvB" + '"',
+    'POSTHOG_API_KEY = "phc_' + "k7Qp2ZxW9mLr4TvBk7Qp2ZxW9m" + '"',
     # A text on a page.
     '"Password": "รหัสผ่าน",',
     '"InvalidPassword": "密码长度必须大于%1$s个字符。",',

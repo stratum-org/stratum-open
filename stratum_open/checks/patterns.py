@@ -229,12 +229,14 @@ _SWITCH = re.compile(r"(?<=[a-z])(?=[A-Z\d])|(?<=[A-Z])(?=\d)|(?<=\d)(?=[A-Za-z]
 # A line that was generated isn't read for them: telling its code from its text can take quadratic time.
 _BACKTICKS = JAVASCRIPT | {".go"}
 _PLACEHOLDER = re.compile(
-    r"(?i)change[_-]?me|example|dummy|test|sample|placeholder|your|fake|redacted|xxx|\*{3}|\.{3}|[<>]|\$\{|\{\{|%\(|%s|^\$"
+    r"(?i)change[_-]?me|example|dummy|test|sample|placeholder|your|fake|redacted|xxx|\*{3}|\.{3}|[<>]|\$\{|\{\{|%\(|%(?:\d\$)?s|^\$"
     # Made to be committed: a value that SOPS, dotenvx or Jasypt has encrypted, and the name of a secret in AWS.
     r"|^enc(?:rypted)?[\[(:]|^arn:"
     # A field that is filled in later: in a message (`Unexpected token: '{self.current}'`), a template, Ruby, PHP or Swift.
     # Of `'{token['kind']}'` the value ends at the inner quote.
     r"|^(?:#?\{|\\\()[$@]{0,2}[a-z_]++(?:(?:[?&]?\.|->)[a-z_]++\d{0,2}|\[[\w.:-]*\]|\([a-z_.]*\))*+(?:![rsa])?(?::\W{0,3}\d{0,3}\w?)?[})[]$"
+    # A text kept elsewhere, in Home Assistant's `strings.json`.
+    r"|^\[%key:[\w:]+%\]$"
     # The address of an Ethereum token's contract.
     r"|^0x[\da-f]{40}$"
     # Keys for a developer's machine, the same for everybody: the first of the chain that Hardhat and Anvil run, and
@@ -349,6 +351,8 @@ def _real_value(value: str) -> bool:
     if _PLACEHOLDER.search(value) or _ENV_LOOKUP.search(value) or len(set(value)) < 5:
         return False
     if _WORDY.fullmatch(value.strip("_")) and len(value.strip("_")) < 20:
+        return False
+    if re.search(r"[^\W_]", value) and not re.search(r"[a-zA-Z0-9]", value):  # a translation, in another script
         return False
     return not (value.startswith(("/", "./", "../", "~/")) or "://" in value)
 

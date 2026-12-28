@@ -77,6 +77,8 @@ def test_moving_a_file_out_of_a_protected_folder_counts():
     '"client_secret": "9f8e7d6c5b4a3210"',
     "password: str = 'p4ssw0rdLong'",
     'login(password="s3cr3tPa55")',
+    'login(password="§$%&/()=?+")',
+    'login(password="Пароль2024")',
     'API_KEY = "a8f3k2l9q0w8e7r6"  # TODO: read it from the environment, with os.getenv',
     "client = Client(environment='production', access_token='a8f3k2l9q0w8e7r6')",
     'os.environ["API_KEY"] = "a8f3k2l9q0w8e7r6"',
@@ -168,6 +170,10 @@ def test_docs_naming_the_private_key_format_are_not():
     "if password == 'hunter2hunter2':",
     'token_url = "https://example.org/oauth/token"',
     "tokenizer = 'bert-base-uncased-v2'",
+    # A text on a page.
+    '"Password": "รหัสผ่าน",',
+    '"InvalidPassword": "密码长度必须大于%1$s个字符。",',
+    '"invalid_api_key": "[%key:common::config_flow::error::invalid_api_key%]",',
 ])
 def test_placeholders_and_lookups_are_not_secrets(line):
     assert "code/secret" not in rules(run(diff("app/config.py", [line])))

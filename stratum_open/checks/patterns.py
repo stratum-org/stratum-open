@@ -231,6 +231,9 @@ _PLACEHOLDER = re.compile(
     r"(?i)change[_-]?me|example|dummy|test|sample|placeholder|your|fake|redacted|xxx|\*{3}|\.{3}|[<>]|\$\{|\{\{|%\(|%s|^\$"
     # Made to be committed: a value that SOPS, dotenvx or Jasypt has encrypted, and the name of a secret in AWS.
     r"|^enc(?:rypted)?[\[(:]|^arn:"
+    # A field that is filled in later: in a message (`Unexpected token: '{self.current}'`), a template, Ruby, PHP or Swift.
+    # Of `'{token['kind']}'` the value ends at the inner quote.
+    r"|^(?:#?\{|\\\()[$@]{0,2}[a-z_]++(?:(?:[?&]?\.|->)[a-z_]++\d{0,2}|\[[\w.:-]*\]|\([a-z_.]*\))*+(?:![rsa])?(?::\W{0,3}\d{0,3}\w?)?[})[]$"
     # The address of an Ethereum token's contract.
     r"|^0x[\da-f]{40}$"
     # Keys for a developer's machine, the same for everybody: the first of the chain that Hardhat and Anvil run, and

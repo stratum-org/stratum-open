@@ -190,6 +190,17 @@ def test_placeholders_and_lookups_are_not_secrets(line):
     ("a.php", '$token = "{$user}:{$hash}";'),
     ("a.php", '$token = "Bearer:$userToken";'),
     ("a.kt", 'val token = "Bearer:$userToken"'),
+    # A message about a token.
+    ("a.py", "raise SyntaxError(f\"Unexpected token: '{self.current}'\")"),
+    ("a.py", "raise SyntaxError(f\"Unexpected token: '{self.tokens[0]!r}'\")"),
+    ("a.py", "raise SyntaxError(f\"Unexpected token: '{self.peek().value:>10}'\")"),
+    ("a.py", "raise SyntaxError(f\"Unexpected token: '{self.token['value']}'\")"),
+    ("a.rb", "raise \"Unexpected token: '#{tok.inspect}'\""),
+    ("a.rb", "raise \"Unexpected token: '#{@tokens[i]&.value}'\""),
+    ("a.rs", "panic!(\"unexpected token: '{token_kind}'\")"),
+    ("a.php", "throw new ParseError(\"Unexpected token: '{$this->token}'\");"),
+    ("a.swift", "fatalError(\"Unexpected token: '\\(token.kind)'\")"),
+    ("a.ts", "access_token: '{inputs.oauth.access_token}',"),  # a template's field
 ])
 def test_a_string_that_only_joins_variables_is_not_a_secret(path, line):
     assert "code/secret" not in rules(run(diff(path, [line])))
@@ -213,6 +224,9 @@ def test_a_string_that_only_joins_variables_is_not_a_secret(path, line):
     ("a.sh", 'TOKEN="u$USER:a8f3k2l9q0w8e7r6"'),
     ("a.swift", 'let token = "\\(user):a8f3k2l9q0w8e7r6"'),
     ("a.php", '$token = "{$user}:a8f3k2l9q0w8e7r6";'),
+    ("a.py", 'token = "{a8f3k2l9q0w8e7r6}"'),
+    ("a.py", 'password = "{Kq!vR#p' + 'LmZ-xW}"'),
+    ("a.py", "raise SyntaxError(f\"Unexpected token: 'a8f3k2l9q0w8e7r6'\")"),
 ])
 def test_a_password_that_only_looks_joined_or_is_next_to_a_variable_is_a_secret(path, line):
     only(run(diff(path, [line])), "code/secret")

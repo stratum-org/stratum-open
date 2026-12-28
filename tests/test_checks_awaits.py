@@ -1,3 +1,6 @@
+import sys
+import time
+
 import pytest
 
 from stratum_open.checks import awaits, run_checks
@@ -197,6 +200,8 @@ def edited(old, new, header="async def run(self):"):
     ["    return await s.store((w or {})['a']).get(x)"],
     ["    return await s.store(", "        w,  # the store's :)", "    ).get(x)"],
     ["    return (await s.store(w)", "        .get(x))"],
+    ["    return await s.store(rb'\\')', w) \\", "        .get(x)"],
+    pytest.param(["    return await s.store(f\"{w[\")\"]}\").get(x)"], marks=pytest.mark.skipif(sys.version_info < (3, 12), reason="new in Python 3.12")),
     ["    async for x in await s.store(w).list():", "        pass"],
 ])
 def test_a_call_the_removed_line_only_starts_from_isnt_awaited(old):
@@ -214,6 +219,8 @@ def test_a_call_the_removed_line_only_starts_from_isnt_awaited(old):
     ["    await s.store(')', w)  # .get(x)"],
     ["    await s.store(", "        w,", "    )", "    (a or b).get(x)"],
     ["    await s.store(a).get(x)", "    await s.store(w)"],
+    ["    x = await s.store(w) if w else (y)"],
+    ["    x = await s.store(w) or [y]"],
 ])
 def test_a_call_the_removed_line_awaited_whole_still_counts(old):
     new = ["    store = s.store(w)"]
@@ -230,6 +237,35 @@ def test_a_removed_await_can_end_on_a_line_the_pr_keeps():
         ]) + "\n")
     assert [f.line_start for f in awaits.check(diff(")"))] == [2]
     assert awaits.check(diff(").get(y)")) == []
+
+
+def test_a_removed_await_can_end_below_its_hunk():
+    """The file's text says how the call goes on there. Without it, the await still counts."""
+    files = parse_diff("""\
+diff --git a/app.py b/app.py
+--- a/app.py
++++ b/app.py
+@@ -2,4 +2,4 @@ async def run(self):
+-    x = await s.store(
++    x = s.store(
+         a,
+         b,
+         c,
+@@ -9 +9 @@
+-    return y
++    return x
+""")
+    for end, expected in ((")", [2]), (").get(y)", [])):
+        text = f"async def run(self):\n    x = s.store(\n        a,\n        b,\n        c,\n        d,\n    {end}\n\n    return x\n"
+        assert [f.line_start for f in awaits.check(files, {"app.py": text})] == expected
+    assert [f.line_start for f in awaits.check(files)] == [2]
+
+
+def test_thousands_of_removed_awaits_that_never_end_are_read_quickly():
+    files = edited([f"    await s.store{i}(" for i in range(20_000)], ["    s.store1(w)"])
+    started = time.monotonic()
+    assert [f.line_start for f in awaits.check(files, {"app.py": "async def run(self):\n    s.store1(w)\n"})] == [2]
+    assert time.monotonic() - started < 20  # about 1 s; reading each of them to the end takes minutes
 
 
 def test_unparseable_files_and_other_languages_are_skipped():

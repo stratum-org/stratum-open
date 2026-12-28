@@ -23,7 +23,10 @@ read, so less is caught.
 from __future__ import annotations
 
 import ast
+import io
 import re
+import tokenize
+from collections.abc import Iterator
 
 from stratum_open.checks.common import extension
 from stratum_open.diff import FileDiff, Hunk
@@ -32,10 +35,6 @@ from stratum_open.findings import Finding
 RULE = "code/missing-await"
 _AWAITED = re.compile(r"\bawait\s+([A-Za-z_][\w.]*)\s*\(")
 _AWAITED_LOOP = re.compile(r"^[ \t]*async\s+for\s.*\sin[\s(]+await\s+([A-Za-z_][\w.]*)\s*\(", re.MULTILINE)
-# The brackets of a call, and the strings and comments that can have others in them.
-_CALL_TOKENS = re.compile(r'''"""(?:[^\\]|\\.)*?"""|\'{3}(?:[^\\]|\\.)*?\'{3}|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\#[^\n]*|[()\[\]{}]''', re.DOTALL)
-# What makes a call the start of a longer expression: `f().x`, on the next line too, `f()(y)` and `f()[0]`.
-_GOES_ON = re.compile(r"(?:\s|\\\n|\#[^\n]*\n)*\.|[ \t]*[(\[]")
 _ASYNC_DEF = re.compile(r"^\s*async\s+def\s")
 
 
@@ -48,18 +47,18 @@ def check(files: list[FileDiff], contents: dict[str, str] | None = None, failed:
         added = {number for number, _ in file.added()}
         if not added:
             continue
-        # The names each hunk's removed lines awaited.
-        removed = [(hunk, _removed_awaits(hunk)) for hunk in file.hunks]
         text = (contents or {}).get(file.path)
+        olds = [io.StringIO(old) for old in _old_texts(file, text)]
+        # The names each hunk's removed lines awaited.
+        removed = [(hunk, _removed_awaits(hunk, old)) for hunk, old in zip(file.hunks, olds)]
         tree = _parse(text) if text is not None else None
         if tree is not None:
             # Each with a new-file line from its hunk, to place it in a class.
             # The names an `async for` loops over as `await f()`, in the file or in a hunk's old lines.
             loops = {name for node in ast.walk(tree) if isinstance(node, ast.AsyncFor) or getattr(node, "is_async", 0) for name in _awaits(node.iter)}
-            for hunk in file.hunks:
-                old = "\n".join(line.text for line in hunk.lines if line.kind != "+")
-                loops.update(m.group(1) for m in _AWAITED_LOOP.finditer(old) if _is_whole(old, m.end()))
-            hits = _from_tree(tree, added, [(_anchor(hunk), name) for hunk, names in removed for name in names], loops)
+            for old in olds:
+                loops.update(m.group(1) for m in _AWAITED_LOOP.finditer(old.getvalue()) if _is_whole(old, m.end()))
+            hits = _from_tree(tree, added, [(at, name) for hunk, names in removed for at in [_anchor(hunk)] for name in names], loops)
         else:
             hits = _from_lines(removed, added)
             if failed is not None and touches_async(file):
@@ -100,30 +99,48 @@ def _awaits(node: ast.AST) -> set[str]:
             for name in [_name(n.value.func)] if name}
 
 
-def _removed_awaits(hunk: Hunk) -> set[str]:
-    """The names a hunk's removed lines await a call of. The call can end on a line below that the PR keeps."""
-    old = [line for line in hunk.lines if line.kind != "+"]
-    names = set()
-    for at, line in enumerate(old):
-        for match in _AWAITED.finditer(line.text) if line.kind == "-" else ():
-            if match.group(1) not in names and _is_whole("\n".join([line.text, *(below.text for below in old[at + 1:])]), match.end()):
-                names.add(match.group(1))
+def _old_texts(file: FileDiff, text: str | None) -> Iterator[str]:
+    """Each hunk's old lines. With the file's text at hand, the lines from there to the next hunk too: a call can end below its hunk."""
+    lines = text.split("\n") if text is not None else []
+    ends = [hunk.new_start - 1 for hunk in file.hunks[1:]]
+    for hunk, end in zip(file.hunks, [*ends, None]):
+        start = max([hunk.new_start, *(line.new for line in hunk.lines if line.new)])
+        yield "\n".join([line.text for line in hunk.lines if line.kind != "+"] + lines[start:end])
+
+
+def _removed_awaits(hunk: Hunk, old: io.StringIO) -> set[str]:
+    """The names a hunk's removed lines await a call of. `old`: its text from `_old_texts`."""
+    names, start = set(), 0
+    for line in hunk.lines:
+        if line.kind == "-":
+            names.update(m.group(1) for m in _AWAITED.finditer(line.text) if _is_whole(old, start + m.end()))
+        if line.kind != "+":
+            start += len(line.text) + 1
     return names
 
 
-def _is_whole(text: str, at: int) -> bool:
+def _is_whole(text: io.StringIO, at: int) -> bool:
     """Whether the call whose `(` ends at `at` is all that's awaited. In
-    `await store(x).get(y)` it isn't: `store()` is called without one. Nor is
-    it known to be when the text stops before the call does."""
-    depth = 1
-    for token in _CALL_TOKENS.finditer(text, at):
-        if token[0] in ("(", "[", "{"):
-            depth += 1
-        elif token[0] in (")", "]", "}"):
-            depth -= 1
-            if not depth:
-                return not _GOES_ON.match(text, token.end())
-    return False
+    `await store(x).get(y)` it isn't: `store()` is called without one. A call
+    that the text doesn't show the end of may be, so it counts."""
+    text.seek(at - 1)
+    depth, closed, below = 0, False, False
+    try:
+        for token in tokenize.generate_tokens(text.readline):
+            if closed:
+                if token.type not in (tokenize.COMMENT, tokenize.NL, tokenize.NEWLINE, tokenize.INDENT, tokenize.DEDENT):
+                    return token.string != "." and (below or token.string not in ("(", "["))
+                below = True  # inside brackets a `.` still goes on with the call here, and a `(` is a new line's own
+            elif token.type == tokenize.OP and token.string in ("(", "[", "{"):
+                depth += 1
+                if depth > 10:  # not a call anyone wrote, and thousands of them, each read to the end, would take minutes
+                    break
+            elif token.type == tokenize.OP and token.string in (")", "]", "}"):
+                depth -= 1
+                closed = not depth
+    except (tokenize.TokenError, SyntaxError, ValueError):  # the text stops before the call does, or isn't Python
+        pass
+    return True
 
 
 def _anchor(hunk) -> int:

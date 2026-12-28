@@ -2167,7 +2167,7 @@ def test_a_made_up_password_in_a_test_by_another_name_is_not_a_secret(path):
         assert secrets(path, [f'password = "{value}"']) == [1]
 
 
-@pytest.mark.parametrize("path", ["src/latest.rs", "src/contests.py", "src/attest.rs", "src/protests/run.py", "src/fakes.rs"])
+@pytest.mark.parametrize("path", ["src/latest.rs", "src/contests.py", "src/attest.rs", "src/protests/run.py", "src/fakes.rs", "src/fake_news.py", "mock_exam.ts"])
 def test_a_path_that_only_looks_like_a_test_is_read_in_full(path):
     assert secrets(path, ['password = "hunter22"']) == [1]
 

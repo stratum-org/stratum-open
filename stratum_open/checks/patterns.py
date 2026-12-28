@@ -150,7 +150,7 @@ _TOKENS = (
     ("an AWS access key", re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")),
     ("an API key", re.compile(r"(?<![\w-])sk-[A-Za-z0-9_-]{20,}")),
     ("a Stripe key", re.compile(r"\b[rs]k_live_[A-Za-z0-9]{20,}")),
-    ("a Slack token", re.compile(r"\b(?:xox[abprs]-[A-Za-z0-9-]{10,}|xoxe-\d[A-Za-z0-9-]{50,}|xapp-\d-(?:[A-Z0-9]+-\d+-)?[A-Za-z0-9]{64})")),
+    ("a Slack token", re.compile(r"\b(?:xox[abprs]-(?=[a-z-]{0,9}[A-Z0-9])[A-Za-z0-9-]{10,}|xoxe-\d[A-Za-z0-9-]{50,}|xapp-\d-(?:[A-Z0-9]+-\d+-)?[A-Za-z0-9]{64})")),
     ("a Google API key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}")),
     ("an npm token", re.compile(r"\bnpm_[A-Za-z0-9]{36}\b")),
     ("a PyPI token", re.compile(r"\bpypi-AgEIcHlwaS5vcmc[A-Za-z0-9_-]{50,}")),
@@ -158,8 +158,9 @@ _TOKENS = (
     # https://github.com/gitleaks/gitleaks). Docker Hub's lengths are from betterleaks (MIT), its successor,
     # and the rest from the providers: benchmark/results/2026-12-22-provider-tokens/notes.md says which.
     # A URL's slug or a class name can start with `gldt-`, and a method call or a host name with `hvs.`.
-    # So a short GitLab token needs a capital near its start, and a short Vault token a digit. Apple's
-    # HomeKit methods start with `hf_`, so a Hugging Face token needs two capitals together.
+    # So a short GitLab token needs a capital near its start, a short Vault token a digit, and a Slack token one
+    # or the other, since tests are full of `xoxb-valid-token`. Apple's HomeKit methods start with `hf_`, so a
+    # Hugging Face token needs two capitals together.
     # Left out, with others the notes name: GitLab's job token (`glcbt-`) stops working when its job ends, and
     # Glimt is a football club, with match pages whose slugs look like an incoming mail token (`glimt-`).
     ("a GitLab token", re.compile(r"\bgl(?:agent|dt|ffct|ft|pat|ptt|rtr?|soat)-(?=[a-z0-9_-]{0,19}[A-Z])[A-Za-z0-9_-]{20,}")),

@@ -414,6 +414,7 @@ def test_a_providers_token_is_a_secret_by_its_shape(kind, token):
     "from vision import hf_token_classification_pipeline_for_images",
     "- (void)hf_" + "setHomeHasOnboardedApplicationData;",
     "SLACK_REFRESH=xoxe-self-hosted-refresh",
+    'client = WebClient("xoxb-valid-token")',
     "hvs.convert_to_normalized_floats(image)",
     "hvs.ConvertToNormalizedFloats(image)",
     "hvs.convert_rgb2hsv_normalized_floats(image)",

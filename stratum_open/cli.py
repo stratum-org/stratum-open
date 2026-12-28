@@ -703,7 +703,7 @@ def _serve(args) -> int:
                 timer.cancel()
 
     server = make_server(args.host, args.port, from_env(), server_class=Threaded)
-    print(f"Stratum App listening on http://{args.host}:{args.port}/webhook")
+    print(f"Stratum App listening on http://{args.host}:{args.port}/webhook", flush=True)
     server.serve_forever()
     return 0
 

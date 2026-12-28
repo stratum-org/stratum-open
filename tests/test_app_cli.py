@@ -121,6 +121,17 @@ def test_uninstalling_deletes_the_repos_rows_and_clone(server, tmp_path):
     assert not os.path.exists(clone)
 
 
+def test_the_default_log_flushes_each_line(tmp_path, monkeypatch):
+    """In a container stdout is buffered, so an unflushed log line can sit unseen
+    in `docker logs` for days and be lost when the container stops."""
+    monkeypatch.setattr("threading.Thread.start", lambda self: None)  # no workers in tests
+    out = io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(out))
+    server = Server(Auth(), "s3cret", SQLiteStorage(str(tmp_path / "s.db")), str(tmp_path / "repos"), env={})
+    server.log("hello")
+    assert out.getvalue() == b"hello\n"
+
+
 # ── CLI ──────────────────────────────────────────────────────────────────
 
 

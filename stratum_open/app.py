@@ -16,6 +16,7 @@ Settings, all from the environment:
 from __future__ import annotations
 
 import base64
+import functools
 import glob
 import hashlib
 import hmac
@@ -118,7 +119,8 @@ class AppAuth:
 class Server:
     def __init__(
         self, auth: AppAuth, secret: str, storage: Storage, workdir: str, *,
-        env: Mapping[str, str] = os.environ, workers: int = 2, log: Callable[[str], None] = print,
+        env: Mapping[str, str] = os.environ, workers: int = 2,
+        log: Callable[[str], None] = functools.partial(print, flush=True),  # unbuffered, so `docker logs` sees each line
     ):
         self.auth, self.secret, self.storage, self.workdir, self.env, self.log = auth, secret.encode(), storage, workdir, env, log
         self._queue: queue.Queue[tuple] = queue.Queue()

@@ -19,7 +19,9 @@ The file is evidence the other way too, and then nothing is said: the callee
 is already called on its own on a line the PR leaves alone, or more than half
 as often as it's awaited (`app.register()` can be awaited and needn't be); or
 this call hands over a callback and the awaited ones don't (`app.listen(port,
-done)` beside `await app.listen(port)`).
+done)` beside `await app.listen(port)`). React's `act(() => { ... })` is left
+alone too: it's done when it returns, unless what it runs is `async` or returns
+something.
 
 A name means what it's bound to. `this.save` counts only within its class or
 object literal, a bare name that is a parameter or a local (`next`, `done`)
@@ -125,7 +127,7 @@ def check(files: list[FileDiff], contents: dict[str, str] | None = None, failed:
         seen = _read(root)
         whys: dict[tuple[Any, ...], str | None] = {}  # one answer for all the calls of a callee
         hits = {}
-        for call in (call for calls in seen.calls.values() for call in calls if call.line in added):
+        for call in (call for calls in seen.calls.values() for call in calls if call.line in added and not call.done):
             key = (call.name, call.scope, call.callback)
             if key not in whys:
                 whys[key] = _evidence(call, seen, removed, added)
@@ -178,6 +180,7 @@ class _Call:
     callback: bool  # its last argument is a callback
     owner: int | None  # the class body or object literal `this` belongs to, when that's known
     function: _Function | None
+    done: bool = False  # React's `act`, given a function that isn't async and returns nothing
 
     @functools.cached_property  # read only once every function's names are known
     def scope(self) -> _Function | int | None:
@@ -279,6 +282,14 @@ def _takes_callback(call: Any) -> bool:
     return given[-1].type in ("arrow_function", "function_expression", "function") or (given[-1].type == "identifier" and _text(given[-1]) in _CALLBACKS)
 
 
+def _done(name: str, call: Any) -> bool:
+    given = call.child_by_field_name("arguments").named_children
+    if name not in ("act", "React.act") or len(given) != 1 or given[0].type not in _FUNCTIONS or _is_async(given[0]):
+        return False
+    body = given[0].child_by_field_name("body")
+    return body.type == "statement_block" and "return" not in _text(body)
+
+
 def _bound(pattern: Any) -> Iterator[str]:
     """The names a parameter list or a declaration's left side binds."""
     stack = [pattern]
@@ -372,7 +383,7 @@ def _read(root: Any) -> _Seen:
             call = node.named_children[0] if node.named_child_count else None
             name = _callee(call)
             if name:
-                seen.calls.setdefault(name, []).append(_Call(name, _line(call), _takes_callback(call), owner, function))
+                seen.calls.setdefault(name, []).append(_Call(name, _line(call), _takes_callback(call), owner, function, _done(name, call)))
         stack.extend((child, function, owner) for child in node.children)
     for target, value in assigned:  # placed last, once every function's names are known
         seen.declare(target.scope, target.name, value, target.line)

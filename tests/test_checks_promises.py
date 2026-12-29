@@ -299,6 +299,21 @@ test("suite", async (t) => {
   t.test("second", async () => {});
 });
 """) == [(3, "`t.test()` isn't awaited")]
+    # Given a function that isn't async, React's `act` is done when it returns.
+    assert flagged("""
+it("saves", async () => {
+  await act(async () => { await save(); });
+  act(() => { button.click(); });
+});
+""") == []
+    for call in ("act(() => save())", "act(() => { return save(); })", "db.transaction(() => { save(); })"):
+        assert flagged("""
+it("saves", async () => {
+  await act(async () => { await save(); });
+  await db.transaction(async () => { await save(); });
+  %s;
+});
+""" % call) == [(4, f"`{call.split('(')[0]}()` isn't awaited")], call
 
 
 @needs_parser

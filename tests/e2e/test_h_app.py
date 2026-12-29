@@ -634,15 +634,25 @@ def test_a_token_github_doesnt_renew_is_used_until_it_runs_out(fake_github, monk
         raise requests.ConnectionError("no route")
 
     monkeypatch.setattr(time, "time", lambda: clock() + 56 * 60)
-    fake_github.fail("POST", r"/app/installations/1/access_tokens", 502)
+    monkeypatch.setattr(time, "sleep", lambda seconds: None)
+    fake_github.fail("POST", r"/app/installations/1/access_tokens", 502, times=3)  # the client's three tries
     assert auth.token(1) == first
     with monkeypatch.context() as patch:
-        patch.setattr(auth.session, "post", offline)
+        patch.setattr(requests.Session, "request", offline)
         assert auth.token(1) == first
         patch.setattr(time, "time", lambda: clock() + 61 * 60)
         with pytest.raises(requests.ConnectionError):  # it has run out by now
             auth.token(1)
     assert auth.token(1) == "ghs_the_next_token"  # each call tries again
+
+
+def test_one_502_on_what_the_app_asks_as_itself_costs_no_job(fake_github, monkeypatch):
+    monkeypatch.setattr(time, "sleep", lambda seconds: None)
+    auth = AppAuth("1", _private_key(), api=fake_github.url)
+    fake_github.fail("POST", r"/app/installations/1/access_tokens", 502)
+    assert auth.token(1) == fake_github.token
+    fake_github.fail("GET", "^/app$", 502)
+    assert auth.bot_login() == "stratum[bot]"
 
 
 @pytest.mark.parametrize("operators, sent", [(True, "Bearer the-operators-key"), (False, None)])

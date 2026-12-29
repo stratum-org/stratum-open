@@ -59,7 +59,8 @@ _ASKS = re.compile(r"is_?(?:coroutine_?function|async_?(?:function|callable))$")
 _STARTS = ("create_task", "ensure_future", "async_create_task")  # the last is Home Assistant's
 # Those that are surely no coroutines themselves, as a to-do app's `repo.create_task(title)` can be.
 _STARTED = rf"(?:\basyncio|loop(?:\(\))?|\btg|\bhass)\.(?:{'|'.join(_STARTS)})"
-_OF_A_TASK = {"add_done_callback", "cancel", "cancelled", "done", "exception", "result"}
+_OF_A_TASK = {"add_done_callback", "cancel", "cancelled", "done"}
+_SAYS_TASK = re.compile(r"(?i)task|future")
 _STATEMENT = re.compile(r"\s*(?:return\s+|[\w.]+(?:\s*,\s*[\w.]+)*\s*=\s*)?([A-Za-z_][\w.]*)\s*\(")
 # A line, after the one it's in, that ends where what's to be run goes: `await asyncio.gather(`, or that and then `*(`.
 _RUNS_NEXT = re.compile(rf"(?:(?<![\w.])(?:asyncio\.)?(?:gather|shield)|\bawait\s+(?:asyncio\.)?wait_for|{_STARTED})\(\s*(?:\*[(\[])?$")
@@ -306,10 +307,13 @@ def _in_async(func: ast.AsyncFunctionDef, added: set[int], awaited: set[str], lo
     # A name handed to an awaited call is taken to be awaited by it: `await with_retries(coro)`.
     awaited_names = run_names | {arg.id for n in nodes if isinstance(n, ast.Await) and isinstance(n.value, ast.Call)
                                  for arg in n.value.args + [k.value for k in n.value.keywords] if isinstance(arg, ast.Name)}
-    # What's used as a task, not as what it gives: `task.cancel()`, `tasks.add(task)`, `asyncio.wait({task})`, `tasks[task]`.
-    tasks = {n.value.id for n in nodes if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.attr in _OF_A_TASK}
-    tasks |= {part.id for n in given if getattr(n.func, "attr", "") in ("add", "append", "wait") for part in ast.walk(n.args[0]) if isinstance(part, ast.Name)}
-    tasks |= {n.slice.id for n in nodes if isinstance(n, ast.Subscript) and isinstance(n.slice, ast.Name)}
+    # The names of what's used as a task, not as what it gives: `job.cancel()`, `asyncio.wait({job})`, `tasks.add(job)`, `tasks[job]`.
+    waited = {n.args[0] for n in given if _name(n.func) == "asyncio.wait"}
+    tasks = {part.id for arg in waited for part in (arg, *getattr(arg, "elts", ())) if isinstance(part, ast.Name)}
+    tasks |= {n.func.value.id for n in nodes if isinstance(n, ast.Call) and getattr(n.func, "attr", "") in _OF_A_TASK and isinstance(n.func.value, ast.Name)}
+    kept = [(n.func.value, n.args[0]) for n in given if getattr(n.func, "attr", "") in ("add", "append")]
+    kept += [(n.value, n.slice) for n in nodes if isinstance(n, ast.Subscript)]
+    tasks |= {part.id for where, part in kept if isinstance(part, ast.Name) and _SAYS_TASK.search(f"{_name(where)} {part.id}")}
     hits: list[ast.Call] = []
     for call in calls:
         name = _name(call.func, _LINKS)
@@ -335,10 +339,13 @@ def _in_async(func: ast.AsyncFunctionDef, added: set[int], awaited: set[str], lo
         parent = parents.get(call)
         if isinstance(parent, (ast.Call, ast.keyword, ast.Yield, ast.YieldFrom, ast.Starred)):
             continue  # handed to something that takes a coroutine
-        if re.search(f"{_STARTED}$", name) and (
-                isinstance(parent, (ast.Expr, ast.Attribute, ast.DictComp, ast.SetComp)) or isinstance(parent, (ast.Assign, ast.AnnAssign))
-                and all(t.id in tasks if isinstance(t, ast.Name) else not isinstance(t, ast.Tuple) for t in _targets(parent))):
-            continue
+        if re.search(f"{_STARTED}$", name):
+            put = parents.get(parent) if isinstance(parent, ast.SetComp) else parent
+            if (isinstance(parent, ast.Expr) or getattr(parent, "attr", "") in _OF_A_TASK or parent in waited
+                    or isinstance(parent, ast.DictComp) and call is parent.key
+                    or isinstance(put, (ast.Assign, ast.AnnAssign)) and all(
+                        t.id in tasks if isinstance(t, ast.Name) else _SAYS_TASK.search(_name(t, _LINKS) or "") for t in _targets(put))):
+                continue
         if isinstance(parent, ast.withitem) and isinstance(parents.get(parent), ast.AsyncWith):
             continue  # `async with pool.acquire() as conn:` awaits the context manager's __aenter__
         if isinstance(parent, ast.AsyncFor) and call is parent.iter and name not in loops:

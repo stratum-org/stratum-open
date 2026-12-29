@@ -213,6 +213,12 @@ async def run(asyncio, repo):
     (["await asyncio.wait({asyncio.create_task(load(n)): n for n in names})"], []),
     (["rows = asyncio.create_task(load())", "return len(rows)"], [4]),
     (["return asyncio.create_task(load())"], [4]),
+    (["pending = {asyncio.create_task(load(n)) for n in names}", "await asyncio.wait(pending)"], []),
+    (["self.rows = asyncio.create_task(load())", "return len(self.rows)"], [4]),
+    (["row = asyncio.create_task(load())", "tasks.append(row.id)"], [4]),
+    (["key = asyncio.create_task(load())", "return names[key]"], [4]),
+    (["return asyncio.create_task(load()).rows"], [4]),
+    (["rows = {n: asyncio.create_task(load(n)) for n in names}", "return rows"], [4]),
 ])
 def test_a_task_that_is_kept_as_one_needs_no_await(lines, expected):
     body = "".join(f"    {line}\n" for line in lines)

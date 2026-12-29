@@ -291,6 +291,8 @@ def test_placeholders_and_lookups_are_not_secrets(line):
     ("a.py", "raise SyntaxError(f\"Unexpected token: '{self.peek().value:>10}'\")"),
     ("a.py", "raise SyntaxError(f\"Unexpected token: '{self.token['value']}'\")"),
     ("a.rb", "raise \"Unexpected token: '#{tok.inspect}'\""),
+    ("a.rb", "warn(\"unexpected token: '#{tk2.inspect}'\")"),
+    ("a.py", "raise SyntaxError(f\"Unexpected token: '{t1.value}'\")"),
     ("a.rb", "raise \"Unexpected token: '#{@tokens[i]&.value}'\""),
     ("a.rs", "panic!(\"unexpected token: '{token_kind}'\")"),
     ("a.php", "throw new ParseError(\"Unexpected token: '{$this->token}'\");"),
@@ -325,6 +327,7 @@ def test_a_string_that_only_joins_variables_is_not_a_secret(path, line):
     ("a.py", 'token = "{a8f3k2l9q0w8e7r6}"'),
     ("a.py", 'password = "{Kq!vR#p' + 'LmZ-xW}"'),
     ("a.py", "raise SyntaxError(f\"Unexpected token: 'a8f3k2l9q0w8e7r6'\")"),
+    ("a.py", 'password = "{hunter22}"'),
 ])
 def test_a_password_that_only_looks_joined_or_is_next_to_a_variable_is_a_secret(path, line):
     only(run(diff(path, [line])), "code/secret")

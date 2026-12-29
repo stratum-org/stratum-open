@@ -234,7 +234,7 @@ _PLACEHOLDER = re.compile(
     r"|^enc(?:rypted)?[\[(:]|^arn:"
     # A field that is filled in later: in a message (`Unexpected token: '{self.current}'`), a template, Ruby, PHP or Swift.
     # Of `'{token['kind']}'` the value ends at the inner quote.
-    r"|^(?:#?\{|\\\()[$@]{0,2}[a-z_]++(?:(?:[?&]?\.|->)[a-z_]++\d{0,2}|\[[\w.:-]*\]|\([a-z_.]*\))*+(?:![rsa])?(?::\W{0,3}\d{0,3}\w?)?[})[]$"
+    r"|^(?:#?\{|\\\()[$@]{0,2}[a-z_]++(?:\d{1,2}(?=[?&]?\.))?(?:(?:[?&]?\.|->)[a-z_]++\d{0,2}|\[[\w.:-]*\]|\([a-z_.]*\))*+(?:![rsa])?(?::\W{0,3}\d{0,3}\w?)?[})[]$"
     # A text kept elsewhere, in Home Assistant's `strings.json`, and one in a script that's written without spaces
     # (Thai, Khmer, Chinese, Japanese) or often is (Korean): it can have a digit in it, but no run that could be a key.
     r"|^\[%key:[\w:]+%\]$|^(?!.*[!-~]{6}).*[\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff\u3001-\u30ff\u3400-\u9fff\uac00-\ud7a3\uff01-\uff60]"

@@ -370,10 +370,13 @@ def _names_itself(name: str, value: str) -> bool:
     """Whether the value for a token or an API key only says its name again, or is a setting's path that ends in it
     (`"web.search.brave_api_key"` for `BRAVE_API_KEY`): in code it's what the key is looked up by. In a file of settings it
     can be the token itself. So can a password, or a secret that signs things, anywhere, and then anyone can guess it. But for
-    `clientSecret`, `"GOOGLE_ADS_CLIENT_SECRET"` is the environment variable that has it."""
+    `clientSecret`, `"GOOGLE_ADS_CLIENT_SECRET"` is the environment variable that has it, and for `resetPassword`,
+    `"auth/reset-password/:token"` is a page's address."""
     variable = not name.isupper() and re.fullmatch(r"_*(?!(?:MY|SUPER|THE|THIS)_)[A-Z]+(?:_[A-Z]+){2,}", value)
+    address = re.fullmatch(r"(?:(?:v\d|:?[a-z]+(?:[_-][a-z]+)*)(?:/|$)){2,}", value)
     name, words = (re.sub(r"[_.]", "", text).lower() for text in (name, value))
-    if variable and name not in ("password", "passwd", "secret") and words.endswith(name):
+    if name not in ("password", "passwd", "secret") and (
+            variable and words.endswith(name) or address and name in words.replace("-", "").split("/")):
         return True
     return name.endswith(("token", "apikey", "accesskey")) and (
         name.endswith(words) or "." in value and bool(_WORDY.fullmatch(value)) and words.endswith(name))

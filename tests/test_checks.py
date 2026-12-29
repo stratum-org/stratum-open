@@ -119,6 +119,8 @@ def test_secrets_are_critical(line):
     ("application.yml", 'password: "file:9f8e7d6c5b4a3210"'),
     ("a.ts", "const password = local ? 'password' : '9f8e7d6c5b4a3210';"),
     ("docker-compose.yml", 'internal_password: "THE_INTERNAL_SERVICE_PASSWORD"'),
+    ("a.ts", "const secret = 'k7qp2zxw9mlr4/bk7qp2zxw9mlr4';"),
+    ("a.ts", "const password = 'correct-horse/battery-staple';"),
     ("a.vue", '<user-form password="9f8e7d6c5b4a3210" />'),
     ("a.vue", "login({ user, password: '9f8e7d6c5b4a3210' })"),
     ("a.py", 'password = "默认密码：9f8e7d6c5b4a3210。"'),
@@ -160,6 +162,9 @@ def test_a_secret_is_found_in_each_languages_own_declaration(path, line):
     ("a.go", 'const certificatePassword = "AZURE_CLIENT_CERTIFICATE_PASSWORD"'),
     ("a.ts", "'sasl.password': 'KAFKA_WAREHOUSE_PRODUCER_SASL_PASSWORD',"),
     ("a.ts", "clientSecret: '__PROVIDER_GOOGLE_ADS_APP_CLIENT_SECRET',"),
+    # A page's address.
+    ("a.ts", "GUEST_TOKEN: 'api/v1/security/guest_token/',"),
+    ("a.ts", "resetPassword: 'auth/reset-password/:token',"),
     # Where the secret is kept, and OAuth's name for a kind of token.
     ("application.yml", 'private-key: "classpath:client.key"'),
     ("application.yml", 'password: "file:/run/secrets/db-1"'),

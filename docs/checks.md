@@ -24,7 +24,9 @@ A quiet run doesn't prove much. Each rule reports only shapes it's sure of, so i
 
 Save your source files as UTF-8, since these read every file that way.
 
-In test files, only the secrets with a known shape are reported. *(after 0.3.0)* The tests inside a Rust file, Rust files such as `fake_server.rs`, `tests.rs`, `tests.py` and an `e2e/` folder are tests too, but there a password or key is also reported when it looks generated. Values in files named like `config.example` are left alone.
+In test files, only the secrets with a known shape are reported. *(after 0.3.0)* The tests inside a Rust file, `tests.rs`, `tests.py`, an `e2e/` folder and Rust files such as `fake_server.rs` are tests too, but there a password or key is also reported when it looks generated. A token typed in order, such as `ghp_1234567890abcdef...`, isn't reported in any test. Values in files named like `config.example` are left alone.
+
+*(after 0.3.0)* A quoted value is left alone when it's clearly something else: a field that is filled in later (`'{self.current}'`), a token or API key that code sets to its own name (`ACCOUNT_RECOVERY_TOKEN = "account_recovery_token"`), a pattern (`[0-9a-f]{64}`), an error code (`invalid_access_token`), words without a Latin letter or digit, or a key that's made for a page to carry, such as Stripe's `pk_live_...`.
 
 *(after 0.3.0)* In a `.env` file or a Dockerfile, the value needs no quotes: `API_KEY=...`, `ENV API_KEY=...`, `ENV API_KEY ...` and `ARG API_KEY=...` count too. There it also has to look generated, with 12 or more letters and digits in a row and no order to them. So a password you'd set for a local database (`postgres`, `password123`) isn't reported, and neither is a real one that's short or made of words.
 

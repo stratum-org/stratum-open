@@ -935,6 +935,9 @@ def test_a_secret_in_a_docstring_is_still_found():
     ("db.ts", "await prisma.$queryRaw`SELECT * FROM users ORDER BY ${order({ by }) && Prisma.raw(by)}`;"),
     # A tagged query joined to more text is still built from strings.
     ("db.ts", "await db.query(sql`SELECT * FROM users WHERE id = ${id}` + filter)"),
+    ("Db.cs", 'var blogs = db.Blogs.FromSqlRaw($"SELECT * FROM Blogs WHERE Url = {url}");'),
+    ("Db.cs", 'var blogs = db.Blogs.FromSql($"SELECT * FROM Blogs WHERE Id = {id}" + filter);'),
+    ("Db.cs", 'DbHelper.ExecuteSql($"DELETE FROM Blogs WHERE Url = {url}");'),
     ("db.go", 'db.Query(fmt.Sprintf("SELECT * FROM users WHERE name = \'%s\'", name))'),
     ("db.py", 'cur.execute(f"SELECT {", ".join(names)} FROM users WHERE id = 1")'),
     ("db.ts", "name = name.replace(/'/g, ''); db.query(`SELECT * FROM users WHERE name = '${name}'`)"),
@@ -994,6 +997,11 @@ def test_a_sql_tag_from_a_driver_is_trusted():
     ("db.ts", "await db.execute(sql`UPDATE users SET name = ${name} WHERE id = ${id}`);"),
     ("db.ts", "await db.query(SQL`SELECT * FROM users WHERE id = ${id}`);"),
     ("db.ts", "const q = Prisma.sql`SELECT * FROM users WHERE id = ${id}`;"),
+    # Entity Framework Core takes the values out of the string it's given.
+    ("Db.cs", 'var blogs = await db.Blogs.FromSql($"SELECT * FROM Blogs WHERE Url = {url}").ToListAsync();'),
+    ("Db.cs", 'var blogs = db.Set<Blog>().FromSqlInterpolated($@"SELECT * FROM Blogs WHERE Url = {url}");'),
+    ("Db.cs", 'await db.Database.ExecuteSqlAsync($"UPDATE Blogs SET Url = {url} WHERE Id = {id}");'),
+    ("Db.cs", 'await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM Blogs WHERE Id = {id}", token);'),
     # Helpers that keep the values as bind parameters don't count as raw.
     ("db.ts", "await prisma.$queryRaw`SELECT * FROM users WHERE id IN (${Prisma.join(ids)})`;"),
     ("db.py", 'print(f"Select a file from {folder}")'),

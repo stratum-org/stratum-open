@@ -780,6 +780,9 @@ _SQL = re.compile(r"(?i)^(?>.*?\bselect\s).+?\sfrom\b|\b(?:insert\s+into|update\
 _SQL_UPPER = re.compile(r"^(?>.*?\bSELECT\s).+?\sFROM\b|\b(?:INSERT\s+INTO|UPDATE\s+\S+\s+SET|DELETE\s+FROM)\b")
 _SQL_SIGNS = re.compile(r"(?i)\bwhere\b|\bvalues\b|\*|=")  # tells lowercase SQL from prose
 _F_PREFIX = re.compile(r"(?<![\w])(?:[rRbB]?[fF]|[fF][rRbB]|\$@?|@\$)$")
+# The calls of Entity Framework Core that take the values out of a `$"..."` and send them as parameters. In another
+# class than its `Database`, `ExecuteSql` can take a plain string.
+_FORMATTABLE = re.compile(r"\b(?:FromSql(?:Interpolated)?|ExecuteSqlInterpolated(?:Async)?|Database\s*\.\s*ExecuteSql(?:Async)?)\s*\(\s*[$@]+$")
 _AFTER = re.compile(r"""^\s*(?:%\s*[\w(\[]|\.\s*format\s*\(|\+\s*[^\s"'`])""")
 _BEFORE = re.compile(r"""[\w)\]]\s*\+\s*$""")
 # Constants and strings joined to SQL in Java or Kotlin that's given to a call, with nothing to fill in or join after it. A name in
@@ -825,7 +828,7 @@ def _sql(path: str, number: int, text: str, ext: str, own_tag: bool = False) -> 
         if ext in (".java", ".kt") and not _JOINS.search(before):
             after = _CONSTANTS.sub("", after)
         interpolated = (
-            (_F_PREFIX.search(before) and "{" in body)
+            (_F_PREFIX.search(before) and "{" in body and not (ext == ".cs" and _FORMATTABLE.search(before)))
             or (
                 quote in ('"', "`", '"""') and "${" in body
                 and not (quote == "`" and not own_tag and _SQL_TAG.search(before) and not _calls_raw(text[start:end]))

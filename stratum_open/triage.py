@@ -25,7 +25,7 @@ from stratum_open.platform import CI
 from stratum_open.policy import Policy
 from stratum_open.review import close_code, plain
 from stratum_open.track_record import AuthorRecord
-from stratum_open.util import count, in_code
+from stratum_open.util import AI_MARK, count, in_code
 
 if TYPE_CHECKING:
     from stratum_open.agent_prs import AgentResult
@@ -212,7 +212,7 @@ def triage(
         needs_work.append("The description doesn't have every section this project asks for: "
                           + ", ".join(f"{'fill in' if there else 'add'} {in_code(name)}" for name, there in unfilled) + ".")
     if matches_description == "no":
-        needs_work.append("The code doesn't do what the description says" + (f": {mismatch}" if mismatch else "."))
+        needs_work.append(f"The code doesn't do what the description says ({AI_MARK})" + (f": {mismatch}" if mismatch else "."))
     if agent_rules and agent_rules.require_tests and code_paths and not tests_changed:
         needs_work.append(AGENT_TESTS)
     # Untested code from outside is never ready. It's the author's first if there's something to
@@ -242,7 +242,7 @@ def triage(
     if tests_changed:
         evidence.append("Changes tests.")
     if matches_description == "yes":
-        evidence.append("The change matches its description.")
+        evidence.append(f"The change matches its description ({AI_MARK}).")
     if struck is not None and struck[1] >= 3 and struck[0] == 0:
         evidence.append(f"None of the author's last {struck[1]} merged PRs needed a revert or fix.")
 

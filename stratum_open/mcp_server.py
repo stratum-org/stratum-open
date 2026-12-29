@@ -300,8 +300,9 @@ class Tools:
         notes = [outcome.note] if outcome.note else []
         notes += [f"policy: {e} Using the defaults." for e in policy.errors] + [f"policy: {w}" for w in policy.warnings]
         if sorted_pr is not None:
-            notes.append("No model was run: with one, a critical finding or a description that doesn't match the code makes "
-                         f"a PR {label_for(policy, 'needs_work')!r}.")
+            notes.append("No model was run: with one, a critical finding "
+                         + ("or a description that doesn't match the code " if policy.review.ai_summary else "")
+                         + f"makes a PR {label_for(policy, 'needs_work')!r}.")
         return {
             "repo": repo, "number": number, "status": outcome.status,
             "label": label_for(policy, sorted_pr.key) if sorted_pr else "", "key": sorted_pr.key if sorted_pr else "",
@@ -354,7 +355,7 @@ class Tools:
             if isinstance(model, Deadline) and model.passed() and model.refused:
                 notes.append(f"The review stopped at its timeout of {count(model.seconds, 'second')}, with "
                              f"{count(model.refused, 'model call')} not made. Call review_local with a longer timeout to finish it.")
-            summary = review.summary if review is not None and review.ran else ""
+            summary = review.summary if review is not None and review.ran and result.policy.review.ai_summary else ""
         found = [self._keep(f, _quote(f, files, contents), head) for f in result.findings]
         return {
             "base": base, "head": head, "files": len(files), "findings": found[:MAX_FINDINGS], "total": len(found),

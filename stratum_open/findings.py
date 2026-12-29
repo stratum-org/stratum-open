@@ -15,7 +15,7 @@ from functools import lru_cache
 from typing import Any, Iterable
 
 from stratum_open.diff import FileDiff
-from stratum_open.util import redact
+from stratum_open.util import AI_MARK, redact
 
 SEVERITIES = ("low", "medium", "high", "critical")
 CATEGORIES = ("bug", "security", "performance", "maintainability", "tests", "breaking-change", "supply-chain", "workflow")
@@ -56,6 +56,11 @@ class Finding:
     @property
     def blocking(self) -> bool:
         return _RANK[self.severity] >= _RANK["high"]
+
+    @property
+    def mark(self) -> str:
+        """What follows its severity or its title wherever it's listed: that a model wrote it, or nothing."""
+        return f" ({AI_MARK})" if self.source == "model" else ""
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

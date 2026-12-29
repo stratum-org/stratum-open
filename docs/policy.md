@@ -65,7 +65,7 @@ Each of these makes more calls.
 | `review.agent_prs_logic_pass` † | `false` | Do that only on PRs [a coding agent likely wrote](triage.md#prs-written-by-coding-agents) |
 | `review.file_reviews` | `0` | *profile.* Review this many files one at a time first |
 | `review.lens_files` | `0` | *profile.* Review this many of those again, once per topic |
-| `review.walkthrough` | `false` | *profile.* Write a walkthrough of the PR. Needs `file_reviews` above 0 |
+| `review.walkthrough` | `false` | *profile.* Write a walkthrough of the PR. Needs `file_reviews` above 0, and `ai_summary` |
 | `review.mode` | `general` | `general`, `security`, `performance` or `maintainability`: what the one-file reviews look for |
 
 ## What's shown
@@ -74,10 +74,23 @@ Each of these makes more calls.
 | --- | --- | --- |
 | `review.min_severity` | `medium` | `low`, `medium`, `high` or `critical`: hide the model's findings below this |
 | `review.quiet` | `false` | [Show less](tuning.md#too-many-comments) of what the model says |
+| `review.ai_summary` † | `true` | `false`: [leave out the model's summary](#leave-out-the-models-summary), and keep its findings |
 | `review.max_inline_comments` | `12` | Comments on lines at most. The rest go in the summary |
 | `review.early_checks` | `false` | [Post the checks' findings first](github-action.md#get-the-checks-findings-first). The Action only |
 | `review.learn_from_history` | `false` | [Hide what maintainers rejected before](tuning.md#teach-it-what-you-reject) |
 | `review.learn_lookback` | `100` | How many recent comments of each kind that reads. At most 500 |
+
+### Leave out the model's summary
+
+*(after 0.3.0)* With `review.ai_summary: false`, a review has the model's findings but not what it says of the PR as a whole:
+
+- "What this PR does", "Matches its description", "Check first" and "Walkthrough" aren't posted.
+- Whether the change matches its description doesn't count for the label, neither against the PR nor in its favour.
+- The extra call for the walkthrough isn't made.
+
+The model is still asked for a short summary and whether the change matches its description, since that's part of the call that looks for bugs. The answer is kept in the summary comment's [hidden data](data.md), so it's back without a new call if you turn the key on again. The walkthrough comes with the next review of new code. A change of this key shows on a PR the next time it's reviewed or sorted.
+
+For no AI at all, use [`review.endpoint: off`](#the-model).
 
 ## The check run
 

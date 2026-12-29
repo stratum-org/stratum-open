@@ -21,7 +21,7 @@ from stratum_open.github.api import GitHub, GitHubError
 from stratum_open.policy import Policy
 from stratum_open.review import COMMAND, MIN_REPEATED_FILES, close_code, plain
 from stratum_open.triage import COLORS, DESCRIPTIONS, KEYS, Triage, label_for
-from stratum_open.util import count, in_code
+from stratum_open.util import AI_MARK, count, in_code
 
 CHECK_NAME = "Stratum"
 SUMMARY_MARKER = "<!-- stratum:summary -->"
@@ -58,6 +58,8 @@ FINGERPRINT_HINT = ("Comment `/stratum ignore {fp}` on this PR to hide it, or `/
 # `review.early_checks`: the summary's line while the model reads the PR, and once it's clear it won't finish.
 EARLY_PENDING = "still running. This comment becomes the full review when it's done."
 EARLY_STOPPED = "didn't finish, so this review has only the checks. Comment `/stratum review` to run it again."
+# Before each part of a summary that `shown_walkthrough` reads back, so that nothing else the model wrote passes for one.
+PART_MARKERS = {"priorities": "<!-- stratum:priorities -->", "walkthrough": "<!-- stratum:walkthrough -->"}
 _EARLY = re.compile(r"\n?<!-- stratum:early (\S+) (\d+) (success|neutral|failure) ([0-9a-f,]*) -->")
 
 
@@ -279,8 +281,8 @@ def comment_body(finding: Finding, *, feedback: bool, by_fingerprint: bool = Fal
         longest = max((len(run) for run in re.findall(r"`+", finding.replacement)), default=0)
         fence = "`" * max(3, longest + 1)
         lines += ["", f"{fence}suggestion", finding.replacement.rstrip("\n"), fence]
-    source = f"a check (`{finding.rule}`)" if finding.source == "check" else "the model"
-    hint = f"From {source}. {FINGERPRINT_HINT.format(fp=finding.fingerprint) if by_fingerprint else HINT}"
+    source = f"From a check (`{finding.rule}`)" if finding.source == "check" else f"{AI_MARK}, from the model"
+    hint = f"{source}. {FINGERPRINT_HINT.format(fp=finding.fingerprint) if by_fingerprint else HINT}"
     if feedback:
         hint += " 👍 or 👎 tells Stratum whether this was useful."
     lines += ["", f"<sub>{hint}</sub>", f"<!-- stratum:finding {finding.fingerprint} {finding.rule} -->"]
@@ -509,6 +511,8 @@ class Summary:
     muted: list[str] = field(default_factory=list)
     priorities: list[str] = field(default_factory=list)  # what to check first (the large profile's walkthrough call)
     walkthrough: str = ""
+    # Of "summary" (`model_summary`), "priorities" and "walkthrough", those worked out without the model, which left them out.
+    fallbacks: set[str] = field(default_factory=set)
     hidden: str = ""  # a line on the findings left out for being like ones maintainers rejected (review.learn_from_history)
     pending: str = ""  # `review.early_checks`: the checks alone, posted before the model has run; this says where the model is
     label_held: str = ""  # why the triage label wasn't applied this time, though labels are on
@@ -518,15 +522,18 @@ class Summary:
 
 
 def render_summary(summary: Summary, state: State) -> str:
+    def mark(part: str) -> str:
+        return "" if part in summary.fallbacks else f" ({AI_MARK})"
+
     about = []
     if summary.model_summary:
-        about.append(plain(f"**What this PR does:** {summary.model_summary}"))
+        about.append(plain(f"**What this PR does{mark('summary')}:** {summary.model_summary}"))
     if summary.matches_description in ("partly", "no"):
         word = "Partly" if summary.matches_description == "partly" else "No"
-        about.append(f"**Matches its description:** {word}. {summary.mismatch}".rstrip())
+        about.append(f"**Matches its description ({AI_MARK}):** {word}. {summary.mismatch}".rstrip())
     lines = ["### Stratum review", ""] + ([plain("\n".join(about))] if about else [])  # as one: it's one paragraph
     if summary.priorities:
-        lines += ["", "**Check first:**"] + [plain(f"- {p}") for p in summary.priorities]
+        lines += ["", PART_MARKERS["priorities"], f"**Check first{mark('priorities')}:**"] + [plain(f"- {p}") for p in summary.priorities]
     if lines[-1] != "":
         lines.append("")
 
@@ -576,7 +583,7 @@ def render_summary(summary: Summary, state: State) -> str:
             lines.append(f'- {len(more_notes)} more under "What was reviewed".')
         lines.append("")
     if summary.walkthrough:
-        lines += ["<details><summary>Walkthrough</summary>", "", plain(summary.walkthrough), "", "</details>", ""]
+        lines += [PART_MARKERS["walkthrough"], f"<details><summary>Walkthrough{mark('walkthrough')}</summary>", "", plain(summary.walkthrough), "", "</details>", ""]
     if summary.problems:
         lines += ["**Couldn't do everything:**"] + [plain(f"- {p}") for p in summary.problems] + [""]
     if folded:
@@ -605,16 +612,24 @@ def render_summary(summary: Summary, state: State) -> str:
         details.append("More from the project's history:" + "".join(f"\n  - {note}" for note in more_notes))
     lines += ["<details><summary>What was reviewed</summary>", ""] + [plain(f"- {d}") for d in details] + ["", "</details>", ""]
     lines.append("<sub>[Stratum Open](https://github.com/stratum-org/stratum-open): review and triage on a model the maintainers run. Comment `/stratum help` for commands.</sub>")
-    body = SUMMARY_MARKER + "\n" + unmarked("\n".join(lines))
+    body = "\n".join([SUMMARY_MARKER, *(line if line in PART_MARKERS.values() else unmarked(line) for line in lines)])
     encoded = _fit(body, state)
     return body[: COMMENT_LIMIT - len(encoded) - 1] + "\n" + encoded
 
 
 def shown_walkthrough(body: str) -> dict[str, Any]:
     """The walkthrough call's part of a summary, for `Summary`, to show it again as it is."""
-    first = re.search(r"^\*\*Check first:\*\*\n- (.*?)\n\n", body, re.MULTILINE | re.DOTALL)
-    text = re.search(r"^<details><summary>Walkthrough</summary>\n\n(.*?)\n\n</details>$", body, re.MULTILINE | re.DOTALL)
-    return {"priorities": [first[1]] if first else [], "walkthrough": text[1] if text else ""}
+    mark = rf"(?P<mark> \({AI_MARK}\))?"
+    parts = {"priorities": rf"\*\*Check first{mark}:\*\*\n- (?P<text>.*?)\n\n",
+             "walkthrough": rf"<details><summary>Walkthrough{mark}</summary>\n\n(?P<text>.*?)\n\n</details>$"}
+    found = {name: re.search(f"^{PART_MARKERS[name]}\n{part}", body, re.MULTILINE | re.DOTALL) for name, part in parts.items()}
+    fallbacks = {name for name, part in found.items() if part and not part["mark"]}
+    # A release from before the marks wrote it, so it doesn't say who wrote these: the model, unless the walkthrough is the one worked out.
+    if not re.match(rf"{SUMMARY_MARKER}\n.*\n\n\*\*[\w ]+ \({AI_MARK}\):", body) and not any(found.values()):
+        found = {name: re.search(f"^{part}", body, re.MULTILINE | re.DOTALL) for name, part in parts.items()}
+        fallbacks = set() if found["walkthrough"] and not found["walkthrough"]["text"].startswith("This PR touches:\n- ") else set(parts)
+    first, text = found["priorities"], found["walkthrough"]
+    return {"priorities": [first["text"]] if first else [], "walkthrough": text["text"] if text else "", "fallbacks": fallbacks}
 
 
 def _two_lists(summary: Summary, lines: list[str]) -> list[Finding]:
@@ -713,7 +728,7 @@ def _same_issue(issue: int, others: list[str]) -> str:
 
 def _listed(finding: Finding) -> str:
     where = in_code(finding.path) + (f" line {finding.line_start}" if finding.line_start else "") if finding.path else "the PR"
-    return plain(f"- **{LABEL[finding.severity]} · {finding.category}** in {where}: {finding.title}. {_short(finding.detail, 220)}")
+    return plain(f"- **{LABEL[finding.severity]} · {finding.category}**{finding.mark} in {where}: {finding.title}. {_short(finding.detail, 220)}")
 
 
 def _capped(findings: list[Finding]) -> list[str]:
@@ -768,7 +783,7 @@ def publish_check(gh: GitHub, head_sha: str, findings: list[Finding], summary_te
     annotations = [
         {
             "path": f.path, "start_line": f.line_start, "end_line": f.line_end,
-            "annotation_level": _LEVEL[f.severity], "title": f.title[:255], "message": _short(f.detail, 1000),
+            "annotation_level": _LEVEL[f.severity], "title": f.title[:255 - len(f.mark)] + f.mark, "message": _short(f.detail, 1000),
         }
         for f in findings if f.anchored
     ][:MAX_ANNOTATIONS]

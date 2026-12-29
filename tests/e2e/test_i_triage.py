@@ -336,10 +336,10 @@ def test_ready_min_evidence_keeps_a_pr_ready_when_the_model_gives_no_verdict(fak
     fake_model.default = Response.status(500)
     assert review_pull(ctx, 7).triage.key == "ready"  # the call failed: whether it matches its description isn't known
     fake_model.default = Response.ok(json_reply([]))
-    assert review_pull(ctx, 7).triage.evidence == ["CI passes.", "The change matches its description."]
+    assert review_pull(ctx, 7).triage.evidence == ["CI passes.", "The change matches its description (AI-generated)."]
     calls = len(fake_model.chat_calls)
     again = review_pull(ctx, 7, at=HEAD).triage  # CI ran again: the same head, and no model call
-    assert (again.key, again.evidence) == ("ready", ["CI passes.", "The change matches its description."])
+    assert (again.key, again.evidence) == ("ready", ["CI passes.", "The change matches its description (AI-generated)."])
     assert len(fake_model.chat_calls) == calls and fake_github.labels_on(7) == ["triage: ready"]
     assert_contract(fake_github, number=7, head=HEAD, logs=logs)
 

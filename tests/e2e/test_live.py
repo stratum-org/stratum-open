@@ -60,7 +60,7 @@ def test_synthetic_prs_with_the_real_model(fake_github, make_context, logs, numb
     head = pull["head"]["sha"]
     assert_contract(fake_github, number=number, head=head, logs=logs)
     body = fake_github.summary_comments(number)[0]["body"]
-    assert "**What this PR does:**" in body and "didn't answer" not in body
+    assert "**What this PR does (AI-generated):**" in body and "didn't answer" not in body
     assert_idempotent(fake_github, number, lambda: review_pull(ctx, number))
 
 

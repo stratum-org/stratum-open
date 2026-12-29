@@ -345,7 +345,7 @@ def test_a_finding_rejected_on_an_earlier_pr_is_left_out_and_the_summary_says_so
     body = gh.issue_comments_[7][0]["body"]
     assert "**Hidden:** 1 comment like ones maintainers rejected on #123." in body
     assert "Learned from the repo's last 1 inline comment" in body
-    assert "Left out for that: Dead code (`app/users.py` line 7)." in body
+    assert "Left out for that: Dead code (AI-generated) (`app/users.py` line 7)." in body
     assert "👍 or 👎 tells Stratum" in gh.reviews[0]["comments"][0]["body"]  # votes now count, so the comments ask for them
 
 
@@ -359,7 +359,7 @@ def test_a_file_whose_finding_is_left_out_is_named_only_as_code():
     react(gh, old, ("mona", "-1"))
     gh.history_review_comments = [old]
     review_pull(context(gh, FakeModel(dead), policy=LEARN), 7)
-    assert "Left out for that: Dead code (`app/x @acme y.py` line 7)." in gh.issue_comments_[7][0]["body"]
+    assert "Left out for that: Dead code (AI-generated) (`app/x @acme y.py` line 7)." in gh.issue_comments_[7][0]["body"]
 
 
 def test_a_check_rule_muted_by_votes_is_left_out(gh):
@@ -448,7 +448,7 @@ def test_what_wasnt_read_is_said_beside_what_was_learned(gh):
     review_pull(context(gh, FakeModel(model_answer()), policy=LEARN), 7)
     lines = gh.issue_comments_[7][0]["body"].split("\n")
     at = next(n for n, line in enumerate(lines) if "Learned from the repo's last 25 inline comments" in line)
-    assert lines[at + 1] == "- Left out for that: Dead code (`app/users.py` line 7)."
+    assert lines[at + 1] == "- Left out for that: Dead code (AI-generated) (`app/users.py` line 7)."
     assert lines[at + 2] == "- The reactions on 5 of Stratum's earlier comments weren't read, so their 👍/👎 weren't counted."
 
 

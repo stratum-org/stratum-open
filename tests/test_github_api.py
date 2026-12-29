@@ -569,7 +569,7 @@ def test_a_flood_of_findings_takes_few_requests_and_is_counted_in_full():
 
     findings = [Finding("Worst", "d", "critical", path="a.py", line_start=1)] + [Finding("t", "d", path="a.py", line_start=n) for n in range(2, 5001)]
     publish.publish_check(Checks(), "a" * 40, findings, "", conclusion="failure")
-    assert len(sent["annotations"]) == 500 and sent["annotations"][0]["title"] == "Worst"
+    assert len(sent["annotations"]) == 500 and sent["annotations"][0]["title"] == "Worst (AI-generated)"
     assert sent["title"] == "1 critical, 4999 medium"
 
 

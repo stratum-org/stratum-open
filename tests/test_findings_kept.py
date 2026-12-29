@@ -1009,7 +1009,7 @@ def test_a_finding_voted_down_as_its_file_moves_is_closed_and_named_as_hidden():
         assert pr.review()[0] == ["code/shell"]
         assert pr.threads() == [("Division by zero", "Hidden: maintainers rejected comments like this one on this PR."), OPEN[1]]
         summary = pr.gh.issue_comments(7)[-1]["body"]
-        assert "**Hidden:** 1 comment like ones maintainers rejected on this PR." in summary and "Left out for that: Division by zero (`app/b.py` line 5)." in summary
+        assert "**Hidden:** 1 comment like ones maintainers rejected on this PR." in summary and "Left out for that: Division by zero (AI-generated) (`app/b.py` line 5)." in summary
 
 
 def test_a_moved_finding_goes_to_the_file_it_was_in():

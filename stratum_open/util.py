@@ -8,6 +8,7 @@ import re
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 
+AI_MARK = "AI-generated"  # on each part of a comment that a model wrote
 # Credentials that must never be written down, even quoted inside an error
 # message, a log line or a finding about a diff. Matches are replaced, not
 # rejected, so a job still gets logged. `redact` takes the token shapes of the

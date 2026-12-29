@@ -26,7 +26,7 @@ def facts(**overrides):
 def test_a_tested_linked_pr_with_green_ci_is_ready():
     result = triage(facts(), [], POLICY, matches_description="yes")
     assert result.key == "ready" and result.reasons == []
-    assert result.evidence == ["CI passes.", "Linked to #9.", "Changes tests.", "The change matches its description."]
+    assert result.evidence == ["CI passes.", "Linked to #9.", "Changes tests.", "The change matches its description (AI-generated)."]
 
 
 def test_needs_human_beats_everything():
@@ -69,7 +69,7 @@ def test_needs_work_for_failing_ci_serious_findings_or_a_mismatch():
     model_high = Finding("Maybe a bug", "x", "high", "bug", "a.py", 3)
     assert triage(facts(), [model_high], POLICY).key == "ready"  # a small model's "high" alone doesn't block
     mismatch = triage(facts(), [], POLICY, matches_description="no", mismatch="It also deletes users.")
-    assert mismatch.reasons == ["The code doesn't do what the description says: It also deletes users."]
+    assert mismatch.reasons == ["The code doesn't do what the description says (AI-generated): It also deletes users."]
 
 
 def test_low_effort_needs_three_signals():

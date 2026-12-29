@@ -19,7 +19,7 @@ review:
   mode: general                # general | security | performance | maintainability: what the per-file passes put first
   file_reviews: 0              # profile: files reviewed one at a time before the chunked review (large: 15)
   lens_files: 0                # profile: of those, how many get a focused pass per lens of the mode (large: 5)
-  walkthrough: false           # profile: one more call for a summary, priorities and a walkthrough (large: true); needs file_reviews above 0
+  walkthrough: false           # profile: one more call for a summary, priorities and a walkthrough (large: true); needs file_reviews above 0 and ai_summary
   parallel_calls: 1            # profile: model calls at once in the per-file passes (large: 4)
   max_inline_comments: 12
   quiet: false                 # true posts less of what the model says, and keeps it apart from what the checks found:
@@ -30,6 +30,8 @@ review:
                                #   before it starts the model, usually within a minute, and edits them into the full review when
                                #   the model is done; the end result is the same as with false. If the model never finishes,
                                #   the summary says so and the check run is completed with what the checks found
+  ai_summary: true             # false: only the model's findings are shown, not what it says of the PR as a whole (what it does, whether it
+                               #   matches its description, what to check first, the walkthrough), and none of that counts for the label
   min_severity: medium         # the model's findings below this aren't shown (low | medium | high | critical); the checks' always are
   verify: none                 # none | strict | lenient: one more short call per model finding, asking the model whether it's a real defect.
                                #   strict: for models up to about 8B, which can't tell (cuts their wrong comments by ~60%);

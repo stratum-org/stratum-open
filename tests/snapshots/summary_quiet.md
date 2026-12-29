@@ -1,10 +1,10 @@
 <!-- stratum:summary -->
 ### Stratum review
 
-**What this PR does:** This PR changes the `review_pull` function in `stratum_open/runner.py` to include a `retry` parameter and adjust how files are read based on previous failures.
+**What this PR does (AI-generated):** This PR changes the `review_pull` function in `stratum_open/runner.py` to include a `retry` parameter and adjust how files are read based on previous failures.
 
 **Triage:** `triage: ready`
-- In its favour: CI passes. Linked to #51. Changes tests. The change matches its description.
+- In its favour: CI passes. Linked to #51. Changes tests. The change matches its description (AI-generated).
 
 **Found by the checks:** nothing.
 

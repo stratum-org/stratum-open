@@ -136,7 +136,7 @@ def test_the_early_post_on_a_commit_read_in_part_keeps_its_verdict():
     off, on = both_ways([YES], diff=two_files(), policy_text=split, before=first)
     for gh in (off, on):
         body = end_state(gh)["summary"]
-        assert "**Matches its description:** No. it converts x, not the output" in body
+        assert "**Matches its description (AI-generated):** No. it converts x, not the output" in body
         assert publish.State.decode(body).triage["key"] == "needs_work"
 
 
@@ -385,7 +385,7 @@ def test_a_review_that_never_comes_leaves_the_early_post_saying_so():
     # A later review of the same head (`/stratum review`, a re-run) edits the same comment, as usual.
     review_pull(context(gh, FakeModel(model_answer())), 7)
     [comment] = gh.issue_comments_[7]
-    assert publish.EARLY_STOPPED not in comment["body"] and "**What this PR does:**" in comment["body"]
+    assert publish.EARLY_STOPPED not in comment["body"] and "**What this PR does (AI-generated):**" in comment["body"]
 
 
 def test_a_critical_check_finding_fails_the_check_when_the_model_never_finishes():

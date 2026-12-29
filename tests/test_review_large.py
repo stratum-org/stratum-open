@@ -366,8 +366,8 @@ def test_the_summary_shows_priorities_and_a_walkthrough():
     summary = publish.Summary(findings=[], inline=set(), policy=parse_policy(None), model_name="big",
                               priorities=["The signature check"], walkthrough="- session.py: adds check().")
     body = publish.render_summary(summary, publish.State())
-    assert "**Check first:**\n- The signature check" in body
-    assert "<details><summary>Walkthrough</summary>\n\n- session.py: adds check()." in body
+    assert "**Check first (AI-generated):**\n- The signature check" in body
+    assert "<details><summary>Walkthrough (AI-generated)</summary>\n\n- session.py: adds check()." in body
 
 
 def test_a_failed_walkthrough_still_publishes_its_fallbacks():
@@ -382,7 +382,7 @@ def test_a_failed_walkthrough_still_publishes_its_fallbacks():
     review_pull(Context(gh=gh, policy=parse_policy("review:\n  profile: large\n  parallel_calls: 1\n  lens_files: 0\n"),
                         model=model, bot="stratum[bot]", log=lambda line: None), 7)
     body = gh.issue_comments_[7][0]["body"]
-    assert "**What this PR does:** Adds token checks." in body  # the chunked review's, not the fallback's generic sentence
+    assert "**What this PR does (AI-generated):** Adds token checks." in body  # the chunked review's, not the fallback's generic sentence
     assert "**Check first:**" in body and "\n- Signature not verified in `app/auth/session.py`" in body
     assert "<details><summary>Walkthrough</summary>\n\nThis PR touches:\n- `app/auth/session.py`: Adds check()." in body
 
@@ -422,7 +422,7 @@ def test_mentions_in_the_walkthrough_are_neutralised():
                             "executive_summary": "x", "walkthrough": "- session.py: pings @some-org/security-team"})
     body = _posted_summary(file_answer(), file_answer(), file_answer(),
                            json.dumps({"summary": "", "findings": []}), synthesis)
-    assert "**What this PR does:** Adds auth. cc `@octocat` please look" in body
+    assert "**What this PR does (AI-generated):** Adds auth. cc `@octocat` please look" in body
     assert "\n- Ask `@torvalds` about the lock" in body
     assert "- session.py: pings `@some-org`/security-team" in body
     assert not re.search(r"(?<!`)@(octocat|torvalds|some-org)", body)

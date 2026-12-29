@@ -213,7 +213,7 @@ def analyze(
         kept, bonus = weigh(kept)
     kept = rank(kept)
 
-    if large is not None and policy.review.walkthrough:
+    if large is not None and policy.review.walkthrough and policy.review.ai_summary:
         synthesize(large, kept, title=title, description=description, policy=policy, model=model, log=log)
 
     # No new code to read is a complete review.

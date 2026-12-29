@@ -276,7 +276,7 @@ def notes(policy: Policy) -> list[str]:
         "",
         "Left out, rather than guessed:",
         "- The model's review. A label here rests on the checks and the PR's facts alone. With a model, a critical finding "
-        f"or a description that doesn't match the code makes a PR `{label_for(policy, 'needs_work')}`.",
+        + ("or a description that doesn't match the code " if policy.review.ai_summary else "") + f"makes a PR `{label_for(policy, 'needs_work')}`.",
         "- The author's track record as of that day, so `track_record.affects_triage` does nothing here.",
         "- The labels the PR had then, so `review.skip_labels` isn't applied.",
         "- Package registries: whether a new dependency existed, or was days old, on that day (`deps/missing`, `deps/young`).",

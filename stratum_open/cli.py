@@ -237,7 +237,7 @@ def _review_local(args, base: str) -> int:
         if result.review is not None and result.review.calls and not result.review.ran:
             print(f"The model didn't answer{' the chunked review' if result.answered else ''}: "
                   + "; ".join(sorted({c['error'] for c in result.review.calls if c.get('error')})), file=sys.stderr)
-        elif result.review is not None and result.review.summary:
+        elif result.review is not None and result.review.summary and result.policy.review.ai_summary:
             print(f"What this changes: {result.review.summary}\n")
     (_print_short if args.staged else _print_findings)(result.findings)
     for note in result.check_notes + (_missing_tools(result.policy, files) if args.staged else []):

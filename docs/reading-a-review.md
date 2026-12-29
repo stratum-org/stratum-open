@@ -6,10 +6,10 @@ A review has up to four parts: a summary comment, comments on lines, a check run
 
 ## Who said it: a check or the model
 
-This matters more than the severity. The small print under each comment says which one it was.
+This matters more than the severity. The small print under each comment says which one it was. In the summary, the parts the model wrote are marked "AI-generated". (0.3.0 says "From the model." under a comment, and marks nothing in the summary.)
 
 - **"From a check (`code/sql`)."** A fixed rule matched. It gives the same answer every time, and [Checks](checks.md) says what each rule looks for. It can still be harmless in your case, since a rule sees the pattern and not your intent.
-- **"From the model."** A language model read the diff and thinks this is wrong. Treat it as a comment from a reviewer who's new to your project: often useful, sometimes mistaken.
+- **"AI-generated, from the model."** A language model read the diff and thinks this is wrong. Treat it as a comment from a reviewer who's new to your project: often useful, sometimes mistaken.
 
 ## The summary comment
 
@@ -17,8 +17,8 @@ This is the summary for a PR that adds a user search. Stratum wrote everything h
 
 > ### Stratum review
 >
-> **What this PR does:** Adds user search by name and a backup helper.
-> **Matches its description:** Partly. The description doesn't mention the backup helper.
+> **What this PR does (AI-generated):** Adds user search by name and a backup helper.
+> **Matches its description (AI-generated):** Partly. The description doesn't mention the backup helper.
 >
 > **Triage:** `triage: needs work`
 > - 2 serious findings to fix: Command run through a shell; SQL built from strings.
@@ -28,9 +28,12 @@ This is the summary for a PR that adds a user search. Stratum wrote everything h
 
 Below that, some reviews have more:
 
+- **Check first** and **Walkthrough**: where to start, and what changed, with [`review.walkthrough`](policy.md#extra-passes-by-the-model). They have no mark when the model's answer didn't come and Stratum worked them out from the findings and the files.
 - **From the project's history:** what your git history says about the changed files, such as a file that keeps needing fixes. See [Project history](project-history.md).
 - **Couldn't do everything:** what this review missed, such as a model call that failed. Read this before you trust a quiet review.
 - **What was reviewed** (folded): how many files the model read, which model it was, and which rules applied. Problems with your policy file show up here too.
+
+To keep the model's findings but not its summary, set [`review.ai_summary: false`](policy.md#leave-out-the-models-summary).
 
 There's one summary per PR. Each push edits it instead of adding another.
 

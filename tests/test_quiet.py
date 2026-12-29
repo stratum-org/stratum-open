@@ -266,7 +266,7 @@ def test_quiet_posts_five_of_the_models_findings_and_folds_the_rest():
     counted = ("**Suggested by the model:** 9 medium. 5 on the changed lines below, 4 folded at the end of this comment. "
                "The model can be wrong, so check each one before acting on it.")
     folded = body.split("<details><summary>4 more from the model</summary>")[1].split("</details>")[0]
-    assert counted in body and folded.count("\n- **Medium · bug** in ") == 4
+    assert counted in body and folded.count("\n- **Medium · bug** (AI-generated) in ") == 4
     assert len(publish.State.decode(body).findings) == 9  # folded or not, each is kept for the next push
 
     review_pull(Context(gh=gh, policy=QUIET, model=FakeModel(), bot=BOT, log=lambda line: None), 7)  # the same commit again
@@ -304,7 +304,7 @@ def test_the_check_run_counts_them_apart_and_annotates_only_what_has_a_comment()
     assert gh.checks[-1]["title"] == f"Checks: {len(checks)} critical. Model: 9 medium."
     # An annotation is shown on its line like a comment, so the four folded findings get none.
     annotated, posted = [a["title"] for a in gh.checks[-1]["annotations"]], [c["body"] for c in gh.reviews[0]["comments"]]
-    assert len(annotated) == len(checks) + 5 and all(any(title in body for body in posted) for title in annotated)
+    assert len(annotated) == len(checks) + 5 and all(any(title.removesuffix(" (AI-generated)") in body for body in posted) for title in annotated)
 
 
 # ── the summary ──────────────────────────────────────────────────────────

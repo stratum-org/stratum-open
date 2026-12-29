@@ -35,7 +35,7 @@ from stratum_open.review import (
     FINDING_REST, GUIDANCE_CHARS, OUTPUT_RESERVE_TOKENS, _kept, _one_per_claim, _one_per_title, _split, _text,
     call_model, demention, described, one_line, prompt_parts, read_reply, widened,
 )
-from stratum_open.util import in_code
+from stratum_open.util import AI_MARK, in_code
 
 REVIEW_MODES = {
     "general": "General code review with balanced focus on correctness, quality, and maintainability.",
@@ -64,6 +64,7 @@ HOTSPOT_BONUS = 100  # more than the rest of a file's priority can add up to
 SYNTHESIS_FINDINGS = 8
 SYNTHESIS_FILES = 6
 SYNTHESIS_TOKENS = 1500
+UNSAID = "Changed in this PR."  # of a file the model gave no `change_summary` for
 
 FILE_SYSTEM = """You are a senior pull request reviewer. Review one file's changes and report concrete defects, on the exact lines they are on.
 
@@ -147,6 +148,7 @@ class LargeReview:
     executive_summary: str = ""
     walkthrough: str = ""
     synthesized: bool = False  # the synthesis call answered
+    fallbacks: set[str] = field(default_factory=set)  # of "summary", "priorities" and "walkthrough", those worked out, since its answer had none
 
     @property
     def complete(self) -> bool:
@@ -252,7 +254,7 @@ def review_files(
         review.status = "reviewed"
         primary = max(datas, key=lambda d: _score(d.get("risk_score")))
         review.risk_score = _score(primary.get("risk_score"))
-        review.change_summary = demention(_text(primary.get("change_summary"), 300)) or "Changed in this PR."
+        review.change_summary = demention(_text(primary.get("change_summary"), 300)) or UNSAID
         review.why_it_matters = _text(primary.get("why_it_matters"), 300) or review.why_it_matters
         # Findings about other files are dropped: each call saw only this one.
         result.findings += _one_per_title([f for data in datas for f in _kept(data.get("findings"), {file.path: file}, policy, result)])
@@ -287,10 +289,13 @@ def synthesize(large: LargeReview, findings: list[Finding], *, title: str, descr
     priorities = data.get("top_priorities")
     priorities = [demention(_text(p, 200)) for p in priorities if _text(p, 200)][:3] if isinstance(priorities, list) else []
     mode = _mode(policy)
-    large.summary = demention(_split(_text(data.get("summary"), 800))) or fallback_summary(title, mode, findings, reviewed)
+    summary = demention(_split(_text(data.get("summary"), 800)))
+    walkthrough = demention(_split(_text(data.get("walkthrough"), 4000)))
+    large.fallbacks = {part for part, said in (("summary", summary), ("priorities", priorities), ("walkthrough", walkthrough)) if not said}
+    large.summary = summary or fallback_summary(title, mode, findings, reviewed)
     large.top_priorities = priorities or fallback_priorities(findings)
     large.executive_summary = _split(_text(data.get("executive_summary"), 800)) or fallback_executive_summary(mode, findings, reviewed)
-    large.walkthrough = demention(_split(_text(data.get("walkthrough"), 4000))) or fallback_walkthrough(reviewed)
+    large.walkthrough = walkthrough or fallback_walkthrough(reviewed)
 
 
 # ── which files, and in what order ──────────────────────────────────────
@@ -381,12 +386,14 @@ def _score(value: Any) -> int:
 def fallback_walkthrough(reviewed: list[FileReview]) -> str:
     if not reviewed:
         return "No files were reviewed one at a time in this PR."
-    return "This PR touches:\n" + "\n".join(f"- {in_code(f.path)}: {f.change_summary or 'Changed in this PR.'}" for f in reviewed[:10])
+    text = "This PR touches:\n" + "\n".join(f"- {in_code(f.path)}: {f.change_summary or UNSAID}" for f in reviewed[:10])
+    # The list is worked out here, but each file's words are still the model's, from the file's own call.
+    return text + (f"\n\nThe words on each file are {AI_MARK}." if any(f.change_summary not in ("", UNSAID) for f in reviewed[:10]) else "")
 
 
 def fallback_priorities(findings: list[Finding]) -> list[str]:
     ordered = sorted(findings, key=lambda f: (severity_rank(f.severity), f.confidence), reverse=True)
-    return [f"{f.title} in {in_code(f.path) if f.path else 'the PR'}" for f in ordered[:3]] or ["No single critical hotspot surfaced above the baseline review noise."]
+    return [f"{f.title} in {in_code(f.path) if f.path else 'the PR'}{f.mark}" for f in ordered[:3]] or ["No single critical hotspot surfaced above the baseline review noise."]
 
 
 def fallback_summary(title: str, mode: str, findings: list[Finding], reviewed: list[FileReview]) -> str:

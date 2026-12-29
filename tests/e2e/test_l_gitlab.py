@@ -194,6 +194,28 @@ def test_the_summary_names_the_other_open_mrs_that_close_its_issues(gl, fake_mod
     assert "\n**Same issue:** !9, open when this was reviewed, closes #3 too.\n" in gl.summary_notes(7)[0]["body"]
 
 
+def test_what_the_model_wrote_is_marked_and_its_summary_can_be_left_out(gl, fake_model):
+    gl.add_mr(7, diff=DIFF)
+    gl.set_policy("triage:\n  enabled: true\n")
+    dead = finding("app/users.py", 'print("unreachable")', title="Dead code", severity="medium")
+    fake_model.queue(Response.ok(json_reply([dead], matches_description="no", mismatch="It also prints.")))
+    assert ci.main(env_for(gl, fake_model)) == 0
+    [summary] = gl.summary_notes(7)
+    for part in ("**What this PR does (AI-generated):** Changes", "**Matches its description (AI-generated):** No. It also prints.",
+                 "- The code doesn't do what the description says (AI-generated): It also prints."):
+        assert part in summary["body"]
+    marked = {n["body"].split("**")[1]: "AI-generated, from the model." in n["body"] for thread in gl.threads(7) for n in thread["notes"]}
+    assert marked == {"High · security:": False, "Medium · bug:": True}
+    assert "triage: needs work" in gl.mrs[7]["labels"]
+
+    gl.set_policy("review:\n  ai_summary: false\ntriage:\n  enabled: true\n")
+    asked = len(fake_model.chat_calls)
+    assert ci.main(env_for(gl, fake_model)) == 0  # the next pipeline, on the same commit
+    [summary] = gl.summary_notes(7)
+    assert "AI-generated" not in summary["body"] and "It also prints." not in summary["body"] and len(fake_model.chat_calls) == asked
+    assert len(gl.threads(7)) == 2 and publish.State.decode(summary["body"]).triage["reasons"] == ["1 serious finding to fix: SQL built from strings."]
+
+
 def test_the_policy_comes_from_the_default_branch(gl, fake_model):
     gl.add_mr(7, diff=DIFF)
     gl.set_policy("review:\n  check_name: Stratum review\n")

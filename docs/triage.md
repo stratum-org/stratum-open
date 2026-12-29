@@ -47,7 +47,7 @@ flowchart TD
 - code changed, and no test was added or updated (only taking tests out doesn't count as changing them, and an image or another binary file isn't code);
 - if you allow it, a [track record](project-history.md#track-records) where half or more of the author's recent merged PRs were later reverted or fixed.
 
-**Good signs**, listed as "In its favour": CI passes, a linked issue, tests changed, the change matches its description.
+**Good signs**, listed as "In its favour": CI passes, a linked issue, tests changed, the change matches its description. The last one is the model's word, so it's marked "AI-generated", and it doesn't count with [`review.ai_summary: false`](policy.md#leave-out-the-models-summary).
 
 ## How often the labels are right
 
@@ -79,7 +79,7 @@ triage:
   ready_min_evidence: 2
 ```
 
-A PR with fewer is `low effort`. What Stratum can't know yet, such as CI that's still running, isn't held against it. A docs-only PR can't get the sign for tests, so be careful with 3 or 4.
+A PR with fewer is `low effort`. What Stratum can't know yet, such as CI that's still running, isn't held against it. A docs-only PR can't get the sign for tests, and without a model or with `review.ai_summary: false` no PR can get the one for its description, so be careful with 3 or 4.
 
 Turning `label_low_effort` off turns this off too.
 

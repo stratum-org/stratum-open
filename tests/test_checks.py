@@ -248,6 +248,8 @@ def test_docs_naming_the_private_key_format_are_not():
     '"Enter Yacy Password": "Yacyパスワードを入力してください。",',
     '"password": "Password:",',
     r"jsonnet_token = r'[^\W\d]\w*'",
+    r'my $ENCTOKEN = "=\\?[^?]*\\?[A-Za-z]\\?[^?]+\\?=";',
+    'const TOKEN = "([a-z]+)=1";',
     'String password = "^(?=.*[0-9])(?=.*[a-z]).{8,20}$";',
     '"newPassword": "请输入6-20位密码",',
     '"password": "비밀번호는8자이상입력하세요",',

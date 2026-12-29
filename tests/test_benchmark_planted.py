@@ -4,6 +4,7 @@
 
 import argparse
 import csv
+import importlib
 import json
 import sys
 from collections import Counter
@@ -349,12 +350,13 @@ def test_run_reviews_a_dropped_line_as_a_pr_that_never_wrote_it(tmp_path, monkey
     assert (review["version"], review["shown"], review["near"]) == ("clean", "yes", "1")
 
 
-def test_every_command_leaves_out_the_prs_github_no_longer_gives_and_names_them(tmp_path, monkeypatch, capsys):
-    def fetch(repo, number):
-        if repo == "encode/httpx":
-            raise GitHubError(404, "Not Found")
-        return {"title": "Retry a failed fetch"}, DIFF
+def fetch(repo, number):
+    if repo == "encode/httpx":
+        raise GitHubError(404, "Not Found")
+    return {"title": "Retry a failed fetch"}, DIFF
 
+
+def test_every_command_leaves_out_the_prs_github_no_longer_gives_and_names_them(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(planted, "_fetch", fetch)
     monkeypatch.setattr(planted, "_head_contents", lambda repo, number, files: {"app/client.py": NEW})
     monkeypatch.setattr(planted, "Model", lambda endpoint, name, **kwargs: FakeModel(finding("no such line"), name=name))
@@ -369,6 +371,35 @@ def test_every_command_leaves_out_the_prs_github_no_longer_gives_and_names_them(
         assert "Left out: encode/httpx#7. The project has turned its pull requests off" in capsys.readouterr().out, command
     assert [row["case"] for row in rows(out / "reviews.csv")] == ["acme/widget#7", "acme/widget#8"]
     assert [(pr["repo"], pr["pr"]) for pr in json.loads((out / "prs.json").read_text(encoding="utf-8"))] == [("acme/widget", 7), ("acme/widget", 8)]
+
+
+@pytest.mark.parametrize("script, args", [
+    ("bench", ["run", "--prs", "planted/clean.json", "--model", "fake-7b", "--out", "out"]),
+    ("dropped_awaits", ["--out", "out"]),
+    ("verify_replay", ["--results", ".", "--model", "fake-7b", "--verify", "strict"]),
+    ("weakened_tests", ["run", "--risks", "risks.yml", "--lists", "clean", "--out", "out"]),
+    ("whole_files", ["--out", "out"]),
+])
+def test_the_scripts_beside_it_leave_them_out_too(tmp_path, monkeypatch, capsys, script, args):
+    module, read = importlib.import_module(script), []
+    bug = case(10, "        attempts += 1", None)
+    prs = [bug, {**bug, "repo": "encode/httpx"}, {**bug, "pr": 8}]
+    (tmp_path / "planted").mkdir()
+    for name in ("clean.json", "bugs.json"):
+        (tmp_path / "planted" / name).write_text(json.dumps(prs), encoding="utf-8")
+    (tmp_path / "risks.yml").write_text("[]", encoding="utf-8")
+    (tmp_path / "findings.csv").write_text("case,model,verdict,line,path,title,detail\n" + "".join(
+        f"{pr['repo']}#{pr['pr']},fake-7b,right,10,app/client.py,Stuck,No end.\n" for pr in prs), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(module, "HERE", tmp_path, raising=False)
+    monkeypatch.setattr(module, "Model", lambda endpoint, name, **kwargs: FakeModel("{}", name=name), raising=False)
+    monkeypatch.setattr(planted, "BUGS", tmp_path / "planted" / "bugs.json")
+    monkeypatch.setattr(planted, "_head_contents", lambda repo, number, files: {})
+    monkeypatch.setattr(module, "_fetch", lambda repo, number: read.append((repo, number)) or fetch(repo, number))
+    monkeypatch.setattr(sys, "argv", [f"{script}.py", *args])
+    assert module.main() == 0
+    assert "Left out: encode/httpx#7. The project has turned its pull requests off" in capsys.readouterr().out
+    assert read == [("acme/widget", 7), ("acme/widget", 8)]
 
 
 def test_run_records_each_model_call_and_score_sums_them_up_by_pass(tmp_path, monkeypatch):

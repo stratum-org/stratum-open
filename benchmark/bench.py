@@ -39,6 +39,8 @@ from stratum_open.policy import parse_policy  # noqa: E402
 from stratum_open.review import review  # noqa: E402
 
 CACHE = Path(__file__).resolve().parent / ".cache"
+# Projects whose PRs can't be read any more. Their cases stay in the case files, because older results count them.
+GONE = {"encode/httpx": "The project has turned its pull requests off, so GitHub answers 404."}
 FINDING_COLUMNS = ["repo", "pr", "model", "severity", "category", "path", "line", "title", "detail", "verdict", "note"]
 CALL_COLUMNS = ["repo", "pr", "model", "seconds", "prompt_tokens", "output_tokens", "calls", "failed_calls", "files_read", "findings", "dropped", "error"]
 
@@ -60,7 +62,7 @@ def main() -> int:
 def _run(args) -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    prs = json.loads(Path(args.prs).read_text(encoding="utf-8"))
+    prs = available(json.loads(Path(args.prs).read_text(encoding="utf-8")))
     policy = parse_policy(f"review:\n  context_tokens: {args.context_tokens}\n")
     models = []
     for spec in args.model:
@@ -174,6 +176,14 @@ def _summary(calls: list[dict], findings: list[dict], out: Path | None) -> str:
         lines += ["", notes.read_text(encoding="utf-8").strip()]
     lines.append("")
     return "\n".join(lines)
+
+
+def available(cases: list[dict]) -> list[dict]:
+    """The cases whose PR can still be read. Each of the others is named, with why."""
+    for case in cases:
+        if case["repo"] in GONE:
+            print(f"Left out: {case['repo']}#{case['pr']}. {GONE[case['repo']]}", flush=True)
+    return [case for case in cases if case["repo"] not in GONE]
 
 
 def _fetch(repo: str, number: int) -> tuple[dict, str]:

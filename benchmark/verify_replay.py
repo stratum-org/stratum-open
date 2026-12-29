@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import planted  # noqa: E402
-from bench import _fetch  # noqa: E402
+from bench import _fetch, available  # noqa: E402
 
 from stratum_open import diff as diffs  # noqa: E402
 from stratum_open.diff import parse_diff  # noqa: E402
@@ -44,7 +44,7 @@ def main() -> int:
     name, _, endpoint = args.model.partition("@")
     model = Model(endpoint or "http://localhost:11434/v1", name, api_key=os.environ.get("STRATUM_MODEL_API_KEY"), context_tokens=8192)
     system, max_tokens = VERIFY_PROMPTS[args.verify]
-    bugs = {f"{b['repo']}#{b['pr']}": b for b in json.loads(planted.BUGS.read_text(encoding="utf-8"))}
+    bugs = {f"{b['repo']}#{b['pr']}": b for b in available(json.loads(planted.BUGS.read_text(encoding="utf-8")))}
     kept = {"right": 0, "wrong": 0}
     total = {"right": 0, "wrong": 0}
     for path in sorted(Path(args.results).rglob("findings.csv")):

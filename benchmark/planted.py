@@ -72,7 +72,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import yaml  # noqa: E402
 
-from bench import CACHE, _fetch, _token, _write  # noqa: E402
+from bench import CACHE, _fetch, _token, _write, available  # noqa: E402
 import removed_names  # noqa: E402
 import unknown_names  # noqa: E402
 from stratum_open.checks import run_checks  # noqa: E402
@@ -96,8 +96,6 @@ FINDING_COLUMNS = ["case", "model", "variant", "version", "severity", "category"
 BUGS = Path(__file__).resolve().parent / "planted" / "bugs.json"
 CASE_KEYS = ("repo", "pr", "path", "line", "kind", "set", "find", "replace", "why")  # and `invalid`, on a case found not to be a bug
 CHECK_COLUMNS = ["set", "case", "rule", "path", "line", "title", "expected", "verdict", "note"]
-# Projects whose PRs can't be read any more. Their cases stay in the case files, because older results count them.
-GONE = {"encode/httpx": "The project has turned its pull requests off, so GitHub answers 404."}
 
 
 def main() -> int:
@@ -136,14 +134,6 @@ def main() -> int:
             _head_contents(bug["repo"], int(bug["pr"]), parse_diff(text))
         return 0
     return {"run": _run, "score": lambda a: _score(Path(a.out)), "checks": _checks, "validate": _validate}[args.command](args)
-
-
-def available(cases: list[dict]) -> list[dict]:
-    """The cases whose PR can still be read. Each of the others is named, with why."""
-    for case in cases:
-        if case["repo"] in GONE:
-            print(f"Left out: {case['repo']}#{case['pr']}. {GONE[case['repo']]}", flush=True)
-    return [case for case in cases if case["repo"] not in GONE]
 
 
 # ── the model review ─────────────────────────────────────────────────────

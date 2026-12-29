@@ -22,9 +22,10 @@ A call in a list is most likely for `gather`; one in a dict or set
 comprehension, or in a conditional in a collection, is flagged unless the
 function runs all that the collection holds. `asyncio.create_task(f())` on its
 own is fine, since `f` then runs without an `await`, and so is `f()` where an
-`if iscoroutinefunction(f)` says that `f` isn't one. A chain such as
-`store(x).get(y)` that only a removed line awaited is fine only where it's sure
-to be run.
+`if iscoroutinefunction(f)` says that `f` isn't one. Nor is there anything to
+await when the PR has made `f` a plain `def` (see `_Functions`). A chain such
+as `store(x).get(y)` that only a removed line awaited is fine only where it's
+sure to be run.
 
 With the file's full text the code is parsed; without it only single lines are
 read, so less is caught.
@@ -40,8 +41,10 @@ from bisect import bisect_left
 from collections.abc import Iterator
 from functools import partial
 from itertools import accumulate, islice, pairwise
+from typing import NamedTuple
 
 from stratum_open.checks.common import extension
+from stratum_open.checks.sql_values import Values
 from stratum_open.diff import FileDiff, Hunk
 from stratum_open.findings import Finding
 
@@ -49,6 +52,7 @@ RULE = "code/missing-await"
 _AWAITED = re.compile(r"\bawait\s+([A-Za-z_][\w.]*)\s*\(")
 _AWAITED_LOOP = re.compile(r"^[ \t]*async\s+for\s.*\sin[\s(]+await\s+([A-Za-z_][\w.]*)\s*\(", re.MULTILINE)
 _ASYNC_DEF = re.compile(r"^\s*async\s+def\s")
+_DEF = re.compile(r"\s*(async\s+)?def\s+(\w+)")
 _ASKS = re.compile(r"is_?(?:coroutine_?function|async_?(?:function|callable))$")  # `iscoroutinefunction`, `is_async_callable`
 _STARTS = ("create_task", "ensure_future", "async_create_task")  # the last is Home Assistant's
 # Those that are surely no coroutines themselves, as a to-do app's `repo.create_task(title)` can be.
@@ -63,24 +67,23 @@ _COLLECTIONS = (ast.List, ast.Tuple, ast.Set, ast.Dict, ast.ListComp, ast.SetCom
 def check(files: list[FileDiff], contents: dict[str, str] | None = None, failed: set[str] | None = None) -> list[Finding]:
     """`failed` gets the files whose full text there's none of, or can't be parsed."""
     findings: list[Finding] = []
+    files = [file for file in files if extension(file.path) == ".py" and file.status != "deleted" and file.added()]
+    trees = {file.path: tree for file in files if (text := (contents or {}).get(file.path)) is not None and (tree := _parse(text)) is not None}
+    functions = _Functions(files, trees)
     for file in files:
-        if extension(file.path) != ".py" or file.status == "deleted":
-            continue
         added = {number for number, _ in file.added()}
-        if not added:
-            continue
-        text = (contents or {}).get(file.path)
+        text, tree = (contents or {}).get(file.path), trees.get(file.path)
         olds, budget = [io.StringIO(old) for old in _old_texts(file, text)], iter(range(_BUDGET))
         # The names each hunk's removed lines awaited.
         removed = [(hunk, _removed_awaits(hunk, old, budget)) for hunk, old in zip(file.hunks, olds)]
-        tree = _parse(text) if text is not None else None
         if tree is not None:
             # The names an `async for` loops over as `await f()`, in the file or in a hunk's old lines.
             loops = {name for node in ast.walk(tree) if isinstance(node, ast.AsyncFor) or getattr(node, "is_async", 0) for name in _awaits(node.iter)}
             for old in olds:
                 loops.update(_awaited_call(old, m, budget) for m in _AWAITED_LOOP.finditer(old.getvalue()))
             # The removed names each with a new-file line from their hunk, to place them in a class.
-            hits = _from_tree(tree, added, [(at, name) for hunk, names in removed for at in [_anchor(hunk)] for name in names], loops)
+            calls = _from_tree(tree, added, [(at, name) for hunk, names in removed for at in [_anchor(hunk)] for name in names], loops)
+            hits = [(call.lineno, _name(call.func, _LINKS)) for call in calls if not functions.settled(file.path, call)]
         else:
             hits = _from_lines(removed, added, budget)
             if failed is not None and touches_async(file):
@@ -177,7 +180,16 @@ def _own(name: str) -> bool:
     return name.startswith(("self.", "cls."))
 
 
-def _from_tree(tree: ast.Module, added: set[int], removed: list[tuple[int, str]], loops: set[str]) -> list[tuple[int, str]]:
+def _self(name: str | None) -> str:
+    """A name with `self.` for `cls.`: a method is one thing by both."""
+    return f"self.{name[4:]}" if name and name.startswith("cls.") else name or ""
+
+
+def _targets(node: ast.Assign | ast.AnnAssign | ast.AugAssign | ast.For) -> list[ast.expr]:
+    return node.targets if isinstance(node, ast.Assign) else [node.target]
+
+
+def _from_tree(tree: ast.Module, added: set[int], removed: list[tuple[int, str]], loops: set[str]) -> list[ast.Call]:
     """`self.x.y` means something different in each class (one class's
     `self._file` can be a sync file, another's an async one), so those names
     count as awaited only within their class, and a removed one only in the
@@ -253,7 +265,7 @@ def _inside(side: list[ast.AST], nodes: list[ast.AST]) -> list[ast.AST]:
     return nodes[bisect_left(nodes, _at(side[0]), key=_at):bisect_left(nodes, (side[-1].end_lineno, side[-1].end_col_offset), key=_at)]
 
 
-def _in_async(func: ast.AsyncFunctionDef, added: set[int], awaited: set[str], loops: set[str]) -> list[tuple[int, str]]:
+def _in_async(func: ast.AsyncFunctionDef, added: set[int], awaited: set[str], loops: set[str]) -> list[ast.Call]:
     """Unawaited calls in one async function's own body. `loops`: the names whose awaited call an `async for` loops over."""
     parents: dict[ast.AST, ast.AST] = {}
     stack: list[ast.AST] = list(func.body)
@@ -303,9 +315,8 @@ def _in_async(func: ast.AsyncFunctionDef, added: set[int], awaited: set[str], lo
         if node in whole and not by_key if held else isinstance(parent, ast.Await) or node in run:
             continue
         if isinstance(parent, (ast.Assign, ast.AnnAssign)):
-            targets = parent.targets if isinstance(parent, ast.Assign) else [parent.target]
             names = whole_names if held else awaited_names if node is call and not chained else run_names
-            if any((f"{_name(t)}[]" if by_key else _name(t, 0 if held else 1)) in names for t in targets):
+            if any((f"{_name(t)}[]" if by_key else _name(t, 0 if held else 1)) in names for t in _targets(parent)):
                 continue  # `fut = f()` ... `await fut`
         if chained:
             hits.append(call)
@@ -323,7 +334,182 @@ def _in_async(func: ast.AsyncFunctionDef, added: set[int], awaited: set[str], lo
             continue  # collected, most likely for gather()
         hits.append(call)
     plain = _plain_calls(nodes, hits) if hits else set()
-    return [(call.lineno, _name(call.func, _LINKS)) for call in hits if call not in plain]
+    return [call for call in hits if call not in plain]
+
+
+# What can't be awaited, whatever it's made of.
+_VALUES = (ast.Constant, ast.JoinedStr, ast.Compare, ast.BinOp, ast.UnaryOp, ast.Lambda, *_COLLECTIONS)
+
+
+class _Edits(NamedTuple):
+    """What the PR does to a file."""
+    added: set[int]
+    made_plain: set[int]  # the added lines where an `async def` becomes a `def`
+    dropped: dict[int, set[str]]  # the names on the lines with an `await` that it removes, by where those were
+    awaited: set[str]  # the ones that were awaited there
+    given: set[str]  # the attributes, and the names outside functions, that get something else
+
+    def touches(self, node: ast.AST) -> bool:
+        return not self.added.isdisjoint(range(node.lineno, node.end_lineno + 1))
+
+
+class _Functions:
+    """The functions that calls in the PR's files go to. A PR that makes a
+    plain `def` of `async def load` rightly drops the `await` before `load()`
+    too. That's certain only when
+
+    - the name can only mean that function: one of the same class or file, or
+      one imported from another file of the PR,
+    - it gives what `await load()` gave, as the PR changes nothing else about
+      it, or each `return` in it gives a plain value, what the function was
+      given, or the result of another such function,
+    - nothing in the new code still awaits it, and it isn't given something
+      to await."""
+
+    def __init__(self, files: list[FileDiff], trees: dict[str, ast.Module]):
+        self.files, self.trees = {file.path: file for file in files}, trees
+        self._values: dict[str, Values] = {}
+        self._unsure: dict[str, set[str]] = {}
+        self._awaited: dict[ast.AST, set[str]] = {}
+        self._edits: dict[str, _Edits] = {}
+        self._known: dict[object, bool] = {}  # of functions, and of names in them. False at first, for one that depends on itself
+        self._hands_on: set[ast.AST] = set()  # the functions that may give back what they're given
+        self._made_async = {m[2] for file in files for _, text in file.added() if (m := _DEF.match(text)) and m[1]}
+
+    def settled(self, path: str, call: ast.Call) -> bool:
+        """Whether a call surely gives nothing to await."""
+        try:
+            found = self._function(path, call.func)
+            return (found is not None and _self(_name(call.func)) not in self._awaits(found[0]) and self._gives_value(*found[1:])
+                    and not self._given_waits(path, call))
+        except RecursionError:
+            return False
+
+    def _read(self, path: str) -> Values:
+        if path not in self._values:
+            nodes = list(ast.walk(self.trees[path]))
+            self._values[path] = Values(self.trees[path], "", lambda text: False)  # only its names are asked about, not its SQL
+            # Methods that `self.load()` may not mean: something else is put in `self.load`, or a class that may be a subclass has an async one.
+            self._unsure[path] = {f"self.{n.attr}" for n in nodes if isinstance(n, ast.Attribute) and isinstance(n.ctx, ast.Store)}
+            self._unsure[path] |= {f"self.{n.name}" for c in nodes if isinstance(c, ast.ClassDef) and c.bases
+                                   for n in c.body if isinstance(n, ast.AsyncFunctionDef)}
+        return self._values[path]
+
+    def _awaits(self, scope: ast.AST) -> set[str]:
+        if scope not in self._awaited:
+            self._awaited[scope] = {_self(name) for name in _awaits(scope)}
+        return self._awaited[scope]
+
+    def _function(self, path: str, called: ast.expr) -> tuple[ast.AST, str, ast.AST] | None:
+        """The function a call goes to: the scope here that has its name, its file and its node. None when that isn't certain."""
+        values, name = self._read(path), _self(_name(called))
+        scope: ast.AST | None = called
+        if name.startswith("self."):
+            while scope is not None and not isinstance(scope, ast.ClassDef):
+                scope = values.parents.get(scope)
+            if scope is None or name in self._unsure[path]:
+                return None
+            name = name.removeprefix("self.")
+            bound = values.bound.get(scope, {}).get(name, [])
+        elif isinstance(called, ast.Name):
+            scope, bound = values._lookup(called)
+        else:
+            return None
+        if len(bound) == 1 and isinstance(bound[0][1], ast.ImportFrom) and (other := self._imported(path, bound[0][1])):
+            name = next(alias.name for alias in bound[0][1].names if (alias.asname or alias.name) == name)
+            path, values = other, self._read(other)
+            bound = values.bound.get(self.trees[path], {}).get(name, [])
+        return (scope, path, bound[0][1]) if len(bound) == 1 and bound[0][0] == "def" and name not in values.rebound else None
+
+    def _imported(self, path: str, node: ast.ImportFrom) -> str | None:
+        """The file of the PR that an import reads: below the importing file's folder or one above it."""
+        folders, module = path.split("/")[:-1], (node.module or "").split(".")
+        starts = [folders[:len(folders) - node.level + 1]] if node.level else [folders[:n] for n in range(len(folders) + 1)]
+        found = [name for start in starts for name in ("/".join([*start, *module]) + ".py", "/".join([*start, *module, "__init__.py"])) if name in self.trees]
+        return found[0] if len(found) == 1 else None
+
+    def _gives_value(self, path: str, function: ast.AST) -> bool:
+        if function not in self._known:
+            self._known[function] = False
+            empty = all(isinstance(n, (ast.Pass, ast.Raise)) or isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant) for n in function.body)
+            # An empty one is there for a subclass to fill in, and a decorator can make anything of it.
+            if isinstance(function, ast.FunctionDef) and not empty and all(_name(d) in ("staticmethod", "classmethod") for d in function.decorator_list):
+                self._known[function] = all(self._is_value(path, function, n.value) for n in _own_body(function) if isinstance(n, ast.Return))
+                if not self._known[function] and self._is_unchanged(path, function):
+                    self._known[function] = True
+                    self._hands_on.add(function)
+        return self._known[function]
+
+    def _is_value(self, path: str, function: ast.AST, node: ast.expr | None) -> bool:
+        """Whether what an expression in a function gives surely can't be awaited."""
+        if node is None or isinstance(node, _VALUES):
+            return True
+        if isinstance(node, (ast.IfExp, ast.BoolOp)):
+            return all(self._is_value(path, function, part) for part in (node.values if isinstance(node, ast.BoolOp) else (node.body, node.orelse)))
+        values = self._read(path)
+        if isinstance(node, ast.Call):
+            found = self._function(path, node.func)
+            return (found is not None and self._gives_value(*found[1:]) and not self._given_waits(path, node)
+                    and (found[2] not in self._hands_on or all(self._is_value(path, function, n) for arg in [*node.args, *node.keywords]
+                                                               for n in ast.walk(arg) if isinstance(n, ast.Name))))
+        scope, bound = values._lookup(node) if isinstance(node, ast.Name) else (None, [])
+        if scope is not function:
+            return False
+        if (function, node.id) not in self._known:
+            self._known[function, node.id] = False
+            if any(kind == "param" for kind, _ in bound):
+                self._hands_on.add(function)
+            self._known[function, node.id] = all(kind == "def" or kind == "value" and self._is_value(path, function, value.value)
+                                                 or kind == "param" and not any(node.id in names for names in self._dropped(path, function)) for kind, value in bound)
+        return self._known[function, node.id]
+
+    def _is_unchanged(self, path: str, function: ast.AST) -> bool:
+        """Whether the PR only makes a function a plain one, and what's in it is what it was. Then it gives what `await` gave before."""
+        edits = self._edited(path)
+        return (function.lineno in edits.made_plain and edits.added.isdisjoint(range(function.body[0].lineno, function.end_lineno + 1))
+                and not self._dropped(path, function)
+                and not any(_self(_name(n)) in edits.given or isinstance(n, ast.Call) and self._waits(path, n) for n in ast.walk(function)))
+
+    def _waits(self, path: str, call: ast.Call) -> bool:
+        """Whether the file or the PR says that a call gives something to await."""
+        found, name = self._function(path, call.func), _self(_name(call.func))
+        if found and self._gives_value(*found[1:]):
+            return False
+        return (found is not None and isinstance(found[2], ast.AsyncFunctionDef) or name in self._awaits(self.trees[path])
+                or name in self._edited(path).awaited or getattr(call.func, "attr", name) in self._made_async)
+
+    def _given_waits(self, path: str, call: ast.Call) -> bool:
+        """`self.load(self.fetch())`, whose own `await` may be the one that's missing."""
+        return any(isinstance(n, ast.Call) and not isinstance(self._read(path).parents[n], ast.Await) and self._waits(path, n)
+                   for arg in [*call.args, *call.keywords] for n in ast.walk(arg))
+
+    def _dropped(self, path: str, function: ast.AST) -> list[set[str]]:
+        """The names on each line with an `await` that the PR removed from a function. Those at its top come before its `def` line."""
+        dropped = self._edited(path).dropped
+        return [dropped[at] for at in range(function.lineno - 1, function.end_lineno + 1) if at in dropped]
+
+    def _edited(self, path: str) -> _Edits:
+        if path not in self._edits:
+            edits = self._edits[path] = _Edits({number for number, _ in self.files[path].added()}, set(), {}, set(), set())
+            for hunk in self.files[path].hunks:
+                olds = [m for line in hunk.lines if line.kind == "-" and (m := _DEF.match(line.text))]
+                was_async = {m[2] for m in olds if m[1]} - {m[2] for m in olds if not m[1]}
+                edits.made_plain.update(line.new for line in hunk.lines if line.kind == "+" and (m := _DEF.match(line.text)) and not m[1] and m[2] in was_async)
+                at = hunk.new_start
+                for line in hunk.lines:
+                    at = line.new or at
+                    if line.kind == "-" and "await" in line.text:
+                        edits.dropped.setdefault(at, set()).update(map(_self, re.findall(r"[A-Za-z_][\w.]*", line.text)))
+                        edits.awaited.update(map(_self, _AWAITED.findall(line.text)))
+            values = self._read(path)
+            for scope, names in values.bound.items():
+                if isinstance(scope, (ast.Module, ast.ClassDef)):
+                    edits.given.update(name if isinstance(scope, ast.Module) else f"self.{name}" for name, bound in names.items()
+                                       for _, value in bound if edits.touches(getattr(value, "of", value)))
+            for n in values.parents:
+                if isinstance(n, (ast.Assign, ast.AnnAssign, ast.AugAssign, ast.For)) and edits.touches(n):
+                    edits.given.update(_self(_name(part)) for target in _targets(n) for part in ast.walk(target) if isinstance(part, ast.Attribute))
+        return self._edits[path]
 
 
 def _from_lines(removed: list[tuple[Hunk, set[str]]], added: set[int], budget: Iterator[int]) -> list[tuple[int, str]]:

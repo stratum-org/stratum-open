@@ -441,6 +441,18 @@ def test_a_lone_carriage_return_hides_no_line(committed, capsys, after):
     assert "keys.py:3  CRITICAL" in capsys.readouterr().out
 
 
+def test_control_characters_are_printed_as_text(committed, capsys):
+    repo, git = committed
+    (repo / "a\x1b[1mb\r.py").write_text('API_KEY = "sk-live-0123456789abcdef0123"\n', encoding="utf-8")
+    (repo / "c\x1b[1m.py").write_bytes(b"x = 1\0\n")  # named in a note, on stderr
+    git("add", ".")
+    cli.main(["review", "--staged", "--no-model"])
+    git("commit", "-q", "-m", "odd names")
+    cli.main(["review", "--local", "HEAD~1", "--no-model"])
+    out, err = capsys.readouterr()
+    assert out.count(r"a\x1b[1mb\x0d.py:1") == 2 and err.count(r"`c\x1b[1m.py`") == 2 and "\x1b" not in out + err
+
+
 @pytest.mark.parametrize("fail_on, code", [(None, 0), ("low", 1), ("medium", 1), ("high", 1), ("critical", 0)])
 def test_fail_on_sets_the_exit_code_by_severity(committed, capsys, monkeypatch, fail_on, code):
     repo, git = committed

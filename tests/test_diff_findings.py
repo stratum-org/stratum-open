@@ -173,6 +173,12 @@ def test_a_space_a_files_name_starts_or_ends_with_is_kept():
     assert [(file.path, file.old_path) for file in files] == [("notes.py ", None), (" a.py", "a.py")]
 
 
+def test_a_quote_before_a_space_in_a_files_name_doesnt_end_it():
+    # With no text that changes, the first line is the only one with the name.
+    diff = 'diff --git "a/the \\"new\\" run.sh" "b/the \\"new\\" run.sh"\nold mode 100644\nnew mode 100755\n'
+    assert [file.path for file in parse_diff(diff)] == ['the "new" run.sh']
+
+
 def test_two_check_findings_on_one_line_stay_apart():
     files = parse_diff(DIFF)
     a = Finding("New dependency: `pyyaml`", "x", "low", "supply-chain", "app/users.py", 2, source="check", rule="deps/new")

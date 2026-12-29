@@ -175,8 +175,8 @@ def _header_line(current: FileDiff, raw: str) -> None:
 def _path_from_git_header(raw: str) -> str:
     rest = raw[len("diff --git "):]
     if rest.startswith('"'):
-        end = rest.find('" ', 1)
-        return _strip_prefix(_unquote(rest[: end + 1]), "a/") if end > 0 else rest
+        quoted = re.match(r'"(?:[^"\\]|\\.)*"', rest)
+        return _strip_prefix(_unquote(quoted[0]), "a/") if quoted else rest
     # "a/x b/x": the two halves are the same length when the path didn't change.
     half = (len(rest) - 1) // 2
     if rest[half] == " " and rest[:half][2:] == rest[half + 1:][2:]:

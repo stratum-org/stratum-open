@@ -194,3 +194,20 @@ def test_an_answer_in_chunks_is_read_without_the_thinking():
     content = [{"type": "thinking", "thinking": [{"type": "text", "text": "Is `{user_id}` safe?"}]}, {"type": "text", "text": '{"findings": []}'}]
     session = Recorder({"model": "m", "choices": [{"message": {"role": "assistant", "content": content}}]})
     assert Model("https://api.example.com/v1", "m", session=session).complete("s", "u").text == '{"findings": []}'
+
+
+@pytest.mark.parametrize("text, answer", [
+    ('<think>\nMaybe {"findings": [{}]}? No, `{user_id}` is an int.\n</think>\n\n{"findings": []}', '{"findings": []}'),
+    ("<think>\nLine 3, then.\n</think>\n\nIt skips the last item.", "It skips the last item."),
+    ('<think>\nMaybe {"findings": [{}]}? But is', ""),  # cut off before its answer
+    ('<think>\nIt looks right.\n\n{"findings": []}', None),
+    ('<think>\n{"findings": []}\n</think>\n', None),
+    ('Maybe {"findings": [{}]}.\n</think>\n\n{"findings": []}', None),
+    ('Here it is: {"findings": [], "summary": "Reads up to `</think>` now."}', None),
+    ("It prints:\n```\n<think>\nHm.\n</think>\n```\n", None),
+], ids=["thinks", "thinks-then-prose", "cut-off", "never-closed", "answers-in-the-thought", "only-closes", "quoted-in-json", "quoted-in-code"])
+@pytest.mark.parametrize("endpoint", ["http://localhost:11434/v1", "https://api.example.com/v1"])
+def test_what_a_model_thought_isnt_its_answer(endpoint, text, answer):
+    message = {"role": "assistant", "content": text}
+    reply = Model(endpoint, "m", session=Recorder({"message": message, "choices": [{"message": message}]})).complete("s", "u")
+    assert reply.text.strip() == (text if answer is None else answer).strip()

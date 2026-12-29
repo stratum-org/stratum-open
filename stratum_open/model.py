@@ -28,6 +28,10 @@ REFUSED_STATUSES = {400, 413, 422}
 NO_KEY = "there's no key"  # how the error of a call that was never made starts
 THE_KEY = "STRATUM_MODEL_API_KEY (`model-api-key` in the Action)"
 _STARRED = re.compile(r"(?<!\S)\S*?\*{3,}\S*")  # a key with its middle starred out, which still shows how it starts and ends
+# What a model thought before it answered, on a server that leaves it in the reply. Only where the reply opens it: a lone
+# `</think>` is no reason to drop what's before it, which may be the answer. Cut off while it still thinks, a reply has no answer
+# in it. One that ends with an object or a code block wasn't cut off: the model never closed the thought, or answered in it.
+_THOUGHT = re.compile(r"\A\s*<think>(?:.*?</think>(?=\s*\S)|(?!.*(?:\}|```)\s*(?:</think>\s*)?\Z).*)", re.DOTALL)
 _FENCE_ANYWHERE = re.compile(r"```[a-zA-Z]*[ \t]*\n(?:(.*?)\n[ \t]*```|.*)", re.DOTALL)  # no group: a fence that never closes
 _TRAILING_COMMA = re.compile(r",\s*([}\]])")
 # An escape of JSON's (the group), or else a backslash the model left as it is in the regex or Windows path it quotes. `\b` and
@@ -108,6 +112,7 @@ class Model:
                           repeats=isinstance(exc, requests.ReadTimeout))  # it took the request: not an outage
         except ModelError as exc:
             reply = Reply("", self.name, 0, error=str(exc), repeats=exc.status in REFUSED_STATUSES)
+        reply.text = _THOUGHT.sub("", reply.text)
         reply.seconds = time.monotonic() - started
         return reply
 

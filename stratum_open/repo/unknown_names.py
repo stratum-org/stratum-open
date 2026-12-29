@@ -23,7 +23,8 @@ and anything else is left alone:
 - The import resolves to one file: a regular package (`__init__.py` all the
   way up) under the repository root, a `src/`, or a folder the importing
   file is in, with no second place the same top-level name could come from,
-  and no compiled or Cython file beside it with its name. A module that
+  and no compiled or Cython file beside it with its name, and the importing
+  file takes no folder off `sys.path`. A module that
   isn't in the checkout is never reported: a build may write it. Namespace
   packages, `.pyi`-only modules and C extensions fall out here.
 - That file's names can be listed. Code adds a name to its own module only
@@ -119,6 +120,8 @@ _HANDLED, _VERSIONED = 2, 1  # how much a guard takes away: everything, or the s
 _SELF_IMPORTS = frozenset({"import_module", "__import__", "getmodule", "reload"})  # with `__name__`: the module itself
 _INJECTORS = frozenset({"global_enum", "_convert_"})  # the enum module's ways of putting members into the caller's module
 _SETTERS = re.compile(r"setattr|__dict__|globals|vars\(|patch|modules|update\(")
+# A script that takes folders off its path, as one named like a package it imports does with its own.
+_PATH_CUT = re.compile(r"\bsys\.path(?:\s*(?:\[[^\]\n]*\]\s*)?=(?!=)|\.(?:clear|pop|remove)\()|\bdel\s+sys\.path\b")
 # Where a project says which Python it runs on.
 _VERSION_FILES = (".python-version", "pyproject.toml", "setup.cfg", "setup.py", "tox.ini", "runtime.txt", "Dockerfile", "noxfile.py")
 _PYTHON_3 = re.compile(r"(?<![\w.])3\.(\d{1,2})(?![\w]|\.\d+\.)|\bpy3(\d{1,2})\b")
@@ -539,7 +542,7 @@ class _Repo:
         if len(roots) != 1:
             return None
         [root] = roots
-        if not self._reaches(importer, root):
+        if not self._reaches(importer, root) or _PATH_CUT.search(self.text(importer) or ""):
             return None
         if folder != root and (top in self.entries.get(folder, ()) or f"{top}.py" in self.entries.get(folder, ())):
             return None  # run as a script, the importer would find its own neighbour first

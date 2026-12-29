@@ -117,6 +117,21 @@ def test_a_script_importing_the_file_beside_it(tmp_path):
     assert finding.title == "`scripts/helpers.py` has no `dump`"
 
 
+@pytest.mark.parametrize("line, expected", [
+    ("sys.path[:] = [entry for entry in sys.path if entry != HERE]", 0),
+    ("sys.path = sys.path[1:]", 0),
+    ("sys.path.pop(0)", 0),
+    ("sys.path.remove(HERE)", 0),
+    ("del sys.path[0]", 0),
+    ("sys.path.append(HERE)", 1),
+    ("print(sys.path == [HERE])", 1),
+])
+def test_a_script_that_takes_its_folder_off_the_path_imports_another_module(tmp_path, line, expected):
+    files = {"scripts/builder.py": "def run():\n    pass\n", "scripts/builder_local.py": ""}
+    diff = change("scripts/builder_local.py", "+import sys", f"+{line}", "+from builder import cli", new=True)
+    assert len(found(tmp_path, files, diff)) == expected
+
+
 def test_a_package_under_src_is_found_from_the_tests(tmp_path):
     files = {"src/app/__init__.py": "", "src/app/utils.py": "def read():\n    pass\n", "tests/test_utils.py": ""}
     [finding] = found(tmp_path, files, change("tests/test_utils.py", "+from app.utils import read, parse", new=True))

@@ -350,9 +350,10 @@ def test_the_inline_comments_go_one_per_request_through_the_runner(gl, fake_mode
 # ── pagination ───────────────────────────────────────────────────────────
 
 
-@pytest.mark.parametrize("links", [True, False], ids=["link-header", "x-next-page-only"])
-def test_every_page_is_read(gl, fake_model, links):
-    gl.links = links
+@pytest.mark.parametrize("fields", [{"next_page": False}, {"links": False}, {"link_origin": "http://127.0.0.1:1"}],
+                         ids=["link-header-only", "x-next-page-only", "links-to-another-address"])
+def test_every_page_is_read(gl, fake_model, fields):
+    vars(gl).update(fields)
     gl.per_page_cap = 20
     gl.add_mr(7, diff=DIFF)
     env = env_for(gl, fake_model)

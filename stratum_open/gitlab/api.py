@@ -131,8 +131,9 @@ class GitLab:
         return self.request("GET", path, params=params or None)
 
     def paginate(self, path: str, **params) -> Iterator[dict]:
-        """Every page: the `Link` header's next URL, as GitLab asks, or
-        `x-next-page` when a proxy dropped the link."""
+        """Every page: the one `x-next-page` numbers, or the `Link` header's
+        next URL when that's all there is. The link names the host GitLab is
+        set up with, which a job with STRATUM_GITLAB_API may not reach."""
         url: str | None = path
         query: dict | None = {"per_page": PER_PAGE, **params}
         while url:
@@ -144,10 +145,10 @@ class GitLab:
                 yield from (item for item in data if isinstance(item, dict))
             match = _NEXT.search(response.headers.get("Link", ""))
             following = (response.headers.get("x-next-page") or "").strip()
-            if match:
-                url, query = match.group(1), None
-            elif following.isdigit() and isinstance(data, list) and data:
+            if following.isdigit() and isinstance(data, list) and data:
                 url, query = path, {"per_page": PER_PAGE, **params, "page": int(following)}
+            elif match:
+                url, query = match.group(1), None
             else:
                 url = None
 

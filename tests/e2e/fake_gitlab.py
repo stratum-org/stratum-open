@@ -62,6 +62,8 @@ class FakeGitLabServer:
         self.errors: list[str] = []
         self.per_page_cap = 100
         self.links = True  # False: no Link header, as behind a proxy that drops it; x-next-page still says
+        self.next_page = True  # False: only the Link header says
+        self.link_origin = ""  # the address GitLab is set up with, which its links name, when it isn't the one it's asked at
         self.has_diffs_endpoint = True  # False: a GitLab before 15.7, which only has /changes
         self.role = 30  # the token's: 30 is a Developer, 20 a Reporter
         self.scope = "api"  # the token's; with "read_api" it can only read
@@ -264,11 +266,11 @@ def _handler(fake: FakeGitLabServer) -> type[BaseHTTPRequestHandler]:
             page = int(query.get("page", 1))
             chunk = items[(page - 1) * per_page: page * per_page]
             more = page * per_page < len(items)
-            headers = {"x-page": str(page), "x-per-page": str(per_page), "x-total": str(len(items)), "x-next-page": str(page + 1) if more else ""}
+            headers = {"x-page": str(page), "x-per-page": str(per_page), "x-total": str(len(items)), "x-next-page": str(page + 1) if more and fake.next_page else ""}
             if more and fake.links:
                 rest = {**query, "page": str(page + 1), "per_page": str(per_page)}
                 path = "/".join(urllib.parse.quote(s, safe="") for s in segments)
-                headers["Link"] = f'<{fake.url}/{path}?{urllib.parse.urlencode(rest)}>; rel="next"'
+                headers["Link"] = f'<{fake.link_origin or fake.origin}{fake.prefix}/{path}?{urllib.parse.urlencode(rest)}>; rel="next"'
             return 200, chunk, headers
 
         def _developer(self) -> None:

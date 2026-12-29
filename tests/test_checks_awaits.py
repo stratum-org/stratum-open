@@ -141,6 +141,40 @@ class Store:
 """)] == expected
 
 
+@pytest.mark.parametrize("lines,expected", [
+    (["jobs = {n: self.load(n) for n in names}", "return dict(zip(jobs, await asyncio.gather(*jobs.values())))"], []),
+    (["return await asyncio.gather(*{self.load(n) for n in names})"], []),
+    (["for job in asyncio.as_completed({self.load(n) for n in names}):", "    print(await job)"], []),
+    (["jobs = {n: self.load(n) for n in names}", "return {n: await job for n, job in jobs.items()}"], []),
+    (["jobs = [self.load(n) if n else self.other() for n in names]", "return await asyncio.gather(*jobs)"], []),
+    (["for n in names:", "    job = self.load(n)", "    self.jobs.append(job)", "await asyncio.gather(*self.jobs)"], []),
+    (["jobs = {}", "for n in names:", "    jobs[n] = self.load(n)", "await asyncio.gather(*jobs.values())"], []),
+    (["rows = {n: self.load(n) for n in names}", "return rows"], [3]),
+    (["return {self.load(n) for n in names}"], [3]),
+    (["rows = {n: self.load(n) for n in names}", "for row in rows.values():", "    print(row)"], [3]),
+    (["rows = [self.load(n) if n else None for n in names]", "await self.save(rows)"], [3]),
+    (["for n in names:", "    row = self.load(n)", "    self.rows.append(row)", "await asyncio.gather(*self.jobs)"], [4]),
+    (["rows = {}", "for n in names:", "    rows[n] = self.load(n)", "await self.save(rows)"], [5]),
+    (["jobs = self.load(1)", "await asyncio.gather(*jobs)"], [3]),
+    # The keys are what's run here, and `wait` takes no coroutines since Python 3.11.
+    (["jobs = {n: self.load(n) for n in names}", "return await asyncio.gather(*jobs)"], [3]),
+    (["return await asyncio.gather(*{n: self.load(n) for n in names})"], [3]),
+    (["names[0] = {n: self.load(n) for n in names}", "return await asyncio.gather(*names[1].values())"], [3]),
+    (["jobs = {self.load(n): n for n in names}", "return await asyncio.gather(*jobs.values())"], [3]),
+    (["return await asyncio.wait({self.load(n) for n in names})"], [3]),
+])
+def test_a_collection_that_is_run_awaits_the_calls_in_it(lines, expected):
+    body = "\n        ".join(lines)
+    assert [n for n, _ in flagged(f"""
+class Store:
+    async def all(self, names):
+        {body}
+
+    async def get(self, n):
+        return await self.load(n)
+""")] == expected
+
+
 def test_async_for_steps_through_an_async_generator():
     # A decorator for both kinds: awaiting `func()` in the loop would be the error.
     decorator = """
@@ -298,6 +332,7 @@ def test_a_chain_of_calls_is_awaited_by_its_last_one(old, new, called):
 @pytest.mark.parametrize("new,expected", [
     (["x = await s.store(w).get(y)"], []),
     (["x = await asyncio.gather(s.store(w).get(y), s.store(y).get(w))"], []),
+    (["jobs = [s.store(w).get(y) for y in ys]", "await asyncio.gather(*jobs)"], []),
     (["x = s.store(w).get(y)", "return await x"], []),
     # What takes it may need the value: that a removed line awaited it is all there is to go by.
     (["rows = dict(s.store(w).get(y))"], [2]),

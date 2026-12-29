@@ -18,8 +18,10 @@ awaited it. So a call is flagged when:
   or made a task of (`create_task(coro)`).
 
 `f() if x else g()`, `x or f()` and `x and f()` are awaited when the whole is.
-A chain such as `store(x).get(y)` that only a removed line awaited is fine only
-where it's sure to be run.
+A call in a list is most likely for `gather`; one in a dict or set
+comprehension, or in a conditional in a collection, is flagged unless the
+function runs all that the collection holds. A chain such as `store(x).get(y)`
+that only a removed line awaited is fine only where it's sure to be run.
 
 With the file's full text the code is parsed; without it only single lines are
 read, so less is caught.
@@ -48,6 +50,7 @@ _STATEMENT = re.compile(r"\s*(?:return\s+|[\w.]+(?:\s*,\s*[\w.]+)*\s*=\s*)?([A-Z
 _BUDGET = 500_000  # how many tokens are read per file to see where calls end: thousands that never do would take minutes
 _LINE = 10_000  # how much of a line is read at a time: a longer one would be copied for each of thousands of calls in it
 _LINKS = 30  # how far back the start of a chain of calls is looked for, so that a hostile one can't take minutes
+_COLLECTIONS = (ast.List, ast.Tuple, ast.Set, ast.Dict, ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
 
 
 def check(files: list[FileDiff], contents: dict[str, str] | None = None, failed: set[str] | None = None) -> list[Finding]:
@@ -221,9 +224,20 @@ def _in_async(func: ast.AsyncFunctionDef, added: set[int], awaited: set[str], lo
             parents[child] = node
             stack.append(child)
     nodes = list(ast.walk(func))
+    given = [n for n in nodes if isinstance(n, ast.Call) and n.args]
     run = {arg for n in nodes for arg in _run_by(n)}
     run_names = {n.value.id for n in nodes if isinstance(n, ast.Await) and isinstance(n.value, ast.Name)}
     run_names |= {arg.id for arg in run if isinstance(arg, ast.Name)}
+    # The collections that all of is run: `gather(*jobs)`, `asyncio.as_completed(jobs)`, `for job in jobs.values(): await job`.
+    whole = {arg.value for arg in run if isinstance(arg, ast.Starred)}
+    whole |= {n.args[0] for n in given if _name(n.func) == "asyncio.as_completed"}
+    whole |= {n.iter for n in nodes if isinstance(n, (ast.For, ast.comprehension)) and any(getattr(t, "id", None) in run_names for t in ast.walk(n.target))}
+    # `jobs[]` is what's in a dict: `gather(*jobs.values())` runs that, `gather(*jobs)` takes its keys.
+    whole_names = {f"{_name(n.func.value)}[]" if isinstance(n, ast.Call) and getattr(n.func, "attr", "") in ("values", "items")
+                   else _name(n) for n in whole} - {None, "None[]"}
+    run_names |= {name for name in whole_names if name.endswith("[]")}  # `jobs[n] = f(n)`
+    run_names |= {n.args[0].id for n in given if isinstance(n.args[0], ast.Name) and getattr(n.func, "attr", "") in ("append", "add")
+                  and _name(n.func.value) in whole_names}
     # A name handed to an awaited call is taken to be awaited by it: `await with_retries(coro)`.
     awaited_names = run_names | {arg.id for n in nodes if isinstance(n, ast.Await) and isinstance(n.value, ast.Call)
                                  for arg in n.value.args + [k.value for k in n.value.keywords] if isinstance(arg, ast.Name)}
@@ -233,15 +247,19 @@ def _in_async(func: ast.AsyncFunctionDef, added: set[int], awaited: set[str], lo
         if name not in awaited or call.lineno not in added:
             continue
         chained = ")" in name  # `store(x).get(y)`, which only a removed line awaited: what it's handed to has to run it for sure
-        node, parent = call, parents.get(call)
-        while isinstance(parent, ast.IfExp) and node is not parent.test or isinstance(parent, ast.BoolOp) and node is parent.values[-1]:
-            node, parent = parent, parents.get(parent)  # anywhere else in one it's a condition, and a coroutine is always true
-        if isinstance(parent, ast.Await) or node in run:
+        node, parent, held = call, parents.get(call), None
+        while (isinstance(parent, ast.IfExp) and node is not parent.test  # as a condition, a coroutine is always true
+               or isinstance(parent, ast.BoolOp) and node is parent.values[-1]
+               or not held and isinstance(parent, _COLLECTIONS) and node is not getattr(parent, "key", None)):
+            held = held or isinstance(parent, _COLLECTIONS) and parent
+            node, parent = parent, parents.get(parent)
+        by_key = isinstance(held, (ast.Dict, ast.DictComp))
+        if node in whole and not by_key if held else isinstance(parent, ast.Await) or node in run:
             continue
         if isinstance(parent, (ast.Assign, ast.AnnAssign)):
             targets = parent.targets if isinstance(parent, ast.Assign) else [parent.target]
-            names = awaited_names if node is call and not chained else run_names
-            if any(isinstance(t, ast.Name) and t.id in names for t in targets):
+            names = whole_names if held else awaited_names if node is call and not chained else run_names
+            if any((f"{_name(t)}[]" if by_key else _name(t, 0 if held else 1)) in names for t in targets):
                 continue  # `fut = f()` ... `await fut`
         if chained:
             hits.append((call.lineno, name))

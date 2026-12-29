@@ -124,9 +124,14 @@ def main(argv: list[str] | None = None) -> int:
         "replay": _replay, "gitlab": _gitlab, "mcp": _mcp,
     }[args.command]
     # Exit codes: 0 done; 1 a usage problem, or `review --local` found something at --fail-on or worse (critical by default);
-    # 2 GitHub or the network refused (the message says what); 130 stopped with Ctrl-C.
+    # 2 GitHub or the network refused (the message says what); 130 stopped with Ctrl-C; 141 what reads the output has gone.
     try:
-        return command(args)
+        code = command(args)
+        print(end="", flush=True)  # here, or a reader that's gone is noticed only as Python exits
+        return code
+    except BrokenPipeError:  # piped to `head`, say, which has read enough
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())  # for what Python still writes as it exits
+        return 141
     except GitHubError as exc:
         print(f"{exc}. {_github_hint(exc.status)}".strip(), file=sys.stderr)
         return 2

@@ -141,6 +141,16 @@ def test_the_command_is_stratum_open_not_hosted_stratums_stratum():
     assert scripts == {"stratum-open": "stratum_open.cli:main"}
 
 
+def test_a_reader_that_stops_early_gets_no_traceback(tmp_path):
+    """`stratum-open review --local main | head`: the pipe closes before everything is printed."""
+    reader, writer = os.pipe()
+    os.close(reader)
+    done = subprocess.run([sys.executable, "-m", "stratum_open", "policy", "check"], cwd=tmp_path, stdout=writer, stderr=subprocess.PIPE,
+                          env={**os.environ, "PYTHONPATH": str(Path(__file__).parents[1])})
+    os.close(writer)
+    assert (done.returncode, done.stderr) == (141, b"")
+
+
 def test_policy_check(tmp_path, capsys):
     good = tmp_path / "good.yml"
     good.write_text("review:\n  max_inline_comments: 4\n")

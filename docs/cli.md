@@ -134,3 +134,4 @@ For notes from the project's history, point `--checkout` at a clone of the repo.
 | 1 | Something's wrong with how it was called, or a local review found something at `--fail-on` or worse |
 | 2 | GitHub or the network refused. The message says what |
 | 130 | Stopped with Ctrl-C |
+| 141 | The program it was piped to stopped reading, as `head` does |

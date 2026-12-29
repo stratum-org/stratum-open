@@ -365,7 +365,10 @@ def _private_key(number: int, text: str, lines: dict[int, str]) -> str | None:
 def _names_itself(name: str, value: str) -> bool:
     """Whether the value for a token or an API key only says its name again, or is a setting's path that ends in it
     (`"web.search.brave_api_key"` for `BRAVE_API_KEY`): in code it's what the key is looked up by. In a file of settings it
-    can be the token itself. So can a password, or a secret that signs things, anywhere, and then anyone can guess it."""
+    can be the token itself. So can a password, or a secret that signs things, anywhere, and then anyone can guess it. But in
+    capitals, for a name that isn't, it's the environment variable that has the password."""
+    if not name.isupper() and re.fullmatch(r"_*[A-Z]+(?:_[A-Z]+){2,}", value):
+        return True
     name, words = (re.sub(r"[_.]", "", text).lower() for text in (name, value))
     return name.endswith(("token", "apikey", "accesskey")) and (
         name.endswith(words) or "." in value and bool(_WORDY.fullmatch(value)) and words.endswith(name))

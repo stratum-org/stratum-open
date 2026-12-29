@@ -118,6 +118,8 @@ def test_secrets_are_critical(line):
     ("a.py", 'registry_token = "npm:9f8e7d6c5b4a3210"'),
     ("application.yml", 'password: "file:9f8e7d6c5b4a3210"'),
     ("a.ts", "const password = local ? 'password' : '9f8e7d6c5b4a3210';"),
+    ("docker-compose.yml", 'internal_password: "THE_INTERNAL_SERVICE_PASSWORD"'),
+    ("a.py", 'JWT_SECRET_KEY = "THIS_IS_A_JWT_SECRET_KEY"'),
 ])
 def test_a_secret_is_found_in_each_languages_own_declaration(path, line):
     assert "code/secret" in rules(run(diff(path, [line])))
@@ -142,6 +144,10 @@ def test_a_secret_is_found_in_each_languages_own_declaration(path, line):
     ("app/Http/Requests/LoginRequest.php", "'api_token' => 'nullable|exists:users',"),
     # One of two names.
     ("a.tsx", "<code>{secretKey ? 'SUPABASE_SECRET_KEY' : 'SUPABASE_SERVICE_ROLE_KEY'}</code>"),
+    # The name of the environment variable it's in.
+    ("a.go", 'const certificatePassword = "AZURE_CLIENT_CERTIFICATE_PASSWORD"'),
+    ("a.ts", "'sasl.password': 'KAFKA_WAREHOUSE_PRODUCER_SASL_PASSWORD',"),
+    ("a.ts", "clientSecret: '__PROVIDER_GOOGLE_ADS_APP_CLIENT_SECRET',"),
     # Where the secret is kept, and OAuth's name for a kind of token.
     ("application.yml", 'private-key: "classpath:client.key"'),
     ("application.yml", 'password: "file:/run/secrets/db-1"'),

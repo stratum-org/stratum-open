@@ -261,7 +261,7 @@ _PHP_VARIABLE = re.compile(r"(?<![\\$])(?:\{\$[^{}]*\}|\$[A-Za-z_]\w*)")
 _FILLED_IN = {
     **dict.fromkeys((".sh", ".bash", ".zsh", ".ksh"), _SHELL_VARIABLE),
     **dict.fromkeys((".php", ".kt", ".kts"), _PHP_VARIABLE),
-    **dict.fromkeys((".rb", ".rake", ".gemspec", "Rakefile", "Gemfile"), re.compile(r"(?<!\\)#\{(?:[^{}]|\{[^{}]*\})*\}")),
+    **dict.fromkeys((".rb", ".rake", ".gemspec", "Rakefile", "Gemfile", ".ex", ".exs", ".cr", ".coffee"), re.compile(r"(?<!\\)#\{(?:[^{}]|\{[^{}]*\})*\}")),
     ".swift": re.compile(r"\\\((?:[^()]|\([^()]*\))*\)"),
 }
 _WORDY = re.compile(r"[^\W\d_]+(?:[_.-][^\W\d_]+)*")  # a field name like "access_token", not a secret

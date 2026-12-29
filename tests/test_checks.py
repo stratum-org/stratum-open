@@ -522,6 +522,7 @@ def test_a_long_line_of_unfinished_tokens_is_read_in_one_pass(start):
     ("app.py", "exec(compile(source, name, 'exec'))"),
     ("web/app.js", "const value = eval(request.body.expr);"),
     ("web/app.ts", "const fn = new Function('a', body);"),
+    ("web/app.ts", "const fn = new Function(name, 'b', body);"),
     # The same functions by another way.
     ("web/app.js", "window['eval'](cmd);"),
     ("web/app.js", 'self["eval"](cmd);'),
@@ -565,6 +566,8 @@ def test_running_strings_as_code_is_high(path, line):
     ("web/app.ts", "  Function(node: ESTree.Function): void;"),
     ("web/app.jsx", "<h2>Function (beta)</h2>"),
     ("web/app.jsx", "<th>Function(s)</th>"),
+    ("infra/api.ts", 'const resize = new Function(this, "Resize", { handler: "src/resize.handler" });'),
+    ("infra/api.ts", 'new Function(stack, "Resize", {'),
 ])
 def test_eval_lookalikes_are_not_flagged(path, line):
     assert "code/eval" not in rules(run(diff(path, [line])))

@@ -121,13 +121,15 @@ finding's suggested fix and replacement code are never kept.
 - `findings.detail`: what the model or check said about the code, as posted on
   the PR.
 
-**jobs:** the job log, one row per job the App runs. Deleted after 14 days.
+**jobs:** the job log, one row per job the App runs, and one per call to the
+model when the policy sets `review.log_prompts: true`. Deleted after 14 days.
 
 - `jobs.repo`: the repo.
 - `jobs.pr`: the PR number, or empty when the job isn't about a PR.
 - `jobs.event`: the GitHub event that started it.
 - `jobs.outcome`: how it ended, such as reviewed, skipped or failed.
-- `jobs.error`: the error message, when there was one.
+- `jobs.error`: the error message, or why the PR wasn't reviewed, which can name
+  its author.
 - `jobs.prompt_log`: the prompts sent to the model and its replies, only when
   the policy sets `review.log_prompts: true`. Empty otherwise.
 - `jobs.created_at`: when it ran.

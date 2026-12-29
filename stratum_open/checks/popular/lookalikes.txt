@@ -74,3 +74,4 @@ crates pastey paste
 crates reis redis
 crates str0m strum
 crates wincode bincode
+crates zocket rocket

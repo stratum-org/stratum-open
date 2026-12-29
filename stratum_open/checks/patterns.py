@@ -396,7 +396,7 @@ def _real_value(value: str) -> bool:
     words = value.strip("_").removesuffix(":")  # a form's label ends with one
     if _WORDY.fullmatch(words) and len(words) < 20:
         return False
-    if re.fullmatch(r"(?:[a-z]+(?:[_-][a-z]+)*/)+[a-z]+(?:[_-][a-z]+)*\.(?:[a-z]+|p12)", value):  # the path of a file
+    if re.fullmatch(r"(?:[a-z]+(?:[_-][a-z]+)*/)+[a-z]+(?:[_-][a-z]+)*\.(?:[a-z]{2,4}|p12)", value):  # the path of a file
         return False
     if re.search(r"\\[wWdDsS](?![a-zA-Z\d])|\[[^][]*\\[wWdDsS]|\(\?[=!:<]|\[(?:\^[^][]+|\w-\w[^][]*)\][*+]", value):  # a pattern, that a token or a password has to match
         return False

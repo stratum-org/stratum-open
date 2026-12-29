@@ -121,6 +121,7 @@ def test_secrets_are_critical(line):
     ("docker-compose.yml", 'internal_password: "THE_INTERNAL_SERVICE_PASSWORD"'),
     ("a.ts", "const secret = 'k7qp2zxw9mlr4/bk7qp2zxw9mlr4';"),
     ("a.ts", "const password = 'correct-horse/battery-staple';"),
+    ("a.ts", "const password = 'correct-horse/battery.staple';"),
     ("a.ts", r"const password = 'q7Kx2\\Dw92mZ4v';"),
     ("a.vue", '<user-form password="9f8e7d6c5b4a3210" />'),
     ("a.vue", "login({ user, password: '9f8e7d6c5b4a3210' })"),

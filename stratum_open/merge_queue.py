@@ -41,11 +41,11 @@ def report_queued(gh: GitHub, payload: dict, default_branch: str) -> str:
         started = gh.start_check_run(head, name, "Reading the pull request's result", "")
         run_id = started["id"]
         conclusion, title, text = _result(gh, queued_pull(group), name, started["app"]["slug"])
+        gh.check_run(head, name, conclusion, title, text, "", [], run_id=run_id)
     except Exception as exc:  # not neutral, which GitHub takes for a pass: the result may be a failure
-        gh.check_run(head, name, "failure", "Stratum couldn't read the pull request's result",
+        gh.check_run(head, name, "failure", "Stratum couldn't report the pull request's result",
                      f"{redact(f'{type(exc).__name__}: {exc}')[:1000]}\n\nTo try once more, {AGAIN}", "", [], run_id=run_id)
         raise
-    gh.check_run(head, name, conclusion, title, text, "", [], run_id=run_id)
     return conclusion
 
 

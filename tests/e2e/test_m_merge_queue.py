@@ -137,11 +137,20 @@ def test_a_result_that_cant_be_read_is_a_failure_and_never_a_pass(fake_github, g
     with pytest.raises(GitHubError):
         merge_queue.report_queued(gh, fake_github.merge_group(7), "main")
     conclusion, title, text = reported(fake_github)  # the run it started, completed: none is left waiting
-    assert (conclusion, title) == ("failure", "Stratum couldn't read the pull request's result")
+    assert (conclusion, title) == ("failure", "Stratum couldn't report the pull request's result")
     assert "GitHub answered 403" in text and "add the pull request to the merge queue again" in text
     result = run_stratum(["action"], env=action_env(fake_github, fake_model, tmp_path, fake_github.merge_group(7, sha="e" * 40), "merge_group"))
     assert result.returncode == 1 and result.stdout.count("::error::Stratum couldn't finish: GitHub answered 403") == 1 and "Traceback" not in result.stderr
     assert reported(fake_github, "e" * 40)[0] == "failure"
+
+
+def test_a_result_github_doesnt_take_leaves_no_check_waiting(fake_github, gh):
+    fake_github.add_pull(7, diff=DIFF)
+    results(gh, "success")
+    fake_github.fail("PATCH", r"/check-runs/", 500)  # not tried again, since GitHub may have applied it
+    with pytest.raises(GitHubError):
+        merge_queue.report_queued(gh, fake_github.merge_group(7), "main")
+    assert reported(fake_github)[0] == "failure"
 
 
 def test_the_app_reports_a_queued_prs_own_result(fake_github, fake_model, tmp_path, monkeypatch):

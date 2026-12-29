@@ -45,6 +45,8 @@ Whatever the workflow says, Stratum refuses to build:
 | From a fork | Never | A stranger's code would run next to your token |
 | Opened by a bot, such as Dependabot | Only with `checks.build_bot_prs: true` | It would run the new release's build scripts |
 
+The workflow above leaves out bots too. To have a bot's PR built, set `checks.build_bot_prs: true` and also take `&& github.event.pull_request.user.type != 'Bot'` out of both lines.
+
 A build doesn't get Stratum's token or your model's key in its environment. That's a second layer, not a wall: code running as the same user can still look for them elsewhere on the machine.
 
 The GitHub App never builds anything.

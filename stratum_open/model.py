@@ -214,6 +214,8 @@ class Model:
         first = choices[0] if isinstance(choices, list) and choices else None
         message = first.get("message") if isinstance(first, dict) else None
         content = message.get("content") if isinstance(message, dict) else None
+        if isinstance(content, list):  # Mistral's, from a model that thinks: a chunk of its thinking, then its answer
+            content = "".join(str(chunk.get("text") or "") for chunk in content if isinstance(chunk, dict) and chunk.get("type") == "text")
         usage = data.get("usage") if isinstance(data.get("usage"), dict) else {}
         return Reply(
             content if isinstance(content, str) else "", str(data.get("model") or self.name), 0,

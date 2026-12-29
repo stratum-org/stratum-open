@@ -187,3 +187,10 @@ def test_the_review_sets_gpt_oss_reasoning_on_the_model_without_a_policy_setting
     model = Model("http://localhost:11434/v1", "gpt-oss:20b", session=Recorder(OLLAMA_REPLY))
     policy, _, _ = effective_policy(parse_policy("review:\n  profile: small\n"), model)
     assert model.reasoning == "low" and (policy.review.reasoning, policy.review.verify) == ("low", "strict")
+
+
+def test_an_answer_in_chunks_is_read_without_the_thinking():
+    # Mistral's API, for a model that thinks
+    content = [{"type": "thinking", "thinking": [{"type": "text", "text": "Is `{user_id}` safe?"}]}, {"type": "text", "text": '{"findings": []}'}]
+    session = Recorder({"model": "m", "choices": [{"message": {"role": "assistant", "content": content}}]})
+    assert Model("https://api.example.com/v1", "m", session=session).complete("s", "u").text == '{"findings": []}'

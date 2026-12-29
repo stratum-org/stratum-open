@@ -399,7 +399,7 @@ def repair_text(text: str, *, straighten: bool = False) -> str:
 
 
 _LINE_BRACE = re.compile(r"^[ \t]*\{", re.MULTILINE)
-_FILLED = r'["\']%s["\']\s*:\s*+\[?\s*(?=\{)'  # a key that holds an object, in a list or without one
+_FILLED = r'"%s"\s*:\s*+\[?\s*(?=\{)'  # a key that holds an object, in a list or without one
 
 
 def _double_backslashes(text: str) -> str:
@@ -470,7 +470,7 @@ def parse_json(text: str, key: str = "") -> Any | None:
                 value = yaml.safe_load(near)
             except Exception:  # not only YAMLError: a date like 2024-13-45, `!!int ''`, `!!bool x`
                 value = None
-            if isinstance(value, dict) and value and (not key or key in value):
+            if isinstance(value, dict) and value and (not key or value.get(key) or key in value and key not in (other or {})):
                 return value
             other = other or (value if isinstance(value, dict) else None)
     # When what the key holds is in an object that didn't parse, that's the answer, cut off, and `other` was only quoted before it.

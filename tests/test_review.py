@@ -630,6 +630,12 @@ def test_json_quoted_in_an_answer_thats_cut_off_isnt_the_answer(cut):
     assert not run(FakeModel(cut)).complete
 
 
+@pytest.mark.parametrize("quoted", ["{'findings': [{'id': 1}]}", "{user_id} or {'findings': [{'id': 1}]}", "an unclosed { before the name"])
+def test_a_clean_answer_stays_whole_when_its_summary_quotes_braces(quoted):
+    result = run(FakeModel(answer(findings=[], summary=f"Returns {quoted} now.")))
+    assert result.complete and result.summary == f"Returns {quoted} now."
+
+
 def test_near_json_and_mojibake_are_read():
     from stratum_open.model import repair_text
 

@@ -121,7 +121,7 @@ _SELF_IMPORTS = frozenset({"import_module", "__import__", "getmodule", "reload"}
 _INJECTORS = frozenset({"global_enum", "_convert_"})  # the enum module's ways of putting members into the caller's module
 _SETTERS = re.compile(r"setattr|__dict__|globals|vars\(|patch|modules|update\(")
 # A script that takes folders off its path, as one named like a package it imports does with its own.
-_PATH_CUT = re.compile(r"\bsys\.path(?:\s*(?:\[[^\]\n]*\]\s*)?=(?!=)|\.(?:clear|pop|remove)\()|\bdel\s+sys\.path\b")
+_PATH_CUT = re.compile(r"\bsys\.path(?:\s*(?:\[[^\]\n]{0,99}\]\s*)?=(?!=)|\.(?:clear|pop|remove)\()|\bdel\s+sys\.path\b")
 # Where a project says which Python it runs on.
 _VERSION_FILES = (".python-version", "pyproject.toml", "setup.cfg", "setup.py", "tox.ini", "runtime.txt", "Dockerfile", "noxfile.py")
 _PYTHON_3 = re.compile(r"(?<![\w.])3\.(\d{1,2})(?![\w]|\.\d+\.)|\bpy3(\d{1,2})\b")

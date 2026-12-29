@@ -132,6 +132,14 @@ def test_a_script_that_takes_its_folder_off_the_path_imports_another_module(tmp_
     assert len(found(tmp_path, files, diff)) == expected
 
 
+def test_a_long_line_about_the_path_is_read_fast(tmp_path):
+    files = {"scripts/helpers.py": "def load():\n    pass\n"}
+    diff = change("scripts/run.py", "+# " + "sys.path[" * 20_000, "+from helpers import load, dump", new=True)
+    start = time.process_time()
+    assert len(found(tmp_path, files, diff)) == 1
+    assert time.process_time() - start < 2
+
+
 def test_a_package_under_src_is_found_from_the_tests(tmp_path):
     files = {"src/app/__init__.py": "", "src/app/utils.py": "def read():\n    pass\n", "tests/test_utils.py": ""}
     [finding] = found(tmp_path, files, change("tests/test_utils.py", "+from app.utils import read, parse", new=True))

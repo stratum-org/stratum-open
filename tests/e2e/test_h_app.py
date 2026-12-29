@@ -285,6 +285,19 @@ def wait_for(condition, seconds=10):
     assert condition()
 
 
+def test_the_jobs_of_one_pr_run_in_the_order_they_came(tmp_path, monkeypatch):
+    server, ran = make_server(tmp_path, monkeypatch), []
+    server.run = lambda event, payload: ran.append(payload["comment"]["body"])  # type: ignore[method-assign]
+    for n, command in enumerate(("/stratum mute code/sql", "/stratum unmute code/sql")):
+        body = {"action": "created", "installation": {"id": 1}, "repository": {"full_name": "acme/widget"}, "issue": {"number": 7, "pull_request": {}},
+                "comment": {"id": n + 1, "body": command}}
+        call(server, json.dumps(body).encode(), event="issue_comment", delivery=str(n))
+    server._queue.put(server._queue.get())  # as a worker does with a job whose PR another one is busy with
+    start_worker(server, monkeypatch)
+    wait_for(lambda: len(ran) == 2)
+    assert ran == ["/stratum mute code/sql", "/stratum unmute code/sql"]
+
+
 def test_a_job_queued_when_the_app_is_uninstalled_leaves_no_row(tmp_path, monkeypatch):
     server = make_server(tmp_path, monkeypatch)
     server.auth = GoneAuth()

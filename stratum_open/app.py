@@ -290,6 +290,10 @@ class Server:
                     retry = True
                 else:
                     retry = False
+                    oldest = next(k for k in self._pending if k[:2] == key[:2])
+                    if oldest != key:  # waiting turns the queue's order around: the PR's jobs run as they came
+                        self._queue.put(key)
+                        key = oldest
                     event, payload = self._pending.pop(key)
                     self._busy.add(key)
             if retry:

@@ -21,7 +21,8 @@ awaited it. So a call is flagged when:
 A call in a list is most likely for `gather`; one in a dict or set
 comprehension, or in a conditional in a collection, is flagged unless the
 function runs all that the collection holds. `asyncio.create_task(f())` on its
-own is fine, since `f` then runs without an `await`. A chain such as
+own is fine, since `f` then runs without an `await`, and so is `f()` where an
+`if iscoroutinefunction(f)` says that `f` isn't one. A chain such as
 `store(x).get(y)` that only a removed line awaited is fine only where it's sure
 to be run.
 
@@ -35,9 +36,10 @@ import ast
 import io
 import re
 import tokenize
+from bisect import bisect_left
 from collections.abc import Iterator
 from functools import partial
-from itertools import accumulate, islice
+from itertools import accumulate, islice, pairwise
 
 from stratum_open.checks.common import extension
 from stratum_open.diff import FileDiff, Hunk
@@ -47,6 +49,7 @@ RULE = "code/missing-await"
 _AWAITED = re.compile(r"\bawait\s+([A-Za-z_][\w.]*)\s*\(")
 _AWAITED_LOOP = re.compile(r"^[ \t]*async\s+for\s.*\sin[\s(]+await\s+([A-Za-z_][\w.]*)\s*\(", re.MULTILINE)
 _ASYNC_DEF = re.compile(r"^\s*async\s+def\s")
+_ASKS = re.compile(r"is_?(?:coroutine_?function|async_?(?:function|callable))$")  # `iscoroutinefunction`, `is_async_callable`
 _STARTS = ("create_task", "ensure_future", "async_create_task")  # the last is Home Assistant's
 # Those that are surely no coroutines themselves, as a to-do app's `repo.create_task(title)` can be.
 _STARTED = rf"(?:\basyncio|loop(?:\(\))?|\btg|\bhass)\.(?:{'|'.join(_STARTS)})"
@@ -211,6 +214,45 @@ def _run_by(node: ast.AST) -> list[ast.expr]:
     return []
 
 
+def _plain_when(test: ast.expr, holds: bool) -> set[str]:
+    """The names a condition says aren't coroutine functions, when it holds or when it doesn't."""
+    while isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not):
+        test, holds = test.operand, not holds
+    if isinstance(test, ast.BoolOp) and isinstance(test.op, ast.And) == holds:
+        return {name for value in test.values for name in _plain_when(value, holds)}
+    asks = isinstance(test, ast.Call) and test.args and not holds and _ASKS.search(_name(test.func) or "")
+    return {_name(test.args[0]) or ""} if asks else set()
+
+
+def _plain_calls(nodes: list[ast.AST], calls: list[ast.Call]) -> set[ast.AST]:
+    """The calls of `f`, of those given, where it isn't a coroutine function: on that side of an `if iscoroutinefunction(f)`, or right after one that returns."""
+    sides: list[tuple[set[str], list[ast.AST]]] = []
+    for node in nodes:
+        if isinstance(node, (ast.If, ast.IfExp)):
+            sides += [(_plain_when(node.test, holds), side if isinstance(side, list) else [side]) for holds, side in ((True, node.body), (False, node.orelse))]
+        for block in (getattr(node, "body", None), getattr(node, "orelse", None), getattr(node, "finalbody", None)):
+            if isinstance(block, list):
+                sides += [(_plain_when(first.test, False), [then]) for first, then in pairwise(block)
+                          if isinstance(first, ast.If) and isinstance(first.body[-1], (ast.Return, ast.Raise, ast.Continue, ast.Break))]
+    called: dict[str | None, list[ast.AST]] = {}
+    stored: dict[str | None, list[ast.AST]] = {}
+    for node in sorted(calls, key=_at):
+        called.setdefault(_name(node.func), []).append(node)
+    for node in sorted((n for n in nodes if isinstance(getattr(n, "ctx", None), ast.Store)), key=_at):
+        stored.setdefault(_name(node), []).append(node)
+    return {call for names, side in sides if side for name in names & called.keys()  # not after `f = to_async(f)`, or `h = other` for `h.run`
+            if not any(_inside(side, stored.get(part, [])) for part in accumulate(name.split("."), "{}.{}".format)) for call in _inside(side, called[name])}
+
+
+def _at(node: ast.AST) -> tuple[int, int]:
+    return node.lineno, node.col_offset
+
+
+def _inside(side: list[ast.AST], nodes: list[ast.AST]) -> list[ast.AST]:
+    """Those of some nodes, given in order, that are in one side of an `if`. Walking each side of a long `elif` chain would take minutes."""
+    return nodes[bisect_left(nodes, _at(side[0]), key=_at):bisect_left(nodes, (side[-1].end_lineno, side[-1].end_col_offset), key=_at)]
+
+
 def _in_async(func: ast.AsyncFunctionDef, added: set[int], awaited: set[str], loops: set[str]) -> list[tuple[int, str]]:
     """Unawaited calls in one async function's own body. `loops`: the names whose awaited call an `async for` loops over."""
     parents: dict[ast.AST, ast.AST] = {}
@@ -245,7 +287,7 @@ def _in_async(func: ast.AsyncFunctionDef, added: set[int], awaited: set[str], lo
     # A name handed to an awaited call is taken to be awaited by it: `await with_retries(coro)`.
     awaited_names = run_names | {arg.id for n in nodes if isinstance(n, ast.Await) and isinstance(n.value, ast.Call)
                                  for arg in n.value.args + [k.value for k in n.value.keywords] if isinstance(arg, ast.Name)}
-    hits = []
+    hits: list[ast.Call] = []
     for call in calls:
         name = _name(call.func, _LINKS)
         if name not in awaited or call.lineno not in added:
@@ -266,7 +308,7 @@ def _in_async(func: ast.AsyncFunctionDef, added: set[int], awaited: set[str], lo
             if any((f"{_name(t)}[]" if by_key else _name(t, 0 if held else 1)) in names for t in targets):
                 continue  # `fut = f()` ... `await fut`
         if chained:
-            hits.append((call.lineno, name))
+            hits.append(call)
             continue
         parent = parents.get(call)
         if isinstance(parent, (ast.Call, ast.keyword, ast.Yield, ast.YieldFrom, ast.Starred)):
@@ -279,8 +321,9 @@ def _in_async(func: ast.AsyncFunctionDef, added: set[int], awaited: set[str], lo
             continue  # `async for item in f():` steps through an async generator, which can't be awaited
         if isinstance(parent, (ast.List, ast.Tuple, ast.Set, ast.Dict, ast.comprehension, ast.ListComp, ast.GeneratorExp)):
             continue  # collected, most likely for gather()
-        hits.append((call.lineno, name))
-    return hits
+        hits.append(call)
+    plain = _plain_calls(nodes, hits) if hits else set()
+    return [(call.lineno, _name(call.func, _LINKS)) for call in hits if call not in plain]
 
 
 def _from_lines(removed: list[tuple[Hunk, set[str]]], added: set[int], budget: Iterator[int]) -> list[tuple[int, str]]:

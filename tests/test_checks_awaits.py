@@ -196,6 +196,24 @@ async def run(asyncio, repo):
 """) == [(5, "`repo.create_task()` isn't awaited")]
 
 
+@pytest.mark.parametrize("lines,expected", [
+    (["if inspect.iscoroutinefunction(h):", "    return await h(1)", "else:", "    return h(1)"], []),
+    (["if iscoroutinefunction(h):", "    return await h(1)", "return h(1)"], []),
+    (["return await h(1) if is_async_callable(h) else h(1)"], []),
+    (["if not asyncio.iscoroutinefunction(h) and self.ready:", "    return h(1)", "return await h(1)"], []),
+    (["if iscoroutinefunction(h) or iscoroutinefunction(h.__call__):", "    return await h(1)", "with self.lock:", "    return h(1)"], []),
+    (["if iscoroutinefunction(h):", "    return h(1)", "return await h(1)"], [4]),
+    (["if iscoroutinefunction(h) and self.ready:", "    return await h(1)", "return h(1)"], [5]),
+    (["if iscoroutinefunction(self.g):", "    await h(1)", "else:", "    h(1)"], [6]),
+    (["if iscoroutinefunction(h):", "    await h(1)", "h(1)"], [5]),
+    (["if iscoroutinefunction(h):", "    await h(1)", "else:", "    h = sync_to_async(h)", "    h(1)"], [7]),
+    (["if self.ready:", "    return await h(1)", "return h(1)"], [5]),
+    (["if iscoroutinefunction(h.run):", "    await h.run(1)", "else:", "    h = h.inner", "    h.run(1)"], [7]),
+])
+def test_a_function_that_was_found_not_to_be_a_coroutine_function_needs_no_await(lines, expected):
+    assert [n for n, _ in flagged("class Hooks:\n    async def call(self, h):\n        " + "\n        ".join(lines))] == expected
+
+
 def test_async_for_steps_through_an_async_generator():
     # A decorator for both kinds: awaiting `func()` in the loop would be the error.
     decorator = """
@@ -408,6 +426,14 @@ def test_thousands_of_removed_awaits_are_read_quickly(old):
     started = time.monotonic()
     assert [f.line_start for f in awaits.check(files, {"app.py": "async def run(self):\n    s.store1(w)\n"})] == [2]
     assert time.monotonic() - started < 20  # about 1 s; reading each of them to the end takes minutes
+
+
+def test_a_call_after_thousands_of_branches_is_read_quickly():
+    branches = [f"    elif iscoroutinefunction(f{i}): f{i}()" for i in range(2_000)]
+    text = "\n".join(["async def run(self):", "    if w: await s.store(w)", *branches, "    s.store(w)"]) + "\n"
+    started = time.monotonic()
+    assert [n for n, _ in flagged(text)] == [2003]
+    assert time.monotonic() - started < 5  # about 0.1 s; walking what's below each of them takes 10 s
 
 
 def test_unparseable_files_and_other_languages_are_skipped():

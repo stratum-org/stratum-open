@@ -1874,6 +1874,23 @@ def test_a_finding_a_newer_commits_review_posted_meanwhile_too_keeps_one_comment
     assert pr.state().reviewed == pr.gh.pulls[7]["head"]["sha"] and pr.threads() == OPEN[:1]
 
 
+@pytest.mark.parametrize("call, status", [("pull", "published"), ("review_threads", "superseded")])
+def test_a_review_ends_when_github_fails_while_it_looks_for_a_newer_commits(call, status):
+    pr = PR(new_file("app/a.py", *TOTAL))
+    pr.review()
+
+    def fail(*args):
+        raise GitHubError(502, "Bad Gateway")
+
+    def push():
+        pr.push(new_file("app/a.py", *TOTAL, "print(n)"), "app/a.py")
+        pr.review(DIVISION)
+        before(pr, "issue_comments", lambda: before(pr, call, fail))
+
+    before(pr, "create_review", push)
+    assert review_pull(pr.ctx(DIVISION), 7, full=True).status == status
+
+
 def test_a_review_that_writes_its_summary_again_keeps_what_it_knew_only_from_another_ones_comment():
     """The other's summary came after its comment, which this one had closed as nothing it knew of."""
     pr = PR(new_file("app/a.py", *TOTAL))

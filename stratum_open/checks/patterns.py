@@ -439,13 +439,14 @@ def _secret_word(name: str) -> str:
 _PY_EVAL = re.compile(
     r"""(?:(?<![\w.$])(?<!\bdef )|\b(?:__)?builtins(?:__)?(?:\.|\[["']))(?P<fn>eval|exec)(?:["']\])?\s*\("""
 )
+# After a function's name and `(`: not a method or a type's member of that name, as `eval(script) {` or `eval(script: string): any`.
+_JS_CALLED = r"""(?!\s*[\w$]+\??\s*:|[^()"'`/]*\)\s*\{)"""
 # The global object's `eval` is the same function, and so is the one that `(0, eval)(code)` calls. `self` is often a
 # class's own name for `this`, so `self.eval()` can be any method.
 _JS_GLOBAL = r"(?<![\w.$])(?:window|globalThis|global)\s*\??\.\s*"
 _JS_EVAL = re.compile(
     rf"""(?:{_JS_GLOBAL}|(?<![\w.$])(?:window|globalThis|global|self)\s*(?:\?\.\s*)?\[\s*["'`]|(?<![\w.$])(?<!\bfunction ))"""
-    # Not a method or a type's member of that name: `eval(script) {`, `eval(script: string): any`.
-    r"""(?P<fn>eval)(?:["'`]\s*\])?\s*(?:\)\s*)?(?:\?\.\s*)?\((?!\s*[\w$]+\??\s*:|[^()"'`/]*\)\s*\{)"""
+    rf"""(?P<fn>eval)(?:["'`]\s*\])?\s*(?:\)\s*)?(?:\?\.\s*)?\({_JS_CALLED}"""
     # Without `new` or the global object it can also be a method of that name, as in a Babel plugin, or "Function(s)" in prose.
     rf"""|(?:\bnew\s+(?:{_JS_GLOBAL})?|{_JS_GLOBAL}|(?<![\w.$])(?<!\bfunction )(?!Function(?:\s|\(s\)|\([^()]*\)(?:\s*\{{|:))))(?P<ctor>Function)\s*\("""
     # AWS CDK and SST have a class of that name: `new Function(this, "Resize", { handler: ... })`.
@@ -495,7 +496,7 @@ _JS_CP_EXEC = re.compile(
     r"""(?:\b(?:child_process|childProcess|cp)|\brequire\s*\(\s*["'`](?:node:)?child_process["'`]\s*\))\s*"""
     r"""(?:\??\.\s*exec(?:Sync)?|(?:\?\.\s*)?\[\s*["'`]exec(?:Sync)?["'`]\s*\])\s*\("""
 )
-_JS_BARE_EXEC = re.compile(r"(?<![\w.$])exec(?:Sync)?\s*\(")
+_JS_BARE_EXEC = re.compile(rf"(?<![\w.$])exec(?:Sync)?\s*\({_JS_CALLED}")
 # An import of `exec`, over several lines too. In a file with no `child_process`, it's from another module.
 _JS_OTHER_EXEC = re.compile(r"""\bexec(?:Sync)?\b(?!\s*(?:as\b|:))[^;"'`()]{0,200}\b(?:from|(?:require|import)\s*\()\s*["'`]""")
 # Without the option the call still matches, up to the end of the line and with no group `on`, so a line of

@@ -769,8 +769,12 @@ def test_a_long_line_of_comments_is_read_fast(line, expected):
     (r"exec(\u0063ommand);", {"code/shell"}),
     ("exec(...args);", {"code/shell"}),
     ("  /^npm exec (.*)/,", set()),
+    ("  async exec ([action, ...args]) {", set()),
+    ("  execSync(command: string, options?: Options): string {", set()),
+    ("exec(command, function (error) {", {"code/shell"}),
+    ("if (exec(command)) {", {"code/shell"}),
 ])
-def test_exec_in_a_regex_runs_nothing(line, expected):
+def test_exec_in_a_regex_or_as_a_methods_name_runs_nothing(line, expected):
     assert set(rules(run(diff("tools/run.js", ["import { exec } from 'node:child_process';", line])))) & {"code/shell"} == expected
 
 

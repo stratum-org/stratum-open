@@ -170,6 +170,9 @@ def test_a_secret_is_found_in_each_languages_own_declaration(path, line):
     # A page's address.
     ("a.ts", "GUEST_TOKEN: 'api/v1/security/guest_token/',"),
     ("a.ts", "resetPassword: 'auth/reset-password/:token',"),
+    ("a.ts", "resetPassword: 'emails/reset-password.html',"),
+    ("a.py", 'private_key = "certs/server.key"'),
+    ("a.py", 'private_key = "certs/server.p12"'),
     # Where the secret is kept, and OAuth's name for a kind of token.
     ("application.yml", 'private-key: "classpath:client.key"'),
     ("application.yml", 'password: "file:/run/secrets/db-1"'),

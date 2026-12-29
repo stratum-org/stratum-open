@@ -175,6 +175,27 @@ class Store:
 """)] == expected
 
 
+def test_a_task_started_in_the_background_needs_no_await():
+    """It runs either way. A task that's kept is another matter: its name may be used as the result."""
+    assert flagged("""
+async def run(hass):
+    await hass.async_create_task(load())
+    hass.async_create_task(load())
+    rows = hass.async_create_task(load())
+    hass.async_add_executor_job(read)
+    await hass.async_add_executor_job(read)
+    return rows
+""") == [(4, "`hass.async_create_task()` isn't awaited"), (5, "`hass.async_add_executor_job()` isn't awaited")]
+    # A to-do app's own `create_task` can be a coroutine itself.
+    assert flagged("""
+async def run(asyncio, repo):
+    await asyncio.create_task(load())
+    asyncio.create_task(load())
+    await repo.create_task(load())
+    repo.create_task(load())
+""") == [(5, "`repo.create_task()` isn't awaited")]
+
+
 def test_async_for_steps_through_an_async_generator():
     # A decorator for both kinds: awaiting `func()` in the loop would be the error.
     decorator = """

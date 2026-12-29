@@ -20,8 +20,10 @@ awaited it. So a call is flagged when:
 `f() if x else g()`, `x or f()` and `x and f()` are awaited when the whole is.
 A call in a list is most likely for `gather`; one in a dict or set
 comprehension, or in a conditional in a collection, is flagged unless the
-function runs all that the collection holds. A chain such as `store(x).get(y)`
-that only a removed line awaited is fine only where it's sure to be run.
+function runs all that the collection holds. `asyncio.create_task(f())` on its
+own is fine, since `f` then runs without an `await`. A chain such as
+`store(x).get(y)` that only a removed line awaited is fine only where it's sure
+to be run.
 
 With the file's full text the code is parsed; without it only single lines are
 read, so less is caught.
@@ -46,6 +48,8 @@ _AWAITED = re.compile(r"\bawait\s+([A-Za-z_][\w.]*)\s*\(")
 _AWAITED_LOOP = re.compile(r"^[ \t]*async\s+for\s.*\sin[\s(]+await\s+([A-Za-z_][\w.]*)\s*\(", re.MULTILINE)
 _ASYNC_DEF = re.compile(r"^\s*async\s+def\s")
 _STARTS = ("create_task", "ensure_future", "async_create_task")  # the last is Home Assistant's
+# Those that are surely no coroutines themselves, as a to-do app's `repo.create_task(title)` can be.
+_STARTED = rf"(?:\basyncio|loop(?:\(\))?|\btg|\bhass)\.(?:{'|'.join(_STARTS)})"
 _STATEMENT = re.compile(r"\s*(?:return\s+|[\w.]+(?:\s*,\s*[\w.]+)*\s*=\s*)?([A-Za-z_][\w.]*)\s*\(")
 _BUDGET = 500_000  # how many tokens are read per file to see where calls end: thousands that never do would take minutes
 _LINE = 10_000  # how much of a line is read at a time: a longer one would be copied for each of thousands of calls in it
@@ -267,6 +271,8 @@ def _in_async(func: ast.AsyncFunctionDef, added: set[int], awaited: set[str], lo
         parent = parents.get(call)
         if isinstance(parent, (ast.Call, ast.keyword, ast.Yield, ast.YieldFrom, ast.Starred)):
             continue  # handed to something that takes a coroutine
+        if isinstance(parent, ast.Expr) and re.search(f"{_STARTED}$", name):
+            continue
         if isinstance(parent, ast.withitem) and isinstance(parents.get(parent), ast.AsyncWith):
             continue  # `async with pool.acquire() as conn:` awaits the context manager's __aenter__
         if isinstance(parent, ast.AsyncFor) and call is parent.iter and name not in loops:

@@ -33,7 +33,7 @@ both products get it.
 | | Stratum Open | Stratum (hosted) |
 | --- | --- | --- |
 | Review engine and model-free checks | Yes | The same engine, installed from this repo |
-| Model | One you run or choose: Ollama on the Actions runner by default, or any OpenAI-compatible endpoint | Stratum's managed models, or the team's own AI provider (then used for every AI task) |
+| Model | One you run or choose: Ollama on the Actions runner by default, a hosted model with your own key, or any OpenAI-compatible endpoint | Stratum's managed models, or the team's own AI provider (then used for every AI task) |
 | Where it runs | Your GitHub Action, your App server or your machine | Stratum's servers, through its GitHub App |
 | Config | `.stratum/policy.yml` | The same file; its `services:` section feeds Stratum's service map and is ignored here |
 | Comment commands | `/stratum review`, `ignore`, `ignore <rule>`, `mute`/`unmute` (App only), `explain`, `ask`, `triage`, `record` | The same names, except `ask`, `triage` and `record`, written `@stratum review` for now |
@@ -80,7 +80,7 @@ this repo one at a time.
 
 ## Which one to use
 
-- **Stratum Open:** you want reviews on a model you control, for free, with nothing leaving your
-  infrastructure, and you're happy to run a workflow, an App or a CLI yourself.
+- **Stratum Open:** you want reviews on a model you choose, for free, and you're happy to run a workflow, an
+  App or a CLI yourself. On a model you run, your code stays on your infrastructure.
 - **Stratum:** you want a hosted service with strong managed models (or your own provider's key), and
   incidents, Drift, Insights, team context and projects across your repositories.

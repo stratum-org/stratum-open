@@ -48,7 +48,7 @@ uvx stratum-open replay owner/repo
 
 It runs `gpt-oss:20b` on GitHub's runner, so there's no server to keep. The runner has no GPU, so a review takes minutes. [Set up the GitHub Action](https://stratum-open.readthedocs.io/en/latest/github-action.html) covers your own server, a hosted model, and checks alone.
 
-You can also run it [from the command line](https://stratum-open.readthedocs.io/en/latest/cli.html), [from a coding agent](https://stratum-open.readthedocs.io/en/latest/coding-agents.html), as [a GitHub App](https://stratum-open.readthedocs.io/en/latest/github-app.html), or on [GitLab](https://stratum-open.readthedocs.io/en/latest/gitlab.html) (experimental).
+You can also run it [from the command line](https://stratum-open.readthedocs.io/en/latest/cli.html), [from a coding agent](https://stratum-open.readthedocs.io/en/latest/coding-agents.html), as [a GitHub App](https://stratum-open.readthedocs.io/en/latest/github-app.html), or on [GitLab](https://stratum-open.readthedocs.io/en/latest/gitlab.html).
 
 ## Models
 

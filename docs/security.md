@@ -47,12 +47,12 @@ So don't treat a clean review as proof that a PR from a stranger is safe. The ch
 | To | What | Turn it off with |
 | --- | --- | --- |
 | GitHub | Reading the PR, posting the review | |
-| Your model's endpoint | The diff, the title and the description, and your `review.instruction_files` if you set them | `review.endpoint: off` *(after 0.3.0)* |
+| Your model's server, or [the company you name](models.md#a-hosted-model) | The diff and the code around it, the title and the description, [a few lines on the files' history](project-history.md), and your `review.instruction_files` if you set them | `review.endpoint: off` *(after 0.3.0)* |
 | PyPI, npm, crates.io | The names of dependencies a PR adds | `dependencies.registry_lookup: false` |
 | osv.dev, only if you turn it on | Names and versions of dependencies | `dependencies.known_vulnerabilities: false` (the default) |
 | Ollama's downloads, with `ollama-model` | Nothing about your project | Use your own server |
 
-Nothing goes to Stratum. If you set a hosted model as the endpoint, your PR's code goes to that company, so check its terms for a private repo.
+Nothing goes to Stratum. If you use a hosted model, with `review.provider` or as the endpoint, your PR's code goes to that company, so check its terms for a private repo.
 
 ## GitLab is different
 

@@ -42,6 +42,8 @@ The container runs as its own user, so that user must be able to read the key fi
 
 `GET /healthz` answers `{"ok": true}` when it's up. If a setting is missing or wrong, the server stops at the start with one line that says which. [Configuration](configuration.md#the-github-app) lists them all.
 
+**For [a hosted model](models.md#a-hosted-model),** pass its key in `STRATUM_MODEL_API_KEY`. The key is for every repo the App is on, so set `STRATUM_MODEL_ENDPOINT` to the company's API and `STRATUM_MODEL_NAME` to its model: they win over what a repo's policy names. The summary then names the company if it's [in the list](models.md#a-hosted-model). If all the repos are yours, you can leave those two out and name the company in each repo's policy.
+
 **On GitHub Enterprise Server,** also set `STRATUM_GITHUB_API=https://your-github/api/v3`.
 
 ## 3. Install it on a repo

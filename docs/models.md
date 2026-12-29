@@ -76,10 +76,13 @@ vLLM and llama-server work the same way, on their own ports. For ZAYA1.5 on vLLM
 
 ## A hosted model
 
+Name the company and its model *(after 0.3.0)*:
+
 ```yaml
 review:
-  endpoint: https://api.example.com/v1
-  model_name: the-model-name
+  model: hosted
+  provider: openrouter
+  model_name: qwen/qwen3-coder
 ```
 
 Pass the key from a secret, never in the policy file:
@@ -90,7 +93,34 @@ Pass the key from a secret, never in the policy file:
           model-api-key: ${{ secrets.MODEL_API_KEY }}
 ```
 
-The PR's code goes to that company.
+Then remove `ollama-model` from the workflow, or it wins over the provider. Outside the Action, put the key in `STRATUM_MODEL_API_KEY`.
+
+**The PR's code goes to that company**, so check its terms. The summary names it: "`qwen/qwen3-coder`, hosted by OpenRouter". Without a key, Stratum sends it nothing, runs the checks, and says what to set.
+
+| `review.provider` | Company | Where the code goes | Its docs |
+| --- | --- | --- | --- |
+| `openai` | OpenAI | `api.openai.com` | [Chat API](https://developers.openai.com/api/reference/resources/chat) |
+| `anthropic` | Anthropic | `api.anthropic.com` | [OpenAI compatibility](https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk) |
+| `gemini` | Google | `generativelanguage.googleapis.com` | [OpenAI compatibility](https://aistudio.google.com/docs/openai) |
+| `mistral` | Mistral | `api.mistral.ai` | [Chat API](https://docs.mistral.ai/api/endpoint/chat) |
+| `openrouter` | OpenRouter, which passes it on to the company that runs the model | `openrouter.ai` | [API overview](https://openrouter.ai/docs/api-reference/overview) |
+| `groq` | Groq | `api.groq.com` | [OpenAI compatibility](https://console.groq.com/docs/openai) |
+| `deepseek` | DeepSeek | `api.deepseek.com` | [API docs](https://api-docs.deepseek.com/) |
+| `together` | Together AI | `api.together.ai` | [OpenAI compatibility](https://docs.together.ai/docs/openai-api-compatibility) |
+
+These come from each company's docs. They haven't been measured on the planted bugs. Two things to know:
+
+- Anthropic describes its OpenAI-compatible API as a way to test and compare models, not as a long-term solution. Use a key that belongs to one workspace: a key for the whole organization needs a header Stratum doesn't send.
+- Not every API says how much its models can read at once. If yours has a smaller limit than [the profile's](#small-and-large-models), set `review.context_tokens`.
+
+For any other company, and on 0.3.0, give the address of its OpenAI-compatible API instead of `provider`. After 0.3.0, the summary then names its host, such as `api.example.com`:
+
+```yaml
+review:
+  model: hosted
+  endpoint: https://api.example.com/v1
+  model_name: the-model-name
+```
 
 ## Small and large models
 

@@ -10,13 +10,13 @@ everything Stratum sent.
         ... run Stratum with CI_API_V4_URL=gl.url ...
         gl.summary_notes(7), gl.threads(7), gl.posted_statuses(head)
 
-A diff thread is placed the way GitLab's docs say it must be: the MR's three
-diff SHAs, both paths, `new_line` alone for an added line and both numbers
-for an unchanged one; anything else is a 400, as GitLab answers.
+A diff thread is placed the way GitLab does it: the MR's three diff SHAs,
+the file's paths, `new_line` alone for an added line and both numbers for an
+unchanged one; anything else is a 400.
 
 What's modelled comes from GitLab's REST docs (merge requests, notes,
-discussions, commits, repositories, repository files, labels, pagination);
-it hasn't been checked against a live GitLab.
+discussions, commits, repositories, repository files, labels, pagination),
+and answers as GitLab CE 19.7.0 did in `tests/live/run_gitlab.py`.
 """
 
 from __future__ import annotations
@@ -62,6 +62,10 @@ class FakeGitLabServer:
         self.per_page_cap = 100
         self.links = True  # False: no Link header, as behind a proxy that drops it; x-next-page still says
         self.has_diffs_endpoint = True  # False: a GitLab before 15.7, which only has /changes
+        self.role = 30  # the token's: 30 is a Developer, 20 a Reporter
+        self.scope = "api"  # the token's; with "read_api" it can only read
+        self.max_files = 1000  # of an MR's, the most GitLab lists; /raw_diffs has them all, and a thread can be on any
+        self.raw_diffs: dict[int, str] = {}  # iid -> the MR's diff as git writes it
         self._failures: list[dict[str, Any]] = []
         self._server = ThreadingHTTPServer(("127.0.0.1", 0), _handler(self))
         self._server.daemon_threads = True
@@ -103,7 +107,7 @@ class FakeGitLabServer:
             "head_pipeline": {"id": 77, "ref": f"refs/merge-requests/{iid}/head", "status": "running"},
         }
         self.mrs[iid] = mr
-        self.diffs[iid] = gitlab_items(diff)
+        self.diffs[iid], self.raw_diffs[iid] = gitlab_items(diff), diff
         self.notes.setdefault(iid, [])
         self.discussions.setdefault(iid, [])
         return mr
@@ -115,8 +119,12 @@ class FakeGitLabServer:
         mr["sha"] = sha
         mr["diff_refs"] = {**mr["diff_refs"], "head_sha": sha}
         if diff is not None:
-            self.diffs[iid] = gitlab_items(diff)
+            self.diffs[iid], self.raw_diffs[iid] = gitlab_items(diff), diff
         self.changed[(old, sha)] = changed if changed is not None else [item["new_path"] for item in self.diffs[iid]]
+        for thread in self.threads(iid):  # GitLab adds a note of its own to a thread whose line has changed
+            if thread["notes"][0]["position"]["new_path"] in self.changed[(old, sha)]:
+                note = self._note("changed this line in version 2 of the diff", author="carol", system=True, kind="DiffNote")
+                thread["notes"].append(note | {"resolvable": False})
 
     def set_policy(self, text: str | None, ref: str | None = None) -> None:
         key = (".stratum/policy.yml", ref or self.default_branch)
@@ -173,7 +181,8 @@ def gitlab_items(diff: str) -> list[dict[str, Any]]:
         at = chunk.find("\n@@")
         binary = re.search(r"(?m)^Binary files .*\n?", chunk)
         items.append({
-            "old_path": file.old_path or file.path, "new_path": file.path, "a_mode": "100644", "b_mode": "100644",
+            "old_path": file.old_path or file.path, "new_path": file.path,
+            "a_mode": "0" if file.status == "added" else "100644", "b_mode": "0" if file.status == "deleted" else "100644",
             "new_file": file.status == "added", "deleted_file": file.status == "deleted", "renamed_file": file.status == "renamed",
             "diff": binary.group() if binary else "" if at < 0 else chunk[at + 1:], "collapsed": False, "too_large": False,
         })
@@ -185,8 +194,8 @@ class _Reply(Exception):
         self.status, self.body, self.headers = status, body, headers or {}
 
 
-def _bad_position(message: str) -> _Reply:
-    return _Reply(400, {"message": f"400 Bad request - Note {{:line_code=>[\"can't be blank\", \"must be a valid line code\"]}} ({message})"})
+def _bad_position(errors: str = """:line_code=>["can't be blank", "must be a valid line code"]""") -> _Reply:
+    return _Reply(400, {"message": f"400 Bad request - Note {{{errors}}}"})
 
 
 def _handler(fake: FakeGitLabServer) -> type[BaseHTTPRequestHandler]:
@@ -216,6 +225,9 @@ def _handler(fake: FakeGitLabServer) -> type[BaseHTTPRequestHandler]:
                         raise _Reply(failure["status"], failure["body"] or {"message": f"{failure['status']} scripted"})
                 if self.headers.get("PRIVATE-TOKEN") != fake.token:
                     raise _Reply(401, {"message": "401 Unauthorized"})
+                if fake.scope != "api" and method != "GET":
+                    raise _Reply(403, {"error": "insufficient_scope", "error_description": "The request requires higher privileges than provided by the access token.",
+                                       "scope": "ai_workflows api"})
                 segments = [urllib.parse.unquote(s) for s in path.strip("/").split("/")]
                 with fake._lock:
                     status, data, headers = self._route(method, segments, {k: v[-1] for k, v in query.items()}, query, body)
@@ -225,9 +237,9 @@ def _handler(fake: FakeGitLabServer) -> type[BaseHTTPRequestHandler]:
                 import traceback
                 fake.errors.append(traceback.format_exc())
                 status, data, headers = 500, {"message": f"fake bug: {exc}"}, {}
-            payload = json.dumps(data).encode("utf-8") if data is not None else b""
+            payload = data.encode("utf-8") if isinstance(data, str) else json.dumps(data).encode("utf-8") if data is not None else b""
             self.send_response(status)
-            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Type", "text/plain" if isinstance(data, str) else "application/json")
             self.send_header("Content-Length", str(len(payload)))
             for key, value in headers.items():
                 self.send_header(key, value)
@@ -257,6 +269,10 @@ def _handler(fake: FakeGitLabServer) -> type[BaseHTTPRequestHandler]:
                 path = "/".join(urllib.parse.quote(s, safe="") for s in segments)
                 headers["Link"] = f'<{fake.url}/{path}?{urllib.parse.urlencode(rest)}>; rel="next"'
             return 200, chunk, headers
+
+        def _developer(self) -> None:
+            if fake.role < 30:
+                raise _Reply(403, {"message": "403 Forbidden"})
 
         def _project(self, key: str) -> None:
             if key not in (str(fake.project_id), fake.path):
@@ -310,13 +326,19 @@ def _handler(fake: FakeGitLabServer) -> type[BaseHTTPRequestHandler]:
             if rest == ["repository", "commits"] and method == "GET":
                 return 200, fake.commits_by_author.get(q.get("author", ""), []), {}
             if rest[:1] == ["statuses"] and len(rest) == 2 and method == "POST":
+                self._developer()
                 if body.get("state") not in ("pending", "running", "success", "failed", "canceled", "skipped"):
-                    raise _Reply(400, {"message": "state does not have a valid value"})
+                    raise _Reply(400, {"error": "state does not have a valid value"})
                 name = body.get("name") or "default"
-                # One status per name in a pipeline: posting it again moves it to the new state, and GitLab refuses a move to the state it's in.
+                # A pipeline shows one status per name. One that's pending or running moves to the new state, and GitLab refuses a move
+                # to the state it's in; a finished one is replaced by a new status, even with the same state.
                 status = next((x for x in fake.posted if (x["sha"], x["name"], x["pipeline_id"]) == (rest[1], name, body.get("pipeline_id"))), None)
-                if status is not None and status["status"] == body["state"]:
-                    raise _Reply(400, {"message": f"Cannot transition status via :{body['state']} from :{status['status']}"})
+                if status is not None and status["status"] == body["state"] in ("pending", "running"):
+                    event = {"pending": "enqueue", "running": "run"}[body["state"]]
+                    raise _Reply(400, {"message": f'Cannot transition status via :{event} from :{status["status"]} (Reason(s): Status cannot transition via "{event}")'})
+                if status is not None and status["status"] not in ("pending", "running"):
+                    fake.posted.remove(status)
+                    status = None
                 if status is None:
                     status = {"id": fake.next_id(), "sha": rest[1], "name": name, "pipeline_id": body.get("pipeline_id"), "allow_failure": False}
                     fake.posted.append(status)
@@ -332,7 +354,7 @@ def _handler(fake: FakeGitLabServer) -> type[BaseHTTPRequestHandler]:
                     if body["name"] in fake.labels:
                         raise _Reply(409, {"message": "Label already exists"})
                     if not re.fullmatch(r"#[0-9a-fA-F]{6}", body.get("color", "")):
-                        raise _Reply(400, {"message": "color is invalid"})
+                        raise _Reply(400, {"message": {"color": ["must be a valid color code"]}})
                     fake.labels[body["name"]] = dict(body)
                     return 201, fake.labels[body["name"]], {}
             raise _Reply(404, {"message": "404 Not Found"})
@@ -341,8 +363,10 @@ def _handler(fake: FakeGitLabServer) -> type[BaseHTTPRequestHandler]:
             iid = mr["iid"]
             if not rest:
                 if method == "GET":
-                    return 200, mr, {}
+                    files = len(fake.diffs[iid])
+                    return 200, {**mr, "changes_count": str(files) if files <= fake.max_files else f"{fake.max_files}+"}, {}
                 if method == "PUT":
+                    self._developer()
                     for name in (body.get("add_labels") or "").split(","):
                         if name and name not in mr["labels"]:
                             mr["labels"].append(name)
@@ -355,9 +379,13 @@ def _handler(fake: FakeGitLabServer) -> type[BaseHTTPRequestHandler]:
             if rest == ["diffs"] and method == "GET":
                 if not fake.has_diffs_endpoint:
                     raise _Reply(404, {"error": "404 Not Found"})
-                return self._page(fake.diffs[iid], q, s)
+                return self._page(fake.diffs[iid][:fake.max_files], q, s)
             if rest == ["changes"] and method == "GET":
-                return 200, {**mr, "changes": fake.diffs[iid], "overflow": False}, {}
+                changes = [item if n < 100 or q.get("access_raw_diffs") == "true" else {**item, "diff": "", "collapsed": True}
+                           for n, item in enumerate(fake.diffs[iid][:fake.max_files])]
+                return 200, {**mr, "changes": changes, "overflow": False}, {}
+            if rest == ["raw_diffs"] and method == "GET":
+                return 200, fake.raw_diffs[iid], {}
             if rest == ["closes_issues"] and method == "GET":
                 return self._page([{"iid": n, "id": 100 + n, "project_id": fake.project_id} for n in fake.closes.get(iid, [])], q, s)
             if rest == ["commits"] and method == "GET":
@@ -386,10 +414,12 @@ def _handler(fake: FakeGitLabServer) -> type[BaseHTTPRequestHandler]:
             if len(rest) >= 2 and rest[0] == "discussions":
                 discussion = next((d for d in fake.discussions[iid] if d["id"] == rest[1]), None)
                 if discussion is None:
-                    raise _Reply(404, {"message": "404 Not found"})
+                    raise _Reply(404, {"message": "404 Discussion Not Found"})
                 if len(rest) == 2 and method == "PUT":
                     if not discussion["notes"][0]["resolvable"]:
-                        raise _Reply(400, {"message": "not resolvable"})
+                        raise _Reply(403, {"message": "403 Forbidden"})
+                    if discussion["notes"][0]["author"]["username"] != fake.bot:  # a Reporter can resolve its own threads
+                        self._developer()
                     for note in discussion["notes"]:
                         note["resolved"] = bool(body.get("resolved"))
                     return 200, discussion, {}
@@ -417,14 +447,13 @@ def _handler(fake: FakeGitLabServer) -> type[BaseHTTPRequestHandler]:
                 return fake.discussions[mr["iid"]][-1] | {"notes": [note]}
             refs = mr["diff_refs"]
             if position.get("position_type") != "text":
-                raise _bad_position("position_type")
+                raise _bad_position()
             if any(position.get(k) != refs[k] for k in ("base_sha", "start_sha", "head_sha")):
-                raise _bad_position("diff SHAs")
-            if not position.get("old_path") or not position.get("new_path"):
-                raise _bad_position("both paths are required")
-            item = next((i for i in fake.diffs[mr["iid"]] if i["new_path"] == position["new_path"] and i["old_path"] == position["old_path"]), None)
+                raise _bad_position(':position=>["head_sha must be a commit SHA that exists in the repository"]')
+            paths = (position.get("old_path") or position.get("new_path"), position.get("new_path"))
+            item = next((i for i in fake.diffs[mr["iid"]] if (i["old_path"], i["new_path"]) == paths), None)
             if item is None or not item["diff"]:
-                raise _bad_position("no such file in the diff")
+                raise _bad_position()
             [file] = parse_diff(f"diff --git a/{item['old_path']} b/{item['new_path']}\n--- a/{item['old_path']}\n+++ b/{item['new_path']}\n{item['diff']}")
             lines = [line for hunk in file.hunks for line in hunk.lines]
             new, old = position.get("new_line"), position.get("old_line")
@@ -435,7 +464,7 @@ def _handler(fake: FakeGitLabServer) -> type[BaseHTTPRequestHandler]:
             else:
                 ok = any(line.kind == "-" and line.old == old for line in lines)
             if not ok:
-                raise _bad_position(f"line {old}/{new}")
+                raise _bad_position()
             note = fake._note(body["body"], author=fake.bot, kind="DiffNote", position=dict(position))
             fake.notes[mr["iid"]].append(note)
             discussion = {"id": f"{note['id']:040x}", "individual_note": False, "notes": [note]}

@@ -1,0 +1,75 @@
+# Stratum on a live GitLab (tests/live/run_gitlab.py): GitLab CE and a GitLab
+# Runner in containers, real projects and merge requests with made-up content,
+# and the job from examples/gitlab-ci.yml. Start it by hand from the Actions
+# tab, on the branch to test, before a release. It takes about 10 minutes.
+#
+# It uses none of the repository's secrets. The passwords and tokens are made
+# up in the run, for a GitLab that's gone when the run ends.
+name: GitLab live test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gitlab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash  # with pipefail
+    env:
+      GITLAB_IMAGE: gitlab/gitlab-ce:19.7.0-ce.0@sha256:ee679d1bf127f7494bf39b8028193b4fab2dc71705856c19fc6f78ef94fc3716
+      RUNNER_IMAGE: gitlab/gitlab-runner:v19.7.0@sha256:38e4920459df37a1ead36c8d02116c876e584134ce99bfe7dea2e50e7d81afdf
+      GITLAB_URL: http://gitlab.test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --quiet .
+      - name: Make up the passwords and tokens
+        run: |
+          for name in GITLAB_ROOT_PASSWORD GITLAB_TOKEN; do
+            value=$(openssl rand -hex 24)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+      - name: Start GitLab
+        # The jobs reach it as gitlab.test on the containers' network, and this machine through its port 80.
+        run: |
+          echo "127.0.0.1 gitlab.test" | sudo tee -a /etc/hosts > /dev/null
+          docker network create stratum-live
+          docker run --detach --name gitlab --network stratum-live --network-alias gitlab.test --publish 127.0.0.1:80:80 --shm-size 256m \
+            --env GITLAB_ROOT_PASSWORD --env GITLAB_OMNIBUS_CONFIG="external_url '$GITLAB_URL'; puma['worker_processes'] = 2; prometheus_monitoring['enable'] = false; gitlab_kas['enable'] = false" \
+            "$GITLAB_IMAGE"
+          for _ in $(seq 90); do
+            if curl --silent --fail --output /dev/null "$GITLAB_URL/users/sign_in"; then exit 0; fi
+            sleep 10
+          done
+          docker logs --tail 50 gitlab
+          exit 1
+      - name: Give its administrator the token
+        run: |
+          docker exec --env GITLAB_TOKEN gitlab gitlab-rails runner '
+            token = User.find_by_username("root").personal_access_tokens.create(name: "live test", scopes: ["api", "sudo"], expires_at: 2.days.from_now)
+            token.set_token(ENV["GITLAB_TOKEN"])
+            token.save!'
+      - name: Start a GitLab Runner
+        run: |
+          CI_SERVER_TOKEN=$(curl --silent --fail --header "PRIVATE-TOKEN: $GITLAB_TOKEN" --data runner_type=instance_type "$GITLAB_URL/api/v4/user/runners" | jq --raw-output .token)
+          echo "::add-mask::$CI_SERVER_TOKEN"
+          export CI_SERVER_TOKEN
+          docker run --detach --name gitlab-runner --network stratum-live --volume /var/run/docker.sock:/var/run/docker.sock "$RUNNER_IMAGE"
+          docker exec --env CI_SERVER_TOKEN gitlab-runner gitlab-runner register --non-interactive --url "$GITLAB_URL" --executor docker \
+            --docker-image python:3.12-slim --docker-network-mode stratum-live --docker-pull-policy if-not-present
+          docker exec gitlab-runner sed -i 's/^concurrent = .*/concurrent = 4/' /etc/gitlab-runner/config.toml
+      - name: Review merge requests on it
+        env:
+          STRATUM_REF: ${{ github.ref_name }}
+        run: |
+          MODEL_HOST=$(docker network inspect --format '{{(index .IPAM.Config 0).Gateway}}' stratum-live)
+          export MODEL_HOST
+          python tests/live/run_gitlab.py

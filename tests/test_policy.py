@@ -41,6 +41,30 @@ def test_the_file_records_which_keys_it_set():
     assert parse_policy("commands:\n  review: everyone\n").errors == ("commands.review must be one of: anyone, author, write.",)
 
 
+PROVIDER = "review:\n  model: hosted\n  provider: openrouter\n  model_name: qwen/qwen3-coder\n"
+
+
+def test_a_provider_needs_a_hosted_model_and_its_name_and_no_endpoint():
+    assert (parse_policy(PROVIDER).errors, parse_policy(PROVIDER).warnings) == ((), ())
+    assert parse_policy(PROVIDER).review.provider == "openrouter"
+    assert parse_policy(PROVIDER.replace("openrouter", "acme")).errors == (
+        "review.provider must be one of: openai, anthropic, gemini, mistral, openrouter, groq, deepseek, together.",)
+    assert parse_policy(PROVIDER.replace("hosted", "local")).errors == (
+        "review.provider sends the PR's code to OpenRouter, so it needs review.model: hosted beside it.",)
+    assert parse_policy(PROVIDER + "  endpoint: http://localhost:11434/v1\n").errors == (
+        "review.provider and review.endpoint both say where the model is; keep only one.",)
+    assert parse_policy("review:\n  model: hosted\n  provider: openrouter\n").errors == (
+        "review.provider needs review.model_name, the name of one of OpenRouter's models; the default, qwen2.5-coder:7b, is Ollama's.",)
+    off = parse_policy("review:\n  provider: openrouter\n  endpoint: off\n")  # `off` needs nothing else to be right
+    assert off.errors == () and off.review.endpoint == "off"
+
+
+def test_a_hosted_model_with_no_host_named_is_a_warning():
+    assert parse_policy("review:\n  model: hosted\n").warnings == (
+        "review.model: hosted doesn't say who hosts the model; name them with review.provider or review.endpoint.",)
+    assert parse_policy("review:\n  model: hosted\n  endpoint: https://api.example.com/v1\n").warnings == ()
+
+
 @pytest.mark.parametrize("path", ["/etc/passwd", "../other/AGENTS.md", "docs/../../x", "./AGENTS.md", "docs//a.md", "docs/", "", "docs\\\\a.md", "a\\nb.md"])
 def test_an_instruction_file_is_a_plain_path_in_the_repository(path):
     policy = parse_policy(f'review:\n  instruction_files: [AGENTS.md, "{path}"]\n')

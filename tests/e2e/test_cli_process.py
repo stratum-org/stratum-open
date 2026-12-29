@@ -42,6 +42,13 @@ def test_review_post_publishes_and_exits_zero(fake_github, fake_model):
     assert again.returncode == 0 and len(fake_github.summary_comments(7)) == 1
 
 
+def test_review_post_says_when_the_summary_couldnt_be_posted(fake_github, fake_model):
+    fake_github.add_pull(7, diff=DIFF)
+    fake_github.fail("POST", r"/issues/7/comments$", 403)
+    result = run_stratum(["review", f"{fake_github.repo}#7", "--post"], env=env_for(fake_github, fake_model))
+    assert result.returncode == 0 and "PR #7: published (the summary couldn't be posted)" in result.stdout, result.stderr
+
+
 @pytest.mark.parametrize("setup, code, says", [
     ("bad-token", 2, "GitHub answered 401: Bad credentials. The token was refused"),
     ("missing-pr", 2, "GitHub answered 404"),

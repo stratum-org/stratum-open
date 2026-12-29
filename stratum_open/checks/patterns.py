@@ -266,14 +266,14 @@ _TEMPLATE_FILE = re.compile(r"\.(?:example|sample|template|tmpl|dist)(?:\.|$)")
 # Rust, whose tests live among the code, a stand-in for a server (`fake_camera.rs`). Elsewhere `fake_news.py` can be the
 # product, and a `test.py` is often a script or a command.
 _NEAR_TESTS = re.compile(r"(?i)(?:^|/)(?:e2e/|(?:\w+_)?tests\.py$|(?:(?:\w+_)?tests?|(?:fake|mock)_\w+|\w+_(?:fake|mock))\.rs$)")
-_CFG_TEST = re.compile(r"#\[cfg\((?:test\)\]|all\((?:[^()]*,\s*)?test\b)")
+_CFG_TEST = re.compile(r"#\[(?:cfg\((?:test\)\]|all\((?:[^()]*,\s*)?test\b)|(?:\w+::)*test\b)")
 _TESTS_MOD = re.compile(r"(?:pub(?:\([^)]*\))?\s+)?mod\s+tests?\s*\{")
 
 
 def _rust_tests(file: FileDiff, lines: dict[int, str], whole: bool) -> set[int]:
     """The lines of a Rust file that are only built for its tests: the indented ones below `mod tests {`, where most of its
-    tests are, or below what `#[cfg(test)]` marks. Without the whole file, git's hunk header names the item that a hunk
-    starts in. That item can have ended above the hunk, so there too the next line that isn't indented ends it."""
+    tests are, or below what `#[cfg(test)]` or `#[test]` marks. Without the whole file, git's hunk header names the item that
+    a hunk starts in. That item can have ended above the hunk, so there too the next line that isn't indented ends it."""
     removed = {line.strip() for line in file.removed()}  # the header is from the old file
     parts = [lines.items()] if whole else [
         [(0, "" if hunk.header in removed else hunk.header), *((line.new, line.text) for line in hunk.lines if line.new is not None)]

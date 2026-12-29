@@ -2171,6 +2171,8 @@ def test_a_key_that_a_program_made_is_a_secret_in_a_rust_files_own_tests_too(val
     ("impl Client {", '#[cfg(any(test, feature = "demo"))]\n mod demo {', [43]),  # built for more than the tests
     ("impl Client {", "#[cfg(test)]\n use super::fake;", [43]),  # only one import is for the tests
     ("impl Client {", "#[cfg(test)]\n impl Client {", []),
+    ("impl Client {", "#[tokio::test(start_paused = true)]\n #[ignore]\n async fn signs_in() {", []),
+    ("impl Client {", "#[test_only::allow]\n fn sign_in() {", [43]),
     ("impl Client {", "#[cfg(all(unix, test))]\n mod checks {", []),
     ("impl Client {", "#[cfg(all(unix, not(test)))]\n mod live {", [43]),
     # The module can have ended just above the hunk, or in it.

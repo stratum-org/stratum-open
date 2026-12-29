@@ -390,6 +390,7 @@ def _names_itself(name: str, value: str) -> bool:
 
 
 def _real_value(value: str) -> bool:
+    value = re.sub(r"\\u([\da-fA-F]{4})", lambda escape: chr(int(escape[1], 16)), value)  # as JSON is often written
     if _PLACEHOLDER.search(value) or _ENV_LOOKUP.search(value) or len(set(value)) < 5:
         return False
     words = value.strip("_").removesuffix(":")  # a form's label ends with one

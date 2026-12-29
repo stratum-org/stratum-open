@@ -252,6 +252,9 @@ def test_docs_naming_the_private_key_format_are_not():
     'const TOKEN = "([a-z]+)=1";',
     'String password = "^(?=.*[0-9])(?=.*[a-z]).{8,20}$";',
     '"newPassword": "请输入6-20位密码",',
+    r'"password": "\u5bc6\u7801",',
+    r'"password": "\u041f\u0430\u0440\u043e\u043b\u044c",',
+    r'"password": "\u8bf7\u8f93\u51656-20\u4f4d\u5bc6\u7801",',
     '"password": "비밀번호는8자이상입력하세요",',
     '"password": "รหัสผ่านอย่างน้อย8ตัวอักษร",',
     '"invalid_api_key": "[%key:common::config_flow::error::invalid_api_key%]",',
@@ -330,6 +333,7 @@ def test_a_string_that_only_joins_variables_is_not_a_secret(path, line):
     ("a.py", 'password = "{Kq!vR#p' + 'LmZ-xW}"'),
     ("a.py", "raise SyntaxError(f\"Unexpected token: 'a8f3k2l9q0w8e7r6'\")"),
     ("a.py", 'password = "{hunter22}"'),
+    ("a.js", r"password: '\u0068\u0075\u006e\u0074\u0065\u0072\u0032\u0032',"),
 ])
 def test_a_password_that_only_looks_joined_or_is_next_to_a_variable_is_a_secret(path, line):
     only(run(diff(path, [line])), "code/secret")

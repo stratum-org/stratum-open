@@ -41,7 +41,7 @@ from stratum_open.github.api import API, GitHub, GitHubError
 from stratum_open.github.commands import LABEL_COMMANDS, handle, parse
 from stratum_open.github.feedback import collect_votes
 from stratum_open.model import model_from_policy, with_env_off
-from stratum_open.policy import REVIEW_EVENTS, Policy
+from stratum_open.policy import REVIEW_EVENTS, Policy, endpoint_off
 from stratum_open.runner import Context, checkout_ref, load_context_policy, review_pull, skip_reason
 from stratum_open.storage import SQLiteStorage, Storage
 from stratum_open.track_record import describe_subprocess_error
@@ -353,10 +353,14 @@ class Server:
             return request
 
         gh.session.auth = sign
-        policy = with_env_off(load_context_policy(gh, default_branch), self.env)
+        policy, env = with_env_off(load_context_policy(gh, default_branch), self.env), self.env
+        if env.get("STRATUM_MODEL_API_KEY") and not env.get("STRATUM_MODEL_ENDPOINT") and not policy.review.provider and not endpoint_off(policy.review.endpoint):
+            # The key is for the operator's server, or a company's: this one is the repo's own.
+            self.log(f"{repo}: STRATUM_MODEL_API_KEY isn't sent to the server in the repo's policy; to use that server, set STRATUM_MODEL_ENDPOINT.")
+            env = {**env, "STRATUM_MODEL_API_KEY": ""}
         checkout = self.checkout(repo, token, default_branch, policy.track_record.window_days)
         return Context(
-            gh=gh, policy=policy, model=model_from_policy(policy, self.env), bot=self.auth.bot_login(), default_branch=default_branch,
+            gh=gh, policy=policy, model=model_from_policy(policy, env), bot=self.auth.bot_login(), default_branch=default_branch,
             storage=self.storage, checkout=checkout, history_ref=checkout_ref(checkout, default_branch) if checkout else "HEAD",
             lookup=PackageLookup(), feedback=True, log=self.log,
         )

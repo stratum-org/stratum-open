@@ -13,6 +13,7 @@ import subprocess
 import threading
 import time
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 
 import pytest
 import requests
@@ -639,6 +640,19 @@ def test_a_token_github_doesnt_renew_is_used_until_it_runs_out(fake_github, monk
         with pytest.raises(requests.ConnectionError):  # it has run out by now
             auth.token(1)
     assert auth.token(1) == "ghs_the_next_token"  # each call tries again
+
+
+@pytest.mark.parametrize("operators, sent", [(True, "Bearer the-operators-key"), (False, None)])
+def test_the_operators_key_goes_only_to_the_operators_server(fake_github, fake_model, tmp_path, monkeypatch, operators, sent):
+    fake_github.set_policy(f"review:\n  endpoint: {fake_model.url}\n")
+    monkeypatch.setattr(Server, "checkout", lambda *args: None)
+    logs: list[str] = []
+    auth = SimpleNamespace(api=fake_github.url, token=lambda installation: fake_github.token, bot_login=lambda: fake_github.bot)
+    env = {"STRATUM_MODEL_API_KEY": "the-operators-key", "STRATUM_MODEL_ENDPOINT": fake_model.url if operators else ""}
+    server = Server(auth, SECRET.decode(), SQLiteStorage(str(tmp_path / "s.db")), str(tmp_path / "repos"), env=env, workers=0, log=logs.append)
+    assert server.context(1, "acme/widget", "main").model.complete("system", "user").ok
+    assert fake_model.calls[-1]["headers"].get("Authorization") == sent
+    assert any("set STRATUM_MODEL_ENDPOINT" in line for line in logs) != operators
 
 
 def test_a_repo_whose_policy_turns_the_model_off_gets_the_checks_from_the_app(fake_github, fake_model, tmp_path, monkeypatch):

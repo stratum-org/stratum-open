@@ -117,7 +117,7 @@ def check(files: list[FileDiff], contents: dict[str, str] | None = None, *, go_s
                 if ext in SQL_HOSTS and (sql := _sql(file.path, number, text, ext, own_sql_tag)):
                     if values is False:
                         values = _query_values(lines, whole, ext, tree)
-                    if not (values and lines.get(number) == shown and _all_fixed(values, number, lines)):
+                    if not (values and lines.get(number) == shown and _all_fixed(values, number, text, len(shown) - len(text))):
                         findings.extend(sql)
             if ext not in DOCS and not test:
                 findings.extend(_cors(file.path, number, text))
@@ -811,14 +811,10 @@ def _query_values(lines: dict[int, str], whole: bool, ext: str, tree: ast.Module
         return None
 
 
-def _all_fixed(values: Values | sql_values_php.Values, number: int, lines: dict[int, str]) -> bool:
-    """Whether the SQL on a line is put together only from what can't hold a stranger's quote."""
+def _all_fixed(values: Values | sql_values_php.Values, number: int, text: str, start: int) -> bool:
+    """Whether the SQL on a line is put together only from what can't hold a stranger's quote. Its code starts there, after a comment."""
     if isinstance(values, sql_values_php.Values):
-        here = sum(len(lines[above]) + 1 for above in range(1, number))
-        try:
-            return all(values.fixed_at(here + start) for start, _, _, body in _scan(lines[number], ".php")[1] if body and _SQL.search(body))
-        except RecursionError:  # as below
-            return False
+        return all(values.fixed_at(number, start + at) for at, _, _, body in _scan(text, ".php")[1] if body and _SQL.search(body))
     try:
         return values.fixed_on(number)
     except RecursionError:  # an expression hundreds of parts long

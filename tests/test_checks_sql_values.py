@@ -487,17 +487,33 @@ def php(text):
     "$in = rtrim(str_repeat('?,', count($ids)), ',');\n" + DELETE,
     # Conditions, with the values in another variable.
     "$where = 'a = ?';\nif ($b) { $where .= ' AND b = ?'; }\n$db->run(\"SELECT * FROM users WHERE $where\", $values);",
-    "$more = $ids === [] ? '' : ' AND id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')';\n"
-    '$db->run("SELECT * FROM users WHERE a = ?$more", $values);',
+    ("$more = $ids === [] ? '' : ' AND id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')';\n"
+    '$db->run("SELECT * FROM users WHERE a = ?$more", $values);'),
     IN + '$sql = "SELECT * FROM users WHERE id IN ($in)";\n$sql .= " AND b = ?";\n$db->run($sql);',
     # Numbers, which PHP makes sure of.
     '$limit = (int) $_GET["limit"];\n$db->run("SELECT * FROM users LIMIT $limit");',
     'function rows(int $limit) { $db->run("SELECT * FROM users LIMIT $limit"); }',
     # A constant, and a name that means something else in the next function.
-    "class A {\nconst LIVE = 'gone = 0';\nfunction a() { $live = 'a = ? AND ' . self::LIVE;\n$db->run(\"SELECT * FROM users WHERE $live\"); }\n"
-    "function b($live) { return $live; } }",
+    ("class A {\nconst LIVE = 'gone = 0';\nfunction a() { $live = 'a = ? AND ' . self::LIVE;\n$db->run(\"SELECT * FROM users WHERE $live\"); }\n"
+    "function b($live) { return $live; } }"),
     # A private function that only gets the same row of `?`.
     "class A {\nfunction a($ids) { " + IN + "$out['b'] = $this->b($ids, $in); }\nprivate function b(array $ids, string $in) { " + DELETE + " } }",
+    # Quotes and brackets in comments, in HTML and in the code of a string.
+    "/* it's { */ // don't (\n#[A('}')]\nfunction a($ids) { require_once 'db.php';\n" + IN + "echo \"{$b['}']}\"; ?> it's { <?php " + DELETE + " }",
+    ('function rows(?int $limit, int|null $skip) { $dir = $_GET["d"] === "up" ? "ASC" : "DESC"; $from = ((int) $skip - 1) * 20;\n'
+    '$db->run("SELECT * FROM users ORDER BY id $dir LIMIT $limit OFFSET $from"); }'),
+    # What's done with a query that has nothing else in it.
+    "function rows($ids) { " + IN + 'return ["SELECT * FROM users WHERE id IN ($in)", $ids]; }',
+    "function rows($ids) { " + IN + 'if (!$rows = $db->prepare("SELECT * FROM users WHERE id IN ($in)")) { return array(); }\n'
+    '$rows->execute($ids);\nforeach ($rows as $row) { echo $row["name"] . $x; } }',
+    IN + '$db->query($db->prepare("DELETE FROM users WHERE id IN ($in)", ...$ids));',
+    IN + '$rows = mysqli_prepare($db, "SELECT * FROM users WHERE id IN ($in)") or die("no rows: " . mysqli_error($db));\nmysqli_stmt_execute($rows);',
+    IN + '$sql = "SELECT * FROM users WHERE id IN ($in)";\nif (!$db->prepare($sql)->execute($ids)) { throw new DbError("$sql: " . $db->error); }',
+    "class A {\nprivate function sql($ids) { " + IN + 'return "SELECT * FROM users WHERE id IN ($in)"; }\n'
+    "function rows($ids) { $sql = $this->sql($ids) . ' LIMIT 1';\nreturn $this->fetch($sql, $ids); }\n"
+    "private function fetch($sql, $values) { return $this->db->prepare($sql)->execute($values); } }",
+    "function rows($ids) { " + IN + 'return $this->cached(fn() => $this->db->fetchAll("SELECT * FROM users WHERE id IN ($in)", $ids)); }',
+    IN + '$this->run("SELECT * FROM users WHERE id IN ($in)", ...$ids);\nfunction &run($sql, ...$values) { return $db->execute($sql, $values); }',
 ])
 def test_php_sql_with_rows_of_placeholders_and_fixed_text_is_left_alone(text):
     assert php(text) == []
@@ -533,6 +549,95 @@ def test_php_sql_with_rows_of_placeholders_and_fixed_text_is_left_alone(text):
     (3, "class A { function a($ids) { " + IN + "$this->b($ids, $in); }\npublic function b($ids, string $in) { " + DELETE + " } }"),
     (3, "class A { function a($ids) { " + IN + "$this->b($ids, $in); $this->b($ids, $x); }\nprivate function b($ids, string $in) { " + DELETE + " } }"),
     (3, "class A { function a($ids) { " + IN + "$this->b($ids, $in); map([$this, 'b'], $x); }\nprivate function b($ids, string $in) { " + DELETE + " } }"),
+    # Text that only looks like the name's value.
+    (2, "// $in = '?';\n" + DELETE),
+    (2, "/* $in = '?'; */ $s = '$in = 1;'; ?> $in = 1; <?php\n" + DELETE),
+    (3, IN + "$in /* row */ = $_GET['in'];\n" + DELETE),
+    (3, "$in = '?' // row;\n. $_GET['in'];\n" + DELETE),
+    (3, IN + 'echo "{$a[$in = $_GET[\'in\']]}";\n' + DELETE),
+    (2, "/*\n * it's */ $db->run(\"DELETE FROM users WHERE id = $id\");"),
+    # Something else that writes to the name.
+    (3, IN + "['in' => $in] = $_GET;\n" + DELETE),
+    (3, IN + "if ($a) [$b, [$in]] = $_GET['in'];\n" + DELETE),
+    (3, "function fill(&$a) { $a = $_GET['in']; }\n" + IN.strip() + " fill($in);\n" + DELETE),
+    (3, IN + "Filters::add($in, $_GET['in']);\n" + DELETE),
+    (3, IN + "PREG_MATCH('/;/', $_GET['in'], $in);\n" + DELETE),
+    (3, IN + "Extract($_GET);\n" + DELETE),
+    (3, IN + "include 'filters.php';\n" + DELETE),
+    (4, "function rows($a) { include 'filters.php';\nif ($a) { $in = '?'; }\n\n" + DELETE + " }"),
+    (3, IN + "$GLOBALS['in'] = $_GET['in'];\n" + DELETE),
+    (2, "$in = isset($in) ? $in : '?';  // from the file that includes this one\n" + DELETE),
+    # A prepared value that loses a quote, or that's put between two.
+    *((2, f"$in = $db->prepare('%s', $_GET['in']); $all = [$in]; $users = 'users'; $sql = \"SELECT * FROM users WHERE name = '\";\n$db->run({sql});") for sql in [
+        """"SELECT * FROM users WHERE name = '$in'\"""", """"SELECT * FROM users WHERE name = \\"$in\\"\"""", """"SELECT * FROM $users WHERE name = '" . $in . "'\"""",
+        """"SELECT * FROM users WHERE id = $in OR name = '$in'\"""", """"SELECT * FROM $users WHERE name IN (" . implode("','", $all) . ")\"""",
+        """$sql . $in . "' OR id IN (SELECT id FROM $users)\"""", """"SELECT * FROM $users WHERE name = " . sprintf("'%s'", $in)"""]),
+    (3, "$in = $db->prepare('%s', $_GET['in']);\n$in = substr($in, 0, 9);\n" + DELETE),
+    (2, IN + '$this->run($db->prepare("SELECT * FROM users WHERE id IN ($in) AND name = %s", $name));\nfunction run($sql) { $this->db->query(substr($sql, 0, 99)); }'),
+    *((3, f"function rows($name) {{ {IN}{more};\n{DELETE} }}\nclass Db {{ function prepare($a, $b) {{ return $a . $b; }} }}") for more in [
+        "$$name = $_GET['in']", "eval($name)", "global $in", "static $in", "$in{0} = $name", "foreach ($_GET['in'] as $in) { }", "try { } catch (E $in) { }",
+        "$in = $_GET['in'] ?? $a == $b", "$in = implode(...$_GET['in'])", "$in = $name . $more = '?'", "$in = $more .= $name", "$in = '?' | $name", "$in = '?' . (yield $name + 1)",
+        "$_GET['a'] = '?'; $in = $_GET['in']", "$in = $other->count($name)", "$in = $other::$name", "$other->rows($in)", "fill(name: $in)", "fill(...$in)",
+        "fill(($in))", "foreach (($in) as &$one) { }", "$this->prepareWhere($in)", "parent::fetchFilters($in)", "$in = prepare('?', $name)", "$in = $other->prepare('?', $name)"]),
+    (3, IN + "$other->query($in);\n" + DELETE + " class B { function query(&$a) { $a = $_GET['in']; } }"),
+    (2, "goto a; $in = '?'; a:\n" + DELETE),
+    # A word that's a name here.
+    *((2, f"class A {{ function {head} {{ if ($ids) {{ $in = '?'; }} $in = $_GET['in'];\n{DELETE} }} }}") for head in ["class($ids)", "&class($ids)", "rows($ids): Enum"]),
+    (2, "function rows($ids) { $in = '?'; switch ($ids) { case Enum::A: { $in = $_GET['in']; } }\n" + DELETE + " }"),
+    (2, "if ($a) $in = '?';\n" + DELETE),
+    (2, "$in .= '?';\n" + DELETE),
+    *((2, f"function rows($ids) {{ {IN}each({call}; }}") for call in [
+        "function ($in) { " + DELETE + " })", f"fn($in) => {DELETE.rstrip(';')})", "class: 'A', call: function ($a) { $in = $a; if ($a) { $in = '?'; " + DELETE + " } })"]),
+    # A type or a function that isn't the one it looks like.
+    (1, 'function row(string | int $id) { $db->run("SELECT * FROM users WHERE id = $id"); }'),
+    (2, "use function A\\count; $in = count($_GET['in']);\n" + DELETE),
+    (2, "use function A\\{count}; $in = count($_GET['in']);\n" + DELETE),
+    (2, "use function A\\size as count; $in = count($_GET['in']);\n" + DELETE),
+    (2, "function count($a) { return $a; } $in = count($_GET['in']);\n" + DELETE),
+    (2, "$in = implode(',', array_fill(0, f(1, '?'), $id, '?'));\n" + DELETE),
+    # More put together with the query where it's written.
+    (2, IN + '$db->run($name . /* and */ "SELECT * FROM users WHERE id IN ($in)");'),
+    (2, IN + '$db->run(("SELECT * FROM users WHERE id IN ($in)") . $name);'),
+    (2, IN + '$db->run(sprintf("SELECT * FROM users WHERE id IN ($in) AND name = \'%s\'", $name));'),
+    (2, IN + '$db->run(implode(" ", ["SELECT * FROM users WHERE id IN ($in)", "AND name = \'$name\'"]));'),
+    (2, IN + '$db->run($db->prepare("SELECT * FROM users WHERE id IN ($in)", $ids) . " AND name = \'$name\'");'),
+    (2, IN + '$db->run($db->prepare("SELECT * FROM users WHERE id IN ($in) AND name = %1\\$s", $name));'),
+    # And later, by the name that it's given.
+    (2, IN + '$sql = "SELECT * FROM users WHERE id IN ($in)";\n$db->run("$sql AND name = \'$name\'");'),
+    (2, IN + '$sql = "SELECT * FROM users WHERE id IN ($in)";\n$db->run(sprintf($sql, $name));'),
+    (2, IN + '$sql = "SELECT * FROM users WHERE id IN ($in)";\n$all = $sql; $all .= $name;\n$db->run($all);'),
+    (2, IN + '$this->sql = "SELECT * FROM users WHERE id IN ($in)";\n$this->sql .= $name;'),
+    (2, IN + '$parts[] = "SELECT * FROM users WHERE id IN ($in)";\n$parts[] = $name;\n$db->run(implode(" ", $parts));'),
+    (2, IN + '$sql = $db->prepare("SELECT * FROM users WHERE id IN ($in)", $ids);\n$sql .= $name;'),
+    (2, IN + '$parts = ["SELECT * FROM users WHERE id IN ($in)", $name];\n$db->run(implode(" ", $parts));'),
+    *((2, f'function rows($ids, $name) {{ {IN}$sql = {sql};\n$db->run({more} . $name); }}') for sql, more in [
+        ('function &() use ($in) { if ($in) { return "SELECT * FROM users WHERE id IN ($in)"; } }', "$sql()"), ('fn() => "SELECT * FROM users WHERE id IN ($in)"', "$sql()"),
+        ('"SELECT * FROM users WHERE id IN ($in)"', "compact('sql')['sql']"), ('"SELECT * FROM users WHERE id IN ($in)"', "get_defined_vars()['sql']"),
+        ('new Query("SELECT * FROM users WHERE id IN ($in)")', "$sql->sql")]),
+    # And in another function of the file.
+    *((2, f'function sql($ids) {{ {IN}{gives}; }}\n{takes}') for gives, takes in [
+        ('yield "SELECT * FROM users WHERE id IN ($in)"', "foreach (sql($ids) as $sql) { $db->run($sql . $name); }"),
+        ('yield 1 => "SELECT * FROM users WHERE id IN ($in)"', "foreach (sql($ids) as $sql) { $db->run($sql . $name); }"),
+        ('return "SELECT * FROM users WHERE id IN ($in)"', "$db->run(call_user_func('sql', $ids) . $name);"),
+        ('return "SELECT * FROM users WHERE id IN ($in)"', "$db->run($this->{'s' . 'ql'}($ids) . $name);"),
+        ('return ["SELECT * FROM users WHERE id IN ($in)"][0] . $_GET["name"]', ""),
+        ('return ["SELECT * FROM users WHERE id IN ($in)", $ids]', "[$sql, $values] = sql($ids); $db->run($sql . $name);"),
+        ('return ["SELECT * FROM users WHERE id IN ($in)", 1]', "[$sql, $one] = sql($ids); $db->run($sql . $name);"),
+        ('return ["SELECT * FROM users WHERE id IN ($in)", 1]', "$db->run(sql($ids)[0] . $name);")]),
+    *((2, IN + f'$this->run("SELECT * FROM users WHERE id IN ($in)", $name);\nfunction run({takes}); }}') for takes in [
+        "...$all) { $this->db->query($all[0] . $all[1]", "$sql) { $this->db->query(implode(func_get_args())", ") { $this->db->query(func_get_arg(0) . func_get_arg(1)"]),
+    (2, IN + '$this->run("SELECT * FROM users WHERE id IN ($in)", $name);\nfunction run($sql, $name) { $this->db->query($sql . $name); }'),
+    (2, "function sql($ids) { " + IN + 'return "SELECT * FROM users WHERE id IN ($in)"; }\n$db->run(sql($ids) . $name);'),
+    (2, IN + '$this->run("SELECT * FROM users WHERE id IN ($in)", $name);\nfunction run($sql, $name) { $sql .= $name; $this->db->query($sql); }'),
+    (2, "class A {\nprivate function __construct($in) { " + DELETE + " }\nfunction a() { $this->__construct('?'); return new self($_GET['in']); } }"),
+    (2, "class A { function a() { $this->row(1, '?', $_GET['in']); }\nprivate function row($ids, ...$in) { " + DELETE + " } }"),
+    (2, IN + '$this->run(values: $ids, sql: "SELECT * FROM users WHERE id IN ($in)");\nfunction run($sql, $values) { $this->db->query($sql . $_GET["in"]); }'),
+    (1, 'class A { function a() { $this->row(); } private function row($in = LIVE) { $db->run("SELECT * FROM users WHERE $in"); } }'),
+    # A private function that's called in another way.
+    *((3, f"{kind} A {{ function a($ids, $other) {{ {IN}$this->row($ids, $in); {call}; }}\nprivate function row($ids, string $in) {{ {DELETE} }} }}")
+      for kind, call in [("trait", "$a = 1"), ("class", "$this->ROW($ids, $x)"), ("class", "$other->row($ids, $x)"), ("class", "$this->$x($ids, $x)"), ("class", "$this->{$x}($ids, $x)"),
+                         ("class", "map('self::row', $x)"), ("class", "map([$this, $x], $x)"), ("class", "$this->row(...$x)"),
+                         ("class", "$this->row(in: $x, ids: $in)")]),
     # A heredoc can hold any quote or bracket, so nothing after one is sure.
     (5, "$text = <<<X\nit's {\nX;\n" + IN + DELETE),
 ])
@@ -550,7 +655,12 @@ def test_a_review_reads_the_full_text_of_a_changed_php_file_that_builds_sql():
 
 
 @pytest.mark.parametrize("text", ["$in = " + "(" * 20_000, "$in = 'a'; " + "$in " * 10_000, "$in = implode(',', array_fill(0, " + "a," * 20_000,
-                                  "".join(f"$a{n} = $a{n + 1} . '';" for n in range(3_000)) + '$db->run("DELETE FROM users WHERE id = $a0");'])
+                                  "".join(f"$a{n} = $a{n + 1} . '';" for n in range(3_000)) + '$db->run("DELETE FROM users WHERE id = $a0");',
+                                  "$in = '" + "\\'" * 90_000, "/* " * 60_000, "function a():" * 14_000, "$in = 'a'; f(" + "$in," * 40_000 + "1);",
+                                  "$in = '?'; $db->run(" + ".\n".join([DELETE[9:-9]] * 4_000) + ");", '$in = "' + "%'" * 90_000 + '";',
+                                  # What isn't PHP, or not all of it.
+                                  "$in = implode();", "$in = implode(array_map(fn($a), $b));", "$in = a(); " + DELETE + " function a() class B { }",
+                                  "foreach ('DELETE FROM users WHERE id = 1') { } " + DELETE, DELETE + " fn /*"])
 def test_hostile_php_takes_no_long_time_and_no_error(text):
     started = time.monotonic()
     php(text + "\n" + DELETE)

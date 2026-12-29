@@ -202,23 +202,29 @@ def _from_tree(tree: ast.Module, added: set[int], removed: list[tuple[int, str]]
     """`self.x.y` means something different in each class (one class's
     `self._file` can be a sync file, another's an async one), so those names
     count as awaited only within their class, and a removed one only in the
-    class its hunk is in; other names, file-wide."""
+    class its hunk is in. A function's parameter or variable `f` is its own too,
+    so `f()` counts only within it; other names, file-wide."""
     module_wide = {n for n in _awaits(tree) if not _own(n)} | {n for _, n in removed if not _own(n)}
     hits = []
-    scopes: list[tuple[ast.AST, set[str]]] = [(tree, set())]
+    scopes: list[tuple[ast.AST, set[str], set[str]]] = [(tree, set(), set())]
     while scopes:
-        scope, own = scopes.pop()
+        scope, own, plain = scopes.pop()
         for node in ast.iter_child_nodes(scope):
+            inside = plain  # the parameters and variables here that aren't awaited where they can be
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                mine = {n.arg if isinstance(n, ast.arg) else n.id for n in ast.walk(node)
+                        if isinstance(n, ast.arg) or isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
+                inside = plain - mine | mine - _awaits(node) - {name for _, name in removed}
             if isinstance(node, ast.ClassDef):
                 span = range(node.lineno, (node.end_lineno or node.lineno) + 1)
                 mine = {n for n in _awaits(node) if _own(n)} | {n for at, n in removed if _own(n) and at in span}
-                scopes.append((node, mine))
+                scopes.append((node, mine, inside))
             elif isinstance(node, ast.AsyncFunctionDef):
-                hits.extend(_in_async(node, added, module_wide | own, loops))
-                scopes.append((node, own))
+                hits.extend(_in_async(node, added, (module_wide | own) - inside, loops))
+                scopes.append((node, own, inside))
             elif isinstance(node, (ast.FunctionDef, ast.If, ast.Try, ast.TryStar, ast.ExceptHandler, ast.With, ast.AsyncWith,
                                    ast.For, ast.AsyncFor, ast.While, ast.Match, ast.match_case)):
-                scopes.append((node, own))
+                scopes.append((node, own, inside))
     return hits
 
 

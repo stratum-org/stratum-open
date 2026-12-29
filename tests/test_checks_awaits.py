@@ -665,6 +665,38 @@ async def two():
     assert flagged(text("rows.append(1)")) == [] and [n for n, _ in flagged(text("return sleep(1)"))] == [9]
 
 
+def test_a_parameter_or_a_variable_is_another_function_in_each_that_has_it():
+    assert flagged("""
+async def call(func, client):
+    await client.get(1)
+    return await func()
+
+async def call_plain(func, client):
+    client.get(1)
+    return func()
+
+def timed(func):
+    async def wrapper():
+        return func()
+    return wrapper
+
+async def call_twice(func):
+    async def first():
+        await func()
+    func()
+
+async def call_all(hooks):
+    for hook in hooks:
+        await hook()
+
+async def call_all_plain(hooks):
+    for hook in hooks:
+        hook()
+""") == [(6, "`client.get()` isn't awaited"), (17, "`func()` isn't awaited")]
+    files = edited(["    return await func()"], ["    return func()"])
+    assert [f.line_start for f in awaits.check(files, {"app.py": "async def call(func):\n    return func()\n"})] == [2]
+
+
 def test_unparseable_files_and_other_languages_are_skipped():
     assert flagged("async def broken(:\n    await x()\n    x()\n") == []
     assert flagged("async function f() { await g(); g(); }", path="app.js") == []

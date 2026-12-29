@@ -187,6 +187,8 @@ def _review(args) -> int:
         sys.exit("--checkout is empty: give the folder of a clone of the PR's repo, or leave it out.")
     if args.checkout is not None and not _has_history(args.checkout):
         sys.exit(f"Couldn't read {args.checkout}: is it a git checkout with a commit?")
+    if args.checkout is not None:  # a folder inside the clone means the clone: the files are named from its top. A bare one has none.
+        args.checkout = (_git_or_none(args.checkout, "rev-parse", "--show-toplevel") or args.checkout).strip()
     from stratum_open.checks.dependencies import PackageLookup
     from stratum_open.github.api import GitHub
     from stratum_open.runner import Context, checkout_ref, load_context_policy, review_pull

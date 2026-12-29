@@ -350,8 +350,9 @@ def test_pr_review_takes_a_checkout_that_was_only_fetched(committed, tmp_path, m
     assert called == [(str(fetched), "refs/remotes/origin/main")]
 
 
-@pytest.mark.parametrize("use_checkout", [False, True])
+@pytest.mark.parametrize("use_checkout", [None, ".", "sub"])
 def test_pr_review_keeps_optional_valid_checkout(committed, monkeypatch, use_checkout):
+    """A folder inside the clone stands for the clone: read as the top, it would have no CODEOWNERS and no modules."""
     from types import SimpleNamespace
     from fakes import FakeGitHub
 
@@ -368,7 +369,8 @@ def test_pr_review_keeps_optional_valid_checkout(committed, monkeypatch, use_che
     monkeypatch.setattr("stratum_open.runner.review_pull", review_pull)
     args = ["review", "acme/widget#7", "--no-model"]
     if use_checkout:
-        args.extend(["--checkout", str(repo)])
+        (repo / "sub").mkdir()
+        args.extend(["--checkout", str(repo / use_checkout)])
     assert cli.main(args) == 0
     assert called == [(str(repo) if use_checkout else None, 7, False)]
 

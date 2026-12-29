@@ -1891,6 +1891,31 @@ def test_a_review_ends_when_github_fails_while_it_looks_for_a_newer_commits(call
     assert review_pull(pr.ctx(DIVISION), 7, full=True).status == status
 
 
+def test_the_label_is_a_newer_commits_when_its_review_ends_before_an_older_one_sets_its_own():
+    pr = PR(new_file("app/a.py", *TOTAL))
+    for call in ("pull", "issue_comments"):  # answers, which a later change doesn't reach
+        setattr(pr.gh, call, lambda number, read=getattr(pr.gh, call): copy.deepcopy(read(number)))
+    pr.review()
+
+    def push():
+        pr.push(new_file("app/a.py", *TOTAL[:2]), "app/a.py")
+        pr.review()
+
+    before(pr, "add_labels", push)
+    pr.review(DIVISION, full=True)
+    assert (pr.state().reviewed, pr.state().triage["key"]) == (pr.gh.pulls[7]["head"]["sha"], "ready")
+    assert pr.gh.labels[7] == [READY]
+
+
+def test_the_label_is_an_ignores_when_it_ends_before_the_review_sets_its_own():
+    pr = PR(new_file("app/a.py", *TOTAL))
+    for call in ("pull", "issue_comments"):  # answers, which a later change doesn't reach
+        setattr(pr.gh, call, lambda number, read=getattr(pr.gh, call): copy.deepcopy(read(number)))
+    before(pr, "add_labels", lambda: pr.comment("/stratum ignore", reply_to="Division by zero"))
+    pr.review(DIVISION)
+    assert (pr.state().triage["key"], pr.gh.labels[7]) == ("ready", [READY])
+
+
 def test_a_review_that_writes_its_summary_again_keeps_what_it_knew_only_from_another_ones_comment():
     """The other's summary came after its comment, which this one had closed as nothing it knew of."""
     pr = PR(new_file("app/a.py", *TOTAL))

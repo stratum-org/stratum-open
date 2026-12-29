@@ -779,6 +779,10 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
             latest, fresh = publish.current_state(comments, ctx.bot)
             if latest is not None and _meanwhile(fresh, publish.State.decode(body), {})[1]:
                 review_pull(replace(given, early=None), number, retry=retry, at=head, edited=edited, again=state)
+        # Another run may have set its label before this one set its own. The one that counts is the last summary's.
+        if (written and policy.triage.enabled and not facts.draft and fresh.triage.get("key") != new_state.triage.get("key")
+                and (key := publish.current_state(gh.issue_comments(number), ctx.bot)[1].triage.get("key"))):
+            publish.apply_label(gh, number, policy, key, label_names(gh.pull(number)))
         publish.retire_summaries(gh, comments, ctx.bot)
         if posted:
             publish.drop_doubles(gh, gh.review_threads(number), ctx.bot)

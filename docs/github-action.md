@@ -26,14 +26,7 @@ The list is what's *allowed*. An event you leave out is blocked, so without `iss
 
 You'll get a summary comment, comments on the lines, and a check run named `Stratum`. [Read a review](reading-a-review.md) explains each part. The summary also says which label the PR would get, but Stratum doesn't add labels until you turn them on.
 
-Expect to wait. The free runner has no GPU, so a typical PR takes minutes, plus a couple more to download the model:
-
-| Version | Settings `gpt-oss` gets by itself | Typical time |
-| --- | --- | --- |
-| 0.3.0, which the example pins | `reasoning: low`, `verify: strict` | about 3.5 min |
-| After 0.3.0 | those, plus `logic_pass: true` and `context_lines: 10` | about 11.5 min |
-
-The slower settings find about half as many bugs again. To get them on 0.3.0, [set the last two yourself](models.md#on-030-set-two-of-them-yourself).
+Expect to wait. The free runner has no GPU, so a typical PR takes about 11.5 minutes, plus a couple more to download the model. [A faster review](models.md#a-faster-review) takes about 3.5, and finds fewer bugs.
 
 ## 4. Turn on what you want
 
@@ -65,14 +58,12 @@ Stratum reads this file from your default branch only, so a PR can't change the 
 | --- | --- | --- | --- |
 | Model on the runner | `ollama-model: gpt-oss:20b` | nothing | Starting out. Nothing to host. |
 | Your own server | remove `ollama-model` | `review.endpoint` and `review.model_name` | A machine with a GPU: much faster. |
-| A hosted model | remove `ollama-model`, pass `model-api-key` from a secret | `review.model: hosted`, `review.provider` *(after 0.3.0)* and `review.model_name` | Projects that already pay for one. The PR's code goes to that provider. |
+| A hosted model | remove `ollama-model`, pass `model-api-key` from a secret | `review.model: hosted`, `review.provider` and `review.model_name` | Projects that already pay for one. The PR's code goes to that provider. |
 | No model | nothing | `review.endpoint: off` | Checks and triage only. |
 
 [Models](models.md) compares the ones that fit the free runner, with measured results.
 
 ### Run the checks alone
-
-*(after 0.3.0)*
 
 ```yaml
 review:
@@ -99,7 +90,7 @@ Try it for a while first. A model can call something critical that isn't. [What 
 
 ## Use GitHub's merge queue
 
-*(after 0.3.0)* GitHub makes a new commit for each PR in the queue, and waits until every required check has passed on it. If Stratum's check is one of them, uncomment `merge_group` in the workflow:
+GitHub makes a new commit for each PR in the queue, and waits until every required check has passed on it. If Stratum's check is one of them, uncomment `merge_group` in the workflow:
 
 ```yaml
   merge_group:
@@ -136,7 +127,7 @@ Without it, the label stays as it was until the next push or `/stratum review`.
 
 ## Update labels when the description changes
 
-*(after 0.3.0)* A PR's label also depends on its description. To [sort the PR again when someone edits it](triage.md#when-someone-edits-the-description), add `edited` to the workflow's `pull_request_target` types:
+A PR's label also depends on its description. To [sort the PR again when someone edits it](triage.md#when-someone-edits-the-description), add `edited` to the workflow's `pull_request_target` types:
 
 ```yaml
   pull_request_target:
@@ -156,9 +147,9 @@ It's not on by default because every edit starts a job, even when only the base 
 | `issues: write` | Labels, the summary comment and the queue issue |
 | `checks: write` | The check run |
 | `actions: read` | Tell CI that passed from CI that's waiting for a maintainer's approval. Needed on a private repo |
-| `statuses: read` *(after 0.3.0)* | Read CI that reports commit statuses. Needed on a private repo |
+| `statuses: read` | Read CI that reports commit statuses. Needed on a private repo |
 
-The `queue` job *(after 0.3.0)* asks for less. It can only read, apart from `issues: write` for the queue issue. It reads each PR's CI to say which are [ready to merge](triage.md#ready-to-merge).
+The `queue` job asks for less. It can only read, apart from `issues: write` for the queue issue. It reads each PR's CI to say which are [ready to merge](triage.md#ready-to-merge).
 
 ## Pin the version
 

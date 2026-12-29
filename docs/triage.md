@@ -71,7 +71,7 @@ Choose what a PR looks like. The answers come from Stratum's own triage code, ru
 
 ## Ask more of ready
 
-*(after 0.3.0)* `triage.ready_min_evidence` sets how many good signs `ready` needs, out of four:
+`triage.ready_min_evidence` sets how many good signs `ready` needs, out of four:
 
 ```yaml
 triage:
@@ -96,7 +96,7 @@ With `require_linked_issue`, a PR with no linked issue is `needs work`. Closing 
 
 ## Ask for sections in the description
 
-*(after 0.3.0)* If your PR template has sections that every PR should fill in, name them:
+If your PR template has sections that every PR should fill in, name them:
 
 ```yaml
 triage:
@@ -122,7 +122,7 @@ To see how many of your merged PRs this would have sent back, commit the key wit
 
 ## When someone edits the description
 
-*(after 0.3.0)* Stratum sorts the PR again when its title or description is edited, and updates the label and the summary. It asks the model nothing.
+Stratum sorts the PR again when its title or description is edited, and updates the label and the summary. It asks the model nothing.
 
 - **The GitHub App** does this by itself.
 - **The Action** does it once you [add `edited` to the workflow](github-action.md#update-labels-when-the-description-changes).
@@ -138,7 +138,7 @@ Some things still wait for the next review:
 
 ## Say where to get help
 
-*(after 0.3.0)* The reasons say what's wrong. `triage.contributor_note` adds who to ask, or what to read:
+The reasons say what's wrong. `triage.contributor_note` adds who to ask, or what to read:
 
 ```yaml
 triage:
@@ -162,16 +162,13 @@ After you approve the workflows and they finish, the label updates if you [set u
 
 Stratum keeps one issue, "Stratum triage queue", that lists every open PR by label. `ready` comes first. Within a label, small PRs with good signs come before large ones without. PRs that close the same issue are listed together near the top, so you can pick one before you review both.
 
-Drafts aren't listed. Rebuilding it calls no model.
+Drafts aren't listed. Rebuilding it calls no model. It's rebuilt after each of Stratum's reviews, when a PR closes and, with the Action, once a day. If you copied the example workflow before 0.4.0, [add its `queue` job](upgrading.md#to-040) for the first two.
 
-- On 0.3.0, the daily run rebuilds it.
-- After 0.3.0, it's also rebuilt after each review and when a PR closes, if you add [the `queue` job](upgrading.md#after-030).
-
-`triage.queue: false` *(after 0.3.0)* stops the rebuilds. Close the issue yourself.
+`triage.queue: false` stops the rebuilds. Close the issue yourself.
 
 ### Ready to merge
 
-*(after 0.3.0)* The first section lists the PRs that are ready to merge. The one approved first comes first. A PR is in it when all of these are true:
+The first section lists the PRs that are ready to merge. The one approved first comes first. A PR is in it when all of these are true:
 
 - **Someone with write access approved the code as it is now,** and no request for changes stands.
 - **Its CI passed on the newest commit.** CI that's failing, still running, waiting for approval or can't be read isn't passing.
@@ -186,11 +183,11 @@ Each PR is listed once, so one that's here isn't under its label too. It can als
 
 An approval doesn't rebuild the queue, and neither does CI that ends, unless you [set up `workflow_run`](github-action.md#update-labels-when-ci-finishes). The section follows at the next rebuild, once a day at the latest with the Action.
 
-If it stays empty, check that your workflow or App has [the permissions to read CI](upgrading.md#after-030).
+If it stays empty, check that your workflow or App has [the permissions to read CI](upgrading.md#to-040).
 
 ### Whose turn it is
 
-*(after 0.3.0)* A PR's line also says whose turn it is, when its page makes that clear:
+A PR's line also says whose turn it is, when its page makes that clear:
 
 | The line says | When |
 | --- | --- |
@@ -200,11 +197,11 @@ If it stays empty, check that your workflow or App has [the permissions to read 
 
 Otherwise the line says nothing about it. An approval by a bot, or by someone without write access, doesn't count, and a PR isn't called approved while it's `needs work`, or its CI fails or waits for a maintainer. Failing CI is known only on a PR that Stratum has reviewed, so look at the checks of the others. A review by itself doesn't rebuild the queue, so a line can be behind until the next rebuild.
 
-*(after 0.3.0)* **May be done already?** lists the PRs whose linked issues were all closed as completed after the PR was opened. Often another PR fixed them, but sometimes an issue was closed by mistake, so look before you close the PR. Stratum doesn't close it.
+**May be done already?** lists the PRs whose linked issues were all closed as completed after the PR was opened. Often another PR fixed them, but sometimes an issue was closed by mistake, so look before you close the PR. Stratum doesn't close it.
 
 ### PRs that change the same lines
 
-*(after 0.3.0)* Two people sometimes fix the same thing without linking an issue. With `triage.overlapping_prs: true`, a PR's line in the queue also says `changes some of the same lines as #12`. It's off by default.
+Two people sometimes fix the same thing without linking an issue. With `triage.overlapping_prs: true`, a PR's line in the queue also says `changes some of the same lines as #12`. It's off by default.
 
 It means that both PRs change or remove the same existing lines, and that these are at least a quarter of the existing lines the smaller PR changes. It doesn't say the PRs do the same thing, so look at both: often they're two fixes for one problem, and sometimes they'll only conflict.
 
@@ -216,8 +213,6 @@ It means that both PRs change or remove the same existing lines, and that these 
 GitLab has no queue, so the key does nothing there.
 
 ## PRs written by coding agents
-
-*(after 0.3.0)*
 
 Coding agents such as Copilot, Devin and Cursor sign the PRs they open, and Stratum can read those signatures. It doesn't guess from the code.
 

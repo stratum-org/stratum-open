@@ -16,7 +16,7 @@ Start with the summary comment. **Couldn't do everything** and the folded **What
 
 **The file has a mistake.** One invalid value makes Stratum use the defaults for everything. The summary then says "the defaults, because `.stratum/policy.yml` couldn't be used". Run `stratum-open policy check` to find it.
 
-**Your release doesn't have that key.** 0.3.0 ignores keys that came later, with a warning in the summary. Those have a † on the [policy page](policy.md).
+**Your release doesn't have that key.** Stratum ignores a key it doesn't know, with a warning in the summary. [Upgrading](upgrading.md) lists the keys that came with the latest release.
 
 ## There's no label
 
@@ -33,7 +33,7 @@ The review was incomplete: a model call failed or was cut off, a finding could b
 
 ## A PR waits in the merge queue, or falls out of it
 
-**It waits for Stratum's check until GitHub gives up.** The workflow needs [the `merge_group` trigger](github-action.md#use-githubs-merge-queue), and the App needs the merge group event. 0.3.0 has neither.
+**It waits for Stratum's check until GitHub gives up.** The workflow needs [the `merge_group` trigger](github-action.md#use-githubs-merge-queue), and the App needs the merge group event.
 
 **Stratum's check fails there.** It says why. When it's the PR's own result, fix the finding or [ignore it](commands.md), then add the PR to the queue again.
 
@@ -52,8 +52,6 @@ The review was incomplete: a model call failed or was cut off, a finding could b
 ## The model finds nothing useful
 
 If you didn't choose a model, you may be on `qwen2.5-coder:7b`, which found 1 of 39 planted bugs. The summary names the model it used. See [Models](models.md).
-
-On 0.3.0 with `gpt-oss:20b`, [two settings need turning on](models.md#on-030-set-two-of-them-yourself).
 
 ## The model's finding is on the wrong file
 

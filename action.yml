@@ -32,7 +32,7 @@ inputs:
     description: >-
       A folder where the workflow checked out the PR's head, for checks.go_vet and checks.clippy, which build the code
       and so run it. Leave empty (the default) and they don't run. Stratum refuses to build a PR from a fork, or one a
-      bot opened (unless checks.build_bot_prs), whatever this says; see the README before setting it.
+      bot opened (unless checks.build_bot_prs), whatever this says; see https://stratum-open.readthedocs.io/en/latest/build-checks.html before setting it.
     default: ""
   triage-queue:
     description: >-
@@ -42,7 +42,7 @@ inputs:
   sarif:
     description: >-
       A path to write each posted PR review's findings to, as SARIF 2.1.0, for GitHub's code scanning and other
-      tools that read SARIF. Leave empty (the default) to write none. "Findings in code scanning" in the README
+      tools that read SARIF. Leave empty (the default) to write none. https://stratum-open.readthedocs.io/en/latest/code-scanning.html
       shows the step that uploads it.
     default: ""
 

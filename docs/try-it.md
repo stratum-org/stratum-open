@@ -14,14 +14,14 @@ uvx stratum-open replay owner/repo
 pipx run stratum-open replay owner/repo
 ```
 
-It needs a GitHub token to read with. It uses `GITHUB_TOKEN` or `GH_TOKEN` if one is set, and otherwise the GitHub CLI's sign-in (`gh auth login`). A PR takes about 6 API requests (about 5 on 0.3.0), so the default 50 PRs use about 300 of the 5,000 an hour a personal token normally gets.
+It needs a GitHub token to read with. It uses `GITHUB_TOKEN` or `GH_TOKEN` if one is set, and otherwise the GitHub CLI's sign-in (`gh auth login`). A PR takes about 6 API requests, so the default 50 PRs use about 300 of the 5,000 an hour a personal token normally gets.
 
 | Option | What it does |
 | --- | --- |
 | `--last 100` | How many closed PRs to read, newest first. The default is 50. |
 | `--state merged` | Only merged PRs. `closed` is those closed without merging, `all` is the default. |
-| `--format markdown` | A report to paste into an issue or a discussion. *(after 0.3.0)* |
-| `--format html --out replay.html` | One page to open in a browser. *(after 0.3.0)* |
+| `--format markdown` | A report to paste into an issue or a discussion. |
+| `--format html --out replay.html` | One page to open in a browser. |
 | `--json` | The data, for a script. |
 
 ![The HTML report of a replay: a table of the labels against merged and closed PRs, then each PR with its label and the reasons for it](images/replay.png)

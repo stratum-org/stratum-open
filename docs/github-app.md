@@ -20,7 +20,7 @@ On GitHub, go to **Settings → Developer settings → GitHub Apps → New GitHu
 - **Webhook secret:** a long random string. Keep it for the next step.
 - **Permissions:** contents, actions and commit statuses *read*; pull requests, issues and checks *read and write*.
 - **Events:** pull request, issue comment, pull request review comment.
-- **If you use GitHub's merge queue** *(after 0.3.0)*: also the merge queues permission, *read*, and the merge group event.
+- **If you use GitHub's merge queue**: also the merge queues permission, *read*, and the merge group event.
 
 Then generate a private key and download it.
 
@@ -43,7 +43,7 @@ The container runs as its own user, so that user must be able to read the key fi
 
 `GET /healthz` answers `{"ok": true}` when it's up. If a setting is missing or wrong, the server stops at the start with one line that says which. [Configuration](configuration.md#the-github-app) lists them all.
 
-**For [a hosted model](models.md#a-hosted-model),** pass its key in `STRATUM_MODEL_API_KEY`. The key is for every repo the App is on, so set `STRATUM_MODEL_ENDPOINT` to the company's API and `STRATUM_MODEL_NAME` to its model: they win over what a repo's policy names. The summary then names the company if it's [in the list](models.md#a-hosted-model). Without them, a repo's policy can name the company with `review.provider`. *(after 0.3.0)* The key isn't sent to a server that only a repo's policy names in `review.endpoint`.
+**For [a hosted model](models.md#a-hosted-model),** pass its key in `STRATUM_MODEL_API_KEY`. The key is for every repo the App is on, so set `STRATUM_MODEL_ENDPOINT` to the company's API and `STRATUM_MODEL_NAME` to its model: they win over what a repo's policy names. The summary then names the company if it's [in the list](models.md#a-hosted-model). Without them, a repo's policy can name the company with `review.provider`. The key isn't sent to a server that only a repo's policy names in `review.endpoint`.
 
 **On GitHub Enterprise Server,** also set `STRATUM_GITHUB_API=https://your-github/api/v3`.
 
@@ -69,13 +69,13 @@ sequenceDiagram
 
 If you push again while a review waits its turn, the new push takes its place. `STRATUM_WORKERS` (2 by default) sets how many jobs run at once.
 
-*(after 0.3.0)* An edited title or description [updates the label](triage.md#when-someone-edits-the-description), without the model. If a review of the PR is running, that waits until it's done.
+An edited title or description [updates the label](triage.md#when-someone-edits-the-description), without the model. If a review of the PR is running, that waits until it's done.
 
-*(after 0.3.0)* With the merge group event, a PR in GitHub's merge queue [gets its own result there again](github-action.md#use-githubs-merge-queue), without the model. That takes its turn with the reviews, so set `STRATUM_WORKERS` higher if they keep the queue waiting.
+With the merge group event, a PR in GitHub's merge queue [gets its own result there again](github-action.md#use-githubs-merge-queue), without the model. That takes its turn with the reviews, so set `STRATUM_WORKERS` higher if they keep the queue waiting.
 
 **The queue is in memory.** Reviews that are waiting when you restart the server are lost. Comment `/stratum review` on those PRs. For the same reason, if you use another WSGI server with `stratum_open.app:application`, run it with one process.
 
-*(after 0.3.0)* The server hangs up on a request that hasn't arrived in full after 30 seconds. GitHub waits no longer than that for an answer. It keeps 100 connections open at most, and hangs up on the oldest when one more comes. Another WSGI server needs limits of its own.
+The server hangs up on a request that hasn't arrived in full after 30 seconds. GitHub waits no longer than that for an answer. It keeps 100 connections open at most, and hangs up on the oldest when one more comes. Another WSGI server needs limits of its own.
 
 ## See or delete what's stored
 

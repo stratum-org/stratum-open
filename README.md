@@ -23,7 +23,7 @@ Maintainers now get pull requests faster than they can read them, many of them g
 
 ## What it does on each PR
 
-- **Checks that need no model** catch leaked secrets, risky workflow changes, and packages that don't exist: a typo, or a name an AI invented that someone could register. Together they caught 98 of 99 planted risks, with no false alarms on 184 merged Python PRs. [Every check](https://stratum-open.readthedocs.io/en/latest/checks.html)
+- **Checks that need no model** catch leaked secrets, risky workflow changes, and packages that don't exist: a typo, or a name an AI invented that someone could register. With Ruff's rules turned on, they caught 98 of 99 planted risks. There were no false alarms on 184 merged Python PRs. [Every check](https://stratum-open.readthedocs.io/en/latest/checks.html)
 - **A review by a model** says what the PR does and comments on the lines it thinks are wrong, with a fix you can commit. It misses bugs and is sometimes wrong, so [its numbers are published](#models).
 - **One triage label**, `ready`, `needs work`, `low effort` or `needs a maintainer`, with the reasons, and a queue of every open PR. Off until you turn it on. [How labels are picked](https://stratum-open.readthedocs.io/en/latest/triage.html)
 - **Notes from your git history**: files that keep breaking, and code only one person knows. [Project history](https://stratum-open.readthedocs.io/en/latest/project-history.html)
@@ -61,7 +61,7 @@ These fit GitHub's free runner. The numbers come from 39 real PRs, each with one
 | `hf.co/Zyphra/ZAYA1.5-8B-Diffusion-GGUF:Q4_K_M` | `review.reasoning: off` | 3 of 39 | about 1.3 | about 0.7 min |
 | `qwen2.5-coder:7b` | | 1 of 39 | about 0.4 | about 2.5 min |
 
-Stratum sets these for each model by itself, with one exception: release 0.3.0 leaves `logic_pass` and `context_lines` off, so there `gpt-oss:20b` is the faster one [until you set them](https://stratum-open.readthedocs.io/en/latest/models.html#on-0-3-0-set-two-of-them-yourself).
+Stratum sets these for each model by itself, unless your policy file does. For the faster `gpt-oss:20b` review, [turn the last two off](https://stratum-open.readthedocs.io/en/latest/models.html#a-faster-review).
 
 On 20 cases kept back until the settings were chosen, the example's found 14 of 20 and the faster ones 5 of 20. Every figure, with its 95% interval, is on the [results page](benchmark/RESULTS.md). [Models](https://stratum-open.readthedocs.io/en/latest/models.html) says how to read them.
 
@@ -75,7 +75,7 @@ On 20 cases kept back until the settings were chosen, the example's found 14 of 
 | **Other ways to run it** | [Command line and pre-commit](https://stratum-open.readthedocs.io/en/latest/cli.html) · [Coding agents](https://stratum-open.readthedocs.io/en/latest/coding-agents.html) · [GitHub App](https://stratum-open.readthedocs.io/en/latest/github-app.html) · [GitLab](https://stratum-open.readthedocs.io/en/latest/gitlab.html) |
 | **Look up** | [Policy file](https://stratum-open.readthedocs.io/en/latest/policy.html) · [Inputs and variables](https://stratum-open.readthedocs.io/en/latest/configuration.html) · [What's stored and sent](https://stratum-open.readthedocs.io/en/latest/data.html) · [Upgrading](https://stratum-open.readthedocs.io/en/latest/upgrading.html) |
 
-The docs describe `main`. Features that aren't in the 0.3.0 release are marked there.
+The docs describe `main`. Features that aren't in the 0.4.0 release are marked there.
 
 ## Status
 

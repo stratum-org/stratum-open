@@ -1,7 +1,5 @@
 # Use it from a coding agent
 
-*(after 0.3.0)*
-
 A coding agent can have its own work reviewed before it opens a PR, and fix what's found first. Stratum does this over [MCP](https://modelcontextprotocol.io), which most agents support.
 
 ```sh

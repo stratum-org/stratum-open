@@ -10,7 +10,7 @@ The free runner has 4 CPUs, 16 GB of memory and no GPU. These are the models mea
 | --- | --- | --- | --- | --- | --- |
 | `gpt-oss:20b` | [its default](#settings-some-models-get-by-themselves) | 27 of 39 | about 0.4 | about 11.5 min | 13.8 GB, every run |
 | `gpt-oss:20b` | [faster](#a-faster-review) | 16 of 39 | about 0.2 | about 3.5 min | 13.8 GB, every run |
-| ZAYA1.5 8B *(after 0.3.0)* | its default | 3 of 39 | about 1.3 | about 0.7 min | 5.6 GB, cached |
+| ZAYA1.5 8B | its default | 3 of 39 | about 1.3 | about 0.7 min | 5.6 GB, cached |
 | `qwen2.5-coder:7b` | its default | 1 of 39 | about 0.4 | about 2.5 min | 4.7 GB, cached |
 
 **Use `gpt-oss:20b`.** The small ones are faster, but they find almost nothing. If you can't use it, the checks alone are a better deal than a 7B model.
@@ -34,23 +34,13 @@ A few models work badly with the usual settings, so Stratum changes them, unless
 | --- | --- | --- |
 | `gpt-oss` | `reasoning: low` | Otherwise it spends its whole answer on thinking, and most replies are empty |
 | `gpt-oss` | `verify: strict` | Halves the wrong comments and loses no real catches |
-| `gpt-oss` *(after 0.3.0)* | `logic_pass: true`, `context_lines: 10` | Together they find about half as many bugs again |
-| ZAYA1.5 *(after 0.3.0)* | `reasoning: off` | The same as for `gpt-oss` |
-| MiniCPM5-15B *(after 0.3.0)* | `reasoning: off` | The same as for `gpt-oss` |
-
-### On 0.3.0, set two of them yourself
-
-Release 0.3.0 has the last two `gpt-oss` settings but doesn't turn them on. To get the review that found 27 of 39, add this:
-
-```yaml
-review:
-  logic_pass: true
-  context_lines: 10
-```
+| `gpt-oss` | `logic_pass: true`, `context_lines: 10` | Together they find about half as many bugs again |
+| ZAYA1.5 | `reasoning: off` | The same as for `gpt-oss` |
+| MiniCPM5-15B | `reasoning: off` | The same as for `gpt-oss` |
 
 ## A faster review
 
-After 0.3.0, turn the same two off to go back to about 3.5 minutes a PR:
+Turn off the last two of `gpt-oss`'s settings, and a PR takes about 3.5 minutes:
 
 ```yaml
 review:
@@ -72,11 +62,11 @@ review:
 
 Then remove `ollama-model` from the workflow, or it wins over your endpoint. The runner has to be able to reach the server, so for a machine on a private network, use a self-hosted runner on that network. Read [GitHub's warning about self-hosted runners on public repos](https://docs.github.com/actions/reference/security/secure-use#hardening-for-self-hosted-runners) first.
 
-vLLM and llama-server work the same way, on their own ports. For ZAYA1.5 on vLLM, start it with the command for your GPU from [its model card](https://huggingface.co/Zyphra/ZAYA1.5-8B-Diffusion). That setup hasn't been measured. For a model that thinks first, such as Qwen3, `review.reasoning: off` turns the thinking off *(on these two servers, after 0.3.0)*.
+vLLM and llama-server work the same way, on their own ports. For ZAYA1.5 on vLLM, start it with the command for your GPU from [its model card](https://huggingface.co/Zyphra/ZAYA1.5-8B-Diffusion). That setup hasn't been measured. For a model that thinks first, such as Qwen3, `review.reasoning: off` turns the thinking off on these two servers.
 
 ## A hosted model
 
-Name the company and its model *(after 0.3.0)*:
+Name the company and its model:
 
 ```yaml
 review:
@@ -88,7 +78,7 @@ review:
 Pass the key from a secret, never in the policy file:
 
 ```yaml
-      - uses: stratum-org/stratum-open@v0.3.0
+      - uses: stratum-org/stratum-open@v0.4.0
         with:
           model-api-key: ${{ secrets.MODEL_API_KEY }}
 ```
@@ -110,11 +100,11 @@ Then remove `ollama-model` from the workflow, or it wins over the provider. Outs
 
 These come from each company's docs. Three things to know:
 
-- Most hosted models think before they answer, and you pay for what they think. Stratum leaves them room for it *(after 0.3.0)*. If the model or your account can't have that many tokens, there's only room for the answer. When a model uses up the extra room and is cut off, Stratum asks it again with thinking turned off, and leaves it off for the rest of the review. You pay for both calls. To turn thinking off from the start, set `review.reasoning: off`; `low` asks for less of it, but Anthropic's own API ignores that. Some models can't turn it off, such as `gpt-oss` and the newest Claude models. They still think, and their answers can still be cut off.
+- Most hosted models think before they answer, and you pay for what they think. Stratum leaves them room for it. If the model or your account can't have that many tokens, there's only room for the answer. When a model uses up the extra room and is cut off, Stratum asks it again with thinking turned off, and leaves it off for the rest of the review. You pay for both calls. To turn thinking off from the start, set `review.reasoning: off`; `low` asks for less of it, but Anthropic's own API ignores that. Some models can't turn it off, such as `gpt-oss` and the newest Claude models. They still think, and their answers can still be cut off.
 - Anthropic describes its OpenAI-compatible API as a way to test and compare models, not as a long-term solution. Use a key that belongs to one workspace: a key for the whole organization needs a header Stratum doesn't send.
 - Not every API says how much its models can read at once. If yours has a smaller limit than [the profile's](#small-and-large-models), set `review.context_tokens`.
 
-For any other company, and on 0.3.0, give the address of its OpenAI-compatible API instead of `provider`. After 0.3.0, the summary then names its host, such as `api.example.com`:
+For any other company, give the address of its OpenAI-compatible API instead of `provider`. The summary then names its host, such as `api.example.com`:
 
 ```yaml
 review:

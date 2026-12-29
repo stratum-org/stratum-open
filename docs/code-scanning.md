@@ -1,7 +1,5 @@
 # Code scanning (SARIF)
 
-*(after 0.3.0)*
-
 Stratum can write its findings as SARIF, a file format that GitHub's code scanning and many editors read. In code scanning, the findings show up in the repo's Security tab.
 
 **You'll see each finding twice on the PR.** Code scanning adds its own comments beside Stratum's, and GitHub doesn't let anyone delete them. Turn this on only if you use the Security tab.
@@ -19,7 +17,7 @@ The [example workflow](../examples/stratum.yml) has the lines, commented out. Un
 The last two look like this:
 
 ```yaml
-      - uses: stratum-org/stratum-open@<the release after 0.3.0>
+      - uses: stratum-org/stratum-open@v0.4.0
         with:
           ollama-model: gpt-oss:20b
           sarif: stratum.sarif

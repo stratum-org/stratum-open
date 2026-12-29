@@ -8,10 +8,8 @@
 # on a private repo it holds your PR titles.
 #
 # The workflow's token may make 1,000 API requests an hour in a repo, and a PR
-# takes about 5, so 50 PRs take about 260. If GitHub's rate limit stops the
+# takes about 6, so 50 PRs take about 300. If GitHub's rate limit stops the
 # replay anyway, the summary says how far it got and when the limit resets.
-# Once this installs the release after 0.3.0, which also reads each PR's
-# commits, a PR takes about 6.
 name: Try Stratum
 
 on:
@@ -40,12 +38,8 @@ jobs:
         with:
           python-version: "3.12"
 
-      # `replay --format` isn't in 0.3.0, the latest release, so until the next
-      # one this installs the commit that added it. A commit, not a branch, so
-      # what runs with your token can't change under you. At the next release
-      # this moves to "stratum-open==<version>".
       - name: Install Stratum Open
-        run: python -m pip install --quiet --disable-pip-version-check "stratum-open @ git+https://github.com/stratum-org/stratum-open@9b6c21132b09bdae372a5993c71804c5d59e91ee"
+        run: python -m pip install --quiet --disable-pip-version-check "stratum-open==0.4.0"
 
       - name: Replay the last closed PRs
         env:

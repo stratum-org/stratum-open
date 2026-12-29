@@ -1,7 +1,5 @@
 # Checks that build the PR
 
-*(after 0.3.0)*
-
 `checks.go_vet` and `checks.clippy` find real mistakes in Go and Rust, but they have to compile the code first. **Compiling a PR runs its code**: Rust's build scripts and macros, and the C compiler for Go packages that use it.
 
 That breaks the rule the rest of Stratum relies on, so both are off, and turning on the setting isn't enough to make them run.
@@ -32,7 +30,7 @@ The Action also needs a separate checkout of the PR:
           ref: ${{ github.event.pull_request.head.sha }}
           path: pr-head
           persist-credentials: false
-      - uses: stratum-org/stratum-open@main  # head-checkout comes after 0.3.0
+      - uses: stratum-org/stratum-open@v0.4.0
         with:
           head-checkout: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.type != 'Bot' && 'pr-head' || '' }}
 ```

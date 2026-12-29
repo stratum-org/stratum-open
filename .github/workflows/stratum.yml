@@ -20,7 +20,7 @@ on:
   # workflow_run:
   #   workflows: [tests]
   #   types: [completed]
-  # Stratum's check on the commits of GitHub's merge queue. No model runs for it (new after 0.3.0).
+  # Stratum's check on the commits of GitHub's merge queue. No model runs for it.
   merge_group:
     types: [checks_requested]
   schedule:
@@ -80,7 +80,7 @@ jobs:
           # To use your own server instead, remove this line and set
           # review.endpoint in .stratum/policy.yml (or model-endpoint here).
           ollama-model: gpt-oss:20b
-          # The queue job below rebuilds the triage queue, so this job doesn't (new after 0.3.0).
+          # The queue job below rebuilds the triage queue, so this job doesn't.
           triage-queue: false
 
   # Rebuilds the triage queue issue after the stratum job: after each PR's

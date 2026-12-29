@@ -730,8 +730,8 @@ EXAMPLE = ROOT / "examples" / "stratum.yml"
 
 
 def with_sarif(example: str) -> str:
-    """examples/stratum.yml as the release after 0.3.0 will have it: `security-events: write`, the
-    `sarif` input and the upload step after Stratum's, uncommented together."""
+    """examples/stratum.yml with code scanning turned on: `security-events: write`, the `sarif`
+    input and the upload step after Stratum's, uncommented together."""
     for off in ("  # security-events: write\n", "          # sarif: stratum.sarif\n"):
         assert example.count(off) == 1
         example = example.replace(off, off.replace("# ", "", 1))
@@ -747,12 +747,12 @@ def upload_step() -> dict:
     return later["jobs"]["stratum"]["steps"][-1]
 
 
-def test_the_example_keeps_the_sarif_upload_commented_until_its_pin_has_the_input():
-    """v0.3.0 has no `sarif` input: it would write no file, and the upload step would never run."""
+def test_the_example_keeps_the_sarif_upload_commented():
+    """It's optional: it takes one more permission, and GitHub then shows each finding twice."""
     shipped = workflow("examples/stratum.yml")
     steps = shipped["jobs"]["stratum"]["steps"]
     [review] = [step for step in steps if "ollama-model" in (step.get("with") or {})]
-    assert review["uses"] == "stratum-org/stratum-open@v0.3.0" and "sarif" not in review["with"]
+    assert "sarif" not in review["with"]
     assert "security-events" not in shipped["permissions"] and steps[-1] is review
 
     later = yaml.safe_load(with_sarif(EXAMPLE.read_text(encoding="utf-8")))
@@ -773,11 +773,6 @@ def test_the_example_keeps_the_sarif_upload_commented_until_its_pin_has_the_inpu
     block = page[page.index("```yaml\n") + len("```yaml\n"):]
     shown = yaml.safe_load(block[:block.index("```\n")])
     assert shown[0]["with"] == {"ollama-model": "gpt-oss:20b", "sarif": path} and shown[1:] == [upload]
-    # The release uncomments the queue job too; the two go together.
-    from test_action import uncommented
-
-    both = yaml.safe_load(with_sarif(uncommented(EXAMPLE.read_text(encoding="utf-8"))))
-    assert list(both["jobs"]) == ["stratum", "queue"] and both["jobs"]["stratum"]["steps"][-1] == upload
 
 
 GH = """#!/bin/bash

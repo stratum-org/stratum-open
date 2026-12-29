@@ -23,7 +23,7 @@ passes, summary and triage), posted the GitLab way.
 The job needs `CI_JOB_TOKEN` only to clone your default branch for history. It
 can't post the review: GitLab doesn't let a job token write MR notes. With
 `CI_JOB_TOKEN` in `STRATUM_GITLAB_TOKEN`, or a token that can only read
-(`read_api`), the job fails and says what's needed *(after 0.3.0)*.
+(`read_api`), the job fails and says what's needed.
 
 Variables Stratum reads:
 
@@ -125,7 +125,7 @@ that tries to steal secrets in the parent project when the pipeline runs."
   that it's fixed, delete Stratum's summary note, if your role lets you, and run
   the pipeline again: the review starts over, without what earlier ones found.
 - **Very large MRs.** GitLab lists at most 1,000 files or 50,000 changed lines
-  of an MR, unless its administrator set other limits. *(after 0.3.0)* Stratum
+  of an MR, unless its administrator set other limits. Stratum
   reads the whole diff of a larger one with a call that GitLab has since 17.9.
   On an older GitLab, or when the diff comes cut short, the job fails and says so.
 - **The commit status can block merging by itself.** On GitHub, a check blocks

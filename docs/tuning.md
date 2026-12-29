@@ -88,7 +88,7 @@ Write rules someone could check by reading a diff. "Write clean code" gives the 
 
 ## Use the rules you've already written
 
-*(after 0.3.0)* If your project has an `AGENTS.md`, `CONTRIBUTING.md` or similar, the model can judge PRs by it:
+If your project has an `AGENTS.md`, `CONTRIBUTING.md` or similar, the model can judge PRs by it:
 
 ```yaml
 review:

@@ -35,9 +35,9 @@ What's left out is named in the summary, or counted there.
 
 GitHub gives the Action's token 1,000 REST requests an hour in a repo, and a separate 1,000 points for GraphQL.
 
-- **`replay`** makes about 6 requests a PR (5 on 0.3.0).
+- **`replay`** makes about 6 requests a PR.
 - **`review.learn_from_history`** makes at most 32 a review with the default look-back.
-- **The queue** *(after 0.3.0)* uses about 7 GraphQL points for 100 open PRs and 3 more for every 50 drafts it skips, plus a few REST requests to find and edit the issue. On 0.3.0 it makes one REST request per open PR. It reads up to 100 checks of a PR, and one with more is never listed as [ready to merge](triage.md#ready-to-merge).
+- **The queue** uses about 7 GraphQL points for 100 open PRs and 3 more for every 50 drafts it skips, plus a few REST requests to find and edit the issue. It reads up to 100 checks of a PR, and one with more is never listed as [ready to merge](triage.md#ready-to-merge).
 - **`triage.agent_prs`** adds one, and **`review.instruction_files`** adds one per file.
 
 If GitHub refuses a request, the review carries on with what it has, and the summary says what's missing.

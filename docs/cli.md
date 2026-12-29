@@ -32,8 +32,6 @@ It uses the policy file as it is on the base branch, so a change to your policy 
 
 ### Before each commit
 
-*(after 0.3.0)*
-
 `--staged` checks what's staged, one line per finding:
 
 ```console
@@ -47,21 +45,17 @@ To run that on every commit, add the hook to `.pre-commit-config.yaml`:
 ```yaml
 repos:
   - repo: https://github.com/stratum-org/stratum-open
-    rev: vX.Y.Z  # the first release after 0.3.0, which has no hook
+    rev: v0.4.0
     hooks:
       - id: stratum-open-checks
         additional_dependencies: [bandit]  # optional
 ```
-
-Until that release is out, `rev` can be a commit on `main`.
 
 - A high or critical finding stops the commit. `git commit --no-verify` skips the hook.
 - A new dependency is looked up in its registry, for 3 seconds at most. Offline, the hook says it couldn't check and carries on.
 - `pre-commit run --all-files` finds nothing to do, since the hook reads only what's staged.
 
 ### Add what other linters found
-
-*(after 0.3.0)*
 
 `--read-sarif` adds another tool's findings to Stratum's. It reads SARIF, a format most linters can write. Run the linter first, from the repo's top folder:
 
@@ -107,7 +101,7 @@ For notes from the project's history, point `--checkout` at a clone of the repo.
 | `policy check [file]` | Check a policy file. Exits 1 if it can't be used |
 | `data export`, `data delete`, `data purge` | See or delete [what the App stored](github-app.md#see-or-delete-whats-stored) |
 | `serve` | Run the [GitHub App](github-app.md) (`--host`, `--port`) |
-| `mcp` | Serve a [coding agent](coding-agents.md) *(after 0.3.0)* |
+| `mcp` | Serve a [coding agent](coding-agents.md) |
 | `gitlab` | Review a merge request from [GitLab CI](gitlab.md). `--dry-run` prints it |
 | `action`, `needs-model` | For the GitHub Action. You don't run these yourself |
 
@@ -116,15 +110,15 @@ For notes from the project's history, point `--checkout` at a clone of the repo.
 | Option | What it does |
 | --- | --- |
 | `--local [BASE]` | Review this checkout's commits since BASE. The default is `origin/HEAD` |
-| `--staged` | Review what's staged *(after 0.3.0)* |
+| `--staged` | Review what's staged |
 | `--no-model` | Run the checks only |
-| `--fail-on SEVERITY` | With `--local` or `--staged`: exit 1 on a finding this serious. The default is `critical` *(after 0.3.0)* |
+| `--fail-on SEVERITY` | With `--local` or `--staged`: exit 1 on a finding this serious. The default is `critical` |
 | `--post` | Publish the review on the PR |
 | `--full` | Read the whole PR, not only what changed since the last review |
 | `--checkout PATH` | A clone of the PR's repo, for its history |
 | `--json FILE` | Also write the findings as JSON |
-| `--sarif FILE` | Also write them as [SARIF](code-scanning.md) *(after 0.3.0)* |
-| `--read-sarif FILE` | With `--local` or `--staged`: add [what another linter found](#add-what-other-linters-found). Repeat it for more files *(after 0.3.0)* |
+| `--sarif FILE` | Also write them as [SARIF](code-scanning.md) |
+| `--read-sarif FILE` | With `--local` or `--staged`: add [what another linter found](#add-what-other-linters-found). Repeat it for more files |
 
 ### Exit codes
 
@@ -134,4 +128,4 @@ For notes from the project's history, point `--checkout` at a clone of the repo.
 | 1 | Something's wrong with how it was called, or a local review found something at `--fail-on` or worse |
 | 2 | GitHub or the network refused. The message says what |
 | 130 | Stopped with Ctrl-C |
-| 141 | The program it was piped to stopped reading, as `head` does *(after 0.3.0)* |
+| 141 | The program it was piped to stopped reading, as `head` does |

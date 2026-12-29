@@ -19,19 +19,17 @@ warning: Unknown key review.quite is ignored.
 
 A pattern such as `src/**/*.py` works as in `.gitignore`: `*` stays inside one folder, `**` crosses folders, and a pattern that ends in `/` means everything in that folder. Unlike `.gitignore`, a pattern always starts from the root of the repo, so use `**/` to match at any depth. `[` and `!` aren't special either: `app/[id]/page.tsx` is that one file, and `db/[0-9]*.sql` doesn't match `db/1.sql`.
 
-Keys marked † came after 0.3.0, which warns about them and ignores them.
-
 ## The model
 
 | Key | Default | What it does |
 | --- | --- | --- |
-| `review.endpoint` | `http://localhost:11434/v1` | The model's server, or `off` for no model (`off` came after 0.3.0) |
+| `review.endpoint` | `http://localhost:11434/v1` | The model's server, or `off` for no model |
 | `review.model_name` | `""` | The model to ask for. Empty means `qwen2.5-coder:7b` |
-| `review.model` | `local` | `local` or `hosted`. With `hosted`, the summary says who runs the model. `provider` or `endpoint` decides where the code goes. 0.3.0 doesn't act on this key |
-| `review.provider` † | `""` | With `model: hosted`, [the company that runs the model](models.md#a-hosted-model), in place of `endpoint`: `openai`, `anthropic`, `gemini`, `mistral`, `openrouter`, `groq`, `deepseek` or `together`. Set `model_name` too |
+| `review.model` | `local` | `local` or `hosted`. With `hosted`, the summary says who runs the model. `provider` or `endpoint` decides where the code goes |
+| `review.provider` | `""` | With `model: hosted`, [the company that runs the model](models.md#a-hosted-model), in place of `endpoint`: `openai`, `anthropic`, `gemini`, `mistral`, `openrouter`, `groq`, `deepseek` or `together`. Set `model_name` too |
 | `review.profile` | `auto` | `auto`, `small` or `large`: how much to ask of the model |
 | `review.context_tokens` | `16384` | *profile.* The model's context window. A bigger diff is split to fit. At least 2048 |
-| `review.reasoning` | `default` | `default`, `low` or `off`: how long a model that thinks first may think. `gpt-oss` gets `low`. After 0.3.0, `off` works for [hosted models](models.md#a-hosted-model) too, and one that's cut off while it thinks gets `off` for the rest of the review |
+| `review.reasoning` | `default` | `default`, `low` or `off`: how long a model that thinks first may think. `gpt-oss` gets `low`. `off` works for [hosted models](models.md#a-hosted-model) too, and one that's cut off while it thinks gets `off` for the rest of the review |
 | `review.parallel_calls` | `1` | *profile.* Calls to make at once when it reviews files one at a time |
 | `review.log_prompts` | `false` | Keep prompts and answers in the job log for 14 days. GitHub App only |
 
@@ -40,9 +38,9 @@ Keys marked † came after 0.3.0, which warns about them and ignores them.
 | Key | Default | What it does |
 | --- | --- | --- |
 | `review.rules` | `[]` | Your own review rules, [in plain words](tuning.md#too-few-bugs-found) |
-| `review.instruction_files` † | `[]` | Up to 5 of your own files, such as `AGENTS.md`, [to use as review rules](tuning.md#use-the-rules-youve-already-written) |
+| `review.instruction_files` | `[]` | Up to 5 of your own files, such as `AGENTS.md`, [to use as review rules](tuning.md#use-the-rules-youve-already-written) |
 | `review.ignore_paths` | See below | Files the model never sees. The checks still read them. Setting this replaces the list |
-| `review.context_lines` | `0` | *profile.* Unchanged lines to show around each change. `gpt-oss` gets 10 after 0.3.0 |
+| `review.context_lines` | `0` | *profile.* Unchanged lines to show around each change. `gpt-oss` gets 10 |
 | `review.max_chunks` | `3` | How many chunks of a big diff to send. The rest is listed as not reviewed |
 | `review.large_patch` | `clip` | `clip` or `skip`: cut a file that's too big for one call, or leave it out |
 | `review.diff_format` | `interleaved` | *profile.* `interleaved` or `split`: show old and new lines together or apart |
@@ -62,8 +60,8 @@ Each of these makes more calls.
 | Key | Default | What it does |
 | --- | --- | --- |
 | `review.verify` | `none` | `none`, `strict` or `lenient`: ask the model whether each of its findings is real. `gpt-oss` gets `strict` |
-| `review.logic_pass` | `false` | Look once more for logic errors only. `gpt-oss` gets `true` after 0.3.0 |
-| `review.agent_prs_logic_pass` † | `false` | Do that only on PRs [a coding agent likely wrote](triage.md#prs-written-by-coding-agents) |
+| `review.logic_pass` | `false` | Look once more for logic errors only. `gpt-oss` gets `true` |
+| `review.agent_prs_logic_pass` | `false` | Do that only on PRs [a coding agent likely wrote](triage.md#prs-written-by-coding-agents) |
 | `review.file_reviews` | `0` | *profile.* Review this many files one at a time first |
 | `review.lens_files` | `0` | *profile.* Review this many of those again, once per topic |
 | `review.walkthrough` | `false` | *profile.* Write a walkthrough of the PR. Needs `file_reviews` above 0, and `ai_summary` |
@@ -75,7 +73,7 @@ Each of these makes more calls.
 | --- | --- | --- |
 | `review.min_severity` | `medium` | `low`, `medium`, `high` or `critical`: hide the model's findings below this |
 | `review.quiet` | `false` | [Show less](tuning.md#too-many-comments) of what the model says |
-| `review.ai_summary` † | `true` | `false`: [leave out the model's summary](#leave-out-the-models-summary), and keep its findings |
+| `review.ai_summary` | `true` | `false`: [leave out the model's summary](#leave-out-the-models-summary), and keep its findings |
 | `review.max_inline_comments` | `12` | Comments on lines at most. The rest go in the summary |
 | `review.early_checks` | `false` | [Post the checks' findings first](github-action.md#get-the-checks-findings-first). The Action only |
 | `review.learn_from_history` | `false` | [Hide what maintainers rejected before](tuning.md#teach-it-what-you-reject) |
@@ -83,7 +81,7 @@ Each of these makes more calls.
 
 ### Leave out the model's summary
 
-*(after 0.3.0)* With `review.ai_summary: false`, a review has the model's findings but not what it says of the PR as a whole:
+With `review.ai_summary: false`, a review has the model's findings but not what it says of the PR as a whole:
 
 - "What this PR does", "Matches its description", "Check first" and "Walkthrough" aren't posted.
 - Whether the change matches its description doesn't count for the label, neither against the PR nor in its favour.
@@ -121,7 +119,7 @@ For no AI at all, use [`review.endpoint: off`](#the-model).
 
 | Key | Default | What it does |
 | --- | --- | --- |
-| `checks.bandit` † | `true` | Bandit's Python security checks, when Bandit is installed |
+| `checks.bandit` | `true` | Bandit's Python security checks, when Bandit is installed |
 | `checks.bandit_low` | `false` | *profile.* Keep Bandit's least serious and least certain results too |
 | `checks.heuristics` | `false` | *profile.* Point at changes in risky areas |
 | `checks.ruff` | `false` | Python errors that need no judgment. Needs Ruff |
@@ -129,12 +127,12 @@ For no AI at all, use [`review.endpoint: off`](#the-model).
 | `checks.removed_names` | `false` | Python: a removed name that's still used elsewhere |
 | `checks.floating_promises` | `false` | JavaScript and TypeScript: a promise nobody waits for. Needs the `js` extra |
 | `checks.weakened_tests` | `false` | Tests switched off or emptied |
-| `checks.install_time` † | `false` | Code that runs on install or build |
+| `checks.install_time` | `false` | Code that runs on install or build |
 | `checks.shellcheck` | `false` | Errors in shell scripts. Needs ShellCheck |
 | `checks.actionlint` | `false` | Errors in workflows. Needs [actionlint](checks.md#actionlint) |
-| `checks.go_vet` † | `false` | `go vet`. [Builds the PR](build-checks.md) |
-| `checks.clippy` † | `false` | Clippy. [Builds the PR](build-checks.md) |
-| `checks.build_bot_prs` † | `false` | Let those two build a PR opened by a bot |
+| `checks.go_vet` | `false` | `go vet`. [Builds the PR](build-checks.md) |
+| `checks.clippy` | `false` | Clippy. [Builds the PR](build-checks.md) |
+| `checks.build_bot_prs` | `false` | Let those two build a PR opened by a bot |
 
 ## Dependencies
 
@@ -184,21 +182,21 @@ Only imports the PR adds are flagged, so you can add a rule to a codebase that a
 | --- | --- | --- |
 | `triage.enabled` | `false` | Add labels, and close PRs where you ask for that |
 | `triage.label_low_effort` | `true` | Use the "low effort" label |
-| `triage.ready_min_evidence` † | `0` | [Good signs](triage.md#ask-more-of-ready) a PR needs to be "ready", out of 4 |
+| `triage.ready_min_evidence` | `0` | [Good signs](triage.md#ask-more-of-ready) a PR needs to be "ready", out of 4 |
 | `triage.require_linked_issue` | `false` | A PR with no linked issue "needs work" |
 | `triage.close_without_issue` | `false` | Close it, too. Needs `require_linked_issue` |
-| `triage.require_sections` † | `[]` | A PR whose description lacks one of these [sections](triage.md#ask-for-sections-in-the-description), or leaves it empty, "needs work" |
-| `triage.contributor_note` † | `""` | A [sentence for the author](triage.md#say-where-to-get-help) of a PR that "needs work" or is "low effort" |
-| `triage.queue` † | `true` | Keep the [queue issue](triage.md#the-triage-queue) up to date |
-| `triage.overlapping_prs` † | `false` | Have the queue name open PRs that [change the same lines](triage.md#prs-that-change-the-same-lines) |
+| `triage.require_sections` | `[]` | A PR whose description lacks one of these [sections](triage.md#ask-for-sections-in-the-description), or leaves it empty, "needs work" |
+| `triage.contributor_note` | `""` | A [sentence for the author](triage.md#say-where-to-get-help) of a PR that "needs work" or is "low effort" |
+| `triage.queue` | `true` | Keep the [queue issue](triage.md#the-triage-queue) up to date |
+| `triage.overlapping_prs` | `false` | Have the queue name open PRs that [change the same lines](triage.md#prs-that-change-the-same-lines) |
 | `triage.labels.ready` | `triage: ready` | The label's name |
 | `triage.labels.needs_work` | `triage: needs work` | The label's name |
 | `triage.labels.low_effort` | `triage: low effort` | The label's name |
 | `triage.labels.needs_human` | `triage: needs a maintainer` | The label's name |
-| `triage.labels.agent_written` † | `triage: agent-written` | The label's name |
-| `triage.agent_prs.label` † | `false` | Label PRs [likely written by a coding agent](triage.md#prs-written-by-coding-agents) |
-| `triage.agent_prs.needs_maintainer` † | `false` | Send them to a maintainer |
-| `triage.agent_prs.require_tests` † | `false` | Send them back when they change code and no test |
+| `triage.labels.agent_written` | `triage: agent-written` | The label's name |
+| `triage.agent_prs.label` | `false` | Label PRs [likely written by a coding agent](triage.md#prs-written-by-coding-agents) |
+| `triage.agent_prs.needs_maintainer` | `false` | Send them to a maintainer |
+| `triage.agent_prs.require_tests` | `false` | Send them back when they change code and no test |
 
 ## Track records
 

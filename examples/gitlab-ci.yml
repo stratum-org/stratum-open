@@ -28,7 +28,7 @@ stratum:
   variables:
     GIT_STRATEGY: none
     # Pin a release tag, so a new version reaches you only when you choose.
-    STRATUM_OPEN_REF: main
+    STRATUM_OPEN_REF: v0.4.0
     # Runs the model in the job: no server needed, but slow on CPU. To use your own
     # server instead, drop the start-ollama.sh line and the next four variables,
     # and set review.endpoint in .stratum/policy.yml.

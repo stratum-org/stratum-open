@@ -8,14 +8,14 @@ Your rules go in the [policy file](policy.md). This page is about the rest: the 
 | --- | --- | --- |
 | `github-token` | The job's token | Reads the PR and posts the review |
 | `ollama-model` | None | Run this model with Ollama on the runner. It wins over an endpoint and `review.provider`, but not over `off` |
-| `model-endpoint` | None | A server to use instead of the policy file's, or `off` *(after 0.3.0)* |
+| `model-endpoint` | None | A server to use instead of the policy file's, or `off` |
 | `model-name` | None | The model to ask for there |
 | `model-api-key` | None | The key for it, or for [the policy's hosted model](models.md#a-hosted-model). Pass it from a secret |
-| `head-checkout` | None | A checkout of the PR, for the [checks that build it](build-checks.md) *(after 0.3.0)* |
-| `triage-queue` | `true` | Whether this job rebuilds the queue issue on scheduled and manual runs *(after 0.3.0)* |
-| `sarif` | None | Where to write the findings as [SARIF](code-scanning.md) *(after 0.3.0)* |
+| `head-checkout` | None | A checkout of the PR, for the [checks that build it](build-checks.md) |
+| `triage-queue` | `true` | Whether this job rebuilds the queue issue on scheduled and manual runs |
+| `sarif` | None | Where to write the findings as [SARIF](code-scanning.md) |
 
-`stratum-org/stratum-open/queue` is a second, smaller action that only rebuilds the queue issue *(after 0.3.0)*. Its one input is `github-token`.
+`stratum-org/stratum-open/queue` is a second, smaller action that only rebuilds the queue issue. Its one input is `github-token`.
 
 ## The model
 

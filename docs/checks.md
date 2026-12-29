@@ -20,15 +20,15 @@ A quiet run doesn't prove much. Each rule reports only shapes it's sure of, so i
 | `code/missing-await` | Medium | A Python coroutine called without `await`, when the same call is awaited elsewhere in the file or in a line the PR removes |
 | `code/await-sync-file` | High | `await` on a method of a plain Python file from `open()`, which raises an error |
 
-*(after 0.3.0)* In Python, `code/sql` leaves a query alone when everything put into it is a constant of the same file, a number, or a value whose quotes are doubled, as in `"'" + name.replace("'", "''") + "'"` or `'"{}"'.format(table.replace('"', '""'))`, and nothing else is added to it later in the file. A quoted value counts only in a file that imports a driver for SQLite, DuckDB or Postgres and names no library or database where doubling may not be enough, such as SQLAlchemy or MySQL. In PHP, it leaves a query alone when what's put into it is fixed text, an `int`, or a row of question marks for a prepared statement, as in `$in = implode(',', array_fill(0, count($ids), '?'))`. An array of such values counts too, and so does what a function or a private method of the same file returns, when it can't be anything else. In WordPress, so do the table names in `$wpdb`, such as `$wpdb->posts`. Anything the check can't follow, such as an attribute, an imported name, or a query handed to a function it doesn't know, is still reported.
+In Python, `code/sql` leaves a query alone when everything put into it is a constant of the same file, a number, or a value whose quotes are doubled, as in `"'" + name.replace("'", "''") + "'"` or `'"{}"'.format(table.replace('"', '""'))`, and nothing else is added to it later in the file. A quoted value counts only in a file that imports a driver for SQLite, DuckDB or Postgres and names no library or database where doubling may not be enough, such as SQLAlchemy or MySQL. In PHP, it leaves a query alone when what's put into it is fixed text, an `int`, or a row of question marks for a prepared statement, as in `$in = implode(',', array_fill(0, count($ids), '?'))`. An array of such values counts too, and so does what a function or a private method of the same file returns, when it can't be anything else. In WordPress, so do the table names in `$wpdb`, such as `$wpdb->posts`. Anything the check can't follow, such as an attribute, an imported name, or a query handed to a function it doesn't know, is still reported.
 
 Save your source files as UTF-8, since these read every file that way.
 
-In test files, only the secrets with a known shape are reported. *(after 0.3.0)* The tests inside a Rust file, `tests.rs`, `tests.py`, an `e2e/` folder, a .NET project such as `Shop.Tests/`, Android's `src/androidTest/`, a class named as a test (`LoginTests.cs`) and Rust files such as `fake_server.rs` are tests too, but there a password or key is also reported when it looks generated. A token typed in order, such as `ghp_1234567890abcdef...`, isn't reported in any test. Values in files named like `config.example` are left alone.
+In test files, only the secrets with a known shape are reported. The tests inside a Rust file, `tests.rs`, `tests.py`, an `e2e/` folder, a .NET project such as `Shop.Tests/`, Android's `src/androidTest/`, a class named as a test (`LoginTests.cs`) and Rust files such as `fake_server.rs` are tests too, but there a password or key is also reported when it looks generated. A token typed in order, such as `ghp_1234567890abcdef...`, isn't reported in any test. Values in files named like `config.example` are left alone.
 
-*(after 0.3.0)* A quoted value is left alone when it's clearly something else: a field that is filled in later (`'{self.current}'`), a token or API key that code sets to its own name (`ACCOUNT_RECOVERY_TOKEN = "account_recovery_token"`), a pattern (`[0-9a-f]{64}`), an error code (`invalid_access_token`), words without a Latin letter or digit, a text in Thai, Chinese, Japanese or Korean without a longer run of Latin letters or digits, or a key that's made for a page to carry, such as Stripe's `pk_live_...`.
+A quoted value is left alone when it's clearly something else: a field that is filled in later (`'{self.current}'`), a token or API key that code sets to its own name (`ACCOUNT_RECOVERY_TOKEN = "account_recovery_token"`), a pattern (`[0-9a-f]{64}`), an error code (`invalid_access_token`), words without a Latin letter or digit, a text in Thai, Chinese, Japanese or Korean without a longer run of Latin letters or digits, or a key that's made for a page to carry, such as Stripe's `pk_live_...`.
 
-*(after 0.3.0)* In a `.env` file or a Dockerfile, the value needs no quotes: `API_KEY=...`, `ENV API_KEY=...`, `ENV API_KEY ...` and `ARG API_KEY=...` count too. There it also has to look generated, with 12 or more letters and digits in a row and no order to them. So a password you'd set for a local database (`postgres`, `password123`) isn't reported, and neither is a real one that's short or made of words.
+In a `.env` file or a Dockerfile, the value needs no quotes: `API_KEY=...`, `ENV API_KEY=...`, `ENV API_KEY ...` and `ARG API_KEY=...` count too. There it also has to look generated, with 12 or more letters and digits in a row and no order to them. So a password you'd set for a local database (`postgres`, `password123`) isn't reported, and neither is a real one that's short or made of words.
 
 A value without quotes is left alone:
 
@@ -36,7 +36,7 @@ A value without quotes is left alone:
 - under a name whose value a frontend's build publishes: `NEXT_PUBLIC_...`, `VITE_...`, `REACT_APP_...`
 - in docker-compose files, whose passwords are mostly for a local setup
 
-*(after 0.3.0)* `code/missing-await` leaves a call alone when it's awaited or run in a less direct way: `await (a() if fresh else b())`, `coro = poll()` and then `create_task(coro)`, a dict of calls whose values all go to `gather`, or `asyncio.create_task(poll())` on its own or kept as a task, as in `tasks.add(task)`. It also leaves alone an object that's kept and can also be awaited (`request = Request(url)`), a call of `f` where `iscoroutinefunction(f)` or a flag such as `is_async` is false, and one of a function that the PR turns from `async def` into `def`, when nothing it returns has to be awaited.
+`code/missing-await` leaves a call alone when it's awaited or run in a less direct way: `await (a() if fresh else b())`, `coro = poll()` and then `create_task(coro)`, a dict of calls whose values all go to `gather`, or `asyncio.create_task(poll())` on its own or kept as a task, as in `tasks.add(task)`. It also leaves alone an object that's kept and can also be awaited (`request = Request(url)`), a call of `f` where `iscoroutinefunction(f)` or a flag such as `is_async` is false, and one of a function that the PR turns from `async def` into `def`, when nothing it returns has to be awaited.
 
 ### Workflows
 
@@ -81,7 +81,7 @@ A version bump isn't a new dependency. Nor is a line that only sets the version 
 
 ### Bandit
 
-`bandit/<id>` findings come from [Bandit](https://bandit.readthedocs.io), a security linter for Python. After 0.3.0 the Action installs it. On 0.3.0 and everywhere else, install the extra: `pip install "stratum-open[bandit]"`. `checks.bandit: false` *(after 0.3.0)* turns it off.
+`bandit/<id>` findings come from [Bandit](https://bandit.readthedocs.io), a security linter for Python. The Action installs it. Everywhere else, install the extra: `pip install "stratum-open[bandit]"`. `checks.bandit: false` turns it off.
 
 It reads up to 20 files a PR. The summary names a file it fails on, such as one with syntax newer than the Python it runs on. A `# nosec` comment on a line the PR adds doesn't silence it, because the PR's author wrote that comment.
 
@@ -136,8 +136,6 @@ A skip that depends on a condition, such as the platform, is left alone. So is a
 
 ### Code that runs on install
 
-*(after 0.3.0)*
-
 | Rule | Severity | Looks for |
 | --- | --- | --- |
 | `install/npm-lifecycle` | Medium, needs a maintainer | A `preinstall`, `install` or `postinstall` script in `package.json` |
@@ -150,7 +148,7 @@ Most code like this is a build doing its job. The finding says that it runs, not
 
 `deps/vulnerable` is as severe as the advisory says, or medium if it doesn't say. It reads only versions pinned exactly (`==1.2.3`), since a range has no single answer.
 
-`deps/malicious` *(after 0.3.0)* is critical for a version OSV lists as malicious. It's high when a PR adds a package with no exact version and only the newest one is listed. Either way, it needs a maintainer.
+`deps/malicious` is critical for a version OSV lists as malicious. It's high when a PR adds a package with no exact version and only the newest one is listed. Either way, it needs a maintainer.
 
 ### actionlint
 
@@ -181,7 +179,7 @@ These say "look here", not "this is wrong". Models over about 20B turn them on b
 | `heuristic/dependencies-changed` | Medium | A changed dependency file |
 | `heuristic/workflow-changed` | Medium | A changed CI or deployment workflow |
 | `heuristic/breaking-change` | Medium, needs a maintainer | "Breaking change" in the PR's title or description |
-| `heuristic/go-shell` | Medium | A shell command put together from text in Go *(after 0.3.0)* |
+| `heuristic/go-shell` | Medium | A shell command put together from text in Go |
 
 `boundaries/new-edge` is low with `boundaries.new_edges: warn`, and high for a maintainer with `fail`.
 

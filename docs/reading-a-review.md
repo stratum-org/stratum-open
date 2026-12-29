@@ -6,7 +6,7 @@ A review has up to four parts: a summary comment, comments on lines, a check run
 
 ## Who said it: a check or the model
 
-This matters more than the severity. The small print under each comment says which one it was. In the summary, the parts the model wrote are marked "AI-generated". (0.3.0 says "From the model." under a comment, and marks nothing in the summary.)
+This matters more than the severity. The small print under each comment says which one it was. In the summary, the parts the model wrote are marked "AI-generated".
 
 - **"From a check (`code/sql`)."** A fixed rule matched. It gives the same answer every time, and [Checks](checks.md) says what each rule looks for. It can still be harmless in your case, since a rule sees the pattern and not your intent.
 - **"AI-generated, from the model."** A language model read the diff and thinks this is wrong. Treat it as a comment from a reviewer who's new to your project: often useful, sometimes mistaken.

@@ -11,6 +11,7 @@ import yaml
 from fakes import FakeGitHub, FakeModel
 from test_runner import DIFF, FIXED, model_answer
 
+from stratum_open import __version__
 from stratum_open import action
 from stratum_open.github import publish
 from stratum_open.github.api import GitHubError
@@ -419,42 +420,21 @@ def test_a_pr_closing_rebuilds_the_queue_without_the_model(tmp_path, monkeypatch
     assert "#7" not in queue["body"]
 
 
-def workflow(path: str, *, uncomment: bool = False) -> dict:
-    text = (Path(__file__).parent.parent / path).read_text(encoding="utf-8")
-    if uncomment:
-        text = uncommented(text)
-    return yaml.safe_load(text)
+def workflow(path: str) -> dict:
+    return yaml.safe_load((Path(__file__).parent.parent / path).read_text(encoding="utf-8"))
 
 
-def uncommented(example: str) -> str:
-    """examples/stratum.yml as the release after 0.3.0 will have it: `triage-queue: false`
-    and the queue job, at the end of the file, uncommented together."""
-    off, on = "          # triage-queue: false\n", "          triage-queue: false\n"
-    assert example.count(off) == 1
-    before, job = example.replace(off, on).split("\n  # queue:\n")
-    # What an editor's "uncomment" does to "  # " at the job's indent.
-    assert all(line.startswith("  # ") or line == "  #" for line in job.splitlines())  # the job runs to the end of the file
-    lines = ["  queue:"] + ["  " + line[4:] for line in job.splitlines()]
-    return before + "\n" + "\n".join(lines) + "\n"
-
-
-def test_the_example_keeps_the_queue_job_and_triage_queue_commented_until_its_pin_has_them():
-    """`stratum-org/stratum-open/queue` isn't in v0.3.0, and `triage-queue: false` without the job stops the daily rebuild."""
-    shipped = workflow("examples/stratum.yml")
-    assert list(shipped["jobs"]) == ["stratum"]
-    [step] = [step for step in shipped["jobs"]["stratum"]["steps"] if "ollama-model" in (step.get("with") or {})]
-    assert "triage-queue" not in step["with"] and step["uses"] == "stratum-org/stratum-open@v0.3.0"
-    later = workflow("examples/stratum.yml", uncomment=True)
-    [step] = [step for step in later["jobs"]["stratum"]["steps"] if "ollama-model" in (step.get("with") or {})]
-    # Uncommented, the queue job is pinned to the review job's release.
-    assert later["jobs"]["queue"]["steps"][-1]["uses"] == step["uses"].replace("stratum-open@", "stratum-open/queue@")
+def test_the_example_pins_the_review_and_the_queue_job_to_this_release():
+    jobs = workflow("examples/stratum.yml")["jobs"]
+    [step] = [step for step in jobs["stratum"]["steps"] if "ollama-model" in (step.get("with") or {})]
+    assert step["uses"] == f"stratum-org/stratum-open@v{__version__}"
+    assert jobs["queue"]["steps"][-1]["uses"] == f"stratum-org/stratum-open/queue@v{__version__}"
 
 
 def test_the_workflows_report_the_check_in_the_merge_queue():
-    """The example has the trigger commented out until its pin has it: v0.3.0 would start the model, and report nothing."""
     example = (Path(__file__).parent.parent / "examples" / "stratum.yml").read_text(encoding="utf-8")
     trigger = "  # merge_group:\n  #   types: [checks_requested]\n"
-    assert example.count(trigger) == 1 and "merge_group" not in yaml.safe_load(example)[True]
+    assert example.count(trigger) == 1
     example = yaml.safe_load(example.replace(trigger, "  merge_group:\n    types: [checks_requested]\n"))
     for flow in (example, workflow(".github/workflows/stratum.yml")):
         assert flow[True]["merge_group"] == {"types": ["checks_requested"]}  # YAML 1.1 reads a bare `on` as true
@@ -464,7 +444,7 @@ def test_the_workflows_report_the_check_in_the_merge_queue():
 
 @pytest.mark.parametrize("path, uses", [("examples/stratum.yml", "stratum-org/stratum-open/queue@"), (".github/workflows/stratum.yml", "./queue")])
 def test_the_workflow_rebuilds_the_queue_in_its_own_job_after_the_review(path, uses):
-    flow = workflow(path, uncomment=path.startswith("examples/"))
+    flow = workflow(path)
     on = flow.get("on", flow.get(True))  # YAML 1.1 reads a bare `on` as true
     assert {"closed", "converted_to_draft"} <= set(on["pull_request_target"]["types"]) and "schedule" in on  # the daily run stays
     jobs = flow["jobs"]

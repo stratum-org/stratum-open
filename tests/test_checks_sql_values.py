@@ -216,6 +216,10 @@ def test_a_review_reads_the_full_text_of_a_changed_file_that_builds_sql():
     test = parse_diff(EDIT.replace("app/db.py", "tests/test_db.py"))
     assert to_read(policy, edited)[0] == edited
     assert [to_read(policy, files)[0] for files in (new, plain, test)] == [[], [], []]  # a new file's diff has all of it
+    # Many of them don't push out a file that another check reads.
+    many = [parse_diff(EDIT.replace("app/db.py", f"app/db{n}.py"))[0] for n in range(30)]
+    awaited = parse_diff(EDIT.replace("app/db.py", "app/later.py").replace("cur.execute", "await cur.execute").replace("{TABLE}", "users"))
+    assert to_read(policy, many + awaited)[0] == awaited + many[:20]
 
 
 def test_a_long_query_takes_no_long_time_and_no_error():

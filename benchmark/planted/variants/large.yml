@@ -1,0 +1,6 @@
+# What a hosted model gets by itself: the large profile, with its own context window (benchmark/planted.py gives every model 8,192 tokens).
+review:
+  profile: large
+  context_tokens: 32768
+  logic_pass: false
+  context_lines: 10

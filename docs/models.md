@@ -108,7 +108,7 @@ Then remove `ollama-model` from the workflow, or it wins over the provider. Outs
 | `deepseek` | DeepSeek | `api.deepseek.com` | [API docs](https://api-docs.deepseek.com/) |
 | `together` | Together AI | `api.together.ai` | [OpenAI compatibility](https://docs.together.ai/docs/openai-api-compatibility) |
 
-These come from each company's docs. They haven't been measured on the planted bugs. Three things to know:
+These come from each company's docs. Three things to know:
 
 - Most hosted models think before they answer, and you pay for what they think. Stratum leaves them room for it *(after 0.3.0)*. If the model or your account can't have that many tokens, there's only room for the answer. When a model uses up the extra room and is cut off, Stratum asks it again with thinking turned off, and leaves it off for the rest of the review. You pay for both calls. To turn thinking off from the start, set `review.reasoning: off`; `low` asks for less of it, but Anthropic's own API ignores that. Some models can't turn it off, such as `gpt-oss` and the newest Claude models. They still think, and their answers can still be cut off.
 - Anthropic describes its OpenAI-compatible API as a way to test and compare models, not as a long-term solution. Use a key that belongs to one workspace: a key for the whole organization needs a header Stratum doesn't send.
@@ -122,6 +122,24 @@ review:
   endpoint: https://api.example.com/v1
   model_name: the-model-name
 ```
+
+### How two hosted models did
+
+They reviewed the PRs with planted bugs from the top of this page, 36 of them, since three can't be fetched any more:
+
+| Model | Settings | Bugs found | Wrong comments per clean PR | Time per PR | Cost per PR |
+| --- | --- | --- | --- | --- | --- |
+| Claude Haiku 5.5 | its default | 35 of 36 | about 1.7 | about 32 s | about $0.011 |
+| Claude Haiku 5.5 | `profile: small` | 31 of 36 | about 0.25 | about 9 s | about $0.0014 |
+| Claude Haiku 5.5 | `profile: small`, `reasoning: off` | 24 of 36 | not measured | about 4 s | about $0.0008 |
+| Nemotron 3 Ultra | `profile: small`, `reasoning: off` | 21 of 36 | not measured | about 2 s | about $0.0015 |
+
+On the same 36, `gpt-oss:20b` finds 26 with its default settings.
+
+- **For fewer comments, set `review.profile: small`.** With it, 6 of Haiku's 43 comments on the PRs with a bug were wrong. With its default, 55 of 116 were.
+- **Leave thinking on for Haiku.** Without it, a review costs a little less, but finds fewer bugs, and half the comments were wrong.
+- **The costs** are at the companies' prices of 29 December 2026. A large PR costs more.
+- **Each setting was run once,** and Haiku may have seen these public projects while it was trained. [The notes](../benchmark/results/2026-12-29-planted-hosted/notes.md) say how it was measured and what it doesn't show.
 
 ## Small and large models
 

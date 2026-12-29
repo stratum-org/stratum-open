@@ -249,6 +249,12 @@ def test_a_pattern_ending_in_a_slash_is_a_folder():
     assert not matches_any("docs.md", ("docs/",)) and not matches_any("src/docs/a.md", ("docs/",))
 
 
+def test_a_bracket_or_an_exclamation_mark_in_a_pattern_means_itself():
+    """Unlike in .gitignore, as docs/policy.md says: `[id]` is a folder's name in many web projects."""
+    assert matches_any("app/[id]/page.tsx", ("app/[id]/*.tsx",)) and not matches_any("app/i/page.tsx", ("app/[id]/*.tsx",))
+    assert not matches_any("db/1.sql", ("db/[0-9]*.sql",)) and not matches_any("db/1.sql", ("!db/2.sql",))
+
+
 def test_profiles_fill_in_only_what_the_file_left_out():
     from stratum_open.profiles import PRESETS, ModelInfo, apply, choose, keys_of, size_from_name
 

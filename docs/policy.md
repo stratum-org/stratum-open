@@ -17,7 +17,7 @@ error: review.min_severity must be one of: low, medium, high, critical.
 warning: Unknown key review.quite is ignored.
 ```
 
-A pattern such as `src/**/*.py` works as in `.gitignore`: `*` stays inside one folder, `**` crosses folders, and a pattern that ends in `/` means everything in that folder. Unlike `.gitignore`, a pattern always starts from the root of the repo, so use `**/` to match at any depth.
+A pattern such as `src/**/*.py` works as in `.gitignore`: `*` stays inside one folder, `**` crosses folders, and a pattern that ends in `/` means everything in that folder. Unlike `.gitignore`, a pattern always starts from the root of the repo, so use `**/` to match at any depth. `[` and `!` aren't special either: `app/[id]/page.tsx` is that one file, and `db/[0-9]*.sql` doesn't match `db/1.sql`.
 
 Keys marked † came after 0.3.0, which warns about them and ignores them.
 

@@ -16,6 +16,7 @@ import pytest
 import yaml
 
 from stratum_open.policy import _CHOICES, _META, Policy
+from stratum_open.storage import SCHEMA_VERSION
 
 ROOT = Path(__file__).parent.parent
 DOCS = ROOT / "docs"
@@ -123,6 +124,11 @@ def test_the_configuration_page_has_every_environment_variable():
 
 
 # ── links ────────────────────────────────────────────────────────────────
+
+
+def test_the_upgrading_page_says_to_copy_the_apps_database_first():
+    """0.3.0 reads schema version 1 and refuses a newer one, and the first start after it converts the file."""
+    assert SCHEMA_VERSION > 1 and "copy its database (`/data/stratum.db`" in page("upgrading.md")
 
 
 def slug(heading: str) -> str:

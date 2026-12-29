@@ -24,7 +24,7 @@ To use them now, pin the Action to a commit on `main` instead of the release.
 
 ## After 0.3.0
 
-When the next release is out, five things need your attention.
+When the next release is out, six things need your attention.
 
 **The queue updates more often.** If you copied [the example workflow](../examples/stratum.yml), copy these changes from it:
 
@@ -38,6 +38,8 @@ Uncomment the last two together. `triage-queue: false` without the `queue` job s
 **New permissions.** On a private repo, the workflow needs `actions: read` and `statuses: read`, and the `queue` job needs those and `checks: read`. If you run the App, give it "Actions: read" and "Commit statuses: read", and accept them where it's installed. Without the first, CI that's waiting for approval counts as passing. Without the others, a PR isn't listed as [ready to merge](triage.md#ready-to-merge) when Stratum can't read all of its CI.
 
 **The App's model key.** If you run the App, `STRATUM_MODEL_API_KEY` isn't sent to a server that only a repo's `review.endpoint` names. Set `STRATUM_MODEL_ENDPOINT` to that server, or use [`review.provider`](models.md#a-hosted-model) in the repo's policy.
+
+**The App's database.** If you run the App, stop it and copy its database (`/data/stratum.db` in the container) before you upgrade. The new release changes the file's format when it first starts, and 0.3.0 can't open it after that.
 
 **Reviews with `gpt-oss` get slower and better.** They go from about 3.5 to 11.5 minutes. To keep the old behavior, [turn the two settings off](models.md#a-faster-review).
 

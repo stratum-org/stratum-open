@@ -48,14 +48,26 @@ def test_the_action_reports_a_queued_prs_own_result(fake_github, fake_model, tmp
     assert len(fake_model.calls) == calls and json.dumps(fake_github.issue_comments) == comments and len(fake_github.check_runs_for(HEAD)) == 1
 
 
+def test_a_finding_a_maintainer_ignored_doesnt_fail_the_pr_in_the_queue(fake_github, fake_model, tmp_path):
+    fake_github.add_pull(7, diff=DIFF)
+    fake_github.permissions["mona"] = "write"
+    fake_model.queue(Response.ok(json_reply([finding("app/users.py", SQL_LINE, line=5, severity="critical")])))
+    run_stratum(["action"], env=action_env(fake_github, fake_model, tmp_path, pr_payload()))
+    comment = {"action": "created", "repository": {"default_branch": "main", "full_name": fake_github.repo}, "issue": {"number": 7, "pull_request": {}},
+               "comment": {"id": 1, "body": "/stratum ignore model:unknown-id", "user": {"login": "mona", "type": "User"}}}
+    run_stratum(["action"], env=action_env(fake_github, fake_model, tmp_path, comment, "issue_comment"))
+    assert [run["conclusion"] for run in fake_github.check_runs_for(HEAD)] == ["failure", "neutral"]  # GitHub lets it into the queue now
+    run_stratum(["action"], env=action_env(fake_github, fake_model, tmp_path, fake_github.merge_group(7), "merge_group"))
+    assert reported(fake_github)[:2] == ("neutral", "#7: 1 high")
+
+
 @pytest.mark.parametrize("runs, conclusion, title", [
     (["success"], "success", "#7: found: success"), (["neutral"], "neutral", "#7: found: neutral"),
-    # GitHub takes a neutral run for a pass, and lists only the newest of a suite's runs unless it's asked for all of them.
-    (["failure", "neutral"], "failure", "#7: found: failure"), (["failure", None], "failure", "#7: found: failure"),
-    (["success", "failure", "neutral", "neutral"], "failure", "#7: found: failure"),
-    (["failure", "success"], "success", "#7: found: success"), (["failure", "success", "neutral"], "neutral", "#7: found: neutral"),
+    # The newest one is the PR's result: a neutral one after a failure is what's left once a maintainer ignored a finding.
+    (["success", "failure"], "failure", "#7: found: failure"), (["failure", "neutral"], "neutral", "#7: found: neutral"),
+    (["failure", "success"], "success", "#7: found: success"), (["neutral", "failure", "neutral"], "neutral", "#7: found: neutral"),
     # A review that isn't done doesn't hold up the queue, and may still find something.
-    ([None], "failure", "#7: not reviewed yet"), (["success", None], "failure", "#7: not reviewed yet"),
+    ([None], "failure", "#7: not reviewed yet"), (["success", None], "failure", "#7: not reviewed yet"), (["failure", None], "failure", "#7: not reviewed yet"),
     ([], "neutral", "#7: no result"),
 ])
 def test_what_the_queued_commit_gets(fake_github, gh, runs, conclusion, title):
@@ -70,10 +82,12 @@ def test_only_a_run_stratum_made_counts(fake_github, gh):
     """Another App's run and a workflow's job can have the check's name too. GitHub makes a job's run as the Action's own App."""
     fake_github.add_pull(7, diff=DIFF)
     [own] = results(gh, "failure")
-    job = {**own, "id": own["id"] + 1, "conclusion": "success", "html_url": "https://github.com/acme/widget/actions/runs/12/job/34", "check_suite": {"id": 2}}
+    job = {**own, "id": own["id"] + 1, "conclusion": "success", "html_url": "https://github.com/acme/widget/actions/runs/12/job/34"}
     other = {**own, "id": own["id"] + 2, "conclusion": "success", "app": {"slug": "someone-elses"}, "check_suite": {"id": 3}}
     fake_github.ci_runs[HEAD] = [job, other]
     assert merge_queue.report_queued(gh, fake_github.merge_group(7), "main") == "failure"
+    # Not "not reviewed yet": the job's run is in the same suite, and GitHub lists only the newest there unless it's asked for all.
+    assert reported(fake_github)[1] == "#7: found: failure"
     fake_github.check_runs.remove(own)  # Stratum's review isn't done, and theirs may be why GitHub queued the PR
     assert merge_queue.report_queued(gh, fake_github.merge_group(7, sha="e" * 40), "main") == "failure"
     assert reported(fake_github, "e" * 40)[1] == "#7: not reviewed yet"

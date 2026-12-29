@@ -777,22 +777,12 @@ def publish_check(gh: GitHub, head_sha: str, findings: list[Finding], summary_te
 
 
 def last_result(runs: list[dict], name: str, app: str) -> dict | None:
-    """The check run that says what Stratum's last review of a commit found,
-    among the commit's `runs`: the newest called `name` that the App `app` (its
-    slug) made. A failing one counts until a passing one follows it: GitHub
-    takes a neutral run for a pass, so one beside it could hide the failure. A
-    workflow's job can have any name, also in a PR from a fork, and GitHub
-    makes its run as the Action's own App, so no job's run counts."""
-    newest = None
-    for run in sorted(runs, key=lambda r: r["id"], reverse=True):
-        if run["name"] != name or (run.get("app") or {}).get("slug") != app or _JOB_PAGE.search(run.get("html_url") or ""):
-            continue
-        if run["conclusion"] == "failure":
-            return run
-        newest = newest or run
-        if run["conclusion"] == "success":
-            break
-    return newest
+    """The newest check run called `name` that the App `app` (its slug) made,
+    among a commit's `runs`. A workflow's job can have any name, also in a PR
+    from a fork, and GitHub makes its run as the Action's own App, so no job's
+    run counts."""
+    own = [run for run in runs if run["name"] == name and (run.get("app") or {}).get("slug") == app and not _JOB_PAGE.search(run.get("html_url") or "")]
+    return max(own, key=lambda run: run["id"], default=None)
 
 
 def early_check_title(findings: list[Finding]) -> str:

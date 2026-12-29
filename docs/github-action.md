@@ -112,8 +112,7 @@ Stratum then gives the queued commit the PR's own result. It doesn't review anyt
 
 | On the PR's newest commit | In the queue |
 | --- | --- |
-| The check passed, or is neutral | The same |
-| The check failed | Failed, even if a neutral check came after it. Only a check that passed clears it |
+| The check passed, failed or is neutral | The same |
 | Stratum's review isn't finished, or GitHub can't be read | Failed. Add the PR to the queue again |
 | There's no such check | Neutral, and it says that Stratum has no result |
 

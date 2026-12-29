@@ -35,7 +35,7 @@ The review was incomplete: a model call failed or was cut off, a finding could b
 
 **It waits for Stratum's check until GitHub gives up.** The workflow needs [the `merge_group` trigger](github-action.md#use-githubs-merge-queue), and the App needs the merge group event. 0.3.0 has neither.
 
-**Stratum's check fails there.** It says why. A failure on the PR stays one until a later check passes. If you ignored the critical finding and a high one is left, the PR's check is neutral, so ignore that one too or push a fix.
+**Stratum's check fails there.** It says why. When it's the PR's own result, fix the finding or [ignore it](commands.md), then add the PR to the queue again.
 
 ## The model failed or didn't finish
 

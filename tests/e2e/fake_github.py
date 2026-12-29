@@ -477,7 +477,7 @@ def _handler(fake: FakeGitHubServer) -> type[BaseHTTPRequestHandler]:
                 runs = fake.ci_runs.get(m.group(1), []) + [run for run in fake.check_runs if run.get("head_sha") == m.group(1)]
                 runs = [run for run in runs if run["name"] == query.get("check_name", run["name"])]
                 if query.get("filter") != "all":  # by default, only the newest of each name in a suite
-                    newest = {((run.get("check_suite") or {}).get("id", n), run["name"]): n for n, run in enumerate(runs)}
+                    newest = {((run.get("check_suite") or {}).get("id", n), run["name"]): n for n, run in sorted(enumerate(runs), key=lambda pair: pair[1].get("id", 0))}
                     runs = [runs[n] for n in sorted(newest.values())]
                 return 200, {"total_count": len(runs), "check_runs": runs}, {}
             if re.fullmatch(f"{r}/actions/runs", path):

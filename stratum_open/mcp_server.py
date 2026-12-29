@@ -30,6 +30,7 @@ tools' annotations at run time to build their schemas.
 
 import os
 import re
+import signal
 import sys
 import threading
 import time
@@ -521,5 +522,6 @@ def serve(repo: str = ".") -> int:
         os.chdir(repo)
     except OSError as exc:
         sys.exit(f"Can't open {repo}: {exc.strerror or exc}.")
+    signal.signal(signal.SIGINT, signal.SIG_DFL)  # Python's own Ctrl-C waits for the thread that reads stdin, so for the client's next line
     server.run("stdio")
     return 0

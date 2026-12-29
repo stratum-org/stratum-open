@@ -5,7 +5,9 @@ checkout with a planted secret and the fake GitHub."""
 from __future__ import annotations
 
 import importlib.util
+import json
 import os
+import signal
 import subprocess
 import sys
 
@@ -71,3 +73,19 @@ def test_the_server_over_stdio_checks_a_checkout_and_triages_a_pr_reading_only(f
     # Read only: GETs, and the GraphQL query for the linked issues; nothing posted, labelled or closed.
     assert {(r["method"], r["path"]) for r in fake_github.requests if r["method"] != "GET"} == {("POST", "/graphql")}
     assert fake_github.posted_text() == "" and fake_github.issue_labels[7] == [] and not fake_github.labels and not fake_github.closed
+
+
+def test_ctrl_c_stops_a_server_that_waits_for_its_client(tmp_path):
+    server = subprocess.Popen([sys.executable, "-m", "stratum_open", "mcp", "--repo", checkout(tmp_path)], env={**os.environ, "PYTHONPATH": str(REPO_ROOT)},
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    try:
+        hello = {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}}
+        server.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": hello}).encode() + b"\n")
+        server.stdin.flush()
+        assert server.stdout.readline()  # it runs, and waits for the next message
+        server.send_signal(signal.SIGINT)
+        assert server.wait(timeout=10) == -signal.SIGINT
+    finally:
+        server.kill()
+        _, errors = server.communicate()
+    assert errors == b""

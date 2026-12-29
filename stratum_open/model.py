@@ -398,7 +398,8 @@ def repair_text(text: str, *, straighten: bool = False) -> str:
     return text.replace("�", "")
 
 
-_FILLED = r'"%s"\s*:\s*+\[?\s*(?=\{)'  # a key that holds an object, in a list or without one
+_LINE_BRACE = re.compile(r"^[ \t]*\{", re.MULTILINE)
+_FILLED = r'["\']%s["\']\s*:\s*+\[?\s*(?=\{)'  # a key that holds an object, in a list or without one
 
 
 def _double_backslashes(text: str) -> str:
@@ -429,11 +430,13 @@ def parse_json(text: str, key: str = "") -> Any | None:
     other: dict | None = None
     for block in blocks:
         start = block.find("{")
-        tries = 0
+        tries, broken = 0, -1
+        named = re.search(rf"""\b{key}\b["']?\s*:""", block) if key else None
         while start >= 0 and tries < 50:
             # A complete but empty object here is a "{}" in the prose before the answer: look past it.
             # A broken object is the answer itself, cut off or near-JSON: stop here and let YAML, then
             # `salvage`, have it, rather than mistake one of its complete inner objects for the answer.
+            # Unless it's code in the prose, as in `{user_id}`: an answer after it starts its own line and is the first to name the key.
             tries += 1
             body = block[start:]
             decoded = None
@@ -444,15 +447,18 @@ def parse_json(text: str, key: str = "") -> Any | None:
                 except (ValueError, RecursionError):
                     continue
             if decoded is None:
-                break
+                broken = start if broken < 0 else broken
+                line = _LINE_BRACE.search(block, start + 1, named.start()) if named else None
+                start = line.end() - 1 if line else -1
+                continue
             if isinstance(decoded, dict) and decoded and (not key or decoded.get(key)):
                 return decoded
-            if isinstance(decoded, dict) and (not other or key in decoded and key not in other):
+            if isinstance(decoded, dict) and (not other and broken < 0 or key in decoded and key not in (other or {})):
                 other = decoded
             start = block.find("{", start + 1)
         end = block.rfind("}")
-        if start >= 0 and start < end:
-            near = block[start: end + 1]
+        if 0 <= broken < end:
+            near = block[broken: end + 1]
             try:
                 depth = 0
                 for event in yaml.parse(near):
@@ -464,8 +470,9 @@ def parse_json(text: str, key: str = "") -> Any | None:
                 value = yaml.safe_load(near)
             except Exception:  # not only YAMLError: a date like 2024-13-45, `!!int ''`, `!!bool x`
                 value = None
-            if isinstance(value, dict) and value and (not key or key in value or other is None):
+            if isinstance(value, dict) and value and (not key or key in value):
                 return value
+            other = other or (value if isinstance(value, dict) else None)
     # When what the key holds is in an object that didn't parse, that's the answer, cut off, and `other` was only quoted before it.
     return None if key and re.search(_FILLED % key, text) else other
 

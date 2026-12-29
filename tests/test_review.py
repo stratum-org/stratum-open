@@ -613,6 +613,23 @@ def test_a_clean_answer_stays_clean_when_the_prose_after_it_holds_braces():
     assert result.complete and result.summary.startswith("Switches")
 
 
+@pytest.mark.parametrize("before", ["The query has {user_id} in it.\n\n", "```js\nfunction f() { return x }\n```\n\n", "Is {a} or {b: [1} meant?\n```json\n"])
+def test_an_answer_after_code_with_braces_is_read_whole(before):
+    result = run(FakeModel(before + answer(findings=[])))
+    assert result.complete and not result.unusable and result.summary.startswith("Switches")
+    [found] = run(FakeModel(before + answer())).findings
+    assert found.title == "SQL injection"
+
+
+@pytest.mark.parametrize("cut", [
+    'Is {a} meant?\n{"summary": "It returns {"findings": []}", "findings": [{"file": "a',
+    "Is {a} meant?\n{'findings': []}\n{'summary': 'It returns {x}', 'findings': [{'file': 'a",
+    '{"summary": "It returns {"findings": []} now',
+])
+def test_json_quoted_in_an_answer_thats_cut_off_isnt_the_answer(cut):
+    assert not run(FakeModel(cut)).complete
+
+
 def test_near_json_and_mojibake_are_read():
     from stratum_open.model import repair_text
 

@@ -2332,7 +2332,8 @@ def test_a_rust_files_text_from_before_the_push_says_nothing_of_its_new_lines():
     assert "code/secret" in rules(run(text, contents={"src/lib.rs": "#[cfg(test)]\nmod tests {\n    use super::*;\n}\n"}))
 
 
-@pytest.mark.parametrize("path", ["src/tests.rs", "src/test.rs", "src/net/http_test.rs", "shop/tests.py", "shop/user_tests.py", "e2e/run.sh", "src/fake_camera.rs", "src/camera_mock.rs"])
+@pytest.mark.parametrize("path", ["src/tests.rs", "src/test.rs", "src/net/http_test.rs", "shop/tests.py", "shop/user_tests.py", "e2e/run.sh", "src/fake_camera.rs", "src/camera_mock.rs",
+                                  "Shop.Tests/Users.cs", "src/Shop.IntegrationTests/Users.cs", "app/src/androidTest/kotlin/Users.kt", "Sources/LoginTests.swift"])
 def test_a_made_up_password_in_a_test_by_another_name_is_not_a_secret(path):
     for value in MADE_UP:
         assert secrets(path, [f'password = "{value}"']) == []
@@ -2340,7 +2341,8 @@ def test_a_made_up_password_in_a_test_by_another_name_is_not_a_secret(path):
         assert secrets(path, [f'password = "{value}"']) == [1]
 
 
-@pytest.mark.parametrize("path", ["src/latest.rs", "src/contests.py", "src/attest.rs", "src/protests/run.py", "src/fakes.rs", "src/fake_news.py", "mock_exam.ts", "test.py", "app/worker/test.py"])
+@pytest.mark.parametrize("path", ["src/latest.rs", "src/contests.py", "src/attest.rs", "src/protests/run.py", "src/fakes.rs", "src/fake_news.py", "mock_exam.ts", "test.py", "app/worker/test.py",
+                                  "Shop.Contests/Users.cs", "src/Latest.cs", "Shop/Tests.cs"])
 def test_a_path_that_only_looks_like_a_test_is_read_in_full(path):
     assert secrets(path, ['password = "hunter22"']) == [1]
 

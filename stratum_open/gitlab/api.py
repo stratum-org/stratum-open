@@ -272,10 +272,11 @@ class GitLab:
 
     def linked_issues(self, number: int) -> list[int | str]:
         """The issues MR `number` closes: this project's by number, another
-        one's by URL, since its number alone names something else here."""
+        one's by URL, since its number alone names something else here, and
+        one in Jira or another external tracker by its key, all GitLab gives."""
         here = (self._mrs.get(number) or self.get(self._mr(number))).get("project_id")
-        return [i["iid"] if i.get("project_id") == here else i.get("web_url") or "an issue in another project"
-                for i in self.paginate(f"{self._mr(number)}/closes_issues") if isinstance(i.get("iid"), int)]
+        return [i["id"] if isinstance(i.get("id"), str) else i["iid"] if i.get("project_id") == here else i.get("web_url") or "an issue in another project"
+                for i in self.paginate(f"{self._mr(number)}/closes_issues") if isinstance(i.get("iid"), int) or isinstance(i.get("id"), str)]
 
     def same_issue_pulls(self, number: int) -> dict[int, list[str]]:
         """For each issue of this project that MR `number` closes, the other

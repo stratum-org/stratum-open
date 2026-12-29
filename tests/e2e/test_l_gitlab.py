@@ -198,6 +198,15 @@ def test_an_mr_without_a_required_section_needs_work(gl, fake_model):
     assert "- The description doesn't have every section this project asks for: add `How was it tested`.\n" in gl.summary_notes(7)[0]["body"]
 
 
+def test_an_mr_that_closes_a_jira_issue_has_a_linked_issue(gl, fake_model):
+    gl.add_mr(7, diff=FIXED)
+    gl.closes[7] = ["SHOP-123"]
+    gl.set_policy("triage:\n  enabled: true\n  require_linked_issue: true\n  close_without_issue: true\n")
+    assert ci.main(env_for(gl, fake_model)) == 0
+    assert "Linked to `SHOP-123`." in gl.summary_notes(7)[0]["body"]
+    assert (gl.mrs[7]["state"], gl.mrs[7]["labels"]) == ("opened", ["triage: ready"])
+
+
 def test_the_summary_names_the_other_open_mrs_that_close_its_issues(gl, fake_model):
     for iid, closes, state in ((4, [3], "merged"), (7, [3, 5], "opened"), (9, [3], "opened")):
         gl.add_mr(iid, diff=DIFF, state=state)

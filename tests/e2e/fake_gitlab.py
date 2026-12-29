@@ -52,7 +52,7 @@ class FakeGitLabServer:
         self.posted: list[dict[str, Any]] = []  # the statuses Stratum posted, as they stand
         self.status_history: list[tuple[int, str]] = []  # (status id, state) for each post
         self.labels: dict[str, dict[str, Any]] = {}
-        self.closes: dict[int, list[int]] = {}
+        self.closes: dict[int, list[int | str]] = {}  # iid -> the issues it closes; text for one in Jira or another external tracker
         self.mr_commits: dict[int, list[dict[str, Any]]] = {}  # iid -> its commits, as /merge_requests/:iid/commits lists them
         self.parents: dict[str, str] = {}  # head -> the head before it, for merge_base
         self.changed: dict[tuple[str, str], list[str]] = {}  # (from, to) -> paths, for compare
@@ -394,7 +394,8 @@ def _handler(fake: FakeGitLabServer) -> type[BaseHTTPRequestHandler]:
             if rest == ["raw_diffs"] and method == "GET":
                 return 200, fake.raw_diffs[iid], {}
             if rest == ["closes_issues"] and method == "GET":
-                return self._page([{"iid": n, "id": 100 + n, "project_id": fake.project_id} for n in fake.closes.get(iid, [])], q, s)
+                return self._page([{"id": n, "title": "Fix it"} if isinstance(n, str) else {"iid": n, "id": 100 + n, "project_id": fake.project_id}
+                                   for n in fake.closes.get(iid, [])], q, s)
             if rest == ["commits"] and method == "GET":
                 return self._page(fake.mr_commits.get(iid, []), q, s)
             if rest == ["notes"]:

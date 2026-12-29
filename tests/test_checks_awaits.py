@@ -692,7 +692,15 @@ async def call_all(hooks):
 async def call_all_plain(hooks):
     for hook in hooks:
         hook()
-""") == [(6, "`client.get()` isn't awaited"), (17, "`func()` isn't awaited")]
+
+async def load():
+    await fetch()
+
+async def load_later():
+    def through(fetch):
+        return fetch
+    fetch()
+""") == [(6, "`client.get()` isn't awaited"), (17, "`func()` isn't awaited"), (33, "`fetch()` isn't awaited")]
     files = edited(["    return await func()"], ["    return func()"])
     assert [f.line_start for f in awaits.check(files, {"app.py": "async def call(func):\n    return func()\n"})] == [2]
 

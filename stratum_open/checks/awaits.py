@@ -212,7 +212,7 @@ def _from_tree(tree: ast.Module, added: set[int], removed: list[tuple[int, str]]
         for node in ast.iter_child_nodes(scope):
             inside = plain  # the parameters and variables here that aren't awaited where they can be
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                mine = {n.arg if isinstance(n, ast.arg) else n.id for n in ast.walk(node)
+                mine = {n.arg if isinstance(n, ast.arg) else n.id for n in _own_body(node)
                         if isinstance(n, ast.arg) or isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
                 inside = plain - mine | mine - _awaits(node) - {name for _, name in removed}
             if isinstance(node, ast.ClassDef):

@@ -166,6 +166,13 @@ def test_only_newline_ends_a_line():
     assert file.new_side()[1] == "a = 1\u2028+fake = 2"
 
 
+def test_a_space_a_files_name_starts_or_ends_with_is_kept():
+    # git puts a tab after a name that has a space in it.
+    files = parse_diff("diff --git a/notes.py  b/notes.py \nindex 1..2 100644\n--- a/notes.py \t\n+++ b/notes.py \t\n@@ -1 +1 @@\n-x\n+y\n"
+                       "diff --git a/a.py b/ a.py\nsimilarity index 100%\nrename from a.py\nrename to  a.py\n")
+    assert [(file.path, file.old_path) for file in files] == [("notes.py ", None), (" a.py", "a.py")]
+
+
 def test_two_check_findings_on_one_line_stay_apart():
     files = parse_diff(DIFF)
     a = Finding("New dependency: `pyyaml`", "x", "low", "supply-chain", "app/users.py", 2, source="check", rule="deps/new")

@@ -190,7 +190,6 @@ def _strip_prefix(path: str, prefix: str) -> str:
 
 def _unquote(path: str) -> str:
     """git quotes paths with unusual characters as C strings."""
-    path = path.strip()
     if len(path) >= 2 and path[0] == path[-1] == '"':
         return _unescape(path[1:-1].encode("utf-8")).decode("utf-8", errors="replace")
     return path

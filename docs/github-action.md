@@ -65,7 +65,7 @@ Stratum reads this file from your default branch only, so a PR can't change the 
 | --- | --- | --- | --- |
 | Model on the runner | `ollama-model: gpt-oss:20b` | nothing | Starting out. Nothing to host. |
 | Your own server | remove `ollama-model` | `review.endpoint` and `review.model_name` | A machine with a GPU: much faster. |
-| A hosted model | remove `ollama-model`, pass `model-api-key` from a secret | the same two keys | Projects that already pay for one. The PR's code goes to that provider. |
+| A hosted model | remove `ollama-model`, pass `model-api-key` from a secret | `review.model: hosted`, `review.provider` *(after 0.3.0)* and `review.model_name` | Projects that already pay for one. The PR's code goes to that provider. |
 | No model | nothing | `review.endpoint: off` | Checks and triage only. |
 
 [Models](models.md) compares the ones that fit the free runner, with measured results.

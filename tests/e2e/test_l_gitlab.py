@@ -4,7 +4,7 @@ note updated in place, suggestions, thread resolution, the commit status,
 labels, pagination and errors.
 
 Everything here is checked against `fake_gitlab.py`, which follows GitLab's
-REST docs; none of it has run against a live GitLab."""
+REST docs and what a live GitLab answered (`tests/live/run_gitlab.py`)."""
 
 from __future__ import annotations
 
@@ -339,6 +339,34 @@ def test_many_files_across_diff_pages(gl, fake_model):
     assert api.pull_diff(7).count("diff --git ") == 12
 
 
+def test_an_mr_with_more_files_than_gitlab_lists_is_read_to_the_last(gl, fake_model):
+    gl.max_files = 5
+    gl.add_mr(7, diff="".join(diffs.added(f"f{n}.py", [f"x = {n}"]) for n in range(7)) + diffs.added("last.py", ["def run(text):", "    return eval(text)"]))
+    assert ci.main(env_for(gl, fake_model)) == 0
+    assert "The checks ran on all 8 files changed." in gl.summary_notes(7)[0]["body"]
+    [thread] = gl.threads(7)
+    assert thread["notes"][0]["position"]["new_path"] == "last.py"
+
+
+def test_an_mr_with_more_files_than_gitlab_lists_isnt_reviewed_in_part(gl, fake_model, capsys):
+    gl.max_files = 1
+    gl.add_mr(7, diff=DIFF + diffs.added("last.py", ["x = 1"]))
+    gl.fail("GET", r"/raw_diffs$", 404)  # a GitLab that doesn't have it yet
+    assert ci.main(env_for(gl, fake_model)) == 1
+    assert "this MR changes more than GitLab lists, and it didn't give the whole diff" in capsys.readouterr().out
+    assert gl.summary_notes(7) == []
+
+
+@pytest.mark.parametrize("sent", [0, 300, -5], ids=["empty", "too few files", "in its last line"])
+def test_a_diff_that_came_cut_short_isnt_reviewed_in_part(gl, fake_model, capsys, sent):
+    gl.max_files = 5
+    gl.add_mr(7, diff="".join(diffs.added(f"f{n}.py", [f"x = {n}"]) for n in range(8)))
+    gl.raw_diffs[7] = gl.raw_diffs[7][:sent]  # GitLab's answer is a 200 all the same
+    assert ci.main(env_for(gl, fake_model)) == 1
+    assert "the whole diff came cut short" in capsys.readouterr().out
+    assert gl.summary_notes(7) == [] and gl.posted == []
+
+
 @pytest.mark.parametrize("flag", ["collapsed", "too_large"])
 def test_a_file_whose_diff_gitlab_leaves_out_is_named(gl, fake_model, flag):
     # "File diffs are excluded", with `collapsed` "but can be fetched on request" (GitLab's docs of /diffs).
@@ -436,6 +464,12 @@ def test_an_old_gitlab_without_diffs_falls_back_to_changes(gl):
     assert "+import requests" in api.pull_diff(7) and gl.requests_to("GET", r"/changes$")
 
 
+def test_an_old_gitlab_sends_the_diffs_past_the_100th_file_too(gl):
+    gl.has_diffs_endpoint = False
+    gl.add_mr(7, diff="".join(diffs.added(f"f{n}.py", [f"x = {n}"]) for n in range(120)))
+    assert client(gl).pull(7)["additions"] == 120
+
+
 # ── errors ───────────────────────────────────────────────────────────────
 
 
@@ -443,7 +477,38 @@ def test_a_refused_token_is_one_line_and_exit_1(gl, fake_model, capsys):
     gl.add_mr(7, diff=DIFF)
     assert ci.main(env_for(gl, fake_model, STRATUM_GITLAB_TOKEN="glpat-wrong")) == 1
     out = capsys.readouterr().out
-    assert "GitLab answered 401" in out and "Traceback" not in out
+    assert "GitLab answered 401: 401 Unauthorized (the token isn't valid, or has expired)" in out and "Traceback" not in out
+
+
+def test_the_job_token_is_named_as_what_cant_post(gl, fake_model, capsys):
+    gl.add_mr(7, diff=DIFF)
+    assert ci.main(env_for(gl, fake_model, STRATUM_GITLAB_TOKEN="glcbt-made-up", CI_JOB_TOKEN="glcbt-made-up")) == 1
+    out = capsys.readouterr().out
+    assert "STRATUM_GITLAB_TOKEN holds CI_JOB_TOKEN" in out and "glcbt-made-up" not in out and gl.requests == []
+
+
+def test_a_token_that_can_only_read_fails_the_job(gl, fake_model, capsys):
+    gl.add_mr(7, diff=DIFF)
+    gl.scope = "read_api"
+    assert ci.main(env_for(gl, fake_model)) == 1
+    out = capsys.readouterr()
+    assert "Stratum couldn't finish: the summary couldn't be posted" in out.out and "published" not in out.out
+    assert "GitLab answered 403: insufficient_scope (the token needs the Developer role and the api scope)" in out.out + out.err
+
+
+def test_a_reporters_token_posts_the_review_without_status_and_label(gl, fake_model, capsys):
+    gl.set_policy("triage:\n  enabled: true\n")
+    gl.role = 20
+    gl.add_mr(7, diff=DIFF)
+    fake_model.queue(Response.ok(json_reply([sql_finding()])))
+    assert ci.main(env_for(gl, fake_model)) == 0
+    out = capsys.readouterr()
+    assert (out.out + out.err).count("GitLab answered 403: 403 Forbidden (the token needs the Developer role and the api scope)") == 2
+    assert len(gl.summary_notes(7)) == 1 and gl.posted == [] and gl.mrs[7]["labels"] == []
+    gl.move_head(7, "b" * 40, diff=FIXED)
+    assert ci.main(env_for(gl, fake_model)) == 0
+    [thread] = gl.threads(7)
+    assert thread["notes"][0]["resolved"]  # its own, which a Reporter can resolve
 
 
 def test_a_5xx_on_a_read_is_tried_again(gl, fake_model, monkeypatch):

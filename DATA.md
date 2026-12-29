@@ -183,10 +183,21 @@ repo stays.
   its review threads are resolved, whether it conflicts, and when and why the
   issues it closes were closed, none of which is stored; posting comments,
   labels, the check run and the triage queue issue.
-- **The model endpoint in the policy file.** With `model: local`, the default,
-  that's a server the maintainers run, so code stays with them. With
-  `review.instruction_files` set, it also gets the text of those files, up to
-  4,000 characters in all, with each review prompt. With
+- **The model.** It gets the PR's title, description and diff, the code around a
+  change or a finding, the review's findings, the questions asked with
+  `/stratum ask`, and a few lines on the changed files' history, which can name
+  their owners and who works on them.
+  `review.endpoint` or `review.provider` decides where the model is, unless the
+  Action's `ollama-model` or `model-endpoint` (`STRATUM_MODEL_ENDPOINT`) is set,
+  which wins. The default is Ollama on the same machine, so code stays with the
+  maintainers. With `review.provider`, all this goes to the company named there,
+  under its terms: OpenAI (api.openai.com), Anthropic (api.anthropic.com), Google
+  (generativelanguage.googleapis.com), Mistral (api.mistral.ai), OpenRouter
+  (openrouter.ai, which passes it on to the company that runs the model), Groq
+  (api.groq.com), DeepSeek (api.deepseek.com) or Together AI (api.together.ai).
+  Without a key in `STRATUM_MODEL_API_KEY`, nothing goes there. With
+  `review.instruction_files` set, the model also gets the text of those files,
+  up to 4,000 characters in all, with each review prompt. With
   `review.endpoint: off`, nothing goes to a model.
 - **Package registries** (PyPI, npm, crates.io): only the names of
   dependencies a PR adds, to check how new they are.

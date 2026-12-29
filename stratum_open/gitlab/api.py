@@ -53,6 +53,7 @@ STATES = {"success": "success", "neutral": "success", "failure": "failed"}  # a 
 PENDING = {"created", "waiting_for_resource", "preparing", "pending", "running", "scheduled", "waiting_for_callback"}
 HINT = "Resolve this thread if it's wrong: Stratum won't post it again on this MR."
 FOOTER_COMMANDS = " Comment `/stratum help` for commands."
+REFUSED = {401: " (the token isn't valid, or has expired)", 403: " (the token needs the Developer role and the api scope)"}
 
 
 class GitLabError(GitHubError):
@@ -60,7 +61,7 @@ class GitLabError(GitHubError):
     one (log it, say so in the summary, go on with the next step) applies."""
 
     def __init__(self, status: int, message: str):
-        Exception.__init__(self, f"GitLab answered {status}: {message}")
+        Exception.__init__(self, f"GitLab answered {status}: {message}{REFUSED.get(status, '')}")
         self.status = status
 
 
@@ -224,20 +225,38 @@ class GitLab:
     def _parsed(self, number: int, head: str) -> dict[str, FileDiff]:
         key = (number, head)
         if key not in self._files:
-            text = "".join(_git_diff(item) for item in self._diff_items(number))
+            text = self._diff_text(number)
             self._diffs[key] = text
             self._files[key] = {f.path: f for f in parse_diff(text)}
         return self._files[key]
 
+    def _diff_text(self, number: int) -> str:
+        """The MR's diff as git writes it. GitLab lists an MR's files up to a
+        limit (1,000 files or 50,000 lines, unless its administrator set
+        others), and its count then ends in "+"; /raw_diffs has them all."""
+        mr = self._mrs.get(number) or self.get(self._mr(number))
+        count = str(mr.get("changes_count") or "")
+        if not count.endswith("+"):
+            return "".join(_git_diff(item) for item in self._diff_items(number))
+        response = self._send("GET", f"{self._mr(number)}/raw_diffs")
+        if response.status_code >= 400:
+            raise GitLabError(response.status_code, f"this MR changes more than GitLab lists, and it didn't give the whole diff ({_message(response)})")
+        text = response.content.decode("utf-8", errors="replace")
+        # When GitLab fails while it sends the diff, what it sent is still a 200: nothing, or a part. "1000+" is at least 1,001 files.
+        if text.count("\ndiff --git ") < int(count[:-1]) or not text.endswith("\n"):
+            raise GitLabError(response.status_code, "this MR changes more than GitLab lists, and the whole diff came cut short")
+        return text
+
     def _diff_items(self, number: int) -> list[dict]:
         """The MR's files and their hunks: /diffs, or /changes on a GitLab
-        older than 15.7, which has no /diffs."""
+        older than 15.7, which has no /diffs. The latter leaves out the diffs
+        past the 100th file unless it's asked for the raw ones."""
         try:
             return list(self.paginate(f"{self._mr(number)}/diffs"))
         except GitLabError as exc:
             if exc.status != 404:
                 raise
-        data = self.get(f"{self._mr(number)}/changes") or {}
+        data = self.get(f"{self._mr(number)}/changes", access_raw_diffs="true") or {}
         return [c for c in data.get("changes") or [] if isinstance(c, dict)]
 
     def pull_commits(self, number: int) -> list[dict]:

@@ -134,3 +134,112 @@ def test_any_other_endpoint_still_builds_a_model_with_the_environment_first():
     assert model_from_policy(policy, env={}).endpoint == "http://gpu.example:8000/v1"
     assert model_from_policy(policy, env={"STRATUM_MODEL_ENDPOINT": "http://localhost:11434/v1"}).endpoint == "http://localhost:11434/v1"
     assert model_from_policy(parse_policy(""), env={"STRATUM_MODEL_ENDPOINT": ""}).endpoint == "http://localhost:11434/v1"
+
+
+# ── a hosted model (review.model: hosted) ────────────────────────────────
+
+HOSTED = "review:\n  model: hosted\n  model_name: some/model\n"
+KEY = "k3y-" + "for-the-fake-provider"
+
+
+def hosted(policy, env=None):
+    from stratum_open.model import model_from_policy
+    from stratum_open.policy import parse_policy
+
+    parsed = parse_policy(policy)
+    assert parsed.errors == ()
+    return model_from_policy(parsed, env={"STRATUM_MODEL_API_KEY": KEY} if env is None else env)
+
+
+class Recorder(FakeSession):
+    """Answers every call with one status and text, and records them."""
+
+    def __init__(self, status=200, text="{}"):
+        self.asked, self.response = [], requests.Response()
+        self.response.status_code, self.response._content = status, text.encode()
+
+    def _answer(self, method, url):
+        self.asked.append((method, url))
+        return self.response
+
+
+@pytest.mark.parametrize("provider", ["openai", "anthropic", "gemini", "mistral", "openrouter", "groq", "deepseek", "together"])
+def test_a_provider_is_asked_at_its_own_address_and_never_whether_its_ollama(provider):
+    from stratum_open.policy import PROVIDERS
+
+    company, address = PROVIDERS[provider]
+    model = hosted(HOSTED + f"  provider: {provider}\n")
+    model.session = Recorder(text='{"choices": [{"message": {"content": "Hi."}}]}')
+    assert model.describe().local is False and model.complete("s", "u").text == "Hi."
+    assert model.session.asked == [("GET", f"{address}/models"), ("POST", f"{address}/chat/completions")]
+    assert address.startswith("https://") and model.hosted_by == company
+
+
+def test_the_providers_are_the_ones_the_docs_and_data_md_name():
+    from pathlib import Path
+
+    from stratum_open.policy import PROVIDERS
+
+    root = Path(__file__).parent.parent
+    data, models = " ".join((root / "DATA.md").read_text(encoding="utf-8").split()), (root / "docs" / "models.md").read_text(encoding="utf-8")
+    for name, (company, address) in PROVIDERS.items():
+        host = address.split("/")[2]
+        assert f"{company} ({host}" in data
+        assert f"| `{name}` | {company}" in models and f"| `{host}` |" in models
+
+
+def test_a_provider_without_a_key_is_never_called():
+    model = hosted(HOSTED + "  provider: groq\n", env={"STRATUM_MODEL_API_KEY": " \n"})
+    model.session = Recorder()
+    model.describe()
+    assert model.complete("s", "u").error == "there's no key for Groq, so it wasn't asked; set STRATUM_MODEL_API_KEY (`model-api-key` in the Action)"
+    assert model.session.asked == []
+
+
+@pytest.mark.parametrize("policy", ["", HOSTED + "  provider: groq\n"])
+def test_a_company_the_environment_names_is_said_to_host_the_model(policy):
+    """How docs/github-app.md has an App's operator set up a hosted model, whatever the repo's policy says."""
+    for endpoint, company in (("https://openrouter.ai/api/v1/", "OpenRouter"), ("https://api.deepseek.com/v1", "DeepSeek"), ("https://openrouter.ai.example.com/v1", "")):
+        assert hosted(policy, env={"STRATUM_MODEL_ENDPOINT": endpoint, "STRATUM_MODEL_NAME": "ours"}).hosted_by == company
+
+
+def test_an_error_whose_message_isnt_text_is_still_the_servers():
+    reply = Model("https://api.example.com/v1", "m", session=Recorder(text='{"error": {"message": {"detail": "Overloaded"}}}')).complete("s", "u")
+    assert reply.error == "the model server reported an error: {'detail': 'Overloaded'}"
+
+
+def test_the_environments_server_isnt_said_to_be_the_policys():
+    for where in ("  provider: groq\n", "  endpoint: https://api.example.com/v1\n"):
+        model = hosted(HOSTED + where, env={"STRATUM_MODEL_ENDPOINT": "http://gpu.example:8000/v1", "STRATUM_MODEL_NAME": "ours"})
+        assert (model.endpoint, model.name, model.hosted_by) == ("http://gpu.example:8000/v1", "ours", "")
+
+
+@pytest.mark.parametrize("policy, by", [
+    (HOSTED + "  endpoint: https://bob:s3cretpass@api.example.com/v1?key=abc\n", "api.example.com"),
+    (HOSTED + "  endpoint: http://[::1/v1\n", ""),
+    ("review:\n  endpoint: https://api.example.com/v1\n", ""),  # `local`, the default: the maintainers' own server
+])
+def test_another_hosted_endpoint_is_named_by_its_host(policy, by):
+    assert hosted(policy).hosted_by == by
+
+
+def test_mistral_reports_its_context_as_max_context_length():
+    model = Model("https://api.mistral.ai/v1", "codestral-latest", api_key=KEY, provider="Mistral", session=FakeSession({
+        ("GET", "https://api.mistral.ai/v1/models"): {"data": [{"id": "codestral-latest", "max_context_length": 256000}]}}))
+    assert model.describe().context == 256000
+
+
+@pytest.mark.parametrize("key, status, text, error", [
+    (KEY, 401, f"Incorrect API key provided: {KEY}", "it doesn't accept the key; check STRATUM_MODEL_API_KEY (`model-api-key` in the Action)"),
+    (None, 401, "Missing bearer token", "it needs a key; set STRATUM_MODEL_API_KEY (`model-api-key` in the Action): Missing bearer token"),
+    (None, 403, "Origin not allowed", "Origin not allowed"),  # with no key sent, not about one
+    (KEY, 402, "Add credits", "the account has no credit left, or a problem with its billing: Add credits"),
+    (KEY, 403, "Not in your region", "it doesn't allow this for the key, its account or what was sent: Not in your region"),
+    (KEY, 404, f"Nothing for {KEY} here", "Nothing for [redacted] here"),
+    (KEY, 404, "Nothing for k3y-*****************ider here", "Nothing for [redacted] here"),
+    (KEY, 404, "x" * 150 + f" {KEY}", "x" * 150 + " [redacted"),  # cleaned before it's cut to 160
+    ("none", 404, "none of the models", "none of the models"),  # a stand-in for a server that wants no key
+])
+def test_a_refusal_says_what_its_status_means_and_never_shows_the_key(key, status, text, error):
+    reply = Model("https://api.example.com/v1", "m", api_key=key, session=Recorder(status, text)).complete("s", "u")
+    assert reply.error == f"the model server answered {status}: {error}"

@@ -7,10 +7,10 @@ Your rules go in the [policy file](policy.md). This page is about the rest: the 
 | Input | Default | What it does |
 | --- | --- | --- |
 | `github-token` | The job's token | Reads the PR and posts the review |
-| `ollama-model` | None | Run this model with Ollama on the runner. It wins over an endpoint, but not over `off` |
+| `ollama-model` | None | Run this model with Ollama on the runner. It wins over an endpoint and `review.provider`, but not over `off` |
 | `model-endpoint` | None | A server to use instead of the policy file's, or `off` *(after 0.3.0)* |
 | `model-name` | None | The model to ask for there |
-| `model-api-key` | None | The key for it. Pass it from a secret |
+| `model-api-key` | None | The key for it, or for [the policy's hosted model](models.md#a-hosted-model). Pass it from a secret |
 | `head-checkout` | None | A checkout of the PR, for the [checks that build it](build-checks.md) *(after 0.3.0)* |
 | `triage-queue` | `true` | Whether this job rebuilds the queue issue on scheduled and manual runs *(after 0.3.0)* |
 | `sarif` | None | Where to write the findings as [SARIF](code-scanning.md) *(after 0.3.0)* |
@@ -25,7 +25,7 @@ These work the same for the command line, the App and GitLab. The Action sets th
 | --- | --- |
 | `STRATUM_MODEL_ENDPOINT` | The model's server. Wins over the policy file, except that a policy's `off` always holds |
 | `STRATUM_MODEL_NAME` | The model to ask for. Wins over the policy file |
-| `STRATUM_MODEL_API_KEY` | The key, if the server needs one |
+| `STRATUM_MODEL_API_KEY` | The key, if the server needs one. A `review.provider` always does |
 
 `STRATUM_CONTEXT_TOKENS` sets the context window in the Action and GitLab CI. The policy file's `review.context_tokens` wins over it.
 

@@ -33,7 +33,7 @@ from stratum_open.findings import (
     severity_rank,
 )
 from stratum_open.github.api import API, GitHubError
-from stratum_open.model import model_from_policy, with_env_off
+from stratum_open.model import model_from_policy, named, with_env_off
 from stratum_open.policy import POLICY_PATH, Policy, parse_policy
 from stratum_open.profiles import model_settings_line
 from stratum_open.track_record import (
@@ -231,6 +231,8 @@ def _review_local(args, base: str) -> int:
         return 0
     result, files, _, model = local
     if model is not None:
+        if getattr(model, "hosted_by", ""):
+            print(f"Model: {named(model.name, model.hosted_by)}.", file=sys.stderr)
         print(f"Profile: {result.profile} ({result.profile_why}).", file=sys.stderr)
         if result.model_settings:
             print(model_settings_line(model.name, result.model_settings), file=sys.stderr)

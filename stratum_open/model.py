@@ -19,12 +19,15 @@ from urllib.parse import urlparse
 import requests
 import yaml
 
-from stratum_open.policy import Policy, endpoint_off
-from stratum_open.util import redact, retry_after
+from stratum_open.policy import PROVIDERS, Policy, endpoint_off
+from stratum_open.util import REDACTED, redact, retry_after
 
 RETRY_STATUSES = {408, 429, 500, 502, 503, 504}
 # A server refusing the request itself (too big for its context, say): sending the same input again gets the same.
 REFUSED_STATUSES = {400, 413, 422}
+NO_KEY = "there's no key"  # how the error of a call that was never made starts
+THE_KEY = "STRATUM_MODEL_API_KEY (`model-api-key` in the Action)"
+_STARRED = re.compile(r"(?<!\S)\S*?\*{3,}\S*")  # a key with its middle starred out, which still shows how it starts and ends
 _FENCE_ANYWHERE = re.compile(r"```[a-zA-Z]*[ \t]*\n(?:(.*?)\n[ \t]*```|.*)", re.DOTALL)  # no group: a fence that never closes
 _TRAILING_COMMA = re.compile(r",\s*([}\]])")
 # An escape of JSON's (the group), or else a backslash the model left as it is in the regex or Windows path it quotes. `\b` and
@@ -73,6 +76,8 @@ class Model:
         retries: int = 2,
         session: requests.Session | None = None,
         reasoning: str = "default",
+        provider: str = "",
+        hosted_by: str = "",
     ):
         self.endpoint = endpoint.rstrip("/")
         self.name = name
@@ -82,10 +87,15 @@ class Model:
         self.retries = retries
         self.reasoning = reasoning  # default | low | off, for models that think before they answer
         self.session = session or requests.Session()
-        self._ollama: str | None | bool = False  # False = not checked yet
+        self.hosted_by = provider or hosted_by  # who runs the server, when the maintainers don't
+        # A provider is a company of policy.PROVIDERS: its API isn't Ollama's, and it's never called without a key.
+        self._no_key = bool(provider) and not api_key
+        self._ollama: str | None | bool = None if provider else False  # False = not checked yet
         self._info = None  # what describe() learned; a model doesn't change during a run
 
     def complete(self, system: str, user: str, *, max_tokens: int = 2048, json_mode: bool = True) -> Reply:
+        if self._no_key:
+            return Reply("", self.name, 0, error=f"{NO_KEY} for {self.hosted_by}, so it wasn't asked; set {THE_KEY}")
         started = time.monotonic()
         try:
             base = self._ollama_base()
@@ -97,8 +107,7 @@ class Model:
             reply = Reply("", self.name, 0, error=f"couldn't reach the model at {_shown(self.endpoint)}: {type(exc).__name__}",
                           repeats=isinstance(exc, requests.ReadTimeout))  # it took the request: not an outage
         except ModelError as exc:
-            # A server's error text can quote the request back, API key included; it ends up in a PR comment.
-            reply = Reply("", self.name, 0, error=redact(str(exc)), repeats=exc.status in REFUSED_STATUSES)
+            reply = Reply("", self.name, 0, error=str(exc), repeats=exc.status in REFUSED_STATUSES)
         reply.seconds = time.monotonic() - started
         return reply
 
@@ -111,17 +120,17 @@ class Model:
             return self._info
         billions = context = None
         base = self._ollama_base()
-        local = base is not None or (urlparse(self.endpoint).hostname or "") in LOCAL_HOSTS
+        local = base is not None or _host(self.endpoint) in LOCAL_HOSTS
         try:
             if base:
                 data = self.session.post(f"{base}/api/show", json={"model": self.name}, timeout=10).json()
                 billions = _billions((data.get("details") or {}).get("parameter_size"))
                 context = next((int(v) for k, v in (data.get("model_info") or {}).items()
                                 if k.endswith(".context_length") and isinstance(v, (int, float))), None)
-            else:
+            elif not self._no_key:
                 data = self.session.get(f"{self.endpoint}/models", headers=self._auth(), timeout=10).json()
                 entry = next((m for m in data.get("data", []) if isinstance(m, dict) and m.get("id") == self.name), {})
-                found = entry.get("context_length") or entry.get("context_window") or (entry.get("top_provider") or {}).get("context_length") or entry.get("max_model_len")
+                found = entry.get("context_length") or entry.get("context_window") or (entry.get("top_provider") or {}).get("context_length") or entry.get("max_model_len") or entry.get("max_context_length")
                 context = int(found) if isinstance(found, (int, float)) else None
         except (requests.RequestException, ValueError, TypeError, AttributeError):
             pass
@@ -216,26 +225,46 @@ class Model:
         isn't a JSON object (an HTML error page with a 200, an empty body,
         `null`, a list) is a ModelError, never a traceback."""
         headers = {"Content-Type": "application/json", **self._auth()}
+        server = self.hosted_by or "the model server"
         for attempt in range(self.retries + 1):
             response = self.session.post(url, json=body, headers=headers, timeout=self.timeout)
             if response.status_code in RETRY_STATUSES and attempt < self.retries:
                 time.sleep(min(30.0, retry_after(response.headers.get("Retry-After"), 2 * 3**attempt)))
                 continue
             if not response.ok:
-                raise ModelError(f"the model server answered {response.status_code}: {_excerpt(response.text)}", response.status_code)
+                raise ModelError(f"{server} answered {response.status_code}: {self._refusal(response)}", response.status_code)
             if not response.content.strip():
-                raise ModelError("the model server sent an empty reply", response.status_code)
+                raise ModelError(f"{server} sent an empty reply", response.status_code)
             try:
                 data = response.json()
             except ValueError:
-                raise ModelError(f"the model server sent something that isn't JSON: {_excerpt(response.text)}", response.status_code) from None
+                raise ModelError(f"{server} sent something that isn't JSON: {self._excerpt(response.text)}", response.status_code) from None
             if not isinstance(data, dict):
-                raise ModelError(f"the model server sent JSON that isn't an object: {_excerpt(response.text)}", response.status_code)
+                raise ModelError(f"{server} sent JSON that isn't an object: {self._excerpt(response.text)}", response.status_code)
             if isinstance(data.get("error"), (str, dict)) and not data.get("choices") and not data.get("message"):
                 error = data["error"]
-                raise ModelError(f"the model server reported an error: {_excerpt(error if isinstance(error, str) else error.get('message') or json.dumps(error))}", response.status_code)
+                raise ModelError(f"{server} reported an error: {self._excerpt(error if isinstance(error, str) else str(error.get('message') or json.dumps(error)))}", response.status_code)
             return data
         raise ModelError("the model server kept failing", 0)  # pragma: no cover
+
+    def _refusal(self, response: requests.Response) -> str:
+        """Why the server refused a call: what a status about the key or the account means, then its own words."""
+        said = self._excerpt(response.text)
+        if not self.api_key:
+            return f"it needs a key; set {THE_KEY}: {said}" if response.status_code == 401 else said
+        if response.status_code == 401:  # not its words, which often quote the key, or part of it
+            return f"it doesn't accept the key; check {THE_KEY}"
+        # A 403 isn't always about the key: OpenRouter's is also for a prompt its moderation flags.
+        return {402: "the account has no credit left, or a problem with its billing: ",
+                403: "it doesn't allow this for the key, its account or what was sent: "}.get(response.status_code, "") + said
+
+    def _excerpt(self, text: str, limit: int = 160) -> str:
+        """The start of a server's error text, which ends up in a PR comment and can quote the request back, API key
+        included. Cleaned before it's cut: what's left of a key at the cut no longer looks like one."""
+        text = " ".join((text or "").split())
+        if self.api_key and len(self.api_key) >= 8:  # not a stand-in such as `none`, which can be part of a word
+            text = text.replace(self.api_key, REDACTED)
+        return _STARRED.sub(REDACTED, redact(text))[:limit]
 
 
 class ModelError(Exception):
@@ -263,8 +292,16 @@ def _seconds(nanoseconds: Any) -> float | None:
     return None if count is None else round(count / 1e9, 3)
 
 
-def _excerpt(text: str, limit: int = 160) -> str:
-    return " ".join((text or "").split())[:limit]
+def named(name: str, hosted_by: str = "") -> str:
+    """The model as every text that names it does, with who hosts it when the maintainers don't."""
+    return f"`{name}`" + (f", hosted by {hosted_by}" if hosted_by else "")
+
+
+def _host(endpoint: str) -> str:
+    try:
+        return urlparse(endpoint).hostname or ""
+    except ValueError:  # an unclosed [IPv6 address
+        return ""
 
 
 def _shown(endpoint: str) -> str:
@@ -297,9 +334,11 @@ def with_env_off(policy: Policy, env: Mapping[str, str] = os.environ) -> Policy:
 
 
 def model_from_policy(policy: Policy, env: Mapping[str, str] = os.environ) -> Model | None:
-    """The policy names the model; the environment can point at a different
-    server (the Action's own Ollama, or a GPU box) and carries the API key,
-    which never goes in the policy file. A model whose family needs its own
+    """The policy names the model and its server or `review.provider`; the
+    environment can point at a different server (the Action's own Ollama, or a
+    GPU box), which is then said to be hosted only by a company whose address
+    it is, never by the policy's, and carries the API key, which never goes in
+    the policy file. A model whose family needs its own
     reasoning level (gpt-oss) gets it here too, for the commands that call it
     without a review. None when the endpoint is `off`: every caller then runs
     the checks only, as `review --no-model` does."""
@@ -307,11 +346,16 @@ def model_from_policy(policy: Policy, env: Mapping[str, str] = os.environ) -> Mo
 
     if model_off(policy, env):
         return None
-    endpoint = env.get("STRATUM_MODEL_ENDPOINT") or policy.review.endpoint
+    endpoint, provider, hosted_by = env.get("STRATUM_MODEL_ENDPOINT") or "", "", ""
+    if endpoint:
+        hosted_by = next((company for company, address in PROVIDERS.values() if _host(address) == _host(endpoint)), "")
+    else:
+        provider, endpoint = PROVIDERS[policy.review.provider] if policy.review.provider else ("", policy.review.endpoint)
+        hosted_by = _host(endpoint) if policy.review.model == "hosted" else ""
     name = env.get("STRATUM_MODEL_NAME") or policy.model_name
-    api_key = env.get("STRATUM_MODEL_API_KEY") or None
+    api_key = (env.get("STRATUM_MODEL_API_KEY") or "").strip() or None  # a secret is often saved with a line break after it
     return Model(endpoint, name, api_key=api_key, context_tokens=policy.review.context_tokens,
-                 reasoning=for_model(policy, name)[0].review.reasoning)
+                 reasoning=for_model(policy, name)[0].review.reasoning, provider=provider, hosted_by=hosted_by)
 
 
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "0.0.0.0", "host.docker.internal"}

@@ -27,11 +27,23 @@ DEFAULT_IGNORED = (
 
 
 REVIEW_EVENTS = ("opened", "synchronize", "reopened", "ready_for_review")
+# `review.provider`: companies whose own docs describe an OpenAI-compatible chat API, with that API's address.
+# docs/models.md links the docs, and DATA.md names each one as a place the diff can go.
+PROVIDERS = {
+    "openai": ("OpenAI", "https://api.openai.com/v1"),
+    "anthropic": ("Anthropic", "https://api.anthropic.com/v1"),
+    "gemini": ("Google", "https://generativelanguage.googleapis.com/v1beta/openai"),
+    "mistral": ("Mistral", "https://api.mistral.ai/v1"),
+    "openrouter": ("OpenRouter", "https://openrouter.ai/api/v1"),
+    "groq": ("Groq", "https://api.groq.com/openai/v1"),
+    "deepseek": ("DeepSeek", "https://api.deepseek.com"),
+    "together": ("Together AI", "https://api.together.ai/v1"),
+}
 
 
 @dataclass(frozen=True)
 class Review:
-    model: str = "local"  # local | hosted
+    model: str = "local"  # local | hosted: by a company, which the summary then names
     endpoint: str = "http://localhost:11434/v1"  # any OpenAI-compatible server; this is Ollama's. `off`: the checks only
     model_name: str = ""  # empty = DEFAULT_MODEL
     profile: str = "auto"  # auto | small | large: how much the review asks of the model
@@ -69,6 +81,7 @@ class Review:
     learn_from_history: bool = False  # leave out findings like ones maintainers rejected (👎, `/stratum ignore`) on recent PRs
     learn_lookback: int = 100  # how many of the repo's latest comments of each kind that reads (one API call per 100)
     early_checks: bool = False  # the Action posts the checks' findings before starting the model, then completes that comment
+    provider: str = ""  # with `hosted`, one of PROVIDERS, in place of its endpoint
 
 
 @dataclass(frozen=True)
@@ -219,6 +232,7 @@ def matches_any(path: str, patterns: tuple[str, ...]) -> bool:
 _WHO = ("anyone", "author", "write")
 _CHOICES = {
     ("review", "model"): ("local", "hosted"),
+    ("review", "provider"): tuple(PROVIDERS),
     ("review", "min_severity"): ("low", "medium", "high", "critical"),
     ("review", "profile"): ("auto", "small", "large"),
     ("review", "diff_format"): ("interleaved", "split"),
@@ -293,6 +307,14 @@ def parse_policy(text: str | None) -> Policy:
                       "such as docs/review.md." for path in policy.review.instruction_files if not plain_path(path))
         if policy.review.warn_at > policy.review.fail_at:
             errors.append("review.warn_at must not be above review.fail_at.")
+        if policy.review.provider and not endpoint_off(policy.review.endpoint):
+            company = PROVIDERS[policy.review.provider][0]
+            if policy.review.model != "hosted":
+                errors.append(f"review.provider sends the PR's code to {company}, so it needs review.model: hosted beside it.")
+            if "review.endpoint" in explicit:
+                errors.append("review.provider and review.endpoint both say where the model is; keep only one.")
+            if not policy.review.model_name:
+                errors.append(f"review.provider needs review.model_name, the name of one of {company}'s models; the default, {DEFAULT_MODEL}, is Ollama's.")
     if errors:
         return _unusable(*errors, warnings=warnings, off=off)
     endpoint = policy.review.endpoint
@@ -302,6 +324,9 @@ def parse_policy(text: str | None) -> Policy:
         # the Action's model-endpoint, the environment's server gets the code.
         warnings.append(f"review.endpoint {endpoint!r} is neither a URL nor off; "
                         "to run the checks without a model, set it to off.")
+    if policy.review.model == "hosted" and not policy.review.provider and "review.endpoint" not in explicit:
+        # Not an error either: the environment may name the server.
+        warnings.append("review.model: hosted doesn't say who hosts the model; name them with review.provider or review.endpoint.")
     return replace(policy, source="file", warnings=tuple(warnings), explicit=frozenset(explicit))
 
 
@@ -461,7 +486,7 @@ def _check(path: tuple[str, ...], value: Any, default: Any, warnings: list[str],
     elif isinstance(default, str):
         if isinstance(value, str):
             choices = _CHOICES.get(path)
-            if choices and value not in choices:
+            if choices and value not in choices and value != default:
                 errors.append(f"{name} must be one of: {', '.join(choices)}.")
             else:
                 return value

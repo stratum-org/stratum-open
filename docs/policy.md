@@ -27,7 +27,8 @@ Keys marked † came after 0.3.0, which warns about them and ignores them.
 | --- | --- | --- |
 | `review.endpoint` | `http://localhost:11434/v1` | The model's server, or `off` for no model (`off` came after 0.3.0) |
 | `review.model_name` | `""` | The model to ask for. Empty means `qwen2.5-coder:7b` |
-| `review.model` | `local` | `local` or `hosted`. A note for people reading the file: Stratum doesn't act on it. Only `endpoint` decides where code goes |
+| `review.model` | `local` | `local` or `hosted`. With `hosted`, the summary says who runs the model. `provider` or `endpoint` decides where the code goes. 0.3.0 doesn't act on this key |
+| `review.provider` † | `""` | With `model: hosted`, [the company that runs the model](models.md#a-hosted-model), in place of `endpoint`: `openai`, `anthropic`, `gemini`, `mistral`, `openrouter`, `groq`, `deepseek` or `together`. Set `model_name` too |
 | `review.profile` | `auto` | `auto`, `small` or `large`: how much to ask of the model |
 | `review.context_tokens` | `16384` | *profile.* The model's context window. A bigger diff is split to fit. At least 2048 |
 | `review.reasoning` | `default` | `default`, `low` or `off`: how long a model that thinks first may think. `gpt-oss` gets `low` |

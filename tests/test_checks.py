@@ -985,6 +985,9 @@ def test_a_sql_tag_from_a_driver_is_trusted():
     ("Db.kt", 'client.sql("SELECT * FROM users WHERE id = $1 AND name = \\$name")'),
     ("Db.java", 'client.sql("SELECT * FROM users WHERE id = $id")'),
     ("db.go", 'db.Query("SELECT * FROM users WHERE id = $1", id)'),
+    # A number can't hold a quote.
+    ("db.go", 'db.Query(fmt.Sprintf("SELECT id FROM users LIMIT %d OFFSET %d", limit, offset))'),
+    ("Db.java", 'db.query(String.format("SELECT id FROM users LIMIT %d", limit));'),
     # The value goes into the text around the query, not into it.
     ("db.py", """print(f"{cur.execute('SELECT * FROM users WHERE id = 1')}")"""),
     ("db.ts", "log(`${await db.query(`SELECT * FROM users WHERE id = 1`)}`)"),

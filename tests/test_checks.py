@@ -119,6 +119,8 @@ def test_secrets_are_critical(line):
     ("application.yml", 'password: "file:9f8e7d6c5b4a3210"'),
     ("a.ts", "const password = local ? 'password' : '9f8e7d6c5b4a3210';"),
     ("docker-compose.yml", 'internal_password: "THE_INTERNAL_SERVICE_PASSWORD"'),
+    ("a.vue", '<user-form password="9f8e7d6c5b4a3210" />'),
+    ("a.vue", "login({ user, password: '9f8e7d6c5b4a3210' })"),
     ("a.py", 'JWT_SECRET_KEY = "THIS_IS_A_JWT_SECRET_KEY"'),
     ("a.ts", "const jwtSecretKey = 'THIS_IS_A_JWT_SECRET_KEY';"),
     ("a.ts", "const password = 'CORRECT_HORSE_BATTERY_STAPLE';"),
@@ -144,6 +146,11 @@ def test_a_secret_is_found_in_each_languages_own_declaration(path, line):
     ("app/Http/Requests/LoginRequest.php", "'password' => 'sometimes|nullable|confirmed',"),
     ("app/Http/Requests/LoginRequest.php", "'password' => 'required_with:email|string|min:6|max:100',"),
     ("app/Http/Requests/LoginRequest.php", "'api_token' => 'nullable|exists:users',"),
+    # What Vue and Angular give an attribute is code.
+    ("a.vue", '<user-form :password="registrationForm.password" />'),
+    ("a.vue", ':has-stored-client-secret="savedOAuthSettings.hasClientSecret"'),
+    ("a.vue", '<user-form v-model:token="session.tokens[0]" />'),
+    ("a.component.html", '<user-form [password]="registerForm.value.password"></user-form>'),
     # One of two names.
     ("a.tsx", "<code>{secretKey ? 'SUPABASE_SECRET_KEY' : 'SUPABASE_SERVICE_ROLE_KEY'}</code>"),
     # The name of the environment variable it's in.

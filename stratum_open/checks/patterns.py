@@ -315,6 +315,8 @@ def _secrets(path: str, number: int, text: str, lines: dict[int, str], test: boo
             # Of `on ? 'ONE_TOKEN' : 'OTHER_TOKEN'` the second is a name too.
             if text.endswith(("? '", '? "'), 0, match.start("name")) and re.fullmatch("[A-Z_]+", match.group("value")):
                 continue
+            if ext in (".vue", ".html") and text[match.start("name") - 1] in ":[":  # `:password="form.password"` is given code
+                continue
             if ext in SQL_HOSTS and _names_itself(match.group("name"), match.group("value")):
                 continue
             if _real_value(match.group("value")) and _fixed(match.group("value"), match.group("q"), path):

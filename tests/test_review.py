@@ -95,6 +95,15 @@ def test_reindent_restores_indentation_only_where_the_block_carries_on():
     assert _reindent("print(result)", file, 7, 7) == "print(result)"
 
 
+@pytest.mark.parametrize("line, written, offered", [
+    ("    b = 1", "```python\n    b = 2\n    c = 3\n```", "    b = 2\n    c = 3"),
+    ("    b = 1", "```\n\n```\n", None),
+    ("```sh", "```bash\n$ make\n```", "```bash\n$ make\n```"),  # it's what this file is written in
+])
+def test_the_fences_around_a_replacement_arent_a_part_of_it(line, written, offered):
+    assert one_finding(["first", line, "last"], 2, code=line, replacement=written).replacement == offered
+
+
 def test_without_a_quote_a_replacement_is_never_offered():
     data = json.loads(answer())
     del data["findings"][0]["code"]

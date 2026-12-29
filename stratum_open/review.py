@@ -709,6 +709,10 @@ def _worse(answer: str, current: str) -> bool:
     return order[answer] > order.get(current, 0)
 
 
+# A replacement written as a code block. In a suggestion its fences would be part of the code.
+_FENCED = re.compile(r"\A\s*```[^\n`]*\n(.*)\n[ \t]*```\s*\Z", re.DOTALL)
+
+
 def _to_finding(raw: dict[str, Any], file: FileDiff) -> Finding | None:
     # A path or a detail is written after it on one line, and a backtick left open here would open the code there.
     # Its own line breaks go, or what follows them would read as a part of the summary that no model wrote.
@@ -731,6 +735,8 @@ def _to_finding(raw: dict[str, Any], file: FileDiff) -> Finding | None:
         else:
             start = end = None
     replacement = raw.get("replacement")
+    if isinstance(replacement, str) and "```" not in code:
+        replacement = _FENCED.sub(r"\1", replacement)
     replacement = replacement if isinstance(replacement, str) and replacement.strip() else None
     if replacement is not None and quoted:  # code that's on more lines than it came in was escaped twice
         replacement = _once(replacement, file.snippet(start, end), sure="\n" not in code and end > start)

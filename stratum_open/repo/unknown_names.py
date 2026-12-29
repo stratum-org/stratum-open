@@ -88,6 +88,7 @@ import importlib.util
 import os
 import re
 import sys
+import warnings
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
@@ -206,7 +207,9 @@ class _Module:
 
 def _parse(text: str) -> ast.Module | None:
     try:
-        return ast.parse(text.removeprefix("\ufeff"))
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")  # an invalid escape like "\d" is a SyntaxWarning
+            return ast.parse(text.removeprefix("\ufeff"))
     except (SyntaxError, ValueError, RecursionError, MemoryError):  # the last two: a huge generated expression
         return None
 

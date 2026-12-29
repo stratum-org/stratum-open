@@ -62,6 +62,12 @@ def test_importing_a_name_the_module_does_not_define_is_a_high_finding(tmp_path)
     assert finding.suggestion == "Use `normalise_path`."
 
 
+def test_a_file_that_python_warns_about_puts_nothing_in_the_log(tmp_path, recwarn):
+    utils = CHECKOUT["app/utils.py"] + '\nDIGIT = "\\d"\n'
+    assert len(found(tmp_path, {**CHECKOUT, "app/utils.py": utils}, views("from app.utils import normalize_path"))) == 1
+    assert not recwarn.list
+
+
 def test_a_folders_name_stays_in_its_code_span(tmp_path):
     folder = "x` @acme `y"
     added = change(f"{folder}/app/views.py", " import os", "+from app.utils import normalize_path")

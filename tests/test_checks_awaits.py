@@ -32,6 +32,11 @@ async def fetch_both(client):
 """) == [(5, "`client.get()` isn't awaited")]
 
 
+def test_a_file_that_python_warns_about_puts_nothing_in_the_log(recwarn):
+    assert flagged('import re\n\nasync def load():\n    return re.compile("\\d")\n') == []
+    assert not recwarn.list
+
+
 def test_awaited_handed_on_or_collected_calls_are_fine():
     assert flagged("""
 import asyncio

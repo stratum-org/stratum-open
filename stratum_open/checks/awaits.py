@@ -37,6 +37,7 @@ import ast
 import io
 import re
 import tokenize
+import warnings
 from bisect import bisect_left
 from collections.abc import Iterator
 from functools import partial
@@ -104,7 +105,9 @@ def touches_async(file: FileDiff) -> bool:
 
 def _parse(text: str) -> ast.Module | None:
     try:
-        return ast.parse(text)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")  # an invalid escape like "\d" is a SyntaxWarning
+            return ast.parse(text)
     except (SyntaxError, ValueError, RecursionError, MemoryError):  # the last two: a huge generated expression
         return None
 

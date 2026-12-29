@@ -23,7 +23,14 @@ from stratum_open.github import publish
 from stratum_open.github.api import WRITE, GitHubError
 from stratum_open.model import Reply, named
 from stratum_open.policy import Commands, endpoint_off
-from stratum_open.review import call_model, cut, described, parse, parse_with_rest, plain  # noqa: F401  (parse: re-exported) It lives next to demention(), which keeps model text from matching it
+from stratum_open.review import (  # noqa: F401  (parse: re-exported) It lives next to demention(), which keeps model text from matching it
+    call_model,
+    cut,
+    described,
+    parse,
+    parse_with_rest,
+    plain,
+)
 from stratum_open.runner import Context, excluded, from_fork, record_for, review_pull
 from stratum_open.util import AI_MARK, redact
 

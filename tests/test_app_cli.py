@@ -874,6 +874,17 @@ def test_data_commands(tmp_path, capsys):
         cli.main(["data", "delete", "--db", str(tmp_path / "missing.db"), "--feedback"])
 
 
+@pytest.mark.parametrize("args", [["delete", "--feedback"], ["purge", "--days", "1"]])
+def test_data_with_an_empty_repo_deletes_nothing(tmp_path, args):
+    """`--repo "$REPO"` with REPO unset isn't a request to delete every repo's votes."""
+    db = str(tmp_path / "s.db")
+    storage = SQLiteStorage(db)
+    storage.record_vote("acme/widget", "model:t", "f" * 12, 1, "mona", -1)
+    with pytest.raises(SystemExit, match="--repo is empty"):
+        cli.main(["data", *args, "--db", db, "--repo", ""])
+    assert storage.rule_votes("acme/widget") == {"model:t": (0, 1)}
+
+
 def test_data_on_a_file_that_isnt_a_database_or_is_newer(tmp_path):
     junk = tmp_path / "junk.db"
     junk.write_text("not a database " * 100)

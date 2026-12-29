@@ -652,6 +652,8 @@ def _days(value: str) -> int:
 def _data(args) -> int:
     from stratum_open.storage import SQLiteStorage
 
+    if args.repo is not None and not args.repo.strip():  # an unset variable in a script; without a repo, `delete --feedback` is for all of them
+        sys.exit("--repo is empty: name the repo as owner/name, or leave it out.")
     if not Path(args.db).exists():
         sys.exit(f"No database at {args.db}. Only the GitHub App stores data; the Action and the CLI keep nothing.")
     try:

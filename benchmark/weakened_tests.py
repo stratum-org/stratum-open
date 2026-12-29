@@ -46,7 +46,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import yaml  # noqa: E402
 
 import planted  # noqa: E402
-from bench import _fetch, _write  # noqa: E402
+from bench import _fetch, _write, available  # noqa: E402
 from stratum_open.checks import run_checks, tests_weakened  # noqa: E402
 from stratum_open.checks.common import extension, is_test_path  # noqa: E402
 from stratum_open.diff import FileDiff, parse_diff  # noqa: E402
@@ -103,7 +103,7 @@ def _run(args) -> int:
         print(f"{case['id']}: {('FLAGGED' if caught else 'left alone') if control else ('caught' if caught else 'MISSED')}", flush=True)
     seen: set[str] = set()
     for name in args.lists:
-        prs = json.loads((HERE / "planted" / f"{name}.json").read_text(encoding="utf-8"))
+        prs = available(json.loads((HERE / "planted" / f"{name}.json").read_text(encoding="utf-8")))
         stats = {"list": name} | {key: 0 for key in COUNTS}
         for item in prs:
             case = f"{item['repo']}#{item['pr']}"

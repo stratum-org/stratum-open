@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import planted  # noqa: E402
-from bench import _fetch  # noqa: E402
+from bench import _fetch, available  # noqa: E402
 from stratum_open.checks import awaits  # noqa: E402
 from stratum_open.diff import parse_diff  # noqa: E402
 
@@ -37,7 +37,7 @@ def main() -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     benchmark = {(b["repo"], int(b["pr"])) for b in json.loads((HERE / "planted/bugs.json").read_text(encoding="utf-8"))}
-    prs = json.loads((HERE / "planted/clean.json").read_text(encoding="utf-8"))
+    prs = available(json.loads((HERE / "planted/clean.json").read_text(encoding="utf-8")))
     cases, alarms = [], []
     for item in prs:
         repo, number = item["repo"], int(item["pr"])

@@ -45,8 +45,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import requests  # noqa: E402
 import yaml  # noqa: E402
 
-from bench import CACHE, _fetch, _write  # noqa: E402
-from planted import FINDING_COLUMNS, REVIEW_COLUMNS, available, near, original, plant  # noqa: E402
+from bench import CACHE, _fetch, _write, available  # noqa: E402
+from planted import FINDING_COLUMNS, REVIEW_COLUMNS, near, original, plant  # noqa: E402
 from stratum_open.diff import parse_diff  # noqa: E402
 from stratum_open.review import _match_path  # noqa: E402
 

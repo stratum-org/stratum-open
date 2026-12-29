@@ -28,7 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import planted  # noqa: E402
-from bench import _fetch, _write  # noqa: E402
+from bench import _fetch, _write, available  # noqa: E402
 from stratum_open.checks import ruff  # noqa: E402
 from stratum_open.diff import FileDiff, Hunk, Line, parse_diff  # noqa: E402
 
@@ -48,7 +48,7 @@ def main() -> int:
     rules = [*ruff.RULES, *[code for code in args.also.split(",") if code and code not in ruff.RULES]]
     rows: dict[tuple[str, str, str, str], dict] = {}
     seen: dict[tuple[str, str], int] = {}
-    for item in json.loads((HERE / "planted/clean.json").read_text(encoding="utf-8")):
+    for item in available(json.loads((HERE / "planted/clean.json").read_text(encoding="utf-8"))):
         repo, number = item["repo"], int(item["pr"])
         _, text = _fetch(repo, number)
         files = parse_diff(text)

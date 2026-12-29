@@ -653,6 +653,8 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         renamed = {f.old_path: f.path for f in files if f.old_path}
         for thread in threads:  # checks run on every push, so a check's finding that's gone is fixed
             marker = publish.thread_marker(thread, ctx.bot)
+            if marker and not marker[1].startswith("model:") and (marker[0] in state.ignored or marker[1] in state.ignored_rules):
+                gone.setdefault(marker[0], "Ignored on this PR.")  # whether or not its check ran this time
             if (marker and marker[1] in LOOKUP_RULES and marker[0] not in saved_before
                     and any(f"{in_code(name)} " in thread["comments"][0]["body"] for name in engine.unanswered)):
                 continue  # it wasn't there to be repeated (an older release's state, or a full one), so nothing says it's fixed

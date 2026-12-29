@@ -338,10 +338,10 @@ def _token_kind(text: str, in_test: bool = False) -> str | None:
 
 
 def _counts_up(token: str) -> bool:
-    """Whether most of a token is letters or digits in order (`ghp_abcdefghi...`). A provider's random ones aren't, so it
-    was typed for the test that it's in."""
+    """Whether most of a token is letters or digits in order, four or more at a time (`ghp_1234567890abcdef...`). A provider's
+    random ones aren't, so it was typed for the test that it's in."""
     runs = [len(list(run)) for _, run in itertools.groupby(enumerate(token), lambda at: ord(at[1]) - at[0])]
-    return sum(run for run in runs if run >= 9) * 2 > len(token)
+    return sum(run for run in runs if run >= 4) * 2 > len(token)
 
 
 def _private_key(number: int, text: str, lines: dict[int, str]) -> str | None:

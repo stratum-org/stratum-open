@@ -2217,7 +2217,8 @@ def test_a_path_that_only_looks_like_a_test_is_read_in_full(path):
     assert secrets(path, ['password = "hunter22"']) == [1]
 
 
-@pytest.mark.parametrize("token", ["ghp_" + "abcdefghijklmnopqrstuvwxyz0123456789", "AKIA" + "ABCDEFGHIJKLMNOP"])
+@pytest.mark.parametrize("token", ["ghp_" + "abcdefghijklmnopqrstuvwxyz0123456789", "AKIA" + "ABCDEFGHIJKLMNOP",
+                                   "ghp_" + "1234567890abcdef1234567890abcdef1234", "AKIA" + "1234567890ABCDEF"])
 def test_a_token_typed_in_order_is_a_secret_only_outside_of_tests(token):
     line = [f'const value = "{token}"']
     assert secrets("jobs/run_test.go", line) == secrets("src/tests.rs", line) == [] and secrets("jobs/run.go", line) == [1]

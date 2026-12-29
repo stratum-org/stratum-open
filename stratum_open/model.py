@@ -243,17 +243,20 @@ class Model:
                 raise ModelError(f"{server} sent JSON that isn't an object: {self._excerpt(response.text)}", response.status_code)
             if isinstance(data.get("error"), (str, dict)) and not data.get("choices") and not data.get("message"):
                 error = data["error"]
-                raise ModelError(f"{server} reported an error: {self._excerpt(error if isinstance(error, str) else error.get('message') or json.dumps(error))}", response.status_code)
+                raise ModelError(f"{server} reported an error: {self._excerpt(error if isinstance(error, str) else str(error.get('message') or json.dumps(error)))}", response.status_code)
             return data
         raise ModelError("the model server kept failing", 0)  # pragma: no cover
 
     def _refusal(self, response: requests.Response) -> str:
         """Why the server refused a call: what a status about the key or the account means, then its own words."""
+        said = self._excerpt(response.text)
+        if not self.api_key:
+            return f"it needs a key; set {THE_KEY}: {said}" if response.status_code == 401 else said
         if response.status_code == 401:  # not its words, which often quote the key, or part of it
-            return f"it doesn't accept the key; check {THE_KEY}" if self.api_key else f"it needs a key; set {THE_KEY}"
-        meaning = {402: "the account has no credit left, or a problem with its billing: ",
-                   403: "the key, or the account it's for, isn't allowed to do this: "}.get(response.status_code, "")
-        return meaning + self._excerpt(response.text)
+            return f"it doesn't accept the key; check {THE_KEY}"
+        # A 403 isn't always about the key: OpenRouter's is also for a prompt its moderation flags.
+        return {402: "the account has no credit left, or a problem with its billing: ",
+                403: "it doesn't allow this for the key, its account or what was sent: "}.get(response.status_code, "") + said
 
     def _excerpt(self, text: str, limit: int = 160) -> str:
         """The start of a server's error text, which ends up in a PR comment and can quote the request back, API key
@@ -333,8 +336,9 @@ def with_env_off(policy: Policy, env: Mapping[str, str] = os.environ) -> Policy:
 def model_from_policy(policy: Policy, env: Mapping[str, str] = os.environ) -> Model | None:
     """The policy names the model and its server or `review.provider`; the
     environment can point at a different server (the Action's own Ollama, or a
-    GPU box), which is then not said to be hosted by the policy's, and carries
-    the API key, which never goes in the policy file. A model whose family needs its own
+    GPU box), which is then said to be hosted only by a company whose address
+    it is, never by the policy's, and carries the API key, which never goes in
+    the policy file. A model whose family needs its own
     reasoning level (gpt-oss) gets it here too, for the commands that call it
     without a review. None when the endpoint is `off`: every caller then runs
     the checks only, as `review --no-model` does."""
@@ -343,7 +347,9 @@ def model_from_policy(policy: Policy, env: Mapping[str, str] = os.environ) -> Mo
     if model_off(policy, env):
         return None
     endpoint, provider, hosted_by = env.get("STRATUM_MODEL_ENDPOINT") or "", "", ""
-    if not endpoint:
+    if endpoint:
+        hosted_by = next((company for company, address in PROVIDERS.values() if _host(address) == _host(endpoint)), "")
+    else:
         provider, endpoint = PROVIDERS[policy.review.provider] if policy.review.provider else ("", policy.review.endpoint)
         hosted_by = _host(endpoint) if policy.review.model == "hosted" else ""
     name = env.get("STRATUM_MODEL_NAME") or policy.model_name

@@ -113,7 +113,7 @@ These come from each company's docs. They haven't been measured on the planted b
 - Anthropic describes its OpenAI-compatible API as a way to test and compare models, not as a long-term solution. Use a key that belongs to one workspace: a key for the whole organization needs a header Stratum doesn't send.
 - Not every API says how much its models can read at once. If yours has a smaller limit than [the profile's](#small-and-large-models), set `review.context_tokens`.
 
-For any other company, and on 0.3.0, give the address of its OpenAI-compatible API instead of `provider`. The summary then names its host, such as `api.example.com`:
+For any other company, and on 0.3.0, give the address of its OpenAI-compatible API instead of `provider`. After 0.3.0, the summary then names its host, such as `api.example.com`:
 
 ```yaml
 review:

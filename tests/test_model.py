@@ -196,6 +196,18 @@ def test_a_provider_without_a_key_is_never_called():
     assert model.session.asked == []
 
 
+@pytest.mark.parametrize("policy", ["", HOSTED + "  provider: groq\n"])
+def test_a_company_the_environment_names_is_said_to_host_the_model(policy):
+    """How docs/github-app.md has an App's operator set up a hosted model, whatever the repo's policy says."""
+    for endpoint, company in (("https://openrouter.ai/api/v1/", "OpenRouter"), ("https://api.deepseek.com/v1", "DeepSeek"), ("https://openrouter.ai.example.com/v1", "")):
+        assert hosted(policy, env={"STRATUM_MODEL_ENDPOINT": endpoint, "STRATUM_MODEL_NAME": "ours"}).hosted_by == company
+
+
+def test_an_error_whose_message_isnt_text_is_still_the_servers():
+    reply = Model("https://api.example.com/v1", "m", session=Recorder(text='{"error": {"message": {"detail": "Overloaded"}}}')).complete("s", "u")
+    assert reply.error == "the model server reported an error: {'detail': 'Overloaded'}"
+
+
 def test_the_environments_server_isnt_said_to_be_the_policys():
     for where in ("  provider: groq\n", "  endpoint: https://api.example.com/v1\n"):
         model = hosted(HOSTED + where, env={"STRATUM_MODEL_ENDPOINT": "http://gpu.example:8000/v1", "STRATUM_MODEL_NAME": "ours"})
@@ -219,9 +231,10 @@ def test_mistral_reports_its_context_as_max_context_length():
 
 @pytest.mark.parametrize("key, status, text, error", [
     (KEY, 401, f"Incorrect API key provided: {KEY}", "it doesn't accept the key; check STRATUM_MODEL_API_KEY (`model-api-key` in the Action)"),
-    (None, 401, "Missing bearer token", "it needs a key; set STRATUM_MODEL_API_KEY (`model-api-key` in the Action)"),
+    (None, 401, "Missing bearer token", "it needs a key; set STRATUM_MODEL_API_KEY (`model-api-key` in the Action): Missing bearer token"),
+    (None, 403, "Origin not allowed", "Origin not allowed"),  # with no key sent, not about one
     (KEY, 402, "Add credits", "the account has no credit left, or a problem with its billing: Add credits"),
-    (KEY, 403, "Not in your region", "the key, or the account it's for, isn't allowed to do this: Not in your region"),
+    (KEY, 403, "Not in your region", "it doesn't allow this for the key, its account or what was sent: Not in your region"),
     (KEY, 404, f"Nothing for {KEY} here", "Nothing for [redacted] here"),
     (KEY, 404, "Nothing for k3y-*****************ider here", "Nothing for [redacted] here"),
     (KEY, 404, "x" * 150 + f" {KEY}", "x" * 150 + " [redacted"),  # cleaned before it's cut to 160

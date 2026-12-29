@@ -372,7 +372,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     counted = {p: tries.get(p, 0) + 1 for p in unusable}
     if large is not None:
         file_calls = [c for c in large.calls if c.get("pass") != "synthesis"]
-        if large.failed_calls:
+        if large.failed_calls and not any(str(c.get("error") or "").startswith(NO_KEY) for c in file_calls):  # said above, and no call was made
             # A file the chunked review read in full isn't unread; one it didn't read is read again next time,
             # unless it has used up its tries on this commit.
             missed = large.unread & engine.unread

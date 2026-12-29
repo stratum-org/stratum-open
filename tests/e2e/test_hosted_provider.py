@@ -87,11 +87,11 @@ def test_without_a_key_the_action_sends_nothing_and_says_what_to_set(pr, provide
     assert asked(provider) == []
     assert f"so this review has only the checks: {NO_KEY}" in summary
     assert "SQL built from strings" in summary  # the checks' finding
-    assert "couldn't reach" not in summary and "sent the model" not in summary
+    assert "couldn't reach" not in summary and "sent the model" not in summary and "calls failed" not in summary
 
 
 def test_the_actions_own_endpoint_wins_and_the_provider_isnt_named(pr, provider, tmp_path):
-    PROVIDERS["openrouter"] = ("OpenRouter", "http://127.0.0.1:9/v1")  # nothing listens there; the fixture puts the real one back
+    PROVIDERS["openrouter"] = ("OpenRouter", "http://localhost:9/v1")  # nothing listens there; the fixture puts the real one back
     summary = run_action(pr, tmp_path, STRATUM_MODEL_ENDPOINT=provider.url, STRATUM_MODEL_NAME="gpt-oss:20b")
     assert provider.chat_calls and "Authorization" not in provider.chat_calls[0]["headers"]
     assert "Model: `gpt-oss:20b`, chosen by this project's maintainers." in summary
@@ -109,7 +109,7 @@ def test_off_wins_over_the_provider(pr, provider, tmp_path, policy, env):
 @pytest.mark.parametrize("status, said", [
     (401, "OpenRouter answered 401: it doesn't accept the key; check STRATUM_MODEL_API_KEY"),
     (402, "OpenRouter answered 402: the account has no credit left, or a problem with its billing: "),
-    (403, "OpenRouter answered 403: the key, or the account it's for, isn't allowed to do this: "),
+    (403, "OpenRouter answered 403: it doesn't allow this for the key, its account or what was sent: "),
 ])
 def test_a_refusal_about_the_key_or_the_account_reads_as_one(pr, provider, tmp_path, capsys, status, said):
     provider.default = Response.status(status, {"error": {"message": f"No. Key: {KEY}, or k3y-****************ider."}})
@@ -120,7 +120,8 @@ def test_a_refusal_about_the_key_or_the_account_reads_as_one(pr, provider, tmp_p
         assert KEY not in text and "****" not in text and "ider." not in text
 
 
-def test_the_app_asks_the_provider_and_names_it_in_its_replies_too(pr, provider, tmp_path, monkeypatch):
+@pytest.mark.parametrize("operator_names_it", [False, True])
+def test_the_app_asks_the_provider_and_names_it_in_its_replies_too(pr, provider, tmp_path, monkeypatch, operator_names_it):
     class Auth:
         api = pr.url
 
@@ -131,13 +132,16 @@ def test_the_app_asks_the_provider_and_names_it_in_its_replies_too(pr, provider,
             return pr.bot
 
     monkeypatch.setattr(Server, "checkout", lambda *args: None)
-    app = Server(Auth(), "s3cret", SQLiteStorage(str(tmp_path / "s.db")), str(tmp_path / "repos"), env={"STRATUM_MODEL_API_KEY": KEY}, workers=0,
-                 log=lambda line: None)
+    env = {"STRATUM_MODEL_API_KEY": KEY}
+    if operator_names_it:  # as docs/github-app.md says to, for every repo the App is on
+        pr.files.pop((".stratum/policy.yml", "main"))
+        env |= {"STRATUM_MODEL_ENDPOINT": provider.url, "STRATUM_MODEL_NAME": "qwen/qwen3-coder"}
+    app = Server(Auth(), "s3cret", SQLiteStorage(str(tmp_path / "s.db")), str(tmp_path / "repos"), env=env, workers=0, log=lambda line: None)
     ctx = app.context(1, pr.repo, "main")
     review_pull(ctx, 7)
-    assert used_the_provider(provider)
+    assert operator_names_it or used_the_provider(provider)
     [summary] = pr.summary_comments(7)
-    assert f"Model: {HOSTED}, chosen by this project's maintainers." in summary["body"]
+    assert f"Model: {HOSTED}, chosen by this project's maintainers." in summary["body"] and "on a model the maintainers chose." in summary["body"]
 
     finding = ctx.gh.review_comments(7)[0]
     for command, said in (("/stratum ask is it safe?", f"Answered by {HOSTED}, from this PR and its review."), ("/stratum explain", f"Explained by {HOSTED}.")):

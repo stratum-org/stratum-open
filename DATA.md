@@ -183,8 +183,10 @@ repo stays.
   its review threads are resolved, whether it conflicts, and when and why the
   issues it closes were closed, none of which is stored; posting comments,
   labels, the check run and the triage queue issue.
-- **The model.** It gets the PR's title, description and diff, a few lines from
-  the repo's history, and the questions asked with `/stratum ask`.
+- **The model.** It gets the PR's title, description and diff, the code around a
+  change or a finding, the review's findings, the questions asked with
+  `/stratum ask`, and a few lines on the changed files' history, which can name
+  their owners and who works on them.
   `review.endpoint` or `review.provider` decides where the model is, unless the
   Action's `ollama-model` or `model-endpoint` (`STRATUM_MODEL_ENDPOINT`) is set,
   which wins. The default is Ollama on the same machine, so code stays with the

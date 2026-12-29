@@ -27,6 +27,11 @@ RETRIES = 2  # extra tries on 5xx and rate limits
 WRITE = {"admin", "write"}  # the permission() roles with write access
 _NEXT = re.compile(r'<([^>]+)>;\s*rel="next"')
 _COMMENTS = "pageInfo{hasNextPage endCursor} nodes{databaseId body createdAt author{login __typename}}"  # a page of a PR's comments, in GraphQL
+# The checks of a PR's newest commit, in GraphQL. `contexts` has the latest run of each name in a suite; a workflow that
+# waits for approval has none there, only its suite.
+_CHECKS = ("statusCheckRollup{contexts(first:100){pageInfo{hasNextPage} nodes{"
+           "...on CheckRun{databaseId name conclusion startedAt detailsUrl checkSuite{databaseId app{slug}}} ...on StatusContext{state}}} "
+           "commit{checkSuites(first:100){pageInfo{hasNextPage} nodes{databaseId conclusion createdAt workflowRun{databaseId event workflow{databaseId}}}}}}")
 EMPTY_FILE = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"  # git's hash of a file with nothing in it
 PULL_PAGES = (50, 10)  # open PRs a query asks for, with their comments; the next size after GitHub gives up on one
 MERGEABLE_WAIT = 5  # seconds GitHub gets to work out which open PRs conflict, before it's asked again
@@ -166,11 +171,12 @@ class GitHub:
         outdated, and "reviews", the last approval or request for changes of
         each reviewer with write access. "on_head" is whether that was of the
         PR's newest commit: GitHub moves a review to it when a push leaves the
-        PR's diff as it was, such as a merge of the base branch. "open_threads"
-        and "reviews" are None when they can't be read.
+        PR's diff as it was, such as a merge of the base branch. "head" is
+        that commit, and "checks" its checks, for `ci_passed`. "open_threads",
+        "reviews" and "checks" are None when they can't be read.
 
         One GraphQL query per 50 PRs (drafts skipped without reading extra
-        comment pages), 2 points of GitHub's GraphQL rate limit each. One
+        comment pages), 3 points of GitHub's GraphQL rate limit each. One
         more, 1 point, for each further 100 comments on a PR with more than
         100, and one when GitHub hadn't worked out yet which PRs conflict. No
         REST calls.
@@ -191,9 +197,9 @@ class GitHub:
                     "closingIssuesReferences(first:10){nodes{number stateReason closedAt repository{nameWithOwner}}}"
                     "headRefOid mergeable reviewThreads(last:20){nodes{isResolved isOutdated}}"
                     "latestOpinionatedReviews(first:100,writersOnly:true){nodes{state submittedAt author{login __typename} commit{oid}}}"
-                    "comments(first:100){" + _COMMENTS + "}}}}}",
-                    # An issue or a review the token can't read mustn't cost the queue.
-                    optional=("closingIssuesReferences", "reviewThreads", "latestOpinionatedReviews"),
+                    + _CHECKS + " comments(first:100){" + _COMMENTS + "}}}}}",
+                    # An issue, a review or a check the token can't read mustn't cost the queue.
+                    optional=("closingIssuesReferences", "reviewThreads", "latestOpinionatedReviews", "statusCheckRollup"),
                     # Once any draft is seen, keep full page size so runs of drafts don't degrade into 1-PR queries.
                     owner=owner, name=name, first=min(sizes[0], limit if drafts else limit - len(pulls)), cursor=cursor,
                 )
@@ -227,6 +233,7 @@ class GitHub:
                               "reviews": None if reviews is None or None in reviews else [
                                   {"state": r["state"], "submitted_at": r["submittedAt"] or "", "user": {"login": _login(r["author"])},
                                    "on_head": (r["commit"] or {}).get("oid") == node["headRefOid"]} for r in reviews],
+                              "head": node.get("headRefOid"), "checks": _checks(node.get("statusCheckRollup") or {}),
                               "comments": self._all_comments(node["number"], node.get("comments") or {})})
                 if len(pulls) >= limit:
                     break
@@ -414,15 +421,8 @@ class GitHub:
             self.log(f"Couldn't list the workflow runs (GitHub answered {exc.status}), so CI waiting for a maintainer's "
                      "approval can't be told from CI that passed. The workflow's token needs `actions: read`.")
             return False, {}
-        last: dict[object, dict] = {}
-        workflow = {}
-        for run in found:
-            created = run.get("created_at") or ""
-            key = workflow[run.get("check_suite_id")] = run.get("event"), run.get("workflow_id") or run.get("path") or run.get("name")
-            if (when is None or created <= when) and (
-                    key not in last or (created, run.get("id") or 0) >= (last[key].get("created_at") or "", last[key].get("id") or 0)):
-                last[key] = run
-        return any(_held(self._attempt_at(run, when), checks, when) for run in last.values()), workflow
+        last, workflow = _last_runs(found, when)
+        return any(_held(self._attempt_at(run, when), checks, when) for run in last), workflow
 
     def _attempt_at(self, run: dict, when: str | None) -> dict:
         """The attempt of a workflow run that stood at `when`. Approving a held
@@ -604,6 +604,63 @@ class GitHub:
 _FAILED = ("failure", "timed_out", "cancelled", "action_required")
 
 
+def _checks(rollup: dict) -> dict | None:
+    """A commit's `_CHECKS`, in the shapes REST gives them: its check "runs",
+    the "states" of its statuses, and its "workflows"' runs. None when some
+    can't be read, or there are more than one page of them."""
+    contexts, suites = rollup.get("contexts"), (rollup.get("commit") or {}).get("checkSuites")
+    if any(not page or page["pageInfo"]["hasNextPage"] or None in page["nodes"] for page in (contexts, suites)):
+        return None
+
+    def ended(node: dict) -> str | None:  # GitHub calls a run stale when it gives up on it ending
+        return {"STALE": None, "STARTUP_FAILURE": "failure"}.get(node["conclusion"], (node["conclusion"] or "").lower() or None)
+
+    return {
+        "runs": [{"id": node["databaseId"], "name": node["name"], "status": "completed" if ended(node) else "in_progress", "conclusion": ended(node),
+                  "started_at": node["startedAt"], "html_url": node["detailsUrl"], "check_suite": {"id": node["checkSuite"]["databaseId"]},
+                  "app": node["checkSuite"]["app"]} for node in contexts["nodes"] if "name" in node],
+        # A required status nobody has reported yet is EXPECTED. The last ones are workflows waiting for approval whose run the token can't read.
+        "states": [node["state"].lower().replace("expected", "pending") for node in contexts["nodes"] if "state" in node]
+                  + ["pending" for suite in suites["nodes"] if not suite["workflowRun"] and suite["conclusion"] == "ACTION_REQUIRED"],
+        "workflows": [{"id": suite["workflowRun"]["databaseId"], "event": suite["workflowRun"]["event"], "created_at": suite["createdAt"],
+                       "workflow_id": suite["workflowRun"]["workflow"]["databaseId"], "check_suite_id": suite["databaseId"], "conclusion": ended(suite)}
+                      for suite in suites["nodes"] if suite["workflowRun"]],
+    }
+
+
+def ci_passed(checks: dict | None, *, ignore: set[str]) -> bool:
+    """Whether the commit whose "checks" `open_pulls_with_comments` gives has
+    CI and all of it passed, by `ci_state`'s rules. Here a workflow must also
+    have ended, and not as failed or cancelled before it had a job. One on an
+    event of Stratum's own workflow is known by its jobs alone, since that
+    still runs while it rebuilds the queue."""
+    if checks is None:
+        return False
+    last, workflow = _last_runs(checks["workflows"])
+    undone = any(run["event"] not in ("pull_request_target", "pull_request_review_comment") and (
+        run["conclusion"] is None or run["conclusion"] in _FAILED and not _had_job(run, checks["runs"])) for run in last)
+    runs = [run for run in checks["runs"] if run["name"] not in ignore]
+    return _ci_verdict(runs, checks["states"], lambda event: (undone, workflow)) == CI.PASSED
+
+
+def _last_runs(found: list[dict], when: str | None = None) -> tuple[list[dict], dict]:
+    """The last run of each workflow (created by `when`, if given), and the
+    event and workflow of each check suite."""
+    last: dict[object, dict] = {}
+    workflow = {}
+    for run in found:
+        created = run.get("created_at") or ""
+        key = workflow[run.get("check_suite_id")] = run.get("event"), run.get("workflow_id") or run.get("path") or run.get("name")
+        if (when is None or created <= when) and (
+                key not in last or (created, run.get("id") or 0) >= (last[key].get("created_at") or "", last[key].get("id") or 0)):
+            last[key] = run
+    return list(last.values()), workflow
+
+
+def _had_job(run: dict, checks: list[dict]) -> bool:
+    return any(f"/actions/runs/{run['id']}/job/" in (check.get("html_url") or "") for check in checks)
+
+
 def _held(run: dict, checks: list[dict], when: str | None) -> bool:
     """Whether a workflow run waited for approval at `when` (now, if None), or
     had waited in vain. GitHub ends a run nobody approved as failed when its
@@ -614,7 +671,7 @@ def _held(run: dict, checks: list[dict], when: str | None) -> bool:
     made through its API, such as Stratum's own, in any suite of the commit."""
     if run.get("conclusion") == "action_required":
         return True
-    if run.get("conclusion") != "failure" or any(f"/actions/runs/{run['id']}/job/" in (check.get("html_url") or "") for check in checks):
+    if run.get("conclusion") != "failure" or _had_job(run, checks):
         return False
     lasted = datetime.fromisoformat(run["updated_at"]) - datetime.fromisoformat(run["created_at"])
     # GitHub moves `updated_at` months later, and a broken file, whose run is named by its path, then seems to have waited too.

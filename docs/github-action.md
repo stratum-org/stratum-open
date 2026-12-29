@@ -156,6 +156,9 @@ It's not on by default because every edit starts a job, even when only the base 
 | `issues: write` | Labels, the summary comment and the queue issue |
 | `checks: write` | The check run |
 | `actions: read` | Tell CI that passed from CI that's waiting for a maintainer's approval. Needed on a private repo |
+| `statuses: read` *(after 0.3.0)* | Read CI that reports commit statuses. Needed on a private repo |
+
+The `queue` job *(after 0.3.0)* asks for less. It can only read, apart from `issues: write` for the queue issue. It reads each PR's CI to say which are [ready to merge](triage.md#ready-to-merge).
 
 ## Pin the version
 

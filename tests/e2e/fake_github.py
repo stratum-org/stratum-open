@@ -745,6 +745,7 @@ def _handler(fake: FakeGitHubServer) -> type[BaseHTTPRequestHandler]:
                               {"state": o["state"], "submittedAt": o.get("at", "2026-01-02T00:00:00Z"), "author": self._gql_author({"login": o["login"]}),
                                "commit": {"oid": o.get("commit", p["head"]["sha"])}}
                               for o in fake.opinions.get(p["number"], []) if o.get("writes", True) or "writersOnly:true" not in query]},
+                          "statusCheckRollup": self._gql_checks(p["head"]["sha"]),
                           "comments": self._gql_comments(p["number"], query, None),
                           "closingIssuesReferences": {"nodes": [
                               dict(zip(("stateReason", "closedAt"), fake.issue_ends.get(n, (None, None))), number=n, repository={"nameWithOwner": fake.repo})
@@ -765,6 +766,27 @@ def _handler(fake: FakeGitHubServer) -> type[BaseHTTPRequestHandler]:
         def _mergeable(self, number: int) -> str:
             says = fake.mergeable.get(number, ["MERGEABLE"])
             return says.pop(0) if len(says) > 1 else says[0]
+
+        def _gql_checks(self, sha: str) -> dict[str, Any] | None:
+            """The checks of a PR's newest commit: the newest run of each name in a suite, the statuses, and every suite. A
+            workflow run is in `fake.workflow_runs`; one that waits for approval has a suite and no check run."""
+            def said(conclusion):
+                return conclusion.upper() if conclusion else None
+
+            runs = {}
+            for n, run in enumerate(fake.ci_runs.get(sha, []) + fake.check_runs_for(sha)):
+                runs[(run.get("check_suite") or {}).get("id", -n), run["name"]] = run
+            statuses = {status["context"]: status["state"] for status in reversed(fake.statuses.get(sha, []))}
+            if not runs and not statuses:
+                return None  # as for a commit nothing has run on
+            nodes = [{"databaseId": run.get("id", 1), "name": name, "conclusion": said(run.get("conclusion")), "startedAt": run.get("started_at"),
+                      "detailsUrl": run.get("html_url"), "checkSuite": {"databaseId": suite, "app": run.get("app")}} for (suite, name), run in runs.items()]
+            suites = [{"databaseId": run.get("check_suite_id"), "conclusion": said(run.get("conclusion")), "createdAt": run.get("created_at"),
+                       "workflowRun": {"databaseId": run["id"], "event": run["event"], "workflow": {"databaseId": run.get("workflow_id")}}}
+                      for run in fake.workflow_runs.get(sha, [])]
+            suites.append({"databaseId": 999, "conclusion": None, "createdAt": None, "workflowRun": None})  # an App's that has nothing to say here
+            return {"contexts": {"pageInfo": {"hasNextPage": len(nodes) + len(statuses) > 100}, "nodes": (nodes + [{"state": s.upper()} for s in statuses.values()])[:100]},
+                    "commit": {"checkSuites": {"pageInfo": {"hasNextPage": False}, "nodes": suites}}}
 
         def _gql_comments(self, number: int, query: str, cursor: str | None) -> dict[str, Any]:
             first = int(re.search(r"comments\(first:(\d+)", query).group(1))

@@ -13,6 +13,7 @@ from stratum_open.github.api import GitHubError
 from stratum_open.platform import CI
 from stratum_open.runner import review_pull
 from stratum_open.sarif import to_sarif
+from stratum_open.triage import FAILING, HELD
 from stratum_open.triage_queue import TITLE, update_queue
 
 from conftest import DIFF, SQL_LINE, head_of
@@ -165,6 +166,132 @@ def test_a_pr_whose_issue_was_done_since_is_asked_about_and_left_open(fake_githu
     assert len(lines(body)) == 8 and fake_github.closed == []
 
 
+def ci(conclusion: str | None = "success", *, name: str = "tests", run: int = 50, started: str = "10:00") -> dict:
+    """The check run of a job in workflow run `run`."""
+    return {"id": run, "name": name, "check_suite": {"id": run}, "status": "completed" if conclusion else "in_progress", "conclusion": conclusion,
+            "started_at": f"2026-01-01T{started}:00Z", "app": {"slug": "github-actions"},
+            "html_url": f"https://github.com/acme/widget/actions/runs/{run}/job/{run}"}
+
+
+def workflow(conclusion: str | None, *, run: int = 60, event: str = "pull_request", workflow_id: int = 1, created: str = "09:00") -> dict:
+    return {"id": run, "workflow_id": workflow_id, "event": event, "conclusion": conclusion, "check_suite_id": run,
+            "created_at": f"2026-01-01T{created}:00Z"}
+
+
+def add_mergeable(fake_github, number: int, *, key: str = "ready", reasons: tuple[str, ...] = (), stratum: str | None = "success") -> str:
+    """An open PR with all it takes to be ready to merge, for a test to take something from. Returns its newest commit."""
+    fake_github.add_pull(number, diff=DIFF, title="Add a thing", linked_issues=[])
+    head = head_of(number)
+    fake_github.opinions[number] = [approved()]
+    fake_github.ci_runs[head] = [ci()]
+    comment(fake_github, number, summary(key, reasons=reasons, reviewed=head), fake_github.bot)
+    fake_github.check_runs.append({"id": 900 + number, "head_sha": head, "name": "Stratum", "status": "completed" if stratum else "in_progress",
+                                   "conclusion": stratum, "app": {"slug": fake_github.bot.removesuffix("[bot]")}, "check_suite": {"id": 1},
+                                   "html_url": f"https://github.com/acme/widget/runs/{900 + number}"})
+    return head
+
+
+def ready_to_merge(body: str) -> list[int]:
+    """The PRs in the queue's first section, in its order, or [] when that's another one."""
+    first = body.split("\n### ")[1]
+    return [int(n) for n in re.findall(r"^- #(\d+) ", first, re.M)] if first.startswith("Ready to merge (") else []
+
+
+def test_a_pr_is_ready_to_merge_only_when_nothing_is_left_to_do(fake_github, make_context):
+    ready = {1: {}, 2: {"stratum": "neutral"}, 3: {"key": "needs_human"}, 4: {"key": "low_effort"}}
+    left = {5: {"key": "needs_work"}, 6: {"stratum": "failure"}, 7: {"stratum": None}}
+    for number, more in {**ready, **left, **{n: {} for n in range(8, 20)}}.items():
+        add_mergeable(fake_github, number, **more)
+    old = "0" * 40
+    fake_github.opinions |= {8: [], 9: [approved(commit=old)], 10: [approved(writes=False)], 11: [approved("helper[bot]")],
+                             12: [approved(), requested("frank")], 13: [approved(), requested("frank", commit=old)]}
+    fake_github.mergeable |= {14: ["CONFLICTING"], 15: ["UNKNOWN"]}
+    fake_github.review_comments.append({"id": 1, "pull_request_number": 16, "body": "Why?", "user": {"login": "frank"}})
+    fake_github.issue_comments[17] = []
+    comment(fake_github, 17, summary("ready", reviewed=old), fake_github.bot)  # pushed to since Stratum's review
+    # Not Stratum's check: a workflow's job of that name, and another App's run.
+    [run] = fake_github.check_runs_for(head_of(18))
+    run["html_url"] = "https://github.com/acme/widget/actions/runs/1/job/2"
+    [run] = fake_github.check_runs_for(head_of(19))
+    run["app"] = {"slug": "someone-elses"}
+    fake_github.pulls[20] = {**fake_github.pulls[1], "number": 20, "draft": True}
+
+    body = update_queue(make_context(model=None), post=False)
+    assert ready_to_merge(body) == [1, 2, 3, 4]
+    assert "- #1 Add a thing · +3/−1 · sorted as ready\n" in body
+    # Every PR is listed once, and the others say what they said before.
+    assert sorted(int(n) for n in re.findall(r"^- #(\d+) ", body, re.M)) == list(range(1, 20))
+    assert "- #17 Add a thing · +3/−1 · approved by a maintainer · sorted as ready\n" in body
+    assert len(fake_github.requests_to("POST", r"^/graphql$")) == 2  # the PRs, and once more whether #15 conflicts
+    assert [r for r in fake_github.requests if r["path"] != "/graphql"] == []
+
+
+@pytest.mark.parametrize("ready, runs, statuses, workflows", [
+    pytest.param(True, [ci(), ci("skipped", name="deploy"), ci("neutral", name="lint")], ["success"], [], id="passed"),
+    pytest.param(True, [], ["success"], [], id="only a status, passed"),
+    pytest.param(False, [], [], [], id="no CI"),
+    pytest.param(False, [ci("skipped")], [], [], id="only skipped"),
+    pytest.param(False, [ci(), ci(None, name="lint")], [], [], id="running"),
+    pytest.param(False, [ci(), ci("stale", name="lint")], [], [], id="given up on"),
+    pytest.param(False, [ci(), ci("failure", name="lint")], [], [], id="failed"),
+    pytest.param(False, [ci(), ci("timed_out", name="lint")], [], [], id="timed out"),
+    pytest.param(False, [ci(), ci("startup_failure", name="lint")], [], [], id="couldn't start"),
+    pytest.param(False, [ci()], ["pending"], [], id="status pending"),
+    pytest.param(False, [ci()], ["expected"], [], id="required status not reported yet"),
+    pytest.param(False, [ci()], ["failure"], [], id="status failed"),
+    pytest.param(False, [ci()], [], [workflow("action_required")], id="a workflow waits for approval"),
+    pytest.param(False, [ci()], [], [workflow(None)], id="a workflow has no job yet"),
+    pytest.param(False, [ci()], [], [workflow("startup_failure")], id="a workflow failed without a job"),
+    pytest.param(True, [ci()], [], [workflow("failure", workflow_id=2), workflow("success", run=61, workflow_id=2, created="09:30")], id="run again and passed"),
+    pytest.param(True, [ci("failure", run=60), ci(run=61, started="11:00")], [], [workflow("failure"), workflow("success", run=61, created="09:30")],
+                 id="a failed job that passed in a newer run"),
+    pytest.param(False, [ci(name=f"tests {n}") for n in range(101)], [], [], id="more checks than are read"),
+    # Stratum's own jobs and results aren't CI, and its workflow is still running while it rebuilds the queue.
+    pytest.param(True, [ci(), ci(None, name="stratum", run=60), ci(None, name="Stratum triage queue", run=60)], [], [workflow(None, event="pull_request_target")],
+                 id="Stratum still running"),
+    pytest.param(True, [ci()], [], [workflow(None, event="pull_request_review_comment")], id="Stratum running for a reply"),
+    pytest.param(True, [ci(), ci("cancelled", name="Stratum triage queue", run=60), ci("failure", name="Stratum Open", run=61)], [], [], id="Stratum's own results"),
+    pytest.param(False, [ci(None, name="stratum", run=60)], [], [], id="only Stratum's"),
+])
+def test_only_a_pr_whose_ci_passed_on_its_newest_commit_is_ready_to_merge(fake_github, make_context, ready, runs, statuses, workflows):
+    head = add_mergeable(fake_github, 7)
+    fake_github.ci_runs[head], fake_github.workflow_runs[head] = runs, workflows
+    fake_github.statuses[head] = [{"context": f"ci/{n}", "state": state} for n, state in enumerate(statuses)]
+    body = update_queue(make_context(model=None), post=False)
+    assert ready_to_merge(body) == ([7] if ready else [])
+    assert ("· approved by a maintainer" in body) is not ready
+
+
+def test_ci_that_passed_since_the_review_no_longer_keeps_a_pr_out(fake_github, make_context):
+    for number, key, reasons in ((1, "needs_work", (FAILING,)), (2, "needs_human", (HELD,)), (3, "needs_human", (FAILING, "New dependency (`a.txt`).")),
+                                 (4, "needs_work", (FAILING, "1 serious finding to fix: Secret in code."))):
+        add_mergeable(fake_github, number, key=key, reasons=reasons)
+    add_mergeable(fake_github, 5, key="needs_work", reasons=(FAILING,))
+    fake_github.ci_runs[head_of(5)] = [ci("failure")]
+    body = update_queue(make_context(model=None), post=False)
+    assert ready_to_merge(body) == [1, 2, 3]
+    assert "- #1 Add a thing · +3/−1\n- #2 Add a thing · +3/−1\n- #3 Add a thing · +3/−1 · New dependency (`a.txt`).\n" in body
+    assert "- #4 Add a thing · +3/−1 · CI is failing.; 1 serious finding" in body and "- #5 Add a thing · +3/−1 · CI is failing.\n" in body
+
+
+def test_the_pr_approved_first_is_the_first_one_ready_to_merge(fake_github, make_context):
+    days = {1: [4], 2: [5, 2], 3: [3], 4: [3]}
+    for number, approvals in days.items():
+        add_mergeable(fake_github, number)
+        fake_github.opinions[number] = [approved(login, at=f"2026-01-0{day}T00:00:00Z") for login, day in zip(("erin", "frank"), approvals)]
+    # An approval of older code, and a bot's, don't move it up.
+    fake_github.opinions[1] += [approved("gina", at="2026-01-01T00:00:00Z", commit="0" * 40), approved("helper[bot]", at="2026-01-01T00:00:00Z")]
+    assert ready_to_merge(update_queue(make_context(model=None), post=False)) == [2, 3, 4, 1]
+
+
+def test_the_check_counts_under_the_name_the_policy_gives_it(fake_github, make_context):
+    add_mergeable(fake_github, 7)
+    policy = "review:\n  check_name: Review gate\n"
+    assert ready_to_merge(update_queue(make_context(model=None, policy_text=policy), post=False)) == []
+    fake_github.check_runs[0]["name"] = "Review gate"
+    assert ready_to_merge(update_queue(make_context(model=None, policy_text=policy), post=False)) == [7]
+
+
 @pytest.mark.slow
 def test_queue_with_a_thousand_open_prs_is_capped(fake_github, make_context):
     for n in range(1, 1001):
@@ -187,10 +314,10 @@ def test_drafts_do_not_count_toward_the_queue_cap(fake_github, make_context):
     assert len(fake_github.requests_to("POST", r"^/graphql$")) == 3  # 50 + 50 + 20, zero draft comment pages
 
 
-def summary(key: str, *, additions: int = 3) -> str:
+def summary(key: str, *, additions: int = 3, reasons: tuple[str, ...] = (), reviewed: str = "") -> str:
     """A summary as Stratum posts it, with the triage the queue reads back."""
-    state = publish.State(head="a" * 40, triage={"key": key, "reasons": [f"sorted as {key}"], "evidence": [], "score": 1.0,
-                                                 "additions": additions, "deletions": 1})
+    state = publish.State(head="a" * 40, reviewed=reviewed, triage={"key": key, "reasons": list(reasons) or [f"sorted as {key}"], "evidence": [],
+                                                                    "score": 1.0, "additions": additions, "deletions": 1})
     return f"{publish.SUMMARY_MARKER}\n### Stratum review\n\n{state.encode()}"
 
 

@@ -55,7 +55,7 @@ from stratum_open.github.api import GitHub, GitHubError
 from stratum_open.platform import CI
 from stratum_open.policy import POLICY_PATH, Policy
 from stratum_open.review import _pieces, close_code, demention, plain, put_in_code
-from stratum_open.runner import QUEUE_JOB, Context, check_pull, load_context_policy, skip_reason
+from stratum_open.runner import ACTION_JOB, QUEUE_JOB, Context, check_pull, load_context_policy, skip_reason
 from stratum_open.sarif import TOOL as SARIF_TOOL
 from stratum_open.triage import _HTML_COMMENT, COLORS, KEYS, PRFacts, label_for, triage
 from stratum_open.util import count
@@ -69,9 +69,6 @@ RESERVE = 100
 # after about four months (benchmark/results/2026-12-23-triage-labels/protocol.md), and any other after about 400 days.
 RUNS_KEPT = 120
 CI_UNKNOWN = "Its CI isn't known: GitHub lists none, and may have dropped it."
-# The Action's job in examples/stratum.yml. A live review leaves its own job out of CI by the name
-# the runner gives it; afterwards only the example's name is known.
-ACTION_JOB = "stratum"
 # GitHub's closing keywords: "Fixes #12", "closes: owner/repo#12", "Resolved https://github.com/owner/repo/issues/12".
 _CLOSES = re.compile(
     r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?[ \t]+(?:https://github\.com/([\w.-]+/[\w.-]+)/issues/|([\w.-]+/[\w.-]+)?#)(\d+)\b",

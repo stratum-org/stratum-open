@@ -66,6 +66,7 @@ _IMPORT = re.compile(r"""\s*(?:(?:import|from|use)\s|using\s[^(]*$|#\s*include\b
                      r"""|(?:(?:const|let|var)\b[^=]*=\s*)?require\(['"][^'"]*['"]\)(?!(?:\.\w+)*\((?!\))))""")
 MIN_DESCRIPTION_CHARS = 40
 MAX_LINES = 1000  # changed lines kept for the queue: about 11,000 characters of the summary comment
+APPROVED = "approved by a maintainer"  # whose turn it is, when nothing is known to be left for the author
 FAILING = "CI is failing."
 # GitHub holds an outside contributor's `pull_request` workflows until a maintainer approves them
 # (first-time contributors by default; every outside collaborator, if the repo says so).
@@ -93,6 +94,7 @@ class PRFacts:
     turn: str = ""  # for the queue: whose turn it is, "" when that isn't clear
     done: bool = False  # for the queue: every issue it closes was closed as completed since it was opened
     lines: set[str] = field(default_factory=set)  # for the queue: `changed_lines`, one by one
+    approved_at: str | None = None  # for the queue: when a PR that's ready to merge was first approved, None for any other
 
     @property
     def unlinked(self) -> bool:
@@ -299,12 +301,16 @@ def _score(facts: PRFacts, evidence: list[str], needs_work: list[str], low_effor
     return len(evidence) - 1.5 * len(needs_work) - 0.5 * len(low_effort) - cost
 
 
+def approvals(pull: dict) -> list[dict]:
+    """The approvals of the PR's newest commit, by people."""
+    return [r for r in pull.get("reviews") or [] if r["state"] == "APPROVED" and r["on_head"] and not r["user"]["login"].endswith("[bot]")]
+
+
 def whose_turn(pull: dict, result: Triage | None) -> str:
     """Whose turn it is on an open PR, as far as its page says, or "". `pull` is
     as `open_pulls_with_comments` gives it, so every review in it is by someone
     with write access. One of an older commit says nothing of the newest."""
-    reviews = pull.get("reviews") or []
-    asked = [r for r in reviews if r["state"] == "CHANGES_REQUESTED"]
+    asked = [r for r in pull.get("reviews") or [] if r["state"] == "CHANGES_REQUESTED"]
     last = max((r["submitted_at"] for r in asked if r["on_head"]), default=None)
     author = (pull.get("user") or {}).get("login")
     # An answer without a push may be a question, or a reason not to: then it isn't clear.
@@ -313,11 +319,10 @@ def whose_turn(pull: dict, result: Triage | None) -> str:
     if pull.get("mergeable") == "CONFLICTING":
         # Not "waiting for the author": most PRs with a conflict are waiting for a first review.
         return "merge conflict for the author to resolve"
-    approved = any(r["state"] == "APPROVED" and r["on_head"] and not r["user"]["login"].endswith("[bot]") for r in reviews)
-    if (approved and not asked and pull.get("mergeable") == "MERGEABLE" and pull.get("open_threads") is False
+    if (approvals(pull) and not asked and pull.get("mergeable") == "MERGEABLE" and pull.get("open_threads") is False
             and not (result and (result.key == "needs_work" or {HELD, FAILING} & {*result.reasons}))):
         # Not "waiting for a maintainer": its checks may be failing, or the project may ask for a second approval.
-        return "approved by a maintainer"
+        return APPROVED
     return ""
 
 
@@ -329,10 +334,12 @@ def render_queue(rows: list[tuple[PRFacts, Triage | None]], policy: Policy) -> s
         "",
     ]
     order = {"ready": 0, "needs_human": 1, "needs_work": 2, "low_effort": 3}
-    reviewed = [(f, t) for f, t in rows if t is not None]
+    mergeable = sorted((pair for pair in rows if pair[0].approved_at is not None), key=lambda pair: (pair[0].approved_at, pair[0].number))
+    reviewed = [(f, t) for f, t in rows if t is not None and f.approved_at is None]
     # Two PRs that close the same issue usually mean one of them won't be merged: worth deciding which before reviewing both.
     same = _same_issue(rows)
-    where = {facts.number: (f"`{label_for(policy, result.key)}`" if result else "not reviewed yet") for facts, result in rows}
+    where = {facts.number: "ready to merge" if facts.approved_at is not None else f"`{label_for(policy, result.key)}`" if result else "not reviewed yet"
+             for facts, result in rows}
     if same:
         lines += [f"### Open PRs for the same issue ({len(same)})", ""]
         lines += [f"- #{issue}: " + ", ".join(f"#{n} ({where[n]})" for n in numbers) for issue, numbers in same.items()]
@@ -352,17 +359,21 @@ def render_queue(rows: list[tuple[PRFacts, Triage | None]], policy: Policy) -> s
     for facts, _ in rows:
         if facts.turn:
             also[facts.number] = also.get(facts.number, "") + f" · {facts.turn}"
+
+    def line(facts: PRFacts, result: Triage) -> str:
+        why = close_code("; ".join(result.reasons or result.evidence)[:180])
+        # Titles and finding titles (model text) alike: nobody named in them is pinged.
+        return plain(f"- #{facts.number} {facts.title[:80]} · +{facts.additions}/−{facts.deletions}{also.get(facts.number, '')}"
+                     + (f" · {why}" if why else ""))
+
+    if mergeable:  # above every other section
+        lines[3:3] = [f"### Ready to merge ({len(mergeable)})", "", "Approved, CI passes, and nothing is left open. The one approved first comes first.", "",
+                      *(line(*pair) for pair in mergeable), ""]
     for key in sorted(order, key=order.get):
         group = sorted((pair for pair in reviewed if pair[1].key == key), key=lambda pair: -pair[1].score)
         if not group:
             continue
-        lines += [f"### {label_for(policy, key)} ({len(group)})", ""]
-        for facts, result in group:
-            why = close_code("; ".join(result.reasons or result.evidence)[:180])
-            # Titles and finding titles (model text) alike: nobody named in them is pinged.
-            lines.append(plain(f"- #{facts.number} {facts.title[:80]} · +{facts.additions}/−{facts.deletions}{also.get(facts.number, '')}"
-                               + (f" · {why}" if why else "")))
-        lines.append("")
+        lines += [f"### {label_for(policy, key)} ({len(group)})", "", *(line(*pair) for pair in group), ""]
     waiting = [f for f, t in rows if t is None]
     if waiting:
         lines += [f"### Not reviewed yet ({len(waiting)})", ""] + [plain(f"- #{f.number} {f.title[:80]}{also.get(f.number, '')}") for f in waiting] + [""]

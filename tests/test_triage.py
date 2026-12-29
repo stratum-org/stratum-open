@@ -1,3 +1,4 @@
+import re
 import time
 from datetime import datetime, timezone
 
@@ -545,6 +546,29 @@ def test_a_queue_line_says_whose_turn_it_is_before_the_reasons():
     assert "- #1 Fix parsing · +20/−4 · same issue as #2 · approved by a maintainer · CI passes.;" in text
     assert "- #2 Fix parsing · same issue as #1 · waiting for the author: changes requested\n" in text
     assert "done already" not in render_queue([(facts(done=True, linked_issues=[]), None)], POLICY)  # it closes another repository's issue
+
+
+def test_the_queue_starts_with_the_prs_that_are_ready_to_merge_the_first_approved_first():
+    def pr(number, approved_at=None, findings=(), **more):
+        pull = facts(**{"number": number, "title": f"PR {number}", "linked_issues": [], "approved_at": approved_at, **more})
+        return pull, triage(pull, list(findings), POLICY)
+
+    protected = Finding("Protected path changed", "x", "medium", "workflow", "ci.yml", source="check", rule="paths/always-human", needs_human=True)
+    unlisted = pr(8)
+    rows = [pr(9, "2026-01-03T09:00:00Z"), unlisted, pr(7, "2026-01-02T00:00:00Z", additions=900), (facts(number=5, linked_issues=[12]), None),
+            pr(6, "2026-01-03T09:00:00Z", [protected], title="PR 6 @octocat " + "x" * 80, linked_issues=[12]),
+            pr(4, "2026-01-04T00:00:00Z", done=True, linked_issues=[13])]
+    text = render_queue(rows, POLICY)
+    _, first, second, *_ = text.split("### ")
+    assert first.startswith("Ready to merge (4)\n\n") and second.startswith("Open PRs for the same issue (1)")
+    # Two approved at the same moment go by their number, whatever their size or label.
+    assert re.findall(r"^- #(\d+) ", first, re.M) == ["7", "6", "9", "4"]
+    assert "- #7 PR 7 · +900/−4 · CI passes.;" in first and "- #6 PR 6 `@octocat`" in first and "x" * 70 not in first
+    assert "· same issue as #5 · Protected path changed (`ci.yml`).\n" in first
+    # Listed once, and named as what they are where the queue compares PRs.
+    assert re.findall(r"^- #(\d+) [^(\n]*$", text.split("### ", 2)[2], re.M) == ["8", "5"] and "needs a maintainer" not in text
+    assert "- #12: #5 (not reviewed yet), #6 (ready to merge)\n" in text and "- #4 (ready to merge): #13\n" in text
+    assert "Ready to merge" not in render_queue([unlisted], POLICY)
 
 
 def test_the_queue_pings_nobody_named_in_a_title():

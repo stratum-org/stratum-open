@@ -14,7 +14,7 @@
 | What the model wrote | Marked "AI-generated", and `review.ai_summary: false` [leaves out its summary](policy.md#leave-out-the-models-summary) |
 | Checks | `checks.install_time`, `checks.go_vet`, `checks.clippy`, `checks.build_bot_prs`, the rules `deps/malicious` and `heuristic/go-shell`, and `code/secret` on [values without quotes](checks.md#code) in `.env` files and Dockerfiles |
 | Bandit | The Action installs it, and `checks.bandit` turns it off |
-| Triage | `triage.ready_min_evidence`, `triage.require_sections`, `triage.contributor_note`, `triage.queue`, `triage.overlapping_prs`, `triage.agent_prs`, `review.agent_prs_logic_pass`, a label that [follows an edited description](triage.md#when-someone-edits-the-description), and a queue that updates after each review and says whose turn it is |
+| Triage | `triage.ready_min_evidence`, `triage.require_sections`, `triage.contributor_note`, `triage.queue`, `triage.overlapping_prs`, `triage.agent_prs`, `review.agent_prs_logic_pass`, a label that [follows an edited description](triage.md#when-someone-edits-the-description), and a queue that updates after each review, says whose turn it is and lists the PRs that are [ready to merge](triage.md#ready-to-merge) |
 | Merge queue | [Stratum's check on queued PRs](github-action.md#use-githubs-merge-queue), with the Action and the App |
 | GitLab | MRs [past GitLab's own limits](gitlab.md#what-works-differently-from-github) are read in full, and a token that can't post fails the job |
 | Action inputs | `head-checkout`, `triage-queue`, `sarif`, and the separate `queue` action |
@@ -35,7 +35,7 @@ When the next release is out, four things need your attention.
 
 Uncomment the last two together. `triage-queue: false` without the `queue` job stops the daily rebuild.
 
-**A new permission.** On a private repo, the workflow needs `actions: read`. If you run the App, accept its new "Actions: read" permission. Without it, CI that's waiting for approval counts as passing.
+**New permissions.** On a private repo, the workflow needs `actions: read` and `statuses: read`, and the `queue` job needs those and `checks: read`. If you run the App, give it "Actions: read" and "Commit statuses: read", and accept them where it's installed. Without the first, CI that's waiting for approval counts as passing. Without the others, a PR isn't listed as [ready to merge](triage.md#ready-to-merge) when Stratum can't read all of its CI.
 
 **Reviews with `gpt-oss` get slower and better.** They go from about 3.5 to 11.5 minutes. To keep the old behavior, [turn the two settings off](models.md#a-faster-review).
 

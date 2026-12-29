@@ -3,7 +3,7 @@ import requests
 
 from stratum_open.findings import Finding
 from stratum_open.github import publish
-from stratum_open.github.api import WRITE, GitHub, GitHubError, _login
+from stratum_open.github.api import WRITE, GitHub, GitHubError, _login, ci_passed
 from stratum_open.platform import CI
 
 
@@ -80,6 +80,35 @@ def test_reviews_the_token_cant_read_cost_the_queue_only_their_phrase(monkeypatc
     monkeypatch.setattr(gh, "request", lambda *args, **kwargs: answer)
     [pull] = gh.open_pulls_with_comments(100)
     assert (pull["reviews"], pull["open_threads"], pull["mergeable"]) == (None, None, "MERGEABLE")
+
+
+def rollup(contexts, suites=(), *, more=(False, False)):
+    """GraphQL's `statusCheckRollup` of a commit."""
+    return {"contexts": {"pageInfo": {"hasNextPage": more[0]}, "nodes": list(contexts)},
+            "commit": {"checkSuites": {"pageInfo": {"hasNextPage": more[1]}, "nodes": list(suites)}}}
+
+
+PASSED = {"databaseId": 1, "name": "tests", "conclusion": "SUCCESS", "startedAt": "2026-01-01T10:00:00Z",
+          "detailsUrl": "https://github.com/acme/widget/actions/runs/5/job/6", "checkSuite": {"databaseId": 5, "app": {"slug": "github-actions"}}}
+
+
+@pytest.mark.parametrize("passed, checks", [
+    (True, rollup([PASSED])),
+    (True, rollup([PASSED], [{"databaseId": 9, "conclusion": None, "createdAt": "2026-01-01T09:00:00Z", "workflowRun": None}])),  # an App with nothing to say
+    # A workflow that waits for approval has no check run, and without `actions: read` its run can't be read.
+    (False, rollup([PASSED], [{"databaseId": 9, "conclusion": "ACTION_REQUIRED", "createdAt": "2026-01-01T09:00:00Z", "workflowRun": None}])),
+    (False, rollup([PASSED], more=(True, False))), (False, rollup([PASSED], more=(False, True))),  # over 100
+    (False, rollup([PASSED, None])), (False, rollup([PASSED], [None])),
+    (False, {**rollup([PASSED]), "commit": None}), (False, {**rollup([PASSED]), "contexts": None}), (False, None),
+])
+def test_ci_that_cant_be_read_in_full_hasnt_passed_and_doesnt_cost_the_queue(monkeypatch, passed, checks):
+    gh = GitHub("t", "acme/widget")
+    node = {"number": 7, "headRefOid": "a" * 40, "statusCheckRollup": checks}
+    path = ["repository", "pullRequests", "nodes", 0, "statusCheckRollup", "contexts", "nodes", 1]
+    answer = {"data": {"repository": {"pullRequests": {"nodes": [node]}}}, "errors": [{"message": "Resource not accessible", "path": path}]}
+    monkeypatch.setattr(gh, "request", lambda *args, **kwargs: answer)
+    [pull] = gh.open_pulls_with_comments(100)
+    assert pull["head"] == "a" * 40 and ci_passed(pull["checks"], ignore=set()) is passed
 
 
 def test_a_pr_isnt_done_when_an_issue_it_closes_cant_be_read(monkeypatch):

@@ -87,6 +87,9 @@ class Context:
 # The `name:` of the queue job in examples/stratum.yml and .github/workflows/stratum.yml; keep them in step.
 # Its check runs land on PRs' heads, often cancelled by a newer rebuild, and aren't CI.
 QUEUE_JOB = "Stratum triage queue"
+# The review's job there. A live review leaves its own job out of CI by the name the runner gives it;
+# anything else that reads a commit's CI knows only this name.
+ACTION_JOB = "stratum"
 
 
 @dataclass

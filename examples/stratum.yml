@@ -49,6 +49,8 @@ permissions:
   # Reads the workflow runs, to tell CI waiting for a maintainer's approval (a
   # first-time contributor's PR) from CI that passed. Needed on a private repo.
   actions: read
+  # Reads the CI that reports commit statuses, not checks. Needed on a private repo too.
+  statuses: read
   # For the code scanning upload at the end of the stratum job: uncomment it with that step.
   # It also lets the job's token change and dismiss code scanning alerts.
   # security-events: write
@@ -160,6 +162,10 @@ jobs:
   #     contents: read
   #     pull-requests: read
   #     issues: write
+  #     # The PRs' CI, which these three show on a private repo.
+  #     actions: read
+  #     checks: read
+  #     statuses: read
   #   concurrency:
   #     group: stratum-queue-${{ github.repository }}
   #     cancel-in-progress: true

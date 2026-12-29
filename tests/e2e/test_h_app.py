@@ -764,6 +764,32 @@ def test_the_app_keeps_the_triage_queue_issue(fake_github, tmp_path, monkeypatch
     assert logs == []
 
 
+def test_the_app_lists_a_pr_it_reviewed_as_ready_to_merge(fake_github, fake_model, tmp_path, monkeypatch):
+    """Its check is by its own App, not by GitHub Actions."""
+    with monkeypatch.context() as patch:  # no workers or loops: the test runs each job itself
+        patch.setattr("threading.Thread.start", lambda self: None)
+        server = Server(AppAuth("1", _private_key(), api=fake_github.url), SECRET.decode(), SQLiteStorage(str(tmp_path / "s.db")),
+                        str(tmp_path / "repos"), env={"STRATUM_MODEL_ENDPOINT": fake_model.url}, workers=0, log=lambda line: None)
+    monkeypatch.setattr(server, "checkout", lambda *args: None)  # no clone of github.com
+    now = [0.0]
+    server.clock = lambda: now[0]
+    fake_github.add_pull(7, diff=DIFF.replace(SQL_LINE, "cur = 1"))
+    server.run("pull_request", json.loads(pr_event(action="opened")))
+    fake_github.opinions[7] = [{"state": "APPROVED", "login": "erin"}]
+    listed = []
+    for ci in ("pending", "success"):
+        fake_github.statuses[HEAD] = [{"context": "tests", "state": ci}]
+        fake_github.add_pull(8, diff=DIFF)
+        fake_github.pulls[8]["state"] = "closed"
+        call(server, pr_event(number=8, action="closed"), delivery=f"d-{ci}")
+        now[0] += 60
+        assert server.rebuild_due() == ["acme/widget"]
+        [queue] = fake_github.issues
+        listed.append(queue["body"].split("### ")[1].startswith("Ready to merge (1)\n"))
+        assert queue["body"].count("- #7 ") == 1
+    assert listed == [False, True]
+
+
 def test_the_app_labels_a_coding_agents_pr(fake_github, fake_model, tmp_path, monkeypatch):
     class Auth:
         api = fake_github.url

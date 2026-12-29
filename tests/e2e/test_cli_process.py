@@ -93,10 +93,18 @@ def test_dead_model_from_the_cli_still_reviews(fake_github, fake_model):
     assert_contract(fake_github, number=7, head=HEAD, stderr=result.stderr)
 
 
-def test_triage_command(fake_github, fake_model):
-    fake_github.add_pull(7, diff=DIFF)
+def test_triage_command(fake_github, fake_model, tmp_path):
+    fake_github.add_pull(7, diff=DIFF.replace(SQL_LINE, "cur = 1"))
     result = run_stratum(["triage", fake_github.repo], env=env_for(fake_github, fake_model))
     assert result.returncode == 0 and "Not reviewed yet (1)" in result.stdout, result.stderr
+
+    run_stratum(["action"], env=action_env(fake_github, fake_model, tmp_path, pr_payload()))
+    fake_github.opinions[7] = [{"state": "APPROVED", "login": "erin"}]
+    for ci in ("failure", "success"):
+        fake_github.statuses[HEAD] = [{"context": "tests", "state": ci}]
+        result = run_stratum(["triage", fake_github.repo], env=env_for(fake_github, fake_model))
+        assert result.returncode == 0 and ("### Ready to merge (1)" in result.stdout) is (ci == "success"), result.stderr
+    assert fake_github.issues == []  # printed, not posted
 
 
 def closed_prs(fake_github):
@@ -357,6 +365,26 @@ def test_action_queue_rebuilds_the_queue_after_a_review_and_a_close(fake_github,
     [queue] = fake_github.issues
     assert "#7 " not in queue["body"]
     assert_no_traceback(result.stderr)
+
+
+def test_action_queue_lists_a_reviewed_and_approved_pr_as_ready_to_merge(fake_github, fake_model, tmp_path):
+    fake_github.add_pull(7, diff=DIFF.replace(SQL_LINE, "cur = 1"))
+    run_stratum(["action"], env=action_env(fake_github, fake_model, tmp_path, pr_payload()))
+    fake_github.opinions[7] = [{"state": "APPROVED", "login": "erin"}]
+    # Stratum's own workflow is still running: it's what rebuilds the queue.
+    fake_github.ci_runs[HEAD] = [{"name": "tests", "check_suite": {"id": 1}, "status": "completed", "conclusion": "success"},
+                                 {"name": "Stratum triage queue", "check_suite": {"id": 2}, "status": "in_progress", "conclusion": None}]
+    fake_github.workflow_runs[HEAD] = [{"id": 2, "workflow_id": 2, "event": "pull_request_target", "conclusion": None, "check_suite_id": 2}]
+    result = run_stratum(["action", "--queue"], env=action_env(fake_github, fake_model, tmp_path, pr_payload()))
+    [queue] = fake_github.issues
+    assert queue["body"].split("### ")[1].startswith("Ready to merge (1)\n") and queue["body"].count("- #7 ") == 1, result.stderr
+
+    # Pushed to since: CI passes there too, but Stratum hasn't reviewed it.
+    new = fake_github.pulls[7]["head"]["sha"] = "9" * 40
+    fake_github.ci_runs[new] = fake_github.ci_runs[HEAD]
+    result = run_stratum(["action", "--queue"], env=action_env(fake_github, fake_model, tmp_path, pr_payload()))
+    [queue] = fake_github.issues
+    assert "Ready to merge" not in queue["body"] and queue["body"].count("- #7 ") == 1, result.stderr
 
 
 @pytest.mark.parametrize("status, conclusion", [("completed", "cancelled"), ("queued", None), ("in_progress", None)])

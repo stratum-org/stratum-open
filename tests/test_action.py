@@ -493,7 +493,10 @@ def test_the_workflow_rebuilds_the_queue_in_its_own_job_after_the_review(path, u
     assert not starts_the_queue(queue["if"], "push", "success") and not starts_the_queue(queue["if"], "merge_group", "success")
     # One group for the repo: a burst of PRs cancels the older rebuilds rather than queueing one each.
     assert queue["concurrency"] == {"group": "stratum-queue-${{ github.repository }}", "cancel-in-progress": True}
-    assert queue["permissions"] == {"contents": "read", "pull-requests": "read", "issues": "write"}
+    # It reads each PR's CI, which takes the last three on a private repo. The daily run of a workflow without this job does too.
+    assert queue["permissions"] == {"contents": "read", "pull-requests": "read", "issues": "write",
+                                    "actions": "read", "checks": "read", "statuses": "read"}
+    assert flow["permissions"]["actions"] == flow["permissions"]["statuses"] == "read" and flow["permissions"]["checks"] == "write"
     assert queue["steps"][-1]["uses"].startswith(uses) and "with" not in queue["steps"][-1]
     assert all("ref" not in (step.get("with") or {}) or "default_branch" in step["with"]["ref"] for step in queue["steps"])
 

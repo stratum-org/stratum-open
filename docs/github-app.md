@@ -18,7 +18,7 @@ On GitHub, go to **Settings → Developer settings → GitHub Apps → New GitHu
 
 - **Webhook URL:** `https://your-host/webhook`
 - **Webhook secret:** a long random string. Keep it for the next step.
-- **Permissions:** contents and actions *read*; pull requests, issues and checks *read and write*.
+- **Permissions:** contents, actions and commit statuses *read*; pull requests, issues and checks *read and write*.
 - **Events:** pull request, issue comment, pull request review comment.
 - **If you use GitHub's merge queue** *(after 0.3.0)*: also the merge queues permission, *read*, and the merge group event.
 

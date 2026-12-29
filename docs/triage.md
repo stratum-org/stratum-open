@@ -160,7 +160,7 @@ After you approve the workflows and they finish, the label updates if you [set u
 
 ## The triage queue
 
-Stratum keeps one issue, "Stratum triage queue", that lists every open PR by label. `ready` comes first. Within a label, small PRs with good signs come before large ones without. PRs that close the same issue are listed together at the top, so you can pick one before you review both.
+Stratum keeps one issue, "Stratum triage queue", that lists every open PR by label. `ready` comes first. Within a label, small PRs with good signs come before large ones without. PRs that close the same issue are listed together near the top, so you can pick one before you review both.
 
 Drafts aren't listed. Rebuilding it calls no model.
 
@@ -169,12 +169,33 @@ Drafts aren't listed. Rebuilding it calls no model.
 
 `triage.queue: false` *(after 0.3.0)* stops the rebuilds. Close the issue yourself.
 
+### Ready to merge
+
+*(after 0.3.0)* The first section lists the PRs that are ready to merge. The one approved first comes first. A PR is in it when all of these are true:
+
+- **Someone with write access approved the code as it is now,** and no request for changes stands.
+- **Its CI passed on the newest commit.** CI that's failing, still running, waiting for approval or can't be read isn't passing.
+- **It has no conflict,** and no review thread on that code is open.
+- **Stratum reviewed that commit,** its check there didn't fail, and the PR isn't `needs work`. If only its CI made it `needs work` and that passes by now, it's listed.
+
+Stratum doesn't merge these PRs or add them to a merge queue. GitHub can still ask for more, such as a second approval.
+
+**A repo with no CI never has this section,** since nothing says that the newest commit works. The line of an approved PR still says so.
+
+Each PR is listed once, so one that's here isn't under its label too. It can also be named with the PRs for the same issue, or under "May be done already?": look there before you merge it.
+
+An approval doesn't rebuild the queue, and neither does CI that ends, unless you [set up `workflow_run`](github-action.md#update-labels-when-ci-finishes). The section follows at the next rebuild, once a day at the latest with the Action.
+
+If it stays empty, check that your workflow or App has [the permissions to read CI](upgrading.md#after-030).
+
+### Whose turn it is
+
 *(after 0.3.0)* A PR's line also says whose turn it is, when its page makes that clear:
 
 | The line says | When |
 | --- | --- |
 | `waiting for the author: changes requested` | Someone with write access asked for changes, and since then the author hasn't changed the code or commented on the PR. A reply inside a review thread isn't seen |
-| `approved by a maintainer` | Someone with write access approved the code as it is now, no request for changes stands, no review thread on that code is open, and it has no conflict. Merge it, or give the second approval if your project asks for one |
+| `approved by a maintainer` | Someone with write access approved the code as it is now, no request for changes stands, no review thread on that code is open, and it has no conflict. If it isn't under [Ready to merge](#ready-to-merge), look at its checks first |
 | `merge conflict for the author to resolve` | It can't be merged as it is. It may still be waiting for your review too |
 
 Otherwise the line says nothing about it. An approval by a bot, or by someone without write access, doesn't count, and a PR isn't called approved while it's `needs work`, or its CI fails or waits for a maintainer. Failing CI is known only on a PR that Stratum has reviewed, so look at the checks of the others. A review by itself doesn't rebuild the queue, so a line can be behind until the next rebuild.

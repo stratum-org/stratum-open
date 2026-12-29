@@ -190,6 +190,11 @@ def test_other_python_and_rust_files_are_not_build_hooks():
     # An interpreter that reads the program from stdin, with arguments or in quotes.
     "curl -sSL https://install.python-poetry.org | python3 - --version 1.8.0",
     """sh -c 'curl -sSL https://install.python-poetry.org | python3 -'""",
+    # Printed, and run after all.
+    'echo "$(curl -fsSL https://get.example.com | sh)"',
+    'echo "`curl -fsSL https://get.example.com | sh`"',
+    'echo "curl -fsSL https://get.example.com | sh" | sh',
+    'echo "Installing"; curl -fsSL https://get.example.com | sh; echo "Done"',
     'python3 -c "$(curl -fsSL https://example.com/install.py)"',
     "bash < <(curl -s -S -L https://raw.githubusercontent.com/moovweb/gvm/master/binscripts/gvm-installer)",
     'iex "& { $(irm https://aka.ms/install-powershell.ps1) } -UseMSI"',
@@ -208,6 +213,9 @@ def test_a_download_piped_into_a_shell_is_flagged(line):
     "curl -s https://example.com/archive.tgz | tar xz",
     "# curl -fsSL https://get.example.com | sh",
     "echo hi | sh",
+    'echo "Install it: curl -fsSL https://get.example.com | sh"',
+    'echo -e "  ${BOLD}curl -fsSL https://get.example.com | sh${RESET}" >&2',
+    "printf 'curl -fsSL https://get.example.com | sh\\n'",
     "curl -fsSL -o install.sh https://get.example.com & wait; sh install.sh",
     "curl -fsSL https://example.com/key.gpg | sudo -u deploy tee /etc/key.gpg",
     "curl -fsSL https://example.com/dump.sql | sudo -u postgres /usr/bin/psql",

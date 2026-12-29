@@ -216,6 +216,8 @@ _PIPES = (
                + _ARGS, re.IGNORECASE),
     re.compile(r"\b(?:iex|Invoke-Expression)\s+[\"'][^\"'\n]*\$\(\s*(?:irm|iwr|Invoke-RestMethod|Invoke-WebRequest)\b" + _ARGS, re.IGNORECASE),
 )
+# A line that only prints one text, with nothing in it that the shell runs: `echo "Install it: curl ... | sh" >&2`.
+_PRINTED = re.compile(r"""\s*(?:echo|printf)\s+(?:-\w+\s+)*+(?:"(?:[^"$`]|\$(?!\())*+"|'[^']*+')\s*(?:>&2)?""")
 _URL = re.compile(r"https?://[^\s'\"|;)]+")
 # A file at a full commit hash can't change under the line that fetches it.
 _AT_A_COMMIT = re.compile(r"^https://(?:raw\.githubusercontent\.com/[^/]+/[^/]+|github\.com/[^/]+/[^/]+/raw)/[0-9a-f]{40}/")
@@ -241,6 +243,8 @@ def _commands(added: list[tuple[int, str]]) -> list[tuple[str, list[tuple[int, i
 
 def _pipe_to_shell(path: str, text: str, starts: list[tuple[int, int]]) -> list[Finding]:
     sources: dict[int, str] = {}
+    if _PRINTED.fullmatch(text):
+        return []
     for pattern in _PIPES:
         for match in pattern.finditer(text):
             if match.groupdict().get("run", "") is None:

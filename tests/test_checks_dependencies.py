@@ -1402,6 +1402,8 @@ def test_each_new_dependency_is_a_low_supply_chain_finding():
     ("pymssql", "pypi", None),
     ("scapy", "pypi", None),
     ("starlite", "pypi", None),
+    ("cymysql", "pypi", None),  # one of SQLAlchemy's drivers for MySQL
+    ("crc64fast", "crates", None),  # TiKV's
     ("color", "npm", None),
     ("enquirer", "npm", None),
     ("jsdoc", "npm", None),

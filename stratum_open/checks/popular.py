@@ -85,9 +85,9 @@ BY_ECOSYSTEM = {"pypi": PYPI, "npm": NPM, "crates": CRATES}
 # aren't compared against them: `scapy` is real, and that doesn't make
 # `scanpy` a typo of it.
 KNOWN = {
-    "pypi": frozenset({"authlib", "cchardet", "markdown2", "psycopg-binary", "pyaml", "pymssql", "scapy", "starlite"}),
+    "pypi": frozenset({"authlib", "cchardet", "cymysql", "markdown2", "psycopg-binary", "pyaml", "pymssql", "scapy", "starlite"}),
     "npm": frozenset({"color", "enquirer", "jsdoc", "tslint"}),
-    "crates": frozenset({"md5", "sha-1"}),
+    "crates": frozenset({"crc64fast", "md5", "sha-1"}),
 }
 
 # Packages in the lists below that are downloaded so much because people install them by mistake

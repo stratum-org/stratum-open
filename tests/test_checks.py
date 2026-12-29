@@ -137,6 +137,11 @@ def test_a_secret_is_found_in_each_languages_own_declaration(path, line):
     ("app/Http/Requests/LoginRequest.php", "'password' => 'sometimes|nullable|confirmed',"),
     ("app/Http/Requests/LoginRequest.php", "'password' => 'required_with:email|string|min:6|max:100',"),
     ("app/Http/Requests/LoginRequest.php", "'api_token' => 'nullable|exists:users',"),
+    # A package that is about tokens, with its version.
+    ("package.json", '"jsonwebtoken": "catalog:",'),
+    ("package.json", '"jsonwebtoken": "workspace:^",'),
+    ("package.json", '"jsonwebtoken": "^10.12.13",'),
+    ("package.json", '"jsonwebtoken": "9.0.2-beta.1",'),
 ])
 def test_a_name_or_a_bit_of_code_in_quotes_is_not_a_secret(path, line):
     assert "code/secret" not in rules(run(diff(path, [line])))

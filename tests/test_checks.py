@@ -545,6 +545,10 @@ def test_running_strings_as_code_is_high(path, line):
     ("web/app.js", "(0, eval)('this');"),
     ("web/app.js", "self.eval(expression);"),  # often a method: `const self = this`
     ("web/app.js", "redis['eval'](script);"),
+    # A method or a type's member with that name.
+    ("web/app.js", "  async eval(script, keys = []) {"),
+    ("web/app.ts", "  eval(script: string): Promise<unknown>;"),
+    ("web/app.ts", "  eval (expression?: string): any"),
     ("web/app.ts", "function call(fn: Function) {"),
     ("web/app.js", "if (fn instanceof Function) (a, b);"),
     # A method of that name, and prose.
@@ -653,6 +657,9 @@ def test_other_shell_commands_in_go_are_not_flagged(lines):
     ("app.py", "x = eval(data)  # def eval", {"code/eval"}),
     ("app.py", "def eval(self, x): return eval(x)", {"code/eval"}),
     ("app.js", "eval(data) // function eval", {"code/eval"}),
+    ("app.js", "if (eval(data)) {", {"code/eval"}),
+    ("app.js", 'eval(") {" + data)', {"code/eval"}),
+    ("app.js", "eval(a ? b : data)", {"code/eval"}),
     # A regex's own slashes and quotes start no comment and no string.
     ("app.js", r'const s = p.replace(/\//g, "-"); eval(code)', {"code/eval"}),
     ("app.js", r'const s = p.replace(/\//g, "-"); child_process.exec(cmd)', {"code/shell"}),

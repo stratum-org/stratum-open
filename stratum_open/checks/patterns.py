@@ -439,7 +439,8 @@ _PY_EVAL = re.compile(
 _JS_GLOBAL = r"(?<![\w.$])(?:window|globalThis|global)\s*\??\.\s*"
 _JS_EVAL = re.compile(
     rf"""(?:{_JS_GLOBAL}|(?<![\w.$])(?:window|globalThis|global|self)\s*(?:\?\.\s*)?\[\s*["'`]|(?<![\w.$])(?<!\bfunction ))"""
-    r"""(?P<fn>eval)(?:["'`]\s*\])?\s*(?:\)\s*)?(?:\?\.\s*)?\("""
+    # Not a method or a type's member of that name: `eval(script) {`, `eval(script: string): any`.
+    r"""(?P<fn>eval)(?:["'`]\s*\])?\s*(?:\)\s*)?(?:\?\.\s*)?\((?!\s*[\w$]+\??\s*:|[^()"'`/]*\)\s*\{)"""
     # Without `new` or the global object it can also be a method of that name, as in a Babel plugin, or "Function(s)" in prose.
     rf"""|(?:\bnew\s+(?:{_JS_GLOBAL})?|{_JS_GLOBAL}|(?<![\w.$])(?<!\bfunction )(?!Function(?:\s|\(s\)|\([^()]*\)(?:\s*\{{|:))))(?P<ctor>Function)\s*\("""
 )

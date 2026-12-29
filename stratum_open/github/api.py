@@ -108,11 +108,12 @@ class GitHub:
             url, params = (match.group(1), None) if match else (None, None)
 
     def graphql(self, query: str, *, optional: tuple[str, ...] = (), **variables) -> dict:
-        """The answer's data. An error raises, except one about an `optional` field alone, which comes back null."""
+        """The answer's data. An error raises, except one about an `optional` field alone, which comes back null. With no
+        data at all it raises too: an older GitHub Enterprise Server refuses the query over a field it doesn't have."""
         data = self.request("POST", "/graphql", json={"query": query, "variables": variables})
         if not isinstance(data, dict):
             raise GitHubError(200, "GraphQL answered with something that isn't an object")
-        errors = [e for e in data.get("errors") or [] if not (isinstance(e, dict) and set(optional) & set(e.get("path") or []))]
+        errors = [e for e in data.get("errors") or [] if not (data.get("data") and isinstance(e, dict) and set(optional) & set(e.get("path") or []))]
         if errors:
             raise GitHubError(200, "; ".join(e.get("message", "") for e in errors if isinstance(e, dict)))
         return data.get("data") or {}

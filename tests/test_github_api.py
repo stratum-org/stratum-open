@@ -111,6 +111,15 @@ def test_ci_that_cant_be_read_in_full_hasnt_passed_and_doesnt_cost_the_queue(mon
     assert pull["head"] == "a" * 40 and ci_passed(pull["checks"], ignore=set()) is passed
 
 
+def test_a_server_that_lacks_a_field_doesnt_empty_the_queue(monkeypatch):
+    gh = GitHub("t", "acme/widget")
+    path = ["query", "repository", "pullRequests", "nodes", "statusCheckRollup", "commit", "checkSuites", "nodes", "workflowRun", "event"]
+    answer = {"errors": [{"message": "Field 'event' doesn't exist on type 'WorkflowRun'", "path": path}]}  # as GitHub words it, with no "data"
+    monkeypatch.setattr(gh, "request", lambda *args, **kwargs: answer)
+    with pytest.raises(GitHubError, match="doesn't exist"):  # [] would say that no PR is open
+        gh.open_pulls_with_comments(100)
+
+
 def test_a_pr_isnt_done_when_an_issue_it_closes_cant_be_read(monkeypatch):
     gh = GitHub("t", "acme/widget")
     done = {"number": 3, "stateReason": "COMPLETED", "closedAt": "2026-02-01T00:00:00Z", "repository": {"nameWithOwner": "acme/widget"}}

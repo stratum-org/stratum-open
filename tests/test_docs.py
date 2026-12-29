@@ -92,6 +92,12 @@ def test_the_checks_page_has_every_rule():
     assert not sorted(listed - rules), "the page has rules the code doesn't"
 
 
+def test_the_checks_page_says_that_a_malicious_package_needs_a_maintainer():
+    """triage.md sends readers there for the findings that make a PR "needs a maintainer"."""
+    [said] = [line for line in page("checks.md").splitlines() if line.startswith("`deps/malicious`")]
+    assert "needs a maintainer" in said
+
+
 def test_the_command_line_page_has_every_command_and_review_option():
     source = (ROOT / "stratum_open" / "cli.py").read_text(encoding="utf-8")
     text = page("cli.md")

@@ -150,7 +150,7 @@ Most code like this is a build doing its job. The finding says that it runs, not
 
 `deps/vulnerable` is as severe as the advisory says, or medium if it doesn't say. It reads only versions pinned exactly (`==1.2.3`), since a range has no single answer.
 
-`deps/malicious` *(after 0.3.0)* is critical for a version OSV lists as malicious. It's high when a PR adds a package with no exact version and only the newest one is listed.
+`deps/malicious` *(after 0.3.0)* is critical for a version OSV lists as malicious. It's high when a PR adds a package with no exact version and only the newest one is listed. Either way, it needs a maintainer.
 
 ### actionlint
 

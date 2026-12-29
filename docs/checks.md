@@ -17,7 +17,7 @@ A quiet run doesn't prove much. Each rule reports only shapes it's sure of, so i
 | `code/shell` | High | A command run through a shell, in Python and JavaScript |
 | `code/sql` | High | SQL built by putting values into a string |
 | `code/cors-any` | Medium | CORS opened to every origin |
-| `code/missing-await` | Medium | A Python coroutine called without `await`, when the same call is awaited elsewhere in the file |
+| `code/missing-await` | Medium | A Python coroutine called without `await`, when the same call is awaited elsewhere in the file or in a line the PR removes |
 | `code/await-sync-file` | High | `await` on a method of a plain Python file from `open()`, which raises an error |
 
 *(after 0.3.0)* In Python, `code/sql` leaves a query alone when everything put into it is a constant of the same file, a number, or a value whose quotes are doubled, as in `"'" + name.replace("'", "''") + "'"`, and nothing else is added to it later in the file. A quoted value counts only in a file that imports a driver for SQLite, DuckDB or Postgres and names no library or database where doubling may not be enough, such as SQLAlchemy or MySQL. In PHP, it leaves a query alone when what's put into it is fixed text, an `int`, or a row of question marks for a prepared statement, as in `$in = implode(',', array_fill(0, count($ids), '?'))`. Anything the check can't follow, such as an attribute, an imported name, or a query handed to a function it doesn't know, is still reported.
@@ -33,6 +33,8 @@ A value without quotes is left alone:
 - in files for examples, templates, docs, tests, CI or development, by their name or folder: `.env.dev`, `Dockerfile.test`, `examples/.env`
 - under a name whose value a frontend's build publishes: `NEXT_PUBLIC_...`, `VITE_...`, `REACT_APP_...`
 - in docker-compose files, whose passwords are mostly for a local setup
+
+*(after 0.3.0)* `code/missing-await` leaves a call alone when it's awaited or run in a less direct way: `await (a() if fresh else b())`, `coro = poll()` and then `create_task(coro)`, a dict of calls whose values all go to `gather`, or `asyncio.create_task(poll())` on its own. It also leaves alone a call of `f` where `iscoroutinefunction(f)` is false, and one of a function that the PR turns from `async def` into `def`, when nothing it returns has to be awaited.
 
 ### Workflows
 

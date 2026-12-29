@@ -593,6 +593,15 @@ def test_a_title_in_the_queue_pings_nobody_and_folds_nothing(title, shown):
     assert f"- #5 {shown} · +20/−4" in text and f"- #6 {shown}\n" in text
 
 
+def test_a_title_cut_inside_code_leaves_the_rest_of_its_line_as_it_is():
+    titled = facts(number=5, title=f"Keep the comma after {'a ' * 26}`**kwargs`", linked_issues=[])
+    protected = Finding("Protected path changed", "x", "medium", "workflow", "ci.yml", source="check", rule="paths/always-human", needs_human=True)
+    lines = render_queue([(titled, triage(titled, [protected], POLICY)), (facts(number=6, title=titled.title), None)], POLICY).splitlines()
+    [line] = [line for line in lines if line.startswith("- #5 ")]
+    assert "a `**kwar` · +20/−4" in line and line.endswith("Protected path changed (`ci.yml`).")
+    assert any(line.endswith("a `**kwar`") for line in lines if line.startswith("- #6 "))
+
+
 def test_the_queue_pings_nobody_named_in_the_reasons():
     pr = facts(number=5)
     result = triage(pr, [], POLICY, matches_description="no", mismatch="It also emails @octocat.")

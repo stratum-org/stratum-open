@@ -1205,6 +1205,20 @@ def test_record_command_pings_nobody_named_in_a_commit(gh, monkeypatch):
     assert "#3 Bump ``@types``/node ` &lt;details>: reverted by ccccccc (\"Revert for ``@octocat``\")" in body
 
 
+def test_record_command_closes_the_code_that_cutting_a_title_left_open(gh, monkeypatch):
+    from datetime import datetime, timezone
+
+    from stratum_open.track_record import AuthorRecord, MergedPR, Strike
+
+    title = f"Keep the comma after {'a ' * 22}`**kwargs`"
+    merged = MergedPR(3, "b" * 40, "carol", datetime(2026, 3, 2, tzinfo=timezone.utc), title)
+    record = AuthorRecord("carol", [merged], [Strike(merged, "revert", "c" * 40, f'Revert "{title}"')])
+    monkeypatch.setattr("stratum_open.github.commands.record_for", lambda ctx, login: record)
+    event, payload = comment_event("/stratum record", login="carol")
+    handle(context(gh, None, checkout="/repo"), event, payload)
+    assert "a `**kw`: reverted by ccccccc (" in gh.issue_comments_[7][-1]["body"]
+
+
 def test_a_review_the_model_never_answered_is_tried_again_on_the_same_commit(gh):
     from stratum_open.model import Reply
 

@@ -23,7 +23,7 @@ from stratum_open.checks.common import BINARY_EXTENSIONS, extension
 from stratum_open.findings import Finding
 from stratum_open.platform import CI
 from stratum_open.policy import Policy
-from stratum_open.review import close_code, plain
+from stratum_open.review import close_code, cut, plain
 from stratum_open.track_record import AuthorRecord
 from stratum_open.util import AI_MARK, count, in_code
 
@@ -363,7 +363,7 @@ def render_queue(rows: list[tuple[PRFacts, Triage | None]], policy: Policy) -> s
     def line(facts: PRFacts, result: Triage) -> str:
         why = close_code("; ".join(result.reasons or result.evidence)[:180])
         # Titles and finding titles (model text) alike: nobody named in them is pinged.
-        return plain(f"- #{facts.number} {facts.title[:80]} · +{facts.additions}/−{facts.deletions}{also.get(facts.number, '')}"
+        return plain(f"- #{facts.number} {cut(facts.title, 80)} · +{facts.additions}/−{facts.deletions}{also.get(facts.number, '')}"
                      + (f" · {why}" if why else ""))
 
     if mergeable:  # above every other section
@@ -376,7 +376,7 @@ def render_queue(rows: list[tuple[PRFacts, Triage | None]], policy: Policy) -> s
         lines += [f"### {label_for(policy, key)} ({len(group)})", "", *(line(*pair) for pair in group), ""]
     waiting = [f for f, t in rows if t is None]
     if waiting:
-        lines += [f"### Not reviewed yet ({len(waiting)})", ""] + [plain(f"- #{f.number} {f.title[:80]}{also.get(f.number, '')}") for f in waiting] + [""]
+        lines += [f"### Not reviewed yet ({len(waiting)})", ""] + [plain(f"- #{f.number} {cut(f.title, 80)}{also.get(f.number, '')}") for f in waiting] + [""]
     return "\n".join(lines)
 
 

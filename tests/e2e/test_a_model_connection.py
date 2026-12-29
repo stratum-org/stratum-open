@@ -89,7 +89,7 @@ def test_connection_dropped_mid_response(pr, fake_model, make_context, make_mode
     checks_only(pr, outcome, logs, says="couldn't reach the model")
 
 
-@pytest.mark.parametrize("status", [429, 500, 502, 503, 504])
+@pytest.mark.parametrize("status", [429, 500, 502, 503, 504, 529])
 def test_http_error_statuses_are_retried_a_bounded_number_of_times(pr, fake_model, make_context, make_model, logs, status):
     fake_model.queue(*[Response.status(status, headers={"Retry-After": "0"})] * 5)
     outcome = review_pull(make_context(model=make_model(retries=2)), 7)

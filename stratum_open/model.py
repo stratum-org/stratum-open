@@ -22,7 +22,7 @@ import yaml
 from stratum_open.policy import PROVIDERS, Policy, endpoint_off
 from stratum_open.util import REDACTED, redact, retry_after
 
-RETRY_STATUSES = {408, 429, 500, 502, 503, 504}
+RETRY_STATUSES = {408, 429, 500, 502, 503, 504, 529}  # 529: Anthropic's API is overloaded
 # A server refusing the request itself (too big for its context, say): sending the same input again gets the same.
 REFUSED_STATUSES = {400, 413, 422}
 NO_KEY = "there's no key"  # how the error of a call that was never made starts

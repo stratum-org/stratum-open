@@ -825,7 +825,10 @@ def _sql(path: str, number: int, text: str, ext: str, own_tag: bool = False) -> 
             # A name in capitals is a constant in Kotlin, most often a table's, and `\$` is only a `$`.
             or (ext == ".kt" and quote in ('"', '"""') and re.search(r"(?<!\\)\$[a-z_]", body))
         )
-        built = _AFTER.match(after) or _BEFORE.search(before) or (_FORMAT_CALL.search(before) and re.search(r"%[sv]|\{\d*\}", body))
+        # A number can't hold a quote, so `%d` alone is fine, unless something else is joined on the line.
+        built = _AFTER.match(after) or _BEFORE.search(before) or (_FORMAT_CALL.search(before) and (
+            re.search(r"%[sv]|\{\d*\}", body)
+            or "%d" in body and (re.search(r"%[^d%]", body) or re.search(r"\+(?!=)", before + after))))
         if interpolated or built:
             return [_finding(
                 path, number, "code/sql",

@@ -929,6 +929,8 @@ def test_a_secret_in_a_docstring_is_still_found():
     ("db.py", 'cur.execute(f"SELECT {", ".join(names)} FROM users WHERE id = 1")'),
     ("db.ts", "name = name.replace(/'/g, ''); db.query(`SELECT * FROM users WHERE name = '${name}'`)"),
     ("Db.kt", 'db.rawQuery("SELECT * FROM users WHERE id = $id", null)'),
+    ("db.go", 'db.Query(fmt.Sprintf("SELECT id FROM users WHERE name = %q LIMIT %d", name, limit))'),
+    ("db.go", 'db.Query(fmt.Sprintf("SELECT id FROM users WHERE id > %d", id) + " AND name = " + name)'),
     ("Db.kt", 'db.rawQuery("""SELECT * FROM $TABLE WHERE id = $id""", null)'),
     # SQL in what a string fills in, and quotes there in SQL.
     ("db.py", """print(f"{cur.execute(f'SELECT * FROM users WHERE id = {user_id}')}")"""),
@@ -988,6 +990,7 @@ def test_a_sql_tag_from_a_driver_is_trusted():
     # A number can't hold a quote.
     ("db.go", 'db.Query(fmt.Sprintf("SELECT id FROM users LIMIT %d OFFSET %d", limit, offset))'),
     ("Db.java", 'db.query(String.format("SELECT id FROM users LIMIT %d", limit));'),
+    ("db.go", 'text += fmt.Sprintf("To force it, run UPDATE version SET version = %d", version)'),
     # The value goes into the text around the query, not into it.
     ("db.py", """print(f"{cur.execute('SELECT * FROM users WHERE id = 1')}")"""),
     ("db.ts", "log(`${await db.query(`SELECT * FROM users WHERE id = 1`)}`)"),

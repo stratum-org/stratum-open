@@ -1221,6 +1221,15 @@ def test_the_review_goes_on_when_reading_reactions_fails(server, monkeypatch):
     assert logged == ["acme/widget#11: couldn't read reactions: ConnectionError: Connection reset by peer"]
 
 
+def test_the_review_goes_on_when_the_votes_cant_be_stored(server, jobs, monkeypatch):
+    def locked(*args):
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr("stratum_open.app.collect_votes", locked)
+    server.run("pull_request", json.loads(pr_event()))
+    assert server.storage.export("acme/widget")["jobs"][-1]["outcome"] == "published"
+
+
 def test_triage_post_with_a_personal_token_edits_its_own_queue_issue(monkeypatch, capsys):
     from fakes import FakeGitHub
 

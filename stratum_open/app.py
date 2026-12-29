@@ -339,7 +339,7 @@ class Server:
                 return
             try:
                 collect_votes(ctx.gh, number, ctx.bot, self.storage)
-            except (GitHubError, requests.RequestException) as exc:  # votes wait for the next push; the review goes on
+            except (GitHubError, requests.RequestException, sqlite3.Error) as exc:  # votes wait for the next push; the review goes on
                 self.log(redact(f"{repo}#{number}: couldn't read reactions: {type(exc).__name__}: {exc}"))
             outcome = review_pull(ctx, number, **({"edited": True} if edited else {}))
             self.storage.record_job(repo, number, "review", outcome.status, outcome.note)

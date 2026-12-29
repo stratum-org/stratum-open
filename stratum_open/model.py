@@ -206,7 +206,7 @@ class Model:
             except ModelError as exc:
                 # OpenAI's reasoning models refuse max_tokens and name the field they take instead. It's sent only to a
                 # server that names it: one that doesn't know it may ignore it, and answer with no limit at all.
-                if exc.status in (400, 422) and "max_tokens" in body and "max_completion_tokens" in str(exc):
+                if exc.status in (400, 422) and "max_tokens" in body and "max_completion_tokens" in exc.said:
                     body["max_completion_tokens"] = body.pop("max_tokens")
                     continue
                 optional = next((key for key in ("reasoning_effort", "chat_template_kwargs", "response_format", "temperature") if key in body), None)
@@ -214,7 +214,7 @@ class Model:
                 if exc.status not in (400, 422) or optional is None:
                     raise
                 # The one the error names goes first: dropping `reasoning_effort` over a refused temperature lets the model think at length.
-                del body[next((key for key in (optional, "response_format", "temperature") if key in body and key in str(exc)), optional)]
+                del body[next((key for key in (optional, "response_format", "temperature") if key in body and key in exc.said), optional)]
         choices = data.get("choices")
         first = choices[0] if isinstance(choices, list) and choices else None
         message = first.get("message") if isinstance(first, dict) else None
@@ -242,7 +242,7 @@ class Model:
                 time.sleep(min(30.0, retry_after(response.headers.get("Retry-After"), 2 * 3**attempt)))
                 continue
             if not response.ok:
-                raise ModelError(f"{server} answered {response.status_code}: {self._refusal(response)}", response.status_code)
+                raise ModelError(f"{server} answered {response.status_code}: {self._refusal(response)}", response.status_code, self._excerpt(response.text, 500))
             if not response.content.strip():
                 raise ModelError(f"{server} sent an empty reply", response.status_code)
             try:
@@ -278,9 +278,10 @@ class Model:
 
 
 class ModelError(Exception):
-    def __init__(self, message: str, status: int):
+    def __init__(self, message: str, status: int, said: str = ""):
         super().__init__(message)
         self.status = status
+        self.said = said  # more of the server's words than the message has: a proxy such as LiteLLM puts its own first
 
 
 def is_model_failure(exc: BaseException, model: Any = None) -> bool:

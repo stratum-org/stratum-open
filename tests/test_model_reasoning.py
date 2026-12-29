@@ -135,6 +135,13 @@ def test_an_openai_reasoning_model_gets_the_limit_under_its_new_name():
     assert [(body.get("max_tokens"), body.get("max_completion_tokens")) for body in session.bodies] == [(700, None)] + [(None, 700)] * 2
 
 
+def test_the_new_name_is_found_in_an_error_that_a_proxy_wraps():
+    message = "litellm.BadRequestError: AzureException BadRequestError - Unsupported parameter: 'max_tokens' is not supported with this model. Use 'max_completion_tokens' instead."
+    session = Recorder(OPENAI_REPLY, refuse={"max_tokens"}, error=message)
+    assert Model("https://api.example.com/v1", "m", session=session).complete("s", "u", max_tokens=700).ok
+    assert [(body.get("max_tokens"), body.get("max_completion_tokens")) for body in session.bodies] == [(700, None), (None, 700)]
+
+
 def test_a_refusal_that_keeps_naming_both_limits_renames_it_once():
     # vLLM 0.10.1 to 0.17.1, when the prompt fits its context but the prompt and the limit together don't
     error = "'max_tokens' or 'max_completion_tokens' is too large: 700. This model's maximum context length is 8192 tokens"

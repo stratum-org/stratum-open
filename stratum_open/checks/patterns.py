@@ -235,8 +235,8 @@ _PLACEHOLDER = re.compile(
     # A field that is filled in later: in a message (`Unexpected token: '{self.current}'`), a template, Ruby, PHP or Swift.
     # Of `'{token['kind']}'` the value ends at the inner quote.
     r"|^(?:#?\{|\\\()[$@]{0,2}[a-z_]++(?:(?:[?&]?\.|->)[a-z_]++\d{0,2}|\[[\w.:-]*\]|\([a-z_.]*\))*+(?:![rsa])?(?::\W{0,3}\d{0,3}\w?)?[})[]$"
-    # A text kept elsewhere, in Home Assistant's `strings.json`.
-    r"|^\[%key:[\w:]+%\]$"
+    # A text kept elsewhere, in Home Assistant's `strings.json`, and a sentence in Chinese or Japanese.
+    r"|^\[%key:[\w:]+%\]$|[。，、！？]"
     # The pattern that a token has to match, and what's said when it doesn't.
     r"|^\^?\[[^\]]+\](?:[+*]|\{[\d,]+\})\$?$|^invalid[_-][a-z_-]+$"
     # The version of a package, whose name can end in `token` (`jsonwebtoken`).

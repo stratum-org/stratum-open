@@ -230,6 +230,8 @@ def test_docs_naming_the_private_key_format_are_not():
     # A text on a page.
     '"Password": "รหัสผ่าน",',
     '"InvalidPassword": "密码长度必须大于%1$s个字符。",',
+    '"PASSWORD": "密码长度在8到128之间且需包含至少一个大写字符，一个小写字符和一个数字。",',
+    '"Enter Yacy Password": "Yacyパスワードを入力してください。",',
     '"invalid_api_key": "[%key:common::config_flow::error::invalid_api_key%]",',
 ])
 def test_placeholders_and_lookups_are_not_secrets(line):

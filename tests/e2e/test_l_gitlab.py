@@ -626,6 +626,14 @@ def test_a_model_line_that_reads_as_a_quick_action_is_escaped(gl, fake_model):
     assert "\\\\/approve" in text  # \/approve: shown as /approve, not run
 
 
+def test_a_nul_in_the_models_text_doesnt_cost_the_review(gl, fake_model):
+    gl.add_mr(7, diff=DIFF)
+    fake_model.queue(Response.ok(json_reply([sql_finding(title="Cut at a \0 byte", replacement="    cur = '\0'")], summary="Stops at a \0 byte.")))
+    assert ci.main(env_for(gl, fake_model)) == 0
+    assert "Stops at a  byte." in gl.summary_notes(7)[0]["body"]
+    assert any("Cut at a byte" in t["notes"][0]["body"] and "suggestion:" not in t["notes"][0]["body"] for t in gl.threads(7))
+
+
 def test_ci_state_ignores_stratums_own_job_and_allowed_failures(gl):
     gl.add_mr(7, diff=DIFF)
     api = client(gl)

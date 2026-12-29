@@ -226,6 +226,8 @@ def _handler(fake: FakeGitLabServer) -> type[BaseHTTPRequestHandler]:
                     if failure["times"] > 0 and failure["method"] == method and failure["path"].search(path):
                         failure["times"] -= 1
                         raise _Reply(failure["status"], failure["body"] or {"message": f"{failure['status']} scripted"})
+                if "\\u0000" in json.dumps(body):  # before anything else, GitLab refuses a request that holds a NUL
+                    raise _Reply(400, "Bad Request")
                 if self.headers.get("PRIVATE-TOKEN") != fake.token:
                     raise _Reply(401, {"message": "401 Unauthorized"})
                 if fake.scope != "api" and method != "GET":

@@ -1367,6 +1367,17 @@ def test_a_command_rebuilds_the_queue_only_when_it_can_have_changed_a_label(serv
     assert ("acme/widget" in server._rebuilds) is rebuilt
 
 
+@pytest.mark.parametrize("draft", [False, True])  # a draft isn't reviewed
+def test_the_queue_is_rebuilt_after_a_job_that_cant_be_logged(server, jobs, monkeypatch, draft):
+    def full(*args):
+        raise sqlite3.OperationalError("database or disk is full")
+
+    monkeypatch.setattr(server.storage, "record_job", full)
+    with pytest.raises(sqlite3.OperationalError):
+        server.run("pull_request", json.loads(pr_event(draft=draft)))
+    assert list(server._rebuilds) == ["acme/widget"]
+
+
 def test_uninstalling_drops_the_repos_queue_rebuild(server, jobs):
     server.run("pull_request", json.loads(pr_event()))
     call(server, json.dumps({"action": "deleted", "installation": {"id": 1}, "repositories": [{"full_name": "acme/widget"}]}).encode(),

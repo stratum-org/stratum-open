@@ -334,22 +334,22 @@ class Server:
             edited = action == "edited"  # it starts no review, so review.events doesn't apply
             reason = skip_reason(payload["pull_request"], None if edited else action, ctx.policy)
             if reason:
-                self.storage.record_job(repo, number, "review", "skipped", reason)
                 self._queue_after(ctx, payload)  # the queue lists PRs that aren't reviewed too
+                self.storage.record_job(repo, number, "review", "skipped", reason)
                 return
             try:
                 collect_votes(ctx.gh, number, ctx.bot, self.storage)
             except (GitHubError, requests.RequestException, sqlite3.Error) as exc:  # votes wait for the next push; the review goes on
                 self.log(redact(f"{repo}#{number}: couldn't read reactions: {type(exc).__name__}: {exc}"))
             outcome = review_pull(ctx, number, **({"edited": True} if edited else {}))
+            self._queue_after(ctx, payload)  # first, as the database can fail
             self.storage.record_job(repo, number, "review", outcome.status, outcome.note)
-            self._queue_after(ctx, payload)
         else:
             number = (payload.get("issue") or payload.get("pull_request") or {}).get("number")
             done = handle(ctx, event, payload)
-            self.storage.record_job(repo, number, "command", done or "none")
             if done in LABEL_COMMANDS.values():  # `/stratum review` or `ignore` ran, and may have changed the PR's label
                 self._queue_after(ctx, payload)
+            self.storage.record_job(repo, number, "command", done or "none")
         self.storage.purge(findings_days=ctx.policy.data.findings_retention_days, jobs_days=JOBS_DAYS, repo=repo)
 
     def context(self, installation_id: int, repo: str, default_branch: str) -> Context:

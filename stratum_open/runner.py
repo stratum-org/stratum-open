@@ -763,7 +763,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
             publish.drop_doubles(gh, gh.review_threads(number), ctx.bot)
     except (GitHubError, requests.RequestException) as exc:  # the review itself is posted
         ctx.log(redact(f"couldn't check that the summary stayed: {type(exc).__name__}: {exc}"))
-    return Outcome(number, "published", findings, sorted_pr, result, body, early=early, head=head)
+    return Outcome(number, "published", findings, sorted_pr, result, body, note="" if written else "the summary couldn't be posted", early=early, head=head)
 
 
 def _meanwhile(fresh: publish.State, state: publish.State, moved: dict[str, str]) -> tuple[list[dict], bool]:

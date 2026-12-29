@@ -58,6 +58,10 @@ def main(env: Mapping[str, str] = os.environ, *, post: bool = True) -> int:
             return 0
         print("Stratum needs STRATUM_GITLAB_TOKEN: a project access token with the api scope, in a masked CI/CD variable.")
         return 1
+    if token == env.get("CI_JOB_TOKEN"):  # GitLab answers it as it does a stranger: 404 for a private project
+        print("STRATUM_GITLAB_TOKEN holds CI_JOB_TOKEN, which can't post on a merge request. "
+              "Stratum needs a project access token with the api scope, in a masked CI/CD variable.")
+        return 1
     pipeline = env.get("CI_PIPELINE_ID") or ""
     gl = GitLab(
         token, project, api=api,
@@ -99,6 +103,9 @@ def _run(env: Mapping[str, str], gl: GitLab, iid: int, *, post: bool) -> int:
         print(reason)
         return 0
     outcome = review_pull(ctx, iid, post=post)
+    if outcome.status == "published" and outcome.note:
+        print(f"Stratum couldn't finish: {outcome.note}")
+        return 1
     print(f"MR !{outcome.number}: {outcome.status}, {len(outcome.findings)} finding(s)" + (f", {outcome.triage.key}" if outcome.triage else ""))
     if outcome.status == "dry-run":
         print(outcome.summary)

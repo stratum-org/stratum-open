@@ -238,6 +238,16 @@ def test_a_task_that_is_kept_as_one_needs_no_await(lines, expected):
     (["if iscoroutinefunction(h):", "    await h(1)", "else:", "    h = sync_to_async(h)", "    h(1)"], [7]),
     (["if self.ready:", "    return await h(1)", "return h(1)"], [5]),
     (["if iscoroutinefunction(h.run):", "    await h.run(1)", "else:", "    h = h.inner", "    h.run(1)"], [7]),
+    # A flag that says so, for what's awaited on its other side.
+    (["if is_sync:", "    r = h(1)", "else:", "    r = await h(1)", "return r"], []),
+    (["if self._is_async:", "    return await h(1)", "return h(1)"], []),
+    (["if not is_coroutine:", "    return h(1)", "return await h(1)"], []),
+    (["return await h(1) if self.async_ else h(1)"], []),
+    (["if isinstance(h, httpx.AsyncClient):", "    r = await h.get(1)", "else:", "    r = h.get(1)", "return r"], []),
+    (["if is_async:", "    return h(1)", "return await h(1)"], [4]),
+    (["if is_async:", "    await h(1)", "else:", "    self.g(1)", "await self.g(1)"], [6]),
+    (["if isinstance(h, AsyncClient):", "    await self.g(h)", "else:", "    self.g(h)"], [6]),
+    (["if is_async and self.ready:", "    return await h(1)", "return h(1)"], [5]),
 ])
 def test_a_function_that_was_found_not_to_be_a_coroutine_function_needs_no_await(lines, expected):
     assert [n for n, _ in flagged("class Hooks:\n    async def call(self, h):\n        " + "\n        ".join(lines))] == expected

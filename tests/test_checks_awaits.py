@@ -305,6 +305,22 @@ async def outer(store):
 """) == []
 
 
+def test_an_object_that_can_be_awaited_neednt_be():
+    # Scrapy's `await Request(url)` gives the response, and the `Request` itself is what a spider mostly hands on.
+    assert flagged("""
+async def parse(self, response):
+    page = await Request(response.url)
+    request = Request(response.url, priority=1)
+    request.meta["page"] = page
+    return Request(page.url)
+""") == []
+    assert flagged("""
+async def parse(self, response):
+    page = await Request(response.url)
+    Request(page.url)
+""") == [(3, "`Request()` isn't awaited")]
+
+
 def test_self_attributes_count_only_within_their_own_class():
     # One class's `self._file` is an async file, the other's a plain one: a
     # call in the second isn't missing an await just because the first awaits.

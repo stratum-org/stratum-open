@@ -352,6 +352,8 @@ def _in_async(func: ast.AsyncFunctionDef, added: set[int], awaited: set[str], lo
             continue  # `async for item in f():` steps through an async generator, which can't be awaited
         if isinstance(parent, (ast.List, ast.Tuple, ast.Set, ast.Dict, ast.comprehension, ast.ListComp, ast.GeneratorExp)):
             continue  # collected, most likely for gather()
+        if name.rpartition(".")[2][:1].isupper() and not isinstance(parent, ast.Expr):
+            continue  # a class: its object can be of use without an await, as Scrapy's `Request` is
         hits.append(call)
     plain = _plain_calls(nodes, hits) if hits else set()
     return [call for call in hits if call not in plain]

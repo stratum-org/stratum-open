@@ -264,7 +264,8 @@ class Values:
             return None
         for function in functions:
             method = isinstance(self._scope(function), ast.ClassDef)
-            if (not isinstance(function, _FUNCTIONS) or function.decorator_list or len(function.args.args) > MAX_FOLLOWED
+            if (not isinstance(function, _FUNCTIONS) or function.decorator_list
+                    or len(function.args.posonlyargs + function.args.args + function.args.kwonlyargs) > MAX_FOLLOWED
                     or method and (not owner or owner in self.functions or owner in ("cls", "__class__"))):  # `Db.run(db, query)`
                 return None
             placed = [arg.arg for arg in (*function.args.posonlyargs, *function.args.args)][method:]

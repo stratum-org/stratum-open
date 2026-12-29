@@ -642,8 +642,10 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         threads = publish.drop_doubles(gh, gh.review_threads(number), ctx.bot)
         # The early post's threads are left out, so what's chosen below is what it would be without them.
         posted_early = _early_threads(threads, early, ctx.bot) if early else {}
-        # One someone replied to is never deleted, so once its finding isn't reported it's closed as any other is.
-        posted_early = {fp: t for fp, t in posted_early.items() if fp in current or len(t["comments"]) == 1}
+        # One someone replied to is never deleted, so once its finding isn't reported it's closed as any other is. One whose
+        # check didn't read its file this time (a command's job has no checkout for go vet) stays, as any other does.
+        posted_early = {fp: t for fp, t in posted_early.items() if fp in current or len(t["comments"]) == 1
+                        and t["path"] not in (skipped_by(publish.thread_marker(t, ctx.bot)[1], engine.unchecked) or ())}
         threads = [t for t in threads if not any(t is e for e in posted_early.values())]
         publish.move_threads(gh, threads, moved, bot=ctx.bot, log=ctx.log)
         saved_before = {f.get("fingerprint") for f in state.findings}

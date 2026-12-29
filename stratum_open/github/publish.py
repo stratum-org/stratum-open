@@ -578,7 +578,7 @@ def render_summary(summary: Summary, state: State) -> str:
             lines.append("**Findings:** none.")
         listed = [f for f in summary.findings if f.fingerprint not in summary.inline]
         if listed:
-            lines += ["", "Not on a changed line:"] if shown else [""]
+            lines += ["", "Listed here instead:"] if shown else [""]
             lines += _capped(listed)
     lines.append("")
     if summary.hidden:

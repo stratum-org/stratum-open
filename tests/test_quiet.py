@@ -293,6 +293,14 @@ def test_without_quiet_every_finding_is_posted_up_to_max_inline_comments():
     assert gh.checks[-1]["title"] == "9 medium" and len(gh.checks[-1]["annotations"]) == 9
 
 
+def test_without_quiet_a_finding_over_the_cap_isnt_said_to_be_off_the_changed_lines():
+    gh = FakeGitHub(diff=FILES)  # all nine are on added lines
+    policy = parse_policy("review:\n  max_inline_comments: 2\n")
+    review_pull(Context(gh=gh, policy=policy, model=FakeModel(nine_findings()), bot=BOT, log=lambda line: None), 7)
+    body = gh.issue_comments_[7][0]["body"]
+    assert "**Findings:** 9 medium. 2 on the changed lines below.\n\nListed here instead:\n- **Medium · bug**" in body
+
+
 SECRET = added("app/config.py", (1, ['API_TOKEN = "ghp_' + "a1B2c3D4e5F6g7H8i9J0" * 2 + '"']))
 
 

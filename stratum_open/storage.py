@@ -273,7 +273,7 @@ class SQLiteStorage:
             self._db.close()
             raise RuntimeError(f"{path} has schema version {version}; this release reads up to {SCHEMA_VERSION}.")
         if version < SCHEMA_VERSION:
-            self._db.executescript(f"BEGIN;{_SCHEMA}PRAGMA user_version = {SCHEMA_VERSION};COMMIT;")
+            self._db.executescript(f"BEGIN IMMEDIATE;{_SCHEMA}PRAGMA user_version = {SCHEMA_VERSION};COMMIT;")
 
     def close(self) -> None:
         with self._lock:

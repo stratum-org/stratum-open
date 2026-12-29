@@ -186,6 +186,20 @@ def test_a_database_from_before_vote_resets_gets_their_table(tmp_path):
     storage.close()
 
 
+def test_two_processes_can_upgrade_one_database_at_once(tmp_path):
+    """The App and a `stratum-open data` command, say: the second waits for the first."""
+    path = str(tmp_path / "stratum.db")
+    SQLiteStorage(path).close()
+    with closing(sqlite3.connect(path, isolation_level=None, check_same_thread=False)) as other:
+        other.execute("PRAGMA user_version = 1")
+        other.execute("BEGIN IMMEDIATE")
+        other.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+        done = threading.Timer(0.5, other.execute, ("COMMIT",))
+        done.start()
+        SQLiteStorage(path).close()
+        done.join()
+
+
 def test_purge_keeps_each_window_and_never_touches_feedback(storage):
     storage.record_review(REPO, 7, "abc", 70, "", [finding(), finding(fingerprint="fp2")])
     storage.record_job(REPO, 7, "pull_request.opened", "reviewed")

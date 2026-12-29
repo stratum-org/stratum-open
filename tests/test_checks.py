@@ -1983,6 +1983,12 @@ def test_many_hidden_lines_are_summarised():
     assert len(findings) == 3 and "7 more added lines" in findings[-1].detail
 
 
+def test_the_flags_of_england_scotland_and_wales_are_fine():
+    flags = ["\U0001f3f4" + "".join(chr(0xE0000 + ord(c)) for c in name) + "\U000e007f" for name in ("gbeng", "gbsct", "gbwls")]
+    assert agents.hidden_characters(" ".join(flags)) == []
+    assert agents.hidden_characters(flags[0] + "\U000e0061") == ["\U000e0061"]
+
+
 def test_plain_text_has_no_hidden_characters():
     assert agents.hidden_characters("caf\u00e9 na\u00efve \u2014 \u65e5\u672c") == []
 

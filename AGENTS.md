@@ -33,6 +33,7 @@ make e2e    # the whole pipeline against a fake model server and a fake GitHub A
 - `stratum_open/checks/`: the checks that need no model (secrets, workflows,
   dependencies, Bandit, Ruff, go vet, Clippy and others).
 - `stratum_open/triage.py`, `triage_queue.py`: labels and the triage queue.
+- `stratum_open/merge_queue.py`: the check in GitHub's merge queue.
 - `stratum_open/github/`, `gitlab/`, `platform.py`: the forges' APIs.
 - `stratum_open/app.py`, `storage.py`: the GitHub App and what it stores.
 - `stratum_open/policy.py`: `.stratum/policy.yml`. Every key, with its

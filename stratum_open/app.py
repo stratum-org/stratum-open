@@ -40,6 +40,7 @@ from stratum_open.checks.dependencies import PackageLookup
 from stratum_open.github.api import API, GitHub, GitHubError
 from stratum_open.github.commands import LABEL_COMMANDS, handle, parse
 from stratum_open.github.feedback import collect_votes
+from stratum_open.merge_queue import queued_pull, report_queued
 from stratum_open.model import model_from_policy, with_env_off
 from stratum_open.policy import REVIEW_EVENTS, Policy
 from stratum_open.runner import Context, checkout_ref, load_context_policy, review_pull, skip_reason
@@ -233,6 +234,10 @@ class Server:
                 self._forgotten.discard(repo.lower())  # a webhook for it: installed again
             self.rebuild_soon(installation, repo, _dict(payload.get("repository")).get("default_branch") or "main")
             return True
+        if event == "merge_group" and payload.get("action") == "checks_requested":
+            group = payload["merge_group"]
+            self.enqueue((repo, queued_pull(group), "queued", group["head_sha"]), event, payload)
+            return True
         if event in ("issue_comment", "pull_request_review_comment") and payload.get("action") == "created":
             comment = _dict(payload.get("comment"))
             issue = _dict(payload.get("issue"))
@@ -316,8 +321,12 @@ class Server:
                     self._busy.discard(key)
 
     def run(self, event: str, payload: dict) -> None:
-        repo = payload["repository"]["full_name"]
-        ctx = self.context(payload["installation"]["id"], repo, payload["repository"].get("default_branch") or "main")
+        repo, branch = payload["repository"]["full_name"], payload["repository"].get("default_branch") or "main"
+        if event == "merge_group":  # no clone
+            gh = GitHub(self.auth.token(payload["installation"]["id"]), repo, api=self.auth.api)
+            self.storage.record_job(repo, queued_pull(payload["merge_group"]), event, report_queued(gh, payload, branch))
+            return
+        ctx = self.context(payload["installation"]["id"], repo, branch)
         if event == "pull_request":
             number = payload["pull_request"]["number"]
             actions = payload.get("actions", [])

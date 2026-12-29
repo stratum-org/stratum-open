@@ -16,7 +16,7 @@ In **Settings → Actions → Policies**, create a policy ([GitHub's guide](http
 
 1. Make it **Active**.
 2. Target only `.github/workflows/stratum.yml`, so it doesn't change what your other workflows may do.
-3. Turn on **Restrict events** and tick every event the workflow uses: `pull_request_target`, `issue_comment`, `pull_request_review_comment`, `schedule` and `workflow_dispatch`. Add `workflow_run` if you uncomment it.
+3. Turn on **Restrict events** and tick every event the workflow uses: `pull_request_target`, `issue_comment`, `pull_request_review_comment`, `schedule` and `workflow_dispatch`. Add `workflow_run` or `merge_group` if you uncomment it.
 
 The list is what's *allowed*. An event you leave out is blocked, so without `issue_comment`, for example, comment commands stop working.
 
@@ -96,6 +96,32 @@ If the model never finishes, the summary says so and the check run is completed 
 The check run fails on a critical finding, but a failed check only blocks a merge if you say so. In your branch protection rule or ruleset, make the check named `Stratum` required.
 
 Try it for a while first. A model can call something critical that isn't. [What decides the check's result](reading-a-review.md#the-check-run) has the exact rules.
+
+## Use GitHub's merge queue
+
+*(after 0.3.0)* GitHub makes a new commit for each PR in the queue, and waits until every required check has passed on it. If Stratum's check is one of them, uncomment `merge_group` in the workflow:
+
+```yaml
+  merge_group:
+    types: [checks_requested]
+```
+
+If your copy of the example is older than that line, add `github.event_name == 'merge_group' ||` to the `stratum` job's `if:` too.
+
+Stratum then gives the queued commit the PR's own result. It doesn't review anything again, call the model or comment.
+
+| On the PR's newest commit | In the queue |
+| --- | --- |
+| The check passed, or is neutral | The same |
+| The check failed | Failed, even if a neutral check came after it. Only a check that passed clears it |
+| Stratum's review isn't finished, or GitHub can't be read | Failed. Add the PR to the queue again |
+| There's no such check | Neutral, and it says that Stratum has no result |
+
+GitHub takes a PR whose required check fails out of the queue.
+
+A queued commit also holds the PRs ahead of it. The check speaks for one PR only, since each of the others has a check of its own. So keep **Only merge non-failing pull requests** on in the queue's settings. With it off, GitHub can merge a PR whose check failed along with one behind it that passed.
+
+GitHub takes the workflow for this event from the queued commit, not from your default branch. [Security](security.md#the-merge-queue) says what that means.
 
 ## Update labels when CI finishes
 

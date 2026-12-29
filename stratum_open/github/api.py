@@ -564,6 +564,11 @@ class GitHub:
         """Whether the commit has a failing check run with this name."""
         return any(run.get("conclusion") == "failure" for run in self.paginate(f"{self._r}/commits/{sha}/check-runs", check_name=name))
 
+    def check_runs(self, sha: str, name: str) -> list[dict]:
+        """The commit's check runs with this name. All of them: by default
+        GitHub leaves out one that a newer run in the same suite follows."""
+        return list(self.paginate(f"{self._r}/commits/{sha}/check-runs", check_name=name, filter="all"))
+
     def check_run_output(self, run_id: int) -> dict:
         return (self.request("GET", f"{self._r}/check-runs/{run_id}", ok404=True) or {}).get("output") or {}
 

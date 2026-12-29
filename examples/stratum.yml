@@ -32,6 +32,11 @@ on:
   # workflow_run:
   #   workflows: [tests]
   #   types: [completed]
+  # Optional, in releases after 0.3.0: if you use GitHub's merge queue, uncomment this,
+  # so Stratum's check is also on the commits GitHub makes there. No model runs for it.
+  # v0.3.0 would start the model for nothing and report no check.
+  # merge_group:
+  #   types: [checks_requested]
   schedule:
     - cron: "17 6 * * *"  # once a day: rebuild the triage queue issue, and keep Ollama in the cache
   workflow_dispatch:
@@ -55,7 +60,7 @@ jobs:
     if: >-
       (github.event_name == 'pull_request_target' && github.event.action != 'closed' && github.event.action != 'converted_to_draft') ||
       github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
-      github.event_name == 'workflow_run' ||
+      github.event_name == 'workflow_run' || github.event_name == 'merge_group' ||
       contains(github.event.comment.body, '/stratum ')
     runs-on: ubuntu-latest
     # On the job, not the workflow, so a comment without a command never joins

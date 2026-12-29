@@ -85,7 +85,10 @@ def test_a_server_with_no_secret_accepts_nothing(tmp_path, monkeypatch):
     (json.dumps({"action": "created", "installation": {"id": 1}, "repository": {"full_name": "acme/widget"}, "issue": {"number": 7, "pull_request": {}},
                  "comment": None}).encode(), "issue_comment", "202 Accepted"),
     (json.dumps({"action": "deleted", "installation": {"id": 1}, "repositories": [None, {"name": "x"}, {"full_name": "acme/gone"}]}).encode(), "installation", "202 Accepted"),
-], ids=["not-json", "list", "string", "null", "empty-object", "unknown-event", "missing-pr", "null-pr", "wrong-types", "null-comment-body", "null-comment", "odd-uninstall"])
+    (json.dumps({"action": "destroyed", "installation": {"id": 1}, "repository": {"full_name": "acme/widget"}}).encode(), "merge_group", "202 Accepted"),
+    (json.dumps({"action": "checks_requested", "installation": {"id": 1}, "repository": {"full_name": "acme/widget"}}).encode(), "merge_group", "400 Bad Request"),
+], ids=["not-json", "list", "string", "null", "empty-object", "unknown-event", "missing-pr", "null-pr", "wrong-types", "null-comment-body", "null-comment", "odd-uninstall", "left-the-merge-queue",
+        "no-merge-group"])
 def test_malformed_payloads_never_give_a_500(tmp_path, monkeypatch, body, event, expected):
     logs: list[str] = []
     server = make_server(tmp_path, monkeypatch, log=logs.append)

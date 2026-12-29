@@ -20,6 +20,7 @@ On GitHub, go to **Settings → Developer settings → GitHub Apps → New GitHu
 - **Webhook secret:** a long random string. Keep it for the next step.
 - **Permissions:** contents and actions *read*; pull requests, issues and checks *read and write*.
 - **Events:** pull request, issue comment, pull request review comment.
+- **If you use GitHub's merge queue** *(after 0.3.0)*: also the merge queues permission, *read*, and the merge group event.
 
 Then generate a private key and download it.
 
@@ -67,6 +68,8 @@ sequenceDiagram
 If you push again while a review waits its turn, the new push takes its place. `STRATUM_WORKERS` (2 by default) sets how many jobs run at once.
 
 *(after 0.3.0)* An edited title or description [updates the label](triage.md#when-someone-edits-the-description), without the model. If a review of the PR is running, that waits until it's done.
+
+*(after 0.3.0)* With the merge group event, a PR in GitHub's merge queue [gets its own result there again](github-action.md#use-githubs-merge-queue), without the model. That takes its turn with the reviews, so set `STRATUM_WORKERS` higher if they keep the queue waiting.
 
 **The queue is in memory.** Reviews that are waiting when you restart the server are lost. Comment `/stratum review` on those PRs. For the same reason, if you use another WSGI server with `stratum_open.app:application`, run it with one process.
 

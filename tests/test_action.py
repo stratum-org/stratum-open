@@ -450,6 +450,18 @@ def test_the_example_keeps_the_queue_job_and_triage_queue_commented_until_its_pi
     assert later["jobs"]["queue"]["steps"][-1]["uses"] == step["uses"].replace("stratum-open@", "stratum-open/queue@")
 
 
+def test_the_workflows_report_the_check_in_the_merge_queue():
+    """The example has the trigger commented out until its pin has it: v0.3.0 would start the model, and report nothing."""
+    example = (Path(__file__).parent.parent / "examples" / "stratum.yml").read_text(encoding="utf-8")
+    trigger = "  # merge_group:\n  #   types: [checks_requested]\n"
+    assert example.count(trigger) == 1 and "merge_group" not in yaml.safe_load(example)[True]
+    example = yaml.safe_load(example.replace(trigger, "  merge_group:\n    types: [checks_requested]\n"))
+    for flow in (example, workflow(".github/workflows/stratum.yml")):
+        assert flow[True]["merge_group"] == {"types": ["checks_requested"]}  # YAML 1.1 reads a bare `on` as true
+        assert "github.event_name == 'merge_group' ||" in flow["jobs"]["stratum"]["if"]
+        assert flow["permissions"]["checks"] == "write"
+
+
 @pytest.mark.parametrize("path, uses", [("examples/stratum.yml", "stratum-org/stratum-open/queue@"), (".github/workflows/stratum.yml", "./queue")])
 def test_the_workflow_rebuilds_the_queue_in_its_own_job_after_the_review(path, uses):
     flow = workflow(path, uncomment=path.startswith("examples/"))
@@ -478,7 +490,7 @@ def test_the_workflow_rebuilds_the_queue_in_its_own_job_after_the_review(path, u
         assert starts_the_queue(queue["if"], event, "success"), event
         assert not starts_the_queue(queue["if"], event, "skipped"), event
         assert not starts_the_queue(queue["if"], event, "failure"), event
-    assert not starts_the_queue(queue["if"], "push", "success")
+    assert not starts_the_queue(queue["if"], "push", "success") and not starts_the_queue(queue["if"], "merge_group", "success")
     # One group for the repo: a burst of PRs cancels the older rebuilds rather than queueing one each.
     assert queue["concurrency"] == {"group": "stratum-queue-${{ github.repository }}", "cancel-in-progress": True}
     assert queue["permissions"] == {"contents": "read", "pull-requests": "read", "issues": "write"}
@@ -508,6 +520,7 @@ def test_the_queue_action_runs_the_queue_mode_only():
     [
         ("pull_request_target", None, True),
         ("schedule", None, True),
+        ("merge_group", None, False),
         ("issue_comment", "/stratum record", False),
         ("issue_comment", "/stratum  rereview", True),
         ("pull_request_review_comment", "/Stratum Ignore", True),

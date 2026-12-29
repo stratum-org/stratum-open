@@ -13,7 +13,7 @@ flowchart LR
 
 - The workflow checks out **your default branch**, never the PR.
 - Stratum reads the PR as text through GitHub's API.
-- The workflow, the policy file and your rules all come from the default branch, so a PR can't change how it's judged.
+- The workflow, the policy file and your rules all come from the default branch, so a PR can't change how it's judged. (In [the merge queue](#the-merge-queue), the workflow doesn't.)
 
 ## Why `pull_request_target`, and when it's dangerous
 
@@ -24,6 +24,14 @@ That becomes dangerous the moment such a workflow checks out the PR and does som
 Stratum's workflow never does that. **Keep it that way: don't add a step that checks out the PR.** Stratum also checks for this mistake in your other workflows ([`workflow/pwn-request`](checks.md#workflows)).
 
 There's one exception, which you have to turn on yourself. `checks.go_vet` and `checks.clippy` have to compile the code. [Checks that build the PR](build-checks.md) covers what protects you there: PRs from forks are always refused.
+
+## The merge queue
+
+For the other events in Stratum's workflow, GitHub takes the workflow from your default branch. For `merge_group`, it takes it from the queued commit, which holds the PR's changes. It runs with your repo's secrets, and with a token that can write if the workflow asks for one.
+
+That's true of every workflow in the queue, and a PR can add one, whether or not you use Stratum there. What protects you is that only someone with write access can add a PR to the queue. **So read what a PR changes under `.github/workflows/` before you queue it.** By default, Stratum sorts such a PR as "needs a maintainer".
+
+Stratum's own part stays the same: the example's job checks out your default branch, and the policy comes from there.
 
 ## What a hostile PR can still try
 

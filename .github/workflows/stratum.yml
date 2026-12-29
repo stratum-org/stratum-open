@@ -20,6 +20,9 @@ on:
   # workflow_run:
   #   workflows: [tests]
   #   types: [completed]
+  # Stratum's check on the commits of GitHub's merge queue. No model runs for it (new after 0.3.0).
+  merge_group:
+    types: [checks_requested]
   schedule:
     - cron: "17 6 * * *"  # once a day: rebuild the triage queue issue, and keep Ollama in the cache
   workflow_dispatch:
@@ -40,7 +43,7 @@ jobs:
     if: >-
       (github.event_name == 'pull_request_target' && github.event.action != 'closed' && github.event.action != 'converted_to_draft') ||
       github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
-      github.event_name == 'workflow_run' ||
+      github.event_name == 'workflow_run' || github.event_name == 'merge_group' ||
       contains(github.event.comment.body, '/stratum ')
     runs-on: ubuntu-latest
     # pull_request_target runs without GitHub's "Approve and run" gate for forks, so a

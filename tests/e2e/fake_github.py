@@ -198,6 +198,13 @@ class FakeGitHubServer:
                     return failure
         return None
 
+    def merge_group(self, number: int, sha: str = "c" * 40, base: str = "main") -> dict[str, Any]:
+        """The payload of the event GitHub sends once it has made commit `sha` for a queued PR. The message has the PR's own text in it."""
+        return {"action": "checks_requested", "installation": {"id": 1}, "repository": {"full_name": self.repo, "default_branch": "main"},
+                "merge_group": {"head_sha": sha, "head_ref": f"refs/heads/gh-readonly-queue/{base}/pr-{number}-{'d' * 40}",
+                                "base_sha": "d" * 40, "base_ref": f"refs/heads/{base}",
+                                "head_commit": {"id": sha, "message": f"Merge pull request #{number} from someone/pr-1-abc\n\n{self.pulls[number]['title']}"}}}
+
     # ── what Stratum posted ──────────────────────────────────────────────
 
     def check_runs_for(self, head: str) -> list[dict[str, Any]]:
@@ -469,6 +476,9 @@ def _handler(fake: FakeGitHubServer) -> type[BaseHTTPRequestHandler]:
             if m := re.fullmatch(f"{r}/commits/([^/]+)/check-runs", path):
                 runs = fake.ci_runs.get(m.group(1), []) + [run for run in fake.check_runs if run.get("head_sha") == m.group(1)]
                 runs = [run for run in runs if run["name"] == query.get("check_name", run["name"])]
+                if query.get("filter") != "all":  # by default, only the newest of each name in a suite
+                    newest = {((run.get("check_suite") or {}).get("id", n), run["name"]): n for n, run in enumerate(runs)}
+                    runs = [runs[n] for n in sorted(newest.values())]
                 return 200, {"total_count": len(runs), "check_runs": runs}, {}
             if re.fullmatch(f"{r}/actions/runs", path):
                 runs = [run for run in fake.workflow_runs.get(query.get("head_sha", ""), [])
@@ -531,7 +541,8 @@ def _handler(fake: FakeGitHubServer) -> type[BaseHTTPRequestHandler]:
                     fake.reactions.setdefault(cid, []).append(reaction)
                 return 201, reaction, {}
             if re.fullmatch(f"{r}/check-runs", path):
-                run = {**(body or {}), "id": fake.next_id()}
+                run = {"conclusion": None, **(body or {}), "id": fake.next_id(), "app": {"slug": fake.bot.removesuffix("[bot]")}, "check_suite": {"id": 1}}
+                run["html_url"] = f"https://github.com/{fake.repo}/runs/{run['id']}"
                 if run.get("status") == "completed" and not run.get("conclusion"):
                     raise _Reply(422, {"message": "Validation Failed", "errors": [{"resource": "CheckRun", "code": "missing_field", "field": "conclusion"}]})
                 for annotation in (run.get("output") or {}).get("annotations") or []:

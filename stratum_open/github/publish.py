@@ -41,6 +41,7 @@ COMMENT_LIMIT = 65000
 MIN_TEXT = 4000  # characters of a comment that the state leaves to its text, which may be longer in the next one that carries it
 MAX_ANNOTATIONS = 500  # on the check run, the most severe first: each 50 are a request, and a repo's Actions token has 1,000 an hour
 LABEL = {"critical": "Critical", "high": "High", "medium": "Medium", "low": "Low"}
+_JOB_PAGE = re.compile(r"/actions/runs/\d+/job/")  # in the address of a check run GitHub made for a workflow's job
 # How every inline comment of Stratum's starts: with its severity, or struck through once it's closed.
 _STARTS = ("~~", *(f"**{word} · " for word in LABEL.values()))
 # The hint under each inline comment, and the one 0.1 and 0.2 posted.
@@ -773,6 +774,25 @@ def publish_check(gh: GitHub, head_sha: str, findings: list[Finding], summary_te
         for f in findings if f.anchored
     ][:MAX_ANNOTATIONS]
     gh.check_run(head_sha, name, conclusion, title, summary_text, "", annotations, **({"run_id": run_id} if run_id else {}))
+
+
+def last_result(runs: list[dict], name: str, app: str) -> dict | None:
+    """The check run that says what Stratum's last review of a commit found,
+    among the commit's `runs`: the newest called `name` that the App `app` (its
+    slug) made. A failing one counts until a passing one follows it: GitHub
+    takes a neutral run for a pass, so one beside it could hide the failure. A
+    workflow's job can have any name, also in a PR from a fork, and GitHub
+    makes its run as the Action's own App, so no job's run counts."""
+    newest = None
+    for run in sorted(runs, key=lambda r: r["id"], reverse=True):
+        if run["name"] != name or (run.get("app") or {}).get("slug") != app or _JOB_PAGE.search(run.get("html_url") or ""):
+            continue
+        if run["conclusion"] == "failure":
+            return run
+        newest = newest or run
+        if run["conclusion"] == "success":
+            break
+    return newest
 
 
 def early_check_title(findings: list[Finding]) -> str:

@@ -34,8 +34,8 @@ MUTE_LEARNS = ("The Action can't store a mute, but this repo has `review.learn_f
                "write access voted it down enough on recent PRs (5 votes or more, 60% of them 👎 or `/stratum ignore`). "
                "For this PR alone, use `/stratum ignore <rule>`.")
 
-# Commands that can call the model: explain, ask, and the ones that review again.
-NEEDS_MODEL = {"review", "re-review", "rereview", "ignore", "explain", "ask"}
+# Commands that can call the model. An ignore reviews again too, but only with the checks.
+NEEDS_MODEL = {"review", "re-review", "rereview", "explain", "ask"}
 # Commands that review again, so they can change a PR's triage label, and the queue with it,
 # and the command in `commands` (the policy) that says who may run each.
 LABEL_COMMANDS = {"review": "review", "re-review": "review", "rereview": "review", "ignore": "ignore"}

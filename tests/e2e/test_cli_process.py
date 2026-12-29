@@ -254,6 +254,24 @@ def test_action_sorts_a_pr_again_when_its_description_is_edited_with_no_model_up
     assert_contract(fake_github, number=7, head=HEAD, stderr=result.stderr, stdout=result.stdout)
 
 
+def test_action_ignores_a_finding_with_no_model_up(fake_github, fake_model, tmp_path):
+    """The Action starts Ollama only for a command that `needs-model` says needs it: a failed download can't lose the ignore."""
+    fake_github.add_pull(7, diff=DIFF)
+    fake_github.permissions["mona"] = "write"
+    fake_model.default = Response.ok(json_reply([finding("app/users.py", SQL_LINE, line=5, category="perf", title="A query for each row")]))
+    run_stratum(["action"], env=action_env(fake_github, fake_model, tmp_path, pr_payload()))
+    payload = {"action": "created", "repository": {"default_branch": "main"}, "issue": {"number": 7, "pull_request": {}},
+               "comment": {"id": 2, "body": "/stratum ignore code/sql", "user": {"login": "mona", "type": "User"}}}
+    env = {**action_env(fake_github, fake_model, tmp_path, payload, event="issue_comment"), "STRATUM_MODEL_ENDPOINT": "http://127.0.0.1:9/v1"}
+    assert run_stratum(["needs-model"], env=env).stdout == "false\n"
+    result = run_stratum(["action"], env=env)
+    assert result.returncode == 0 and "Command: ignore" in result.stdout, result.stdout + result.stderr
+    [summary] = fake_github.summary_comments(7)
+    assert "rule `code/sql`" in summary["body"] and "Couldn't do everything" not in summary["body"]
+    assert "**Findings:** 1 high." in summary["body"]  # the model's own stays
+    assert_contract(fake_github, number=7, head=HEAD, stderr=result.stderr, stdout=result.stdout)
+
+
 def test_action_labels_a_coding_agents_pr(fake_github, fake_model, tmp_path):
     fake_github.add_pull(7, diff=DIFF, author="devin-ai-integration[bot]",
                          body="Adds the user lookup.\n\nLink to Devin session: https://app.devin.ai/sessions/2931bc3673eb42ce")

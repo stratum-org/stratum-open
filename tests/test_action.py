@@ -526,7 +526,7 @@ def test_the_queue_action_runs_the_queue_mode_only():
         ("merge_group", None, False),
         ("issue_comment", "/stratum record", False),
         ("issue_comment", "/stratum  rereview", True),
-        ("pull_request_review_comment", "/Stratum Ignore", True),
+        ("pull_request_review_comment", "/Stratum Ignore", False),
         ("issue_comment", "@stratum review", False),
         ("issue_comment", "/stratum triage", False),
         ("issue_comment", "/stratum review", True),

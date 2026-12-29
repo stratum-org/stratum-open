@@ -13,6 +13,7 @@ import pytest
 from fakes import FakeModel
 
 from stratum_open.diff import parse_diff, render, with_context
+from stratum_open.github.api import GitHubError
 
 BENCHMARK = Path(__file__).resolve().parent.parent / "benchmark"
 sys.path[:0] = [str(BENCHMARK), str(BENCHMARK.parent / "tests" / "e2e")]
@@ -346,6 +347,28 @@ def test_run_reviews_a_dropped_line_as_a_pr_that_never_wrote_it(tmp_path, monkey
     review, prompt = run(tmp_path, monkeypatch, bug, finding("        attempts += 1"), clean=True)
     assert "    10 +          attempts += 1" in prompt
     assert (review["version"], review["shown"], review["near"]) == ("clean", "yes", "1")
+
+
+def test_every_command_leaves_out_the_prs_github_no_longer_gives_and_names_them(tmp_path, monkeypatch, capsys):
+    def fetch(repo, number):
+        if repo == "encode/httpx":
+            raise GitHubError(404, "Not Found")
+        return {"title": "Retry a failed fetch"}, DIFF
+
+    monkeypatch.setattr(planted, "_fetch", fetch)
+    monkeypatch.setattr(planted, "_head_contents", lambda repo, number, files: {"app/client.py": NEW})
+    monkeypatch.setattr(planted, "Model", lambda endpoint, name, **kwargs: FakeModel(finding("no such line"), name=name))
+    bug = case(10, "        attempts += 1", None)
+    bugs, risks, out = tmp_path / "bugs.json", tmp_path / "risks.yml", tmp_path / "out"
+    bugs.write_text(json.dumps([bug, {**bug, "repo": "encode/httpx"}, {**bug, "pr": 8}]), encoding="utf-8")
+    risks.write_text("[]", encoding="utf-8")
+    for command in (["fetch", "--bugs", bugs], ["validate", "--strict", "--bugs", bugs], ["run", "--bugs", bugs, "--model", "fake-7b", "--out", out],
+                    ["checks", "--risks", risks, "--prs", bugs, "--out", out]):
+        monkeypatch.setattr(sys, "argv", ["planted.py", *map(str, command)])
+        assert planted.main() == 0, command
+        assert "Left out: encode/httpx#7. The project has turned its pull requests off" in capsys.readouterr().out, command
+    assert [row["case"] for row in rows(out / "reviews.csv")] == ["acme/widget#7", "acme/widget#8"]
+    assert [(pr["repo"], pr["pr"]) for pr in json.loads((out / "prs.json").read_text(encoding="utf-8"))] == [("acme/widget", 7), ("acme/widget", 8)]
 
 
 def test_run_records_each_model_call_and_score_sums_them_up_by_pass(tmp_path, monkeypatch):

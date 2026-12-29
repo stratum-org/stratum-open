@@ -96,6 +96,8 @@ FINDING_COLUMNS = ["case", "model", "variant", "version", "severity", "category"
 BUGS = Path(__file__).resolve().parent / "planted" / "bugs.json"
 CASE_KEYS = ("repo", "pr", "path", "line", "kind", "set", "find", "replace", "why")  # and `invalid`, on a case found not to be a bug
 CHECK_COLUMNS = ["set", "case", "rule", "path", "line", "title", "expected", "verdict", "note"]
+# Projects whose PRs can't be read any more. Their cases stay in the case files, because older results count them.
+GONE = {"encode/httpx": "The project has turned its pull requests off, so GitHub answers 404."}
 
 
 def main() -> int:
@@ -129,11 +131,19 @@ def main() -> int:
                                        "for a check measured on its own")
     args = parser.parse_args()
     if args.command == "fetch":
-        for bug in json.loads(Path(args.bugs).read_text(encoding="utf-8")):
+        for bug in available(json.loads(Path(args.bugs).read_text(encoding="utf-8"))):
             _, text = _fetch(bug["repo"], int(bug["pr"]))
             _head_contents(bug["repo"], int(bug["pr"]), parse_diff(text))
         return 0
     return {"run": _run, "score": lambda a: _score(Path(a.out)), "checks": _checks, "validate": _validate}[args.command](args)
+
+
+def available(cases: list[dict]) -> list[dict]:
+    """The cases whose PR can still be read. Each of the others is named, with why."""
+    for case in cases:
+        if case["repo"] in GONE:
+            print(f"Left out: {case['repo']}#{case['pr']}. {GONE[case['repo']]}", flush=True)
+    return [case for case in cases if case["repo"] not in GONE]
 
 
 # ── the model review ─────────────────────────────────────────────────────
@@ -240,8 +250,8 @@ def _run(args) -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     k, n = (int(part) for part in args.shard.split("/"))
-    bugs = [b for b in json.loads(Path(args.bugs).read_text(encoding="utf-8"))
-            if args.set in ("all", b.get("set")) and not b.get("invalid")][k - 1::n]
+    bugs = available([b for b in json.loads(Path(args.bugs).read_text(encoding="utf-8"))
+                      if args.set in ("all", b.get("set")) and not b.get("invalid")])[k - 1::n]
     name, _, endpoint = args.model.partition("@")
     key = os.environ.get("STRATUM_MODEL_API_KEY")
     model = Model(endpoint or "http://localhost:11434/v1", name, api_key=key, context_tokens=args.context_tokens, hosted_by=endpoint if key else "")
@@ -381,7 +391,7 @@ def validate(bugs: object, load: Callable[[dict], tuple[list[FileDiff], dict[str
         if not problems and case in seen:
             problems.append("is in the file twice: a PR holds one planted bug")
         seen.add(case)
-        if not problems:
+        if not problems and available([bug]):
             problems, notes = case_problems(bug, *load(bug))
         if problems or notes:
             found.append((case, problems, notes))
@@ -593,7 +603,7 @@ def _checks(args) -> int:
                          "note": "A control: its rule should have left this alone." if flagged else ""})
         outcome = ("FLAGGED" if caught else "left alone") if control else ("caught" if caught else "MISSED")
         print(f"{case['id']}: {outcome} ({', '.join(sorted({f.rule for f in found})) or 'no findings'})", flush=True)
-    prs = json.loads(Path(args.prs).read_text(encoding="utf-8"))
+    prs = available(json.loads(Path(args.prs).read_text(encoding="utf-8")))
     if not policy.checks.unknown_names:
         print("checks.unknown_names is off, so its cases are missed: --policy benchmark/planted/variants/unknown-names.yml.")
     elif not args.repos:

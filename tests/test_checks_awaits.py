@@ -720,6 +720,27 @@ def test_without_the_full_text_a_call_handed_on_or_collected_is_left_alone():
         assert [f.line_start for f in awaits.check(diff(added))] == [10], added
 
 
+@pytest.mark.parametrize("before,call,after,flagged", [
+    (["a, b = await asyncio.gather("], "job(),", "    other(),", False),
+    (["a, b = await asyncio.gather(", "    other(),", ""], "job(", "    1))", False),
+    (["await wait_for("], "job(), timeout=30", ")", False),
+    (["task = tg.create_task("], "coro=job()", ")", False),
+    (["await asyncio.gather(*("], "job(n)", "for n in range(5)))", False),
+    (["await asyncio.gather(", "  *["], "job(n)", "  for n in range(5)])", False),
+    # Not run by what it's in, or not itself.
+    (["log("], "job(),", ")", True),
+    (["rows = await ("], "job()", ").all()", True),
+    (["self.gather("], "job()", ")", True),
+    (["await asyncio.gather("], "job().rows,", ")", True),
+    (["await asyncio.gather("], "job() or other(),", ")", True),
+    (["await asyncio.gather(", "    a)", "if a:"], "job()", "return a", True),
+])
+def test_without_the_full_text_an_argument_on_its_own_line_can_be_run(before, call, after, flagged):
+    new = [*before, f"    {call}", after]
+    files = edited(["    await job()"], [f"    {line}" for line in new])
+    assert [f.line_start for f in awaits.check(files)] == ([len(before) + 2] if flagged else [])
+
+
 def sync_flagged(text):
     files, contents = added_file("app.py", text)
     return sorted((f.line_start, f.rule) for f in awaits.check_sync_files(files, contents))

@@ -58,6 +58,8 @@ _STARTS = ("create_task", "ensure_future", "async_create_task")  # the last is H
 # Those that are surely no coroutines themselves, as a to-do app's `repo.create_task(title)` can be.
 _STARTED = rf"(?:\basyncio|loop(?:\(\))?|\btg|\bhass)\.(?:{'|'.join(_STARTS)})"
 _STATEMENT = re.compile(r"\s*(?:return\s+|[\w.]+(?:\s*,\s*[\w.]+)*\s*=\s*)?([A-Za-z_][\w.]*)\s*\(")
+# A line, after the one it's in, that ends where what's to be run goes: `await asyncio.gather(`, or that and then `*(`.
+_RUNS_NEXT = re.compile(rf"(?:(?<![\w.])(?:asyncio\.)?(?:gather|shield)|\bawait\s+(?:asyncio\.)?wait_for|{_STARTED})\(\s*(?:\*[(\[])?$")
 _BUDGET = 500_000  # how many tokens are read per file to see where calls end: thousands that never do would take minutes
 _LINE = 10_000  # how much of a line is read at a time: a longer one would be copied for each of thousands of calls in it
 _LINKS = 30  # how far back the start of a chain of calls is looked for, so that a hostile one can't take minutes
@@ -143,13 +145,13 @@ def _removed_awaits(hunk: Hunk, old: io.StringIO, budget: Iterator[int]) -> set[
 
 def _awaited_call(text: io.StringIO, match: re.Match, budget: Iterator[int], start: int = 0) -> str:
     """The name whose call is awaited: in `await store(x).get(y)` that's `store().get`, and `store()` is called without one."""
-    whole = _expression(text, match, budget, start)
+    whole, _ = _expression(text, match, budget, start)
     return whole[:-2] if whole.endswith("()") else ""
 
 
-def _expression(text: io.StringIO, match: re.Match, budget: Iterator[int], start: int = 0) -> str:
-    """The expression that starts with a match's name and `(`, as `store().get()`. `start`: where the match's line does.
-    When the text stops before the expression does, or the budget, it's what there is: that may be all."""
+def _expression(text: io.StringIO, match: re.Match, budget: Iterator[int], start: int = 0) -> tuple[str, str]:
+    """The expression that starts with a match's name and `(`, as `store().get()`, and what comes after it. `start`: where the
+    match's line does. When the text stops before the expression does, or the budget, it's what there is: that may be all."""
     text.seek(start + match.end() - 1)
     tokens = islice(tokenize.generate_tokens(partial(text.readline, _LINE)), 1, None)  # from after its `(`
     whole, depth, below = f"{match[1]}()", 1, False
@@ -165,10 +167,10 @@ def _expression(text: io.StringIO, match: re.Match, budget: Iterator[int], start
             elif sign == "." or whole.endswith("."):
                 whole, below = whole + token.string, False
             else:
-                return whole
+                return whole, token.string
     except (tokenize.TokenError, SyntaxError, ValueError):  # the text stops too soon, or isn't Python
         pass
-    return whole
+    return whole, ""
 
 
 def _anchor(hunk) -> int:
@@ -517,24 +519,31 @@ def _from_lines(removed: list[tuple[Hunk, set[str]]], added: set[int], budget: I
     inside an `async def`, an added line whose whole statement is a call
     (`f(...)`, `x = f(...)`, `return f(...)`) that a removed line of the
     same hunk awaited. A call nested in another (`create_task(f())`) or in a
-    collection can't be told apart from one handed on, so it's left alone."""
+    collection can't be told apart from one handed on, so it's left alone. On
+    a line of its own it is when the lines it's in show that it's run."""
     hits = []
     for hunk, awaited in removed:
         if not awaited:
             continue
         in_async, at = "async def" in hunk.header, 0
         starts = {name.split("(")[0] for name in awaited}
+        around: list[tuple[int, str]] = []  # the indents and ends of the lines that this one is in
         text = io.StringIO("\n".join(line.text for line in hunk.lines if line.kind != "-"))
         for line in hunk.lines:
             if line.kind == "-":
                 continue
             if _ASYNC_DEF.match(line.text):
                 in_async = True
+            indent = len(line.text) - len(line.text.lstrip())
+            while around and around[-1][0] >= indent and line.text.strip():
+                around.pop()
             call = _STATEMENT.match(line.text) if line.new in added and in_async and "await" not in line.text else None
-            whole = _expression(text, call, budget, at) if call and call[1] in starts else ""
+            whole, after = _expression(text, call, budget, at) if call and call[1] in starts else ("", "")
             name = next((name for name in accumulate(whole.split("()")[:-1][:_LINKS], "{}(){}".format) if name in awaited), None)
-            if name:
+            if name and not (whole == f"{name}()" and after in (",", ")", "]", "for") and _RUNS_NEXT.search("".join(end for _, end in around[-2:]))):
                 hits.append((line.new, name))
+            if line.text.strip():
+                around.append((indent, line.text.strip()[-100:]))
             at += len(line.text) + 1
     return hits
 

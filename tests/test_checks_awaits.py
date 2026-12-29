@@ -229,14 +229,42 @@ def test_a_call_the_removed_line_awaited_whole_still_counts(old):
     assert [f.line_start for f in awaits.check(files)] == [2]
 
 
+@pytest.mark.parametrize("old,new,called", [
+    ("x = await s.store(w).get(y)", "x = s.store(w).get(y)", "s.store().get"),
+    ("return await db.table(w).select(y)[0].all()", "return db.table(y).select(w)[1].all()", "db.table().select()[].all"),
+    ("await handler(w)(y)", "handler(w)(y)", "handler()"),
+    ("x = (await s.store(w).get(y)).rows", "x = s.store(w).get(y).rows", "s.store().get"),
+    ("x = (await s.store(w)).get(y)", "x = s.store(w).get(y)", "s.store"),
+])
+def test_a_chain_of_calls_is_awaited_by_its_last_one(old, new, called):
+    files = edited([f"    {old}"], [f"    {new}"])
+    for contents in ({"app.py": f"async def run(self):\n    {new}\n"}, None):
+        assert [(f.line_start, f.title) for f in awaits.check(files, contents)] == [(2, f"`{called}()` isn't awaited")]
+
+
+@pytest.mark.parametrize("new,expected", [
+    (["x = await s.store(w).get(y)"], []),
+    (["x = await asyncio.gather(s.store(w).get(y), s.store(y).get(w))"], []),
+    (["x = s.store(w).get(y)", "return await x"], []),
+    # What takes it may need the value: that a removed line awaited it is all there is to go by.
+    (["rows = dict(s.store(w).get(y))"], [2]),
+    (["x = s.store(w).get(y)", "await self.save(x)"], [2]),
+    (["async with s.store(w).get(y) as x:", "    pass"], [2]),
+])
+def test_a_chain_of_calls_a_removed_line_awaited_has_to_be_run(new, expected):
+    new = [f"    {line}" for line in new]
+    files = edited(["    x = await s.store(w).get(y)"], new)
+    assert [f.line_start for f in awaits.check(files, {"app.py": "\n".join(["async def run(self):", *new, ""])})] == expected
+
+
 def test_a_removed_await_can_end_on_a_line_the_pr_keeps():
     def diff(end):
         return parse_diff("\n".join([
             "diff --git a/app.py b/app.py", "--- a/app.py", "+++ b/app.py", "@@ -2,3 +2,3 @@ async def run(self):",
             "-    x = await s.store(", "+    x = s.store(", "         w,", f"     {end}",
         ]) + "\n")
-    assert [f.line_start for f in awaits.check(diff(")"))] == [2]
-    assert awaits.check(diff(").get(y)")) == []
+    assert [f.title for f in awaits.check(diff(")"))] == ["`s.store()` isn't awaited"]
+    assert [f.title for f in awaits.check(diff(").get(y)"))] == ["`s.store().get()` isn't awaited"]
 
 
 def test_a_removed_await_can_end_below_its_hunk():
@@ -255,14 +283,19 @@ diff --git a/app.py b/app.py
 -    return y
 +    return x
 """)
-    for end, expected in ((")", [2]), (").get(y)", [])):
+    for end, called in ((")", "s.store"), (").get(y)", "s.store().get")):
         text = f"async def run(self):\n    x = s.store(\n        a,\n        b,\n        c,\n        d,\n    {end}\n\n    return x\n"
-        assert [f.line_start for f in awaits.check(files, {"app.py": text})] == expected
+        assert [f.title for f in awaits.check(files, {"app.py": text})] == [f"`{called}()` isn't awaited"]
     assert [f.line_start for f in awaits.check(files)] == [2]
 
 
-def test_thousands_of_removed_awaits_that_never_end_are_read_quickly():
-    files = edited([f"    await s.store{i}(" for i in range(20_000)], ["    s.store1(w)"])
+@pytest.mark.parametrize("old", [
+    [f"    await s.store{i}(" for i in range(20_000)],
+    [f'    await s.store{i}(""""\\' for i in range(20_000)],  # each string goes on in the next line, and hides its brackets
+    ["    " + "".join(f"await s.store{i}(w), " for i in range(40_000))],
+], ids=["never end", "never end, in strings", "one line"])
+def test_thousands_of_removed_awaits_are_read_quickly(old):
+    files = edited(old, ["    s.store1(w)"])
     started = time.monotonic()
     assert [f.line_start for f in awaits.check(files, {"app.py": "async def run(self):\n    s.store1(w)\n"})] == [2]
     assert time.monotonic() - started < 20  # about 1 s; reading each of them to the end takes minutes

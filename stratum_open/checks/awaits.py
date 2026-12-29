@@ -16,6 +16,9 @@ awaited it. So a call is flagged when:
   the file or a removed line loops over `await f()`), yielded, or put in a name
   that is awaited later or handed to an awaited call (`await wait_for(coro, 5)`).
 
+A chain such as `store(x).get(y)` that only a removed line awaited is fine only
+where it's sure to be run.
+
 With the file's full text the code is parsed; without it only single lines are
 read, so less is caught.
 """
@@ -27,6 +30,8 @@ import io
 import re
 import tokenize
 from collections.abc import Iterator
+from functools import partial
+from itertools import accumulate, islice
 
 from stratum_open.checks.common import extension
 from stratum_open.diff import FileDiff, Hunk
@@ -36,6 +41,11 @@ RULE = "code/missing-await"
 _AWAITED = re.compile(r"\bawait\s+([A-Za-z_][\w.]*)\s*\(")
 _AWAITED_LOOP = re.compile(r"^[ \t]*async\s+for\s.*\sin[\s(]+await\s+([A-Za-z_][\w.]*)\s*\(", re.MULTILINE)
 _ASYNC_DEF = re.compile(r"^\s*async\s+def\s")
+_STARTS = ("create_task", "ensure_future", "async_create_task")  # the last is Home Assistant's
+_STATEMENT = re.compile(r"\s*(?:return\s+|[\w.]+(?:\s*,\s*[\w.]+)*\s*=\s*)?([A-Za-z_][\w.]*)\s*\(")
+_BUDGET = 500_000  # how many tokens are read per file to see where calls end: thousands that never do would take minutes
+_LINE = 10_000  # how much of a line is read at a time: a longer one would be copied for each of thousands of calls in it
+_LINKS = 30  # how far back the start of a chain of calls is looked for, so that a hostile one can't take minutes
 
 
 def check(files: list[FileDiff], contents: dict[str, str] | None = None, failed: set[str] | None = None) -> list[Finding]:
@@ -48,19 +58,19 @@ def check(files: list[FileDiff], contents: dict[str, str] | None = None, failed:
         if not added:
             continue
         text = (contents or {}).get(file.path)
-        olds = [io.StringIO(old) for old in _old_texts(file, text)]
+        olds, budget = [io.StringIO(old) for old in _old_texts(file, text)], iter(range(_BUDGET))
         # The names each hunk's removed lines awaited.
-        removed = [(hunk, _removed_awaits(hunk, old)) for hunk, old in zip(file.hunks, olds)]
+        removed = [(hunk, _removed_awaits(hunk, old, budget)) for hunk, old in zip(file.hunks, olds)]
         tree = _parse(text) if text is not None else None
         if tree is not None:
-            # Each with a new-file line from its hunk, to place it in a class.
             # The names an `async for` loops over as `await f()`, in the file or in a hunk's old lines.
             loops = {name for node in ast.walk(tree) if isinstance(node, ast.AsyncFor) or getattr(node, "is_async", 0) for name in _awaits(node.iter)}
             for old in olds:
-                loops.update(m.group(1) for m in _AWAITED_LOOP.finditer(old.getvalue()) if _is_whole(old, m.end()))
+                loops.update(_awaited_call(old, m, budget) for m in _AWAITED_LOOP.finditer(old.getvalue()))
+            # The removed names each with a new-file line from their hunk, to place them in a class.
             hits = _from_tree(tree, added, [(at, name) for hunk, names in removed for at in [_anchor(hunk)] for name in names], loops)
         else:
-            hits = _from_lines(removed, added)
+            hits = _from_lines(removed, added, budget)
             if failed is not None and touches_async(file):
                 failed.add(file.path)
         findings.extend(_finding(file.path, number, name) for number, name in sorted(set(hits)))
@@ -82,16 +92,13 @@ def _parse(text: str) -> ast.Module | None:
         return None
 
 
-def _name(node: ast.AST) -> str | None:
-    """`a.b.c` for a Name/Attribute chain, else None."""
+def _name(node: ast.AST, links: int = 0) -> str | None:
+    """`a.b.c` for a Name/Attribute chain, else None. With `links`, `a().b[].c` for one with calls and items in it, up to that many parts back."""
     parts = []
-    while isinstance(node, ast.Attribute):
-        parts.append(node.attr)
-        node = node.value
-    if not isinstance(node, ast.Name):
-        return None
-    parts.append(node.id)
-    return ".".join(reversed(parts))
+    while isinstance(node, ast.Attribute) or len(parts) < links and isinstance(node, (ast.Call, ast.Subscript)):
+        parts.append(f".{node.attr}" if isinstance(node, ast.Attribute) else "()" if isinstance(node, ast.Call) else "[]")
+        node = node.func if isinstance(node, ast.Call) else node.value
+    return node.id + "".join(reversed(parts)) if isinstance(node, ast.Name) else None
 
 
 def _awaits(node: ast.AST) -> set[str]:
@@ -108,39 +115,45 @@ def _old_texts(file: FileDiff, text: str | None) -> Iterator[str]:
         yield "\n".join([line.text for line in hunk.lines if line.kind != "+"] + lines[start:end])
 
 
-def _removed_awaits(hunk: Hunk, old: io.StringIO) -> set[str]:
+def _removed_awaits(hunk: Hunk, old: io.StringIO, budget: Iterator[int]) -> set[str]:
     """The names a hunk's removed lines await a call of. `old`: its text from `_old_texts`."""
     names, start = set(), 0
     for line in hunk.lines:
         if line.kind == "-":
-            names.update(m.group(1) for m in _AWAITED.finditer(line.text) if _is_whole(old, start + m.end()))
+            names.update(_awaited_call(old, m, budget, start) for m in _AWAITED.finditer(line.text))
         if line.kind != "+":
             start += len(line.text) + 1
-    return names
+    return names - {""}
 
 
-def _is_whole(text: io.StringIO, at: int) -> bool:
-    """Whether the call whose `(` ends at `at` is all that's awaited. In
-    `await store(x).get(y)` it isn't: `store()` is called without one. A call
-    that the text doesn't show the end of may be, so it counts."""
-    text.seek(at - 1)
-    depth, closed, below = 0, False, False
+def _awaited_call(text: io.StringIO, match: re.Match, budget: Iterator[int], start: int = 0) -> str:
+    """The name whose call is awaited: in `await store(x).get(y)` that's `store().get`, and `store()` is called without one."""
+    whole = _expression(text, match, budget, start)
+    return whole[:-2] if whole.endswith("()") else ""
+
+
+def _expression(text: io.StringIO, match: re.Match, budget: Iterator[int], start: int = 0) -> str:
+    """The expression that starts with a match's name and `(`, as `store().get()`. `start`: where the match's line does.
+    When the text stops before the expression does, or the budget, it's what there is: that may be all."""
+    text.seek(start + match.end() - 1)
+    tokens = islice(tokenize.generate_tokens(partial(text.readline, _LINE)), 1, None)  # from after its `(`
+    whole, depth, below = f"{match[1]}()", 1, False
     try:
-        for token in tokenize.generate_tokens(text.readline):
-            if closed:
-                if token.type not in (tokenize.COMMENT, tokenize.NL, tokenize.NEWLINE, tokenize.INDENT, tokenize.DEDENT):
-                    return token.string != "." and (below or token.string not in ("(", "["))
-                below = True  # inside brackets a `.` still goes on with the call here, and a `(` is a new line's own
-            elif token.type == tokenize.OP and token.string in ("(", "[", "{"):
-                depth += 1
-                if depth > 10:  # not a call anyone wrote, and thousands of them, each read to the end, would take minutes
-                    break
-            elif token.type == tokenize.OP and token.string in (")", "]", "}"):
-                depth -= 1
-                closed = not depth
-    except (tokenize.TokenError, SyntaxError, ValueError):  # the text stops before the call does, or isn't Python
+        for _, token in zip(budget, tokens):
+            sign = token.string if token.type == tokenize.OP else ""
+            if depth:
+                depth += (sign in ("(", "[", "{")) - (sign in (")", "]", "}"))
+            elif token.type in (tokenize.COMMENT, tokenize.NL, tokenize.NEWLINE, tokenize.INDENT, tokenize.DEDENT):
+                below = True
+            elif sign in ("(", "[") and not below:  # on a line below, it's that line's own
+                whole, depth = whole + ("()" if sign == "(" else "[]"), 1
+            elif sign == "." or whole.endswith("."):
+                whole, below = whole + token.string, False
+            else:
+                return whole
+    except (tokenize.TokenError, SyntaxError, ValueError):  # the text stops too soon, or isn't Python
         pass
-    return True
+    return whole
 
 
 def _anchor(hunk) -> int:
@@ -176,6 +189,19 @@ def _from_tree(tree: ast.Module, added: set[int], removed: list[tuple[int, str]]
     return hits
 
 
+def _run_by(node: ast.AST) -> list[ast.expr]:
+    """What a call runs of what it's given: `create_task(coro)`, whatever that's called on, `asyncio.gather(a, b)`, `await asyncio.wait_for(coro, 5)`."""
+    call = node.value if isinstance(node, ast.Await) else node
+    if not isinstance(call, ast.Call):
+        return []
+    name = (_name(call.func) or f".{getattr(call.func, 'attr', '')}").removeprefix("asyncio.")
+    if name == "gather":
+        return call.args
+    if name.rpartition(".")[2] in _STARTS or name == "shield" or name == "wait_for" and call is not node:  # not a task's `name=`, or the timeout
+        return call.args[:1] or [k.value for k in call.keywords if k.arg in ("coro", "coro_or_future")]
+    return []
+
+
 def _in_async(func: ast.AsyncFunctionDef, added: set[int], awaited: set[str], loops: set[str]) -> list[tuple[int, str]]:
     """Unawaited calls in one async function's own body. `loops`: the names whose awaited call an `async for` loops over."""
     parents: dict[ast.AST, ast.AST] = {}
@@ -192,33 +218,42 @@ def _in_async(func: ast.AsyncFunctionDef, added: set[int], awaited: set[str], lo
         for child in ast.iter_child_nodes(node):
             parents[child] = node
             stack.append(child)
-    awaited_names = {n.value.id for n in ast.walk(func) if isinstance(n, ast.Await) and isinstance(n.value, ast.Name)}
-    # A name handed to an awaited call is awaited by it: `await asyncio.wait_for(coro, 5)`, `await gather(a, b)`.
-    awaited_names |= {arg.id for n in ast.walk(func) if isinstance(n, ast.Await) and isinstance(n.value, ast.Call)
-                      for arg in n.value.args + [k.value for k in n.value.keywords] if isinstance(arg, ast.Name)}
+    nodes = list(ast.walk(func))
+    run = {arg for n in nodes for arg in _run_by(n)}
+    run_names = {n.value.id for n in nodes if isinstance(n, ast.Await) and isinstance(n.value, ast.Name)}
+    # A name handed to an awaited call is taken to be awaited by it: `await with_retries(coro)`.
+    awaited_names = run_names | {arg.id for n in nodes if isinstance(n, ast.Await) and isinstance(n.value, ast.Call)
+                                 for arg in n.value.args + [k.value for k in n.value.keywords] if isinstance(arg, ast.Name)}
     hits = []
     for call in calls:
-        name = _name(call.func)
+        name = _name(call.func, _LINKS)
         if name not in awaited or call.lineno not in added:
             continue
+        chained = ")" in name  # `store(x).get(y)`, which only a removed line awaited: what it's handed to has to run it for sure
         parent = parents.get(call)
-        if isinstance(parent, (ast.Await, ast.Call, ast.keyword, ast.Yield, ast.YieldFrom, ast.Starred)):
-            continue  # awaited, or handed to something that takes a coroutine (create_task, gather)
+        if isinstance(parent, ast.Await) or call in run:
+            continue
+        if isinstance(parent, (ast.Assign, ast.AnnAssign)):
+            targets = parent.targets if isinstance(parent, ast.Assign) else [parent.target]
+            names = run_names if chained else awaited_names
+            if any(isinstance(t, ast.Name) and t.id in names for t in targets):
+                continue  # `fut = f()` ... `await fut`
+        if chained:
+            hits.append((call.lineno, name))
+            continue
+        if isinstance(parent, (ast.Call, ast.keyword, ast.Yield, ast.YieldFrom, ast.Starred)):
+            continue  # handed to something that takes a coroutine
         if isinstance(parent, ast.withitem) and isinstance(parents.get(parent), ast.AsyncWith):
             continue  # `async with pool.acquire() as conn:` awaits the context manager's __aenter__
         if isinstance(parent, ast.AsyncFor) and call is parent.iter and name not in loops:
             continue  # `async for item in f():` steps through an async generator, which can't be awaited
-        if isinstance(parent, (ast.Assign, ast.AnnAssign)):
-            targets = parent.targets if isinstance(parent, ast.Assign) else [parent.target]
-            if any(isinstance(t, ast.Name) and t.id in awaited_names for t in targets):
-                continue  # `fut = f()` ... `await fut`
         if isinstance(parent, (ast.List, ast.Tuple, ast.Set, ast.Dict, ast.comprehension, ast.ListComp, ast.GeneratorExp)):
             continue  # collected, most likely for gather()
         hits.append((call.lineno, name))
     return hits
 
 
-def _from_lines(removed: list[tuple[Hunk, set[str]]], added: set[int]) -> list[tuple[int, str]]:
+def _from_lines(removed: list[tuple[Hunk, set[str]]], added: set[int], budget: Iterator[int]) -> list[tuple[int, str]]:
     """No full text, so only the plainest case: in a hunk that shows it's
     inside an `async def`, an added line whose whole statement is a call
     (`f(...)`, `x = f(...)`, `return f(...)`) that a removed line of the
@@ -228,15 +263,20 @@ def _from_lines(removed: list[tuple[Hunk, set[str]]], added: set[int]) -> list[t
     for hunk, awaited in removed:
         if not awaited:
             continue
-        in_async = "async def" in hunk.header
+        in_async, at = "async def" in hunk.header, 0
+        starts = {name.split("(")[0] for name in awaited}
+        text = io.StringIO("\n".join(line.text for line in hunk.lines if line.kind != "-"))
         for line in hunk.lines:
-            if line.new is not None and _ASYNC_DEF.match(line.text):
-                in_async = True
-            if line.kind != "+" or line.new not in added or not in_async or "await" in line.text:
+            if line.kind == "-":
                 continue
-            for name in awaited:
-                if re.match(rf"\s*(?:return\s+|[\w.]+(?:\s*,\s*[\w.]+)*\s*=\s*)?{re.escape(name)}\s*\(", line.text):
-                    hits.append((line.new, name))
+            if _ASYNC_DEF.match(line.text):
+                in_async = True
+            call = _STATEMENT.match(line.text) if line.new in added and in_async and "await" not in line.text else None
+            whole = _expression(text, call, budget, at) if call and call[1] in starts else ""
+            name = next((name for name in accumulate(whole.split("()")[:-1][:_LINKS], "{}(){}".format) if name in awaited), None)
+            if name:
+                hits.append((line.new, name))
+            at += len(line.text) + 1
     return hits
 
 

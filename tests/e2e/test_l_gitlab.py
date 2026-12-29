@@ -357,6 +357,16 @@ def test_an_mr_with_more_files_than_gitlab_lists_isnt_reviewed_in_part(gl, fake_
     assert gl.summary_notes(7) == []
 
 
+@pytest.mark.parametrize("sent", [0, 300, -5], ids=["empty", "too few files", "in its last line"])
+def test_a_diff_that_came_cut_short_isnt_reviewed_in_part(gl, fake_model, capsys, sent):
+    gl.max_files = 5
+    gl.add_mr(7, diff="".join(diffs.added(f"f{n}.py", [f"x = {n}"]) for n in range(8)))
+    gl.raw_diffs[7] = gl.raw_diffs[7][:sent]  # GitLab's answer is a 200 all the same
+    assert ci.main(env_for(gl, fake_model)) == 1
+    assert "the whole diff came cut short" in capsys.readouterr().out
+    assert gl.summary_notes(7) == [] and gl.posted == []
+
+
 @pytest.mark.parametrize("flag", ["collapsed", "too_large"])
 def test_a_file_whose_diff_gitlab_leaves_out_is_named(gl, fake_model, flag):
     # "File diffs are excluded", with `collapsed` "but can be fetched on request" (GitLab's docs of /diffs).

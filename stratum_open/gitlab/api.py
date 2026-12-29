@@ -235,12 +235,17 @@ class GitLab:
         limit (1,000 files or 50,000 lines, unless its administrator set
         others), and its count then ends in "+"; /raw_diffs has them all."""
         mr = self._mrs.get(number) or self.get(self._mr(number))
-        if not str(mr.get("changes_count") or "").endswith("+"):
+        count = str(mr.get("changes_count") or "")
+        if not count.endswith("+"):
             return "".join(_git_diff(item) for item in self._diff_items(number))
         response = self._send("GET", f"{self._mr(number)}/raw_diffs")
         if response.status_code >= 400:
             raise GitLabError(response.status_code, f"this MR changes more than GitLab lists, and it didn't give the whole diff ({_message(response)})")
-        return response.content.decode("utf-8", errors="replace")
+        text = response.content.decode("utf-8", errors="replace")
+        # When GitLab fails while it sends the diff, what it sent is still a 200: nothing, or a part. "1000+" is at least 1,001 files.
+        if text.count("\ndiff --git ") < int(count[:-1]) or not text.endswith("\n"):
+            raise GitLabError(response.status_code, "this MR changes more than GitLab lists, and the whole diff came cut short")
+        return text
 
     def _diff_items(self, number: int) -> list[dict]:
         """The MR's files and their hunks: /diffs, or /changes on a GitLab

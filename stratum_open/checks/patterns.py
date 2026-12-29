@@ -240,7 +240,7 @@ _PLACEHOLDER = re.compile(
     # The pattern that a token has to match, and what's said when it doesn't.
     r"|^\^?\[[^\]]+\](?:[+*]|\{[\d,]+\})\$?$|^invalid[_-][a-z_-]+$"
     # Laravel's rules for a form's field.
-    r"|^(?:bail|sometimes|nullable|required(?:_[a-z_]+)?|filled|present|string|confirmed|min|max)(?::[^|]*)?\|"
+    r"|^(?-i:(?:bail|sometimes|nullable|required(?:_[a-z_]+)?|filled|present|string|confirmed|min|max)(?::[^|]*)?(?:\|[a-z_]+(?::[^|]*)?)+)$"
     # The keys that Stripe, Mapbox and PostHog give out for a page to carry.
     r"|^pk_live_|^pk\.eyJ|^phc_"
     # The address of an Ethereum token's contract.

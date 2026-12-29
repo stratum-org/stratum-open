@@ -114,6 +114,7 @@ def test_secrets_are_critical(line):
     ("a.ts", "log(`as ${login({ user, password: `9f8e7d6c5b4a3210` })}`)"),
     ("a.ts", "if (user) /`/.test(user) || login({ user, password: `9f8e7d6c5b4a3210` })"),
     ("docker-compose.yml", 'SERVICE_INTERNAL_TOKEN: "service_internal_token"'),
+    ("config/services.php", "'password' => 'string|9f8e7d6c5b4a3210',"),
 ])
 def test_a_secret_is_found_in_each_languages_own_declaration(path, line):
     assert "code/secret" in rules(run(diff(path, [line])))

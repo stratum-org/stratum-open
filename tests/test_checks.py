@@ -336,6 +336,7 @@ def test_a_string_that_only_joins_variables_is_not_a_secret(path, line):
     ("a.py", 'password = "{Kq!vR#p' + 'LmZ-xW}"'),
     ("a.py", "raise SyntaxError(f\"Unexpected token: 'a8f3k2l9q0w8e7r6'\")"),
     ("a.py", 'password = "{hunter22}"'),
+    ("config.json", r'"password": "q7Kx2\u003cw92mZ4v",'),
     ("a.js", r"password: '\u0068\u0075\u006e\u0074\u0065\u0072\u0032\u0032',"),
 ])
 def test_a_password_that_only_looks_joined_or_is_next_to_a_variable_is_a_secret(path, line):

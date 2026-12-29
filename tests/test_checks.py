@@ -115,6 +115,7 @@ def test_secrets_are_critical(line):
     ("a.ts", "if (user) /`/.test(user) || login({ user, password: `9f8e7d6c5b4a3210` })"),
     ("docker-compose.yml", 'SERVICE_INTERNAL_TOKEN: "service_internal_token"'),
     ("config/services.php", "'password' => 'string|9f8e7d6c5b4a3210',"),
+    ("a.py", 'registry_token = "npm:9f8e7d6c5b4a3210"'),
 ])
 def test_a_secret_is_found_in_each_languages_own_declaration(path, line):
     assert "code/secret" in rules(run(diff(path, [line])))
@@ -141,6 +142,7 @@ def test_a_secret_is_found_in_each_languages_own_declaration(path, line):
     ("package.json", '"jsonwebtoken": "catalog:",'),
     ("package.json", '"jsonwebtoken": "workspace:^",'),
     ("package.json", '"jsonwebtoken": "^10.12.13",'),
+    ("package.json", '"jsonwebtoken": "npm:@acme/jsonwebtoken@^9.0.2",'),
     ("package.json", '"jsonwebtoken": "9.0.2-beta.1",'),
 ])
 def test_a_name_or_a_bit_of_code_in_quotes_is_not_a_secret(path, line):

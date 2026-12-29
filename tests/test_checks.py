@@ -120,6 +120,8 @@ def test_secrets_are_critical(line):
     ("a.ts", "const password = local ? 'password' : '9f8e7d6c5b4a3210';"),
     ("docker-compose.yml", 'internal_password: "THE_INTERNAL_SERVICE_PASSWORD"'),
     ("a.py", 'JWT_SECRET_KEY = "THIS_IS_A_JWT_SECRET_KEY"'),
+    ("a.ts", "const jwtSecretKey = 'THIS_IS_A_JWT_SECRET_KEY';"),
+    ("a.ts", "const password = 'CORRECT_HORSE_BATTERY_STAPLE';"),
 ])
 def test_a_secret_is_found_in_each_languages_own_declaration(path, line):
     assert "code/secret" in rules(run(diff(path, [line])))

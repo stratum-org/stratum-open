@@ -69,6 +69,7 @@ def main(env: Mapping[str, str] = os.environ, *, post: bool = True) -> int:
         pipeline_id=int(pipeline) if pipeline.isdigit() and here == project else None,
         target_url=env.get("CI_JOB_URL") or None,
         statuses=(env.get("STRATUM_GITLAB_STATUS") or "on").strip().lower() not in ("off", "false", "0", "no"),
+        merged=(env["CI_MERGE_REQUEST_SOURCE_BRANCH_SHA"], env.get("CI_COMMIT_SHA") or "") if env.get("CI_MERGE_REQUEST_SOURCE_BRANCH_SHA") else None,
     )
     gl.repo = env.get("CI_MERGE_REQUEST_PROJECT_PATH") or (env.get("CI_PROJECT_PATH") if here == project else "") or project
     try:

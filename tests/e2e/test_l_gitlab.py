@@ -177,6 +177,19 @@ def test_triage_labels_and_status_off(gl, fake_model):
     assert gl.requests_to("GET", r"/merge_requests/7/closes_issues$")
 
 
+def test_a_merged_results_pipeline_gets_the_status_and_its_jobs_count_as_ci(gl, fake_model, capsys):
+    gl.set_policy("triage:\n  enabled: true\n")
+    gl.add_mr(7, diff=FIXED)["head_pipeline"]["ref"] = "refs/merge-requests/7/merge"
+    merge = gl.pipelines[77] = "e" * 40  # the merge commit GitLab made for the pipeline
+    gl.statuses[merge] = [{"name": "tests", "status": "failed", "ref": "refs/merge-requests/7/merge", "pipeline_id": 77}]
+    fake_model.default = Response.ok(json_reply([]))
+    assert ci.main(env_for(gl, fake_model, CI_COMMIT_SHA=merge, CI_MERGE_REQUEST_SOURCE_BRANCH_SHA=HEAD)) == 0
+    assert "couldn't" not in capsys.readouterr().out
+    [status] = gl.posted_statuses(merge)
+    assert (status["name"], status["status"], status["pipeline_id"]) == ("Stratum", "success", 77)
+    assert gl.mrs[7]["labels"] == ["triage: needs work"]
+
+
 def test_an_mr_without_a_required_section_needs_work(gl, fake_model):
     gl.add_mr(7, diff=DIFF, description="Adds a thing.\n\n## AI disclosure\n\nNone used.\n")
     gl.set_policy('triage:\n  enabled: true\n  require_sections: ["AI disclosure", "How was it tested"]\n')

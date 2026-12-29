@@ -193,8 +193,9 @@ model server took Ollama's place, so the answers were known. The run checked:
 - no token, `CI_JOB_TOKEN`, and tokens with `read_api` or the Reporter role
 
 **Not run live:** gitlab.com, other GitLab versions, Ollama in the job, draft
-MRs, protected variables, and GitLab under a path of its own such as
-`example.com/gitlab`. Please report what differs there.
+MRs, protected variables, merged results pipelines (Premium and Ultimate), and
+GitLab under a path of its own such as `example.com/gitlab`. Please report what
+differs there.
 
 To run it again, start the workflow `.github/workflows/gitlab-live.yml` by hand.
 On every push, the tests use a fake GitLab API (`tests/e2e/fake_gitlab.py`),

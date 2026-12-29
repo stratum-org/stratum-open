@@ -69,17 +69,20 @@ class GitLab:
     platform = "GitLab"
 
     def __init__(self, token: str, project: str | int, *, api: str, session: requests.Session | None = None,
-                 pipeline_id: int | None = None, target_url: str | None = None, statuses: bool = True):
+                 pipeline_id: int | None = None, target_url: str | None = None, statuses: bool = True, merged: tuple[str, str] | None = None):
         """`api` is the instance's /api/v4 URL (CI_API_V4_URL in a job), so a
         self-hosted GitLab works as gitlab.com does. `pipeline_id` and
         `target_url` put the commit status in the job's own pipeline and link
-        it to the job; `statuses=False` posts none."""
+        it to the job; `statuses=False` posts none. `merged`: the MR's head
+        and the merge commit that a merged results pipeline runs on instead;
+        GitLab keeps that pipeline's jobs and statuses on the merge commit."""
         self.project = str(project)
         self.repo = self.project
         self.api = api.rstrip("/")
         self.pipeline_id = pipeline_id
         self.target_url = target_url
         self.statuses = statuses
+        self._merged = dict([merged] if merged else [])
         self.session = session or requests.Session()
         self.session.headers.update({"PRIVATE-TOKEN": token, "User-Agent": "stratum-open"})
         self._mrs: dict[int, dict] = {}  # iid -> the MR as last read
@@ -298,10 +301,10 @@ class GitLab:
         GitLab lists the jobs of every pipeline on the commit, so one that
         ran in two ("Run pipeline" starts another) counts as it stands in the
         newer, unless it was skipped or not started there."""
-        params = {"ref": self._refs[sha]} if self._refs.get(sha) else {}
+        params = {"ref": self._refs[sha]} if self._refs.get(sha) and sha not in self._merged else {}
         last: dict[str | None, dict] = {}
         # An older GitLab (16.0) gives no pipeline_id: its order, oldest job first, is kept.
-        for s in sorted(self.paginate(f"{self._p}/repository/commits/{sha}/statuses", **params), key=lambda s: s.get("pipeline_id") or 0):
+        for s in sorted(self.paginate(f"{self._p}/repository/commits/{self._merged.get(sha, sha)}/statuses", **params), key=lambda s: s.get("pipeline_id") or 0):
             if s.get("name") not in ignore and (s.get("name") not in last or s.get("status") not in ("skipped", "manual")):
                 last[s.get("name")] = s
         states = [(s.get("status"), bool(s.get("allow_failure"))) for s in last.values()]
@@ -458,7 +461,7 @@ class GitLab:
             data["pipeline_id"] = self.pipeline_id
         elif self._refs.get(sha):
             data["ref"] = self._refs[sha][:255]
-        return self.request("POST", f"{self._p}/statuses/{sha}", json=data) or {}
+        return self.request("POST", f"{self._p}/statuses/{self._merged.get(sha, sha)}", json=data) or {}
 
     def ensure_label(self, name: str, color: str, description: str) -> None:
         url = f"{self._p}/labels/{quote(name, safe='')}"

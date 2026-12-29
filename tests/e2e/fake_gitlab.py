@@ -48,6 +48,7 @@ class FakeGitLabServer:
         self.notes: dict[int, list[dict[str, Any]]] = {}  # iid -> every note, threads' included
         self.discussions: dict[int, list[dict[str, Any]]] = {}
         self.statuses: dict[str, list[dict[str, Any]]] = {}  # sha -> jobs and statuses, the CI's and Stratum's
+        self.pipelines: dict[int, str] = {}  # pipeline id -> the commit it runs on, where a test says; a status in it has to be on that one
         self.posted: list[dict[str, Any]] = []  # the statuses Stratum posted, as they stand
         self.status_history: list[tuple[int, str]] = []  # (status id, state) for each post
         self.labels: dict[str, dict[str, Any]] = {}
@@ -322,13 +323,15 @@ def _handler(fake: FakeGitLabServer) -> type[BaseHTTPRequestHandler]:
                 paths = fake.changed.get((q.get("from", ""), q.get("to", "")), [])
                 return 200, {"commits": [], "diffs": [{"old_path": p, "new_path": p} for p in paths], "compare_timeout": False}, {}
             if rest[:2] == ["repository", "commits"] and len(rest) == 4 and rest[3] == "statuses" and method == "GET":
-                return self._page([x for x in fake.statuses.get(rest[2], []) if x.get("ref", q.get("ref")) == q.get("ref")], q, s)
+                return self._page([x for x in fake.statuses.get(rest[2], []) if not q.get("ref") or x.get("ref", q["ref"]) == q["ref"]], q, s)
             if rest == ["repository", "commits"] and method == "GET":
                 return 200, fake.commits_by_author.get(q.get("author", ""), []), {}
             if rest[:1] == ["statuses"] and len(rest) == 2 and method == "POST":
                 self._developer()
                 if body.get("state") not in ("pending", "running", "success", "failed", "canceled", "skipped"):
                     raise _Reply(400, {"error": "state does not have a valid value"})
+                if fake.pipelines.get(body.get("pipeline_id"), rest[1]) != rest[1]:
+                    raise _Reply(404, {"message": "404 Pipeline for pipeline_id, sha and ref Not Found"})
                 name = body.get("name") or "default"
                 # A pipeline shows one status per name. One that's pending or running moves to the new state, and GitLab refuses a move
                 # to the state it's in; a finished one is replaced by a new status, even with the same state.

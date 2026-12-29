@@ -364,6 +364,8 @@ def _explain(ctx: Context, number: int, *, thread_root: int | None = None, fp: s
         finding = {"title": body.split("\n", 1)[0], "detail": body, "path": root.get("path", ""), "line_start": root.get("line")}
     path = str(finding.get("path") or "")
     raw_line = finding.get("line_start")
+    if root.get("line") and root.get("path") == path:  # GitHub moves a comment with its code on every push, reviewed or not
+        raw_line = root.get("start_line") or root["line"]
     line = int(raw_line) if isinstance(raw_line, int) or (isinstance(raw_line, str) and raw_line.isdigit()) else 1
     if ctx.policy.ignored(path):
         code = "(not shown: the project keeps this file's code from the model)"

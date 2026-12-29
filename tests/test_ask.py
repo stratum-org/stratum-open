@@ -132,7 +132,7 @@ def test_the_code_of_a_file_in_ignore_paths_is_never_sent(gh, command):
     assert gh.replies[-1][2].startswith("It builds SQL from a string.")
 
 
-def about_dead_code(gh, comment, **finding):
+def about_dead_code(gh, comment, command="/stratum ask why?", **finding):
     """The prompt of a question about "Dead code", with its comment and the saved finding changed since."""
     ctx, model = reviewed(gh, "It never runs.")
     dead = next(c for c in gh.review_comments_ if "Dead code" in c["body"])
@@ -143,7 +143,7 @@ def about_dead_code(gh, comment, **finding):
     gh.diff += "diff --git a/lib/people.py b/lib/people.py\nnew file mode 100644\n--- /dev/null\n+++ b/lib/people.py\n@@ -0,0 +1,1 @@\n+x = 1\n"
     for path in ("app/users.py", "lib/people.py"):
         gh.files[path, "a" * 40] = "".join(f"{path} {n}\n" for n in range(1, 60))
-    handle(ctx, *comment_event("/stratum ask why?", login="carol", inline_reply_to=dead["id"]))
+    handle(ctx, *comment_event(command, login="carol", inline_reply_to=dead["id"]))
     return model.prompts[-1][1]
 
 
@@ -162,6 +162,12 @@ def test_a_reply_to_an_outdated_comment_is_about_the_line_the_last_review_found(
 def test_a_reply_to_a_comment_github_moved_since_the_review_keeps_its_line(gh):
     user = about_dead_code(gh, {"line": 40})  # lines pushed above it, and no review of them yet
     assert "this inline comment on app/users.py, line 40:" in user and "   40  app/users.py 40" in user
+
+
+@pytest.mark.parametrize("comment", [{"line": 40}, {"line": 58, "start_line": 40}])
+def test_an_explanation_reads_the_code_where_github_moved_the_comment(gh, comment):
+    user = about_dead_code(gh, comment, "/stratum explain")  # lines pushed above it, and no review of them yet
+    assert "File app/users.py, around line 40:" in user and "   40  app/users.py 40" in user
 
 
 def test_a_reply_to_someone_elses_inline_comment_is_about_that_comment(gh):

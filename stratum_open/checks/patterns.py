@@ -372,7 +372,10 @@ def _names_itself(name: str, value: str) -> bool:
     (`"web.search.brave_api_key"` for `BRAVE_API_KEY`): in code it's what the key is looked up by. In a file of settings it
     can be the token itself. So can a password, or a secret that signs things, anywhere, and then anyone can guess it. But for
     `clientSecret`, `"GOOGLE_ADS_CLIENT_SECRET"` is the environment variable that has it, and for `resetPassword`,
-    `"auth/reset-password/:token"` is a page's address."""
+    `"auth/reset-password/:token"` is a page's address. A path of three words or more that ends in one of these names is a
+    setting's or a text's (`"jakarta.persistence.jdbc.password"`)."""
+    if re.fullmatch(r"(?i)(?:[a-z_-]+\d?\.){2,}[a-z_-]*(?:key|token|passw(?:or)?d|secret)", value):
+        return True
     variable = not name.isupper() and re.fullmatch(r"_*(?!(?:MY|SUPER|THE|THIS)_)[A-Z]+(?:_[A-Z]+){2,}", value)
     address = re.fullmatch(r"(?:(?:v\d|:?[a-z]+(?:[_-][a-z]+)*)(?:/|$)){2,}", value)
     name, words = (re.sub(r"[_.]", "", text).lower() for text in (name, value))

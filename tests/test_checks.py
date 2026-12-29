@@ -162,6 +162,11 @@ def test_a_secret_is_found_in_each_languages_own_declaration(path, line):
     ("a.go", 'const certificatePassword = "AZURE_CLIENT_CERTIFICATE_PASSWORD"'),
     ("a.ts", "'sasl.password': 'KAFKA_WAREHOUSE_PRODUCER_SASL_PASSWORD',"),
     ("a.ts", "clientSecret: '__PROVIDER_GOOGLE_ADS_APP_CLIENT_SECRET',"),
+    # The path of a setting, or of a text on a page.
+    ("A.java", 'public static final String OAUTH_REFRESH_TOKEN = "fs.azure.account.oauth2.refresh.token";'),
+    ("A.java", 'public static final String OAUTH_USER_PASSWORD = "fs.azure.account.oauth2.user.password";'),
+    ("A.java", 'String EXTRA_PASSWORD = "org.app.extra.PASSWORD";'),
+    ("a.ts", "confirmPassword: 'settings.security.confirmPassword',"),
     # A page's address.
     ("a.ts", "GUEST_TOKEN: 'api/v1/security/guest_token/',"),
     ("a.ts", "resetPassword: 'auth/reset-password/:token',"),

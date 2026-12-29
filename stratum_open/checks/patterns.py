@@ -802,6 +802,10 @@ _FORMAT_CALL = re.compile(r"(?:Sprintf|String\.format|string\.Format|format)\s*\
 _SQL_TAG = re.compile(
     r"(?<![\w$])(?:sql(?:\.(?:fragment|unsafe|query|type(?:Alias)?\((?:[^()`]|\((?:[^()`]|\([^()`]*+\))*+\))*+\)))?|SQL|\$queryRaw|\$executeRaw)"
     r"(?:\s*<(?:[^`<>]|<[^`<>]*>)*>)?\s*$")
+# The same in Scala: sql"...${id}" (doobie, Slick, ScalikeJDBC), SQL"..." (Anorm), Slick's sqlu"..." and doobie's fr"...".
+# Slick's #${table}, doobie's Fragment.const(table) and ScalikeJDBC's SQLSyntax.createUnsafely(table) put in text.
+_SCALA_SQL_TAG = re.compile(r"(?<![\w$])(?:sqlu?|SQL|fr0?)$")
+_SCALA_SQL_RAW = re.compile(r"#\$|\bconst0?\s*\(|\bcreateUnsafely\s*\(")
 # A raw-text helper inside a tagged template's ${...}: Prisma.raw(x), sql.raw(x) (drizzle) and
 # sql.unsafe(x) (postgres.js) put x into the query as text, not as a bind parameter, so a template
 # that calls one is built from strings even behind a SQL tag.
@@ -831,10 +835,11 @@ def _sql(path: str, number: int, text: str, ext: str, own_tag: bool = False) -> 
         if ext in (".java", ".kt") and not _JOINS.search(before):
             after = _CONSTANTS.sub("", after)
         interpolated = (
-            (_F_PREFIX.search(before) and "{" in body and not (ext == ".cs" and _FORMATTABLE.search(before)))
+            (ext != ".scala" and _F_PREFIX.search(before) and "{" in body and not (ext == ".cs" and _FORMATTABLE.search(before)))
             or (
                 quote in ('"', "`", '"""') and "${" in body
                 and not (quote == "`" and not own_tag and _SQL_TAG.search(before) and not _calls_raw(text[start:end]))
+                and not (ext == ".scala" and _SCALA_SQL_TAG.search(before) and not _SCALA_SQL_RAW.search(text[start:end]))
             )
             or (ext == ".rb" and quote == '"' and "#{" in body)
             or (ext == ".php" and quote == '"' and re.search(r"\$[A-Za-z_]", text[start:end]))

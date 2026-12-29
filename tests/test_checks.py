@@ -937,6 +937,10 @@ def test_a_secret_in_a_docstring_is_still_found():
     ("db.ts", "await db.query(sql`SELECT * FROM users WHERE id = ${id}` + filter)"),
     ("db.ts", "await sql.unsafe(`SELECT * FROM users WHERE id = ${id}`)"),
     ("db.ts", "await sql.query(`SELECT * FROM users WHERE id = ${id}`)"),
+    ("Db.scala", 'val query = s"SELECT name FROM users WHERE id = ${id}"'),
+    ("Db.scala", 'val query = f"SELECT name FROM users WHERE id = ${id}%d"'),
+    ("Db.scala", 'sql"SELECT name FROM #${table} WHERE id = ${id}".as[String]'),
+    ("Db.scala", 'sql"SELECT name FROM ${Fragment.const(table)} WHERE id = ${id}"'),
     ("Db.cs", 'var blogs = db.Blogs.FromSqlRaw($"SELECT * FROM Blogs WHERE Url = {url}");'),
     ("Db.cs", 'var blogs = db.Blogs.FromSql($"SELECT * FROM Blogs WHERE Id = {id}" + filter);'),
     ("Db.cs", 'DbHelper.ExecuteSql($"DELETE FROM Blogs WHERE Url = {url}");'),
@@ -1004,6 +1008,11 @@ def test_a_sql_tag_from_a_driver_is_trusted():
     ("db.ts", "await pool.query(sql.type(z.object({ id: z.number() }))`SELECT id FROM users WHERE name = ${name}`);"),
     ("db.ts", "const filter = sql.fragment`SELECT id FROM users WHERE id = ${id}`;"),
     ("db.ts", "const d = await sql.query`SELECT * FROM users WHERE id = ${id}`;"),
+    # doobie, Slick, ScalikeJDBC and Anorm.
+    ("Db.scala", 'sql"SELECT name FROM users WHERE id = ${id}".query[String].option'),
+    ("Db.scala", 'val rename = sqlu"UPDATE users SET name = ${name} WHERE id = ${id}"'),
+    ("Db.scala", 'SQL"SELECT name FROM users WHERE id = ${id}".as(parser)'),
+    ("Db.scala", 'val filter = fr"SELECT id FROM users WHERE id = ${id}"'),
     # Entity Framework Core takes the values out of the string it's given.
     ("Db.cs", 'var blogs = await db.Blogs.FromSql($"SELECT * FROM Blogs WHERE Url = {url}").ToListAsync();'),
     ("Db.cs", 'var blogs = db.Set<Blog>().FromSqlInterpolated($@"SELECT * FROM Blogs WHERE Url = {url}");'),

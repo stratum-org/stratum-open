@@ -780,10 +780,12 @@ _SQL_SIGNS = re.compile(r"(?i)\bwhere\b|\bvalues\b|\*|=")  # tells lowercase SQL
 _F_PREFIX = re.compile(r"(?<![\w])(?:[rRbB]?[fF]|[fF][rRbB]|\$@?|@\$)$")
 _AFTER = re.compile(r"""^\s*(?:%\s*[\w(\[]|\.\s*format\s*\(|\+\s*[^\s"'`])""")
 _BEFORE = re.compile(r"""[\w)\]]\s*\+\s*$""")
-# Constants and strings joined to SQL in Java or Kotlin, unless there's more on the next line. A name in capitals is a constant
-# there, most often a table's.
+# Constants and strings joined to SQL in Java or Kotlin that's given to a call, with nothing to fill in or join after it. A name in
+# capitals is a constant there, most often a table's.
 _CONSTANTS = re.compile(
-    r"""^(?:\s*\+\s*(?:(?:\w+\.)*+[A-Z][A-Z\d_]*+(?![\w.(\[])|"(?:[^"\\]|\\.)*+"|'(?:[^'\\]|\\.)*+'))++(?!\s*\+\s*$)""")
+    r"""^(?:\s*\+\s*(?:(?:\w+\.)*+[A-Z][A-Z\d_]*+(?![\w.(\[])|"(?:[^"\\%${]|\\.)*+"|'(?:[^'\\%${]|\\.)*+'))++"""
+    r"""(?=\s*(?:,[^+)]*\)|\)+\s*[;,{])[^+]*$)""")
+_JOINS = re.compile(r"(?:append|concat|join|Builder|Buffer)\(")
 _FORMAT_CALL = re.compile(r"(?:Sprintf|String\.format|string\.Format|format)\s*\(\s*$")
 # A tag that sends a template's values as bind parameters, not as text: sql`...${id}` (postgres.js,
 # @vercel/postgres, slonik, drizzle), SQL`...` (sql-template-strings) and Prisma's $queryRaw`...`,
@@ -818,7 +820,7 @@ def _sql(path: str, number: int, text: str, ext: str, own_tag: bool = False) -> 
         if body is None or not _SQL.search(body) or not (_SQL_UPPER.search(body) or _SQL_SIGNS.search(body)):
             continue
         before, after = text[:start], text[end:]
-        if ext in (".java", ".kt"):
+        if ext in (".java", ".kt") and not _JOINS.search(before):
             after = _CONSTANTS.sub("", after)
         interpolated = (
             (_F_PREFIX.search(before) and "{" in body)

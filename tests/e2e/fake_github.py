@@ -449,6 +449,8 @@ def _handler(fake: FakeGitHubServer) -> type[BaseHTTPRequestHandler]:
                 issues = [i for i in fake.issues if state == "all" or i.get("state", "open") == state]
                 issues += [{"number": p["number"], "title": p["title"], "state": p["state"], "user": p.get("user"), "pull_request": {"url": "x"}}
                            for p in fake.pulls.values() if state == "all" or p["state"] == state]
+                if creator := query.get("creator"):
+                    issues = [i for i in issues if ((i.get("user") or {}).get("login") or "").lower() == creator.lower()]
                 # Newest first, as GitHub lists them by default; an issue a test appended itself counts as the oldest.
                 rank = {key: n for n, key in enumerate(fake.opened)}
                 issues.sort(key=lambda i: rank.get(("pull" if "pull_request" in i else "issue", i["number"]), -1),

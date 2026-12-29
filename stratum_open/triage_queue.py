@@ -80,9 +80,8 @@ def _number(value) -> float:
 def _post(ctx: Context, body: str, poster: str) -> str:
     """Edit the queue issue in place when there is one, else create it."""
     gh = ctx.gh
-    issue = next((i for i in gh.paginate(f"/repos/{gh.repo}/issues", state="open")
-                  if i.get("title") == TITLE and "pull_request" not in i
-                  and publish._is_bot(i, poster)), None)
+    issue = next((i for i in gh.paginate(f"/repos/{gh.repo}/issues", state="open", creator=poster)
+                  if i.get("title") == TITLE and "pull_request" not in i), None)
     if issue:
         gh.edit_issue(issue["number"], body)
     else:

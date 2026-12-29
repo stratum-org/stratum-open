@@ -333,7 +333,7 @@ def add_reviewed_pulls(fake_github, count: int) -> None:
         comment(fake_github, n, summary("ready"), fake_github.bot)
 
 
-def test_a_rebuild_with_a_hundred_open_prs_makes_three_rest_calls(fake_github, make_context):
+def test_a_rebuild_with_a_hundred_open_prs_makes_two_rest_calls(fake_github, make_context):
     ctx = make_context(model=None)
     update_queue(ctx, post=True)  # the queue issue, opened before the PRs it lists
     add_reviewed_pulls(fake_github, 101)
@@ -341,9 +341,8 @@ def test_a_rebuild_with_a_hundred_open_prs_makes_three_rest_calls(fake_github, m
     body = update_queue(ctx, post=True)
     rest = [(r["method"], r["path"], r["query"].get("page")) for r in fake_github.requests if r["path"] != "/graphql"]
     [queue] = fake_github.issues
-    # /issues lists the PRs too, newest first, so the queue issue is on its second page.
     issues = f"/repos/{fake_github.repo}/issues"
-    assert rest == [("GET", issues, None), ("GET", issues, "2"), ("PATCH", f"{issues}/{queue['number']}", None)]
+    assert rest == [("GET", issues, None), ("PATCH", f"{issues}/{queue['number']}", None)]
     assert len(fake_github.requests_to("POST", r"^/graphql$")) == 2
     assert "### triage: ready (100)" in body and "#101 PR 101 · +3/−1 · sorted as ready" in body
     assert "#1 PR 1 " not in body  # the oldest of 101: past the cap of 100, as before
@@ -567,6 +566,17 @@ def test_the_queue_issue_is_updated_in_place(fake_github, make_context, logs):
     assert [i["title"] for i in fake_github.issues] == [TITLE]
     assert "#8 Second" in fake_github.issues[0]["body"] and fake_github.requests_to("PATCH", r"/issues/\d+$")
     assert_contract(fake_github, number=8, head=head_of(8), logs=logs)
+
+
+def test_the_queue_issue_is_found_in_one_request_among_many_newer_issues(fake_github, make_context):
+    ctx = make_context(model=None)
+    update_queue(ctx, post=True)
+    for n in range(2000, 2300):
+        fake_github.issues.append({"number": n, "title": f"Issue {n}", "body": "", "state": "open", "user": {"login": "erin"}})
+        fake_github.opened.append(("issue", n))
+    fake_github.requests.clear()
+    update_queue(ctx, post=True)
+    assert len(fake_github.requests_to("GET", r"/issues$")) == 1 and len(fake_github.requests_to("PATCH", r"/issues/\d+$")) == 1
 
 
 def test_a_queue_issue_by_someone_else_is_not_edited(fake_github, make_context):

@@ -23,8 +23,8 @@ import re
 import warnings
 
 from stratum_open.areas import _WORD
-from stratum_open.checks.common import basename, checked_lines, extension, is_comment, is_test_path, view
 from stratum_open.checks import sql_values_php
+from stratum_open.checks.common import basename, checked_lines, extension, is_comment, is_test_path, view
 from stratum_open.checks.sql_values import Values
 from stratum_open.diff import FileDiff
 from stratum_open.findings import Finding
@@ -90,7 +90,8 @@ def check(files: list[FileDiff], contents: dict[str, str] | None = None, *, go_s
         # Inside a docstring the secret scan still reads every word, but the other rules see only
         # the code after the string closes: a docstring that warns against `eval(` runs nothing.
         whole = (contents or {}).get(file.path) is not None or file.status == "added"
-        starts = _code_starts(lines, whole) if ext in PYTHON else {}
+        tree = _tree(lines, whole) if ext in PYTHON else None
+        starts = _code_starts(lines, tree) if tree else {}
         code_lines = {n: line[starts.get(n, 0):] for n, line in lines.items()} if starts else lines
         values: Values | sql_values_php.Values | None | bool = False  # not read yet: only a line with a SQL finding needs it
         near_tests = _NEAR_TESTS.search(file.path) is not None
@@ -115,7 +116,7 @@ def check(files: list[FileDiff], contents: dict[str, str] | None = None, *, go_s
                         failed.add(file.path)
                 if ext in SQL_HOSTS and (sql := _sql(file.path, number, text, ext, own_sql_tag)):
                     if values is False:
-                        values = _query_values(lines, whole, ext)
+                        values = _query_values(lines, whole, ext, tree)
                     if not (values and lines.get(number) == shown and _all_fixed(values, number, lines)):
                         findings.extend(sql)
             if ext not in DOCS and not test:
@@ -636,21 +637,16 @@ MAX_PARSE = 200_000
 _ENCODING = re.compile(r"^[ \t\f]*#.*?coding[:=][ \t]*([-\w.]+)", re.IGNORECASE)
 
 
-def _code_starts(lines: dict[int, str], whole: bool) -> dict[int, int]:
+def _code_starts(lines: dict[int, str], tree: ast.Module) -> dict[int, int]:
     """For each line of a Python file that starts inside a string opened on a
     line above (most often a docstring), where its code starts: just past the
     string's end, or the end of the line when the string runs on. Other lines
     start at 0 and aren't listed.
 
-    Python's own parser finds the strings, so this needs the whole file
-    (`whole`: its full text, or a new file's diff, which shows every line).
-    With less, or when the file doesn't parse (a syntax error, or syntax newer
-    than the Python running the review), nothing is listed and every line is
-    read as code. A guess from part of the file, or a reading of the quotes
-    that differs from Python's, would hide real calls whenever it was wrong."""
-    tree = _tree(lines, whole)
-    if tree is None:
-        return {}
+    Python's own parser finds the strings, so this needs the whole file (see
+    `_tree`). Without it, nothing is listed and every line is read as code. A
+    guess from part of the file, or a reading of the quotes that differs from
+    Python's, would hide real calls whenever it was wrong."""
     starts: dict[int, int] = {}
     nodes: list[ast.AST] = [tree]
     while nodes:
@@ -670,7 +666,9 @@ def _code_starts(lines: dict[int, str], whole: bool) -> dict[int, int]:
 
 
 def _tree(lines: dict[int, str], whole: bool) -> ast.Module | None:
-    """A Python file, parsed, when `lines` is all of it."""
+    """A Python file, parsed, when `lines` is all of it (`whole`: its full
+    text, or a new file's diff, which shows every line). None when it doesn't
+    parse: a syntax error, or syntax newer than the Python running the review."""
     if not whole or list(lines) != list(range(1, len(lines) + 1)) or not _utf8(lines):
         return None
     text = "\n".join(lines.values())
@@ -802,14 +800,13 @@ def _sql(path: str, number: int, text: str, ext: str, own_tag: bool = False) -> 
     return []
 
 
-def _query_values(lines: dict[int, str], whole: bool, ext: str) -> Values | sql_values_php.Values | None:
+def _query_values(lines: dict[int, str], whole: bool, ext: str, tree: ast.Module | None) -> Values | sql_values_php.Values | None:
     """What the values in a Python or PHP file come from, when all of it is at hand and Python's parses."""
+    text = "\n".join(lines.values())
     if ext == ".php":
-        text = "\n".join(lines.values())
         return sql_values_php.Values(text) if whole and len(text) <= MAX_PARSE and list(lines) == list(range(1, len(lines) + 1)) else None
-    tree = _tree(lines, whole) if ext in PYTHON else None
     try:
-        return Values(tree) if tree is not None else None
+        return Values(tree, text, lambda sql: bool(_SQL.search(sql.replace("\n", " ")))) if tree else None
     except RecursionError:
         return None
 
@@ -823,7 +820,7 @@ def _all_fixed(values: Values | sql_values_php.Values, number: int, lines: dict[
         except RecursionError:  # as below
             return False
     try:
-        return values.fixed_on(number, lambda text: bool(_SQL.search(text.replace("\n", " "))))
+        return values.fixed_on(number)
     except RecursionError:  # an expression hundreds of parts long
         return False
 

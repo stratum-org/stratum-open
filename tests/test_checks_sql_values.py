@@ -40,7 +40,7 @@ def rows(cur, user):
 COLUMNS = ("id", "name")
 def rows(cur):
     columns = ", ".join(f"u.{c} AS {c}" for c in COLUMNS)
-    cur.execute("SELECT " + columns + " FROM users u")
+    cur.execute(f"SELECT {columns} FROM users u")
 """, """
 def clear(cur, room):
     for table in ("events", "rooms"):
@@ -53,6 +53,9 @@ ORDERS = {"new": "id DESC", "old": "id"}
 def rows(cur, order):
     cur.execute(f"SELECT * FROM users ORDER BY {ORDERS.get(order, 'id')}")
     cur.execute(f"SELECT * FROM users ORDER BY {ORDERS[order]}")
+    by = ORDERS[order]
+    check(by)
+    cur.execute(f"SELECT * FROM users WHERE a = %s AND b <> 'it''s' ORDER BY {by} -- by {by}'s order")
 """, """
 TABLE = "users"
 def rows(cur):
@@ -60,6 +63,14 @@ def rows(cur):
         f"SELECT * FROM {TABLE} "
         f"WHERE id = ? LIMIT {5}"
     )
+""", """
+COLUMNS: list[str]
+COLUMNS = ["id", "name"] + ["age"]
+def _all(cur, name, limit=10, *, order="id"):
+    names = [f"u.{name}" for name in sorted(COLUMNS)]
+    cur.execute(f"SELECT {', '.join(names)}, {order or 'id'} FROM users u LIMIT {limit}")
+    cur.execute(f"SELECT {COLUMNS[0].lower()}, {str(limit)} FROM users WHERE {' OR '.join(['a = ?'] * 3)}")
+_all(db, input(), 5, order="name")
 """,
     # A list of conditions, with the values in another.
     """
@@ -165,6 +176,196 @@ def test_sql_from_anything_else_is_still_reported(line, text):
     assert flagged(text) == [line]
 
 
+@pytest.mark.parametrize("more", [
+    # Under another name, or in something else.
+    "(q := query)\n    cur.execute(q + user)",
+    "q = query\n    q += user",
+    "queries = {'a': query}\n    cur.execute(queries['a'] + user)",
+    "for q in [query]:\n        cur.execute(q + user)",
+    "[cur.execute(q + user) for q in [query]]",
+    "match query:\n        case q:\n            cur.execute(q + user)",
+    "with closing(query) as q:\n        cur.execute(q + user)",
+    "q, params = query, []\n    cur.execute(q + user)",
+    "cur.sql = query\n    cur.execute(cur.sql + user)",
+    "def run(q=query):\n        cur.execute(q + user)",
+    "run = lambda q: cur.execute(q + user)\n    run(query)",
+    "(lambda q: cur.execute(q + user))(query)",
+    "run = lambda: query\n    cur.execute(run() + user)",
+    "more(query.strip, user)",
+    "run = lambda query=query: cur.execute(query + user)",
+    "q = ''\n    [cur.execute(q + user) for q in [query]]",
+    "cur.sql, n = query, 1\n    cur.execute(cur.sql + user)",
+    "yield query",
+    # By a method, or after a function that changed it.
+    "cur.execute(query.replace('users', user))",
+    "cur.execute(query.format_map(user))",
+    "cur.execute(Template(query).substitute(u=user))",
+    "cur.execute((query or '').strip() + user)",
+    "q = dedent(query)\n    q += user",
+    "cur.execute(dedent(query).strip()[1:] + user)",
+    "out = StringIO()\n    out.write(query)\n    out.write(user)",
+    "q = Namespace(sql=query)\n    cur.execute(q.sql + user)",
+    "sql = user\n    sql += dedent(query)",
+    "sql = user\n    sql += query",
+    "cur.execute(query % user)",
+    "print(query + user, file=cur)",
+    "print(query, file=cur)",
+    # In a list or a dict, or by a function that isn't known to run it.
+    "queries = []\n    queries.append(query)\n    cur.execute(queries[0] + user)",
+    "queries = {}\n    queries.setdefault('a', query)\n    cur.execute(queries['a'] + user)",
+    "for q, u in zip([query], user):\n        cur.execute(q + u)",
+    "for q in filter(None, [query]):\n        cur.execute(q + user)",
+    "out = StringIO(query)\n    out.seek(0, 2)\n    out.write(user)",
+    "run = partial(more, user)\n    run(query)",
+    "cur.execute = lambda q: cur.run(q + user)\n    cur.execute(query)",
+    # By a function or a class of this file.
+    "return query\ndef more(cur, user):\n    cur.execute(rows(cur, user) + user)",
+    "return query, []\ndef more(cur, user):\n    q, params = rows(cur, user)\n    cur.execute(q + user)",
+    "run(cur, q=query, user=user)\ndef run(cur, q, user):\n    cur.execute(q + user)",
+    "cur.run(query)\nclass Cursor:\n    def run(self, q):\n        self.execute(q + self.user)",
+    "run(*[cur, query, user])\ndef run(cur, q, user):\n    cur.execute(q + user)",
+    "run(**{'q': query})\ndef run(q):\n    cur.execute(q + user)",
+    "run(*user, query)\ndef run(q, end=''):\n    cur.execute(q + user)",
+    "to_thread(run, query)\ndef run(q):\n    cur.execute(q + user)",
+    "Thread(target=run, args=(query,)).start()\ndef run(q):\n    cur.execute(q + user)",
+    "run(query)\ndef run(q):\n    cur.execute(q.split(';')[0] + user)",
+    "run(query)\ndef run(*parts):\n    cur.execute(' '.join([*parts, user]))",
+    "run(query)\n@add_user\ndef run(q):\n    cur.execute(q)",
+    "cur.log(query + user)\nclass Cursor:\n    def log(self, q):\n        self.execute(q)",
+    "cur.__class__.run(cur, query)\nclass Cursor:\n    def run(self, q, end=''):\n        self.execute(q + self.user)",
+    "Cursor.run(cur, query)\nclass Cursor:\n    def run(self, q, end=''):\n        self.execute(q + self.user)",
+    "cur.execute(query)\nclass Cursor:\n    def run(self, q):\n        self.send(q + self.user)\n    execute = run",
+    "Users(query).run(user)\nclass Users(Query):\n    pass",
+    "Query(query).run(user)\n@dataclass\nclass Query:\n    sql: str\n    def run(self, user):\n        db.execute(self.sql + user)",
+])
+def test_a_fixed_query_that_gets_something_else_later_is_reported(more):
+    assert flagged(f'T = "users"\ndef rows(cur, user):\n    query = f"SELECT * FROM {{T}}"\n    {more}') == [3]
+
+
+@pytest.mark.parametrize("lines", [
+    "cols, params = ['id'], []\n    cols.append(user)",
+    "cols = more = ['id']\n    more.append(user)",
+    "more = (cols := ['id'])\n    more.append(user)",
+    "*cols, last = 'id', 'name'\n    cols.append(user)",
+    "(all := {'a': ['id']})['a'].append(user)\n    cols = all['a']",
+    "all = (['id'], 1)\n    all[0].append(user)\n    cols = all[0]",
+    "for cols in [['id'], ['name']]:\n        cols.append(user)",
+    "cols = ['id']\n    def same(): return cols\n    same().append(user)",
+    "def sorted(x): x.append(user)\n    cols = ['id']\n    sorted(cols)",
+    "cols = {'a': 'id'}.get(*user)",
+    "cols = ['id']\n    more = cols if user else []\n    more.append(user)",
+    "cols = ['id']\n    more = (cols, 1)\n    more[0].append(user)",
+    "cols = ['id']\n    add = cols.append\n    add(user)",
+    "cols = ['id']\n    cols.insert(*user)",
+    "cols = ['id']\n    [0 for cols[0] in user]",
+    "cols = ['id']\n    more(same(cols), user)",
+    "cols = ['id'] * 2\n    cols.append(user)",
+    "cols = ['id']\n    def add(x, cols=cols): cols.append(x)\n    add(user)",
+    "cols = 'id name'.split()\n    cols.append(user)",
+    "cols = ['id', 'name'][:1]\n    cols.append(user)",
+    "cols = {'a': 'id'}\n    cols.setdefault('b', user)",
+    "cols = _cols()\ndef _cols():\n    yield user\n    return 'id'",
+])
+def test_a_list_that_gets_something_by_another_way_is_reported(lines):
+    text = f"def rows(cur, user):\n    {lines}\n    cur.execute(f\"SELECT {{', '.join(cols)}} FROM users\")"
+    assert flagged(text) == [text.count("\n") + 1]
+
+
+@pytest.mark.parametrize("line, text", [
+    # Names that something else can give another value.
+    (4, 'T = "users"\nfrom local import *\ndef rows(cur):\n    cur.execute(f"SELECT * FROM {T}")'),
+    (3, 'from local import *\ndef rows(cur, user):\n    cur.execute(f"SELECT * FROM users WHERE id = {int(user)}")'),
+    (4, 'T = "users"\ndef start():\n    global q\n    q = dedent(f"SELECT * FROM {T}")\ndef more(user):\n    global q\n    q += user'),
+    (4, 'T = "users"\nglobals().update(options)\ndef rows(cur):\n    cur.execute(f"SELECT * FROM {T}")'),
+    (3, 'x = "id"\ndef rows(cur, columns):\n    return [(lambda: cur.execute(f"SELECT {x} FROM users"))() for x in columns]'),
+    (5, 'def _cols(cols=["id"]): return cols\ndef rows(cur, user):\n    more = _cols()\n    more.append(user)\n    cur.execute(f"SELECT {\', \'.join(_cols())} FROM users")'),
+    (3, 'def rows(cur, user):\n    t = "users"\n    q = f"SELECT * FROM {t}"\n    cur.execute("{q} WHERE id = {user}".format(**locals()))'),
+    (4, 'T = ["users"]\nclass Rows:\n    T = [input()]\n    all = [db.execute(f"DELETE FROM {t}") for t in T]'),
+    # A hint that a number is wanted, and a call with something else.
+    (2, 'def _rows(cur, limit: int):\n    cur.execute(f"SELECT * FROM users LIMIT {limit}")\ndef rows(cur, args):\n    _rows(cur, args["limit"])'),
+    (3, 'T = "users"\ndef rows(cur, user):\n    cur.execute(f"SELECT * FROM {T:{user}}")'),
+    (3, 'from names import column\ndef rows(cur):\n    cur.execute(f"SELECT {column()} FROM users")'),
+    (6, 'def column(): return "id"\ndef use(c):\n    global column\n    column = c\ndef rows(cur):\n    cur.execute(f"SELECT {column()} FROM users")'),
+    (4, 'def column(): return "id"\nif input():\n    def column(): return input()\ndb.execute(f"SELECT {column()} FROM users")'),
+    (5, 'def _cols(user):\n    yield user\n    return "id"\ndef rows(cur, user):\n    cur.execute(f"SELECT {\', \'.join(_cols(user))} FROM users")'),
+    (3, 'a = ["id"]\ndef rows(cur, user):\n    return [cur.execute(f"SELECT {b} FROM users") for a in user for b in a]'),
+    (2, 'def rows(cur, columns):\n    cur.execute(f"SELECT {columns.join()}, {columns.get()} FROM users")'),
+    (4, 'T = "users"\ndef rows(cur, path):\n    with read(path) as T:\n        cur.execute(f"SELECT * FROM {T}")'),
+    (5, 'T = "users"\ndef rows(cur):\n    try: run()\n    except Failed as T:\n        cur.execute(f"SELECT * FROM {T}")'),
+    (5, 'T = "users"\ndef rows(cur, args):\n    match args:\n        case [T]:\n            cur.execute(f"SELECT * FROM {T}")'),
+    (5, 'T = input()\nclass Rows:\n    T = "users"\n    def all(self, cur):\n        cur.execute(f"SELECT * FROM {T}")'),
+    (3, 'def rows(cur, args):\n    a, b, c = *args, "id"\n    cur.execute(f"SELECT {b} FROM users")'),
+    (3, 'def rows(cur, args):\n    a, b = args.split()\n    cur.execute(f"SELECT {b} FROM users")'),
+    (2, 'def rows(cur, columns):\n    cur.execute(f"SELECT {columns[0]()} FROM users")'),
+    (5, 'def column(c):\n    if c: return c\n    return "id"\ndef rows(cur, c):\n    cur.execute(f"SELECT {column(c)} FROM users")'),
+    (4, '@wrap\ndef column(): return "id"\ndef rows(cur):\n    cur.execute(f"SELECT {column()} FROM users")'),
+    (4, 'if input(): column = lambda: input()\nelse:\n    def column(): return "id"\ndb.execute(f"SELECT {column()} FROM users")'),
+    # The bigger of two strings, and a number whose minus starts a comment.
+    (2, 'def rows(cur, user):\n    cur.execute(f"SELECT * FROM users LIMIT {max(user, 5, key=str)}")'),
+    (2, 'def rows(cur, user, limit):\n    cur.execute(f"SELECT * FROM users LIMIT {min(user, limit)}")'),
+    (2, 'def rows(cur, user):\n    cur.execute(f"SELECT * FROM users LIMIT {min(user, \'9\')}")'),
+    (2, 'def rows(cur, n):\n    cur.execute(f"SELECT * FROM users WHERE id = 9 -{int(n)} AND team = 1")'),
+    (2, 'def rows(cur, n):\n    cur.execute("SELECT * FROM users WHERE id = 9 -%d AND team = 1" % n)'),
+    (2, 'def rows(cur, n):\n    cur.execute("SELECT * FROM users WHERE id = 9 -{} AND team = 1".format(int(n)))'),
+    (2, 'def rows(cur, n):\n    cur.execute("SELECT * FROM users WHERE id = 9 -{n} AND team = 1".format(n=int(n)))'),
+    (2, 'def rows(cur, user):\n    cur.execute(f"SELECT {dict(enumerate(user, 1))} FROM users")'),
+    # A function that gets more than its calls say.
+    (2, 'def rows(cur, order):\n    cur.execute(f"SELECT * FROM users ORDER BY {order}")\nrows(cur, "id")'),
+    (3, '@app.get("/")\ndef _rows(order):\n    db.execute(f"SELECT * FROM users ORDER BY {order}")\n_rows("id")'),
+    (2, 'def _rows(cur, where, order="id"):\n    cur.execute(f"SELECT * FROM users ORDER BY {order}")\n_rows(cur, *args)'),
+    (2, 'def _rows(cur, order="id"):\n    cur.execute(f"SELECT * FROM users ORDER BY {order}")'),
+    (2, 'def _rows(cur, order="id"):\n    cur.execute(f"SELECT * FROM users ORDER BY {order}")\n_rows(cur)\nrun(_rows)'),
+    (2, 'def _rows(cur, order="id"):\n    cur.execute(f"SELECT * FROM users ORDER BY {order}")\n_rows(cur)\nrun = _rows'),
+    (3, 'class Rows:\n    def _all(cur, order):\n        cur.execute(f"SELECT * FROM users ORDER BY {order}")\n    first = _all(db, "id")\nRows._all(db, input())'),
+    (2, 'def _rows(cur, where, order="id"):\n    cur.execute(f"SELECT * FROM users ORDER BY {order}")\n_rows(cur, **args)'),
+    (2, 'def _rows(**order):\n    db.execute(f"SELECT * FROM users ORDER BY {order[\'by\']}")\n_rows(by=input(), order="id")'),
+    (2, 'T = "users"\nrun = lambda T: db.execute(f"SELECT * FROM {T}")'),
+    # A function that isn't the one of that name here, or that another one is put around.
+    (4, 'T = "users"\ndef run(q): pass\ndef rows(run):\n    run(f"SELECT * FROM {T}")'),
+    (3, 'T = "users"\n@add_user\ndef query(): return f"SELECT * FROM {T}"\ndef add_user(make): return lambda user: make() + user'),
+    # A query in a class, for all who use it.
+    (3, 'T = "users"\nclass Rows:\n    sql = f"SELECT * FROM {T}"\ndef rows(cur, user):\n    cur.execute(Rows.sql + user)'),
+    (4, 'T = "users"\nclass Rows:\n    def __str__(self):\n        return f"SELECT * FROM {T}"\ndef rows(cur, user):\n    cur.execute(f"{Rows()} {user}")'),
+    # A query inside of what gives a number, or beside a fixed one in a way of its own.
+    (3, 'T = "users"\ndef rows(cur, user):\n    cur.run(f"DELETE FROM {T} WHERE id = {int(cur.one(f\'SELECT id FROM users WHERE name = {user}\'))}")'),
+    (2, 'def rows(cur, user):\n    cur.run("DELETE FROM users WHERE id = %d" % cur.one(f"SELECT id FROM users WHERE name = {user}"))'),
+    (3, 'T = "users"\ndef rows(cur, user):\n    cur.run(f"DELETE FROM {T}", b"DELETE FROM users WHERE id = " + user)'),
+    (2, 'def rows(cur, user):\n    cur.run(b"DELETE FROM users WHERE id = %s" % user)'),
+    (3, 'T = "users"\ndef rows(cur, user):\n    cur.run(f"DELETE FROM {T}", "%s" % "DELETE FROM users WHERE id = " + user)'),
+    (2, 'def rows(cur, user):\n    cur.run(f"SELECT * {\' FROM users WHERE id = \' + user}")'),
+    (3, 'T = "users"\ndef rows(cur, user):\n    cur.run(f"DELETE FROM {T}", str.format("DELETE FROM users WHERE id = {}", user))'),
+    # A fixed end after an unknown start.
+    (4, 'T = "users"\ndef rows(cur, user):\n    cur.sql = user\n    cur.sql += f" SELECT * FROM {T}"'),
+])
+def test_a_name_or_a_query_that_only_looks_fixed_is_reported(line, text):
+    assert flagged(text) == [line]
+
+
+@pytest.mark.parametrize("text", [
+    'def rows(cur, user):\n    q = " UNION ".join([f"SELECT * FROM {T}"] * 2)\n    if (row := cur.execute(q).fetchone()):\n        return row + user',
+    'def rows(cur, user):\n    qs = []\n    qs.append(f"SELECT * FROM {T}")\n    for q in qs:\n        cur.execute(q)\n        raise Failed(f"{q} for {user}")',
+    'def rows(cur, user):\n    with cur.run(f"SELECT * FROM {T}") as rows:\n        cur.last = rows\n        return rows[0] + user',
+    # The same name for another query, and the rows a query gives.
+    'def rows(cur, user):\n    q = f"SELECT * FROM {T}"\n    n = cur.execute(q).fetchall()\n    log.info(f"{n} rows for {user}")\n    q = f"{user}"',
+    # A query and its values from a function.
+    'def _all():\n    return f"SELECT * FROM {T} WHERE id = ?", [1]\ndef rows(cur):\n    query, params = _all()\n    cur.execute(query, params)',
+    'def rows(cur):\n    run(cur, f"SELECT * FROM {T}")\ndef run(cur, query):\n    cur.execute(query)\n    log.info("ran " + query)',
+    'class Rows:\n    def all(self, sql, *params):\n        return self.db.fetch(sql, *params)\n    def one(self, user):\n        return self.all(f"SELECT * FROM {T}", user)[0] + user',
+    'cur.execute("\\n" + "SELECT * FROM " + T)',
+    'cur.execute("SELECT * FROM {table}".format(table=T))',
+    'sql = "SELECT 1 UNION "\nsql += f"SELECT * FROM {T}"\ncur.execute(sql)',
+    # In a circle, and through a name that the method has too.
+    'query = f"SELECT * FROM {T}"\nquery = query.strip()\ndb.query(query)',
+    'def rows(cur):\n    run(query=f"SELECT * FROM {T}", cur=cur)\ndef run(cur, *, query):\n    cur.execute(query)',
+    'class Rows:\n    sql = f"SELECT * FROM {T} WHERE id = ?"\n    def one(self, cur, user):\n        return cur.execute(self.sql, (user,))',
+    'from app.db import run_query\ndef rows():\n    return run_query(f"SELECT * FROM {T}")',
+    # By what gives the text back, and into an error.
+    'def rows(cur, user):\n    q = text(dedent(f"SELECT * FROM {T}").strip())\n    print(q)\n    if not cur.execute(q):\n        raise Failed(q, user)\nclass Failed(Exception): pass',
+])
+def test_a_fixed_query_that_goes_on_unchanged_is_left_alone(text):
+    assert flagged(f'T = "users"\n{text}') == []
+
+
 @pytest.mark.parametrize("driver, query", [
     # MySQL reads \\' as a quote too, so doubling isn't enough. Without a driver there's no telling.
     ("import pymysql", "SELECT * FROM users WHERE name = {literal(name)}"),
@@ -176,7 +377,33 @@ def test_sql_from_anything_else_is_still_reported(line, text):
     ("import sqlite3", "SELECT * FROM users WHERE name = '{literal(name)}'"),
     ("import sqlite3", "SELECT * FROM users WHERE name = {literal(name)[:20]}"),
     ("import sqlite3", "SELECT * FROM users WHERE name = {literal(name):.20}"),
+    ("import sqlite3", "SELECT * FROM users WHERE name = {literal(name)!r}"),
+    ("import sqlite3", """SELECT * FROM users WHERE name = '{name.replace("'", "''")!r}'"""),
+    ("import sqlite3", """SELECT * FROM "users '{name.replace("'", "''")}'" WHERE id = 1"""),
+    ("import sqlite3", 'SELECT * FROM "users {literal(name)}" WHERE id = 1'),
+    ("import psycopg; E = 'E'", """SELECT * FROM users WHERE name = {E}'{name.replace("'", "''")}'"""),
+    ("import psycopg; q = 'E'; q += literal(input())", "SELECT * FROM users WHERE name = {q}"),
+    ("import sqlite3; C = '1 --'", "SELECT * FROM users WHERE id = {C} AND name = {literal(name)}"),
     ("import sqlite3", 'SELECT * FROM users WHERE name = {name.replace(chr(39), "")}'),
+    ("import sqlite3", """SELECT * FROM users WHERE name = '{name.replace("'", "''", count=1)}'"""),
+    ("import sqlite3", """SELECT * FROM users WHERE name = '{escape("'", "''")}'"""),
+    ("import sqlite3", "SELECT * FROM users WHERE name IN {(literal(name), 1)}"),
+    ("import sqlite3", '''SELECT * FROM users WHERE name = {"'" + name.replace("'", "''") + "''"} OR name = {literal(name)}'''),
+    ("import sqlite3; Q = \"'\"", "SELECT * FROM users WHERE name = {Q} {literal(name)} {Q}"),
+    ("import sqlite3", """SELECT * FROM users WHERE name IN ({"','".join([literal(name)])})"""),
+    # After what makes the quotes count for something else.
+    ("import psycopg", "SELECT * FROM users WHERE name = E{literal(name)}"),
+    ("import psycopg", "SELECT * FROM users WHERE name = $$ {literal(name)} $$"),
+    ("import psycopg", "SELECT * FROM users WHERE name = E'a' {literal(name)}"),
+    ("import sqlite3", "SELECT * FROM users /* don't */ WHERE name = '{literal(name)}'"),
+    ("import sqlite3", "SELECT * FROM users WHERE id = 1-{int(id)} AND name = {literal(name)}"),
+    # The driver puts its own quotes there.
+    ("import psycopg2", "SELECT * FROM users WHERE name = {literal(name)} AND team = %(team)s"),
+    # The file can send its SQL to another database.
+    ("import sqlite3, clickhouse_connect", "SELECT * FROM users WHERE name = {literal(name)}"),
+    ("import sqlite3, sqlalchemy", "SELECT * FROM users WHERE name = {literal(name)}"),
+    ("import psycopg2; URL = 'redshift://db'", "SELECT * FROM users WHERE name = {literal(name)}"),
+    ("import duckdb; from app import spark", "SELECT * FROM users WHERE name = {literal(name)}"),
 ])
 def test_a_quoted_value_counts_only_whole_and_where_doubling_is_enough(driver, query):
     text = f"{driver or 'import os'}\n{QUOTE.strip()}\ndef rows(cur, name):\n    cur.execute(f\"\"\"{query}\"\"\")"
@@ -227,6 +454,19 @@ def test_a_long_query_takes_no_long_time_and_no_error():
     assert flagged(f'TABLE = "a"\nquery = "SELECT * FROM " + {parts}') in ([], [2])
     names = "\n".join(f'q{n + 1} = f"SELECT * FROM {{q{n}}} a, {{q{n}}} b"' for n in range(300))
     assert flagged(f'q0 = "a"\n{names}') in ([], list(range(2, 302)))
+
+
+@pytest.mark.parametrize("line, times", [
+    ('q = f"SELECT * FROM {T}"', 4_000),
+    ('def run(q): db.execute(q)\nrun(f"SELECT * FROM {T}")', 3_000),
+    ("q = 'SELECT * FROM ' + " + " + ".join(["T"] * 900), 40),
+    ("\n".join(["str('DELETE FROM a' + str("] * 60) + "T" + "))" * 60, 110),
+    ('def run(*q, ' + ", ".join(f"a{n}=0" for n in range(9_000)) + '): pass' + '\nrun(*[f"SELECT * FROM {T}"])' * 3_000, 1),
+])
+def test_a_file_full_of_queries_takes_no_long_time(line, times):
+    started = time.process_time()
+    flagged("T = 'users'\n" + f"{line}\n" * times)
+    assert time.process_time() - started < 4
 
 
 # ── PHP ──────────────────────────────────────────────────────────────────

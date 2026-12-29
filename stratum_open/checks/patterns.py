@@ -449,7 +449,7 @@ _JS_EVAL = re.compile(
     # Without `new` or the global object it can also be a method of that name, as in a Babel plugin, or "Function(s)" in prose.
     rf"""|(?:\bnew\s+(?:{_JS_GLOBAL})?|{_JS_GLOBAL}|(?<![\w.$])(?<!\bfunction )(?!Function(?:\s|\(s\)|\([^()]*\)(?:\s*\{{|:))))(?P<ctor>Function)\s*\("""
     # AWS CDK and SST have a class of that name: `new Function(this, "Resize", { handler: ... })`.
-    r"""(?!\s*(?:this\b|\w+\s*,\s*["'`][^"'`]*["'`]\s*,\s*\{))"""
+    r"""(?!\s*(?:this\s*,|\w+\s*,\s*["'`][^"'`]*["'`]\s*,\s*\{))"""
 )
 # A call whose first argument is a fixed string: nothing from outside gets in.
 _LITERAL_ARG = re.compile(r"""\(\s*[rRbBuU]?(?P<q>["'`])[^"'`{}%\\]*(?P=q)\s*[,)]""")

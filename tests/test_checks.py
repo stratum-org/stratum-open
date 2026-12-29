@@ -523,6 +523,7 @@ def test_a_long_line_of_unfinished_tokens_is_read_in_one_pass(start):
     ("web/app.js", "const value = eval(request.body.expr);"),
     ("web/app.ts", "const fn = new Function('a', body);"),
     ("web/app.ts", "const fn = new Function(name, 'b', body);"),
+    ("web/app.js", "return new Function(this.source);"),
     # The same functions by another way.
     ("web/app.js", "window['eval'](cmd);"),
     ("web/app.js", 'self["eval"](cmd);'),

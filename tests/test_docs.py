@@ -132,6 +132,12 @@ def test_the_upgrading_page_says_to_copy_the_apps_database_first():
     assert SCHEMA_VERSION > 1 and "copy its database" in page("upgrading.md") and "`/data/stratum.db-wal`" in page("upgrading.md")
 
 
+def test_the_upgrading_page_gives_the_examples_time_limit():
+    """0.3.0's example stopped the job after 60 minutes, and gpt-oss:20b's reviews take about three times as long now."""
+    limit = yaml.safe_load((ROOT / "examples" / "stratum.yml").read_text(encoding="utf-8"))["jobs"]["stratum"]["timeout-minutes"]
+    assert f"`timeout-minutes` from 60 to {limit}" in page("upgrading.md")
+
+
 def slug(heading: str) -> str:
     """The anchor GitHub gives a heading."""
     text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", heading).strip().lower()

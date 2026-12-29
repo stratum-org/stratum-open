@@ -41,7 +41,7 @@ Uncomment the last two together. `triage-queue: false` without the `queue` job s
 
 **The App's database.** If you run the App, stop it and copy its database before you upgrade: `/data/stratum.db` in the container, and `/data/stratum.db-wal` if it's there, which holds the newest entries. The new release changes the file's format when it first starts, and 0.3.0 can't open it after that. To go back, delete the `stratum.db` files the new release left before you put the copy back.
 
-**Reviews with `gpt-oss` get slower and better.** They go from about 3.5 to 11.5 minutes. To keep the old behavior, [turn the two settings off](models.md#a-faster-review).
+**Reviews with `gpt-oss` get slower and better.** They go from about 3.5 to 11.5 minutes. In a copied workflow, also raise the `stratum` job's `timeout-minutes` from 60 to 90: a job stopped at that limit posts no model review. To keep the old behavior, [turn the two settings off](models.md#a-faster-review).
 
 **The output of `replay --json` changes.** `ci` becomes text (`"passed"`, `"failed"`, `"pending"`, `"held"` or `"none"`), or `null` when [it isn't known](try-it.md#what-a-replay-cant-tell-you), and `linked_issues` can hold text such as `"acme/other#5"` as well as numbers.
 

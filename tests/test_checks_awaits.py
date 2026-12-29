@@ -115,6 +115,32 @@ class Poller:
 """)] == expected
 
 
+@pytest.mark.parametrize("line,expected", [
+    ("return await (self.load() if fresh else self.cached())", []),
+    ("return await (self.kept if fresh else (self.other or self.load()))", []),
+    ("return await (fresh and self.load())", []),
+    ("asyncio.create_task(self.load() if fresh else self.cached())", []),
+    ("coro = self.load() if fresh else self.cached(); return await coro", []),
+    ("coro = self.load() if fresh else self.cached(); return await asyncio.wait_for(coro, 5)", []),
+    ("return self.load() if fresh else None", [3]),
+    ("return await (self.kept if self.load() else self.other)", [3]),
+    ("return await (self.load() and self.other)", [3]),
+    ("return await (self.load() or self.other)", [3]),
+    ("return await self.save(self.load() if fresh else None)", [3]),
+    ("rows = self.load() if fresh else []; return rows", [3]),
+    ("rows = self.load() if fresh else []; await self.save(rows)", [3]),
+])
+def test_a_call_in_a_conditional_is_awaited_when_the_whole_is(line, expected):
+    assert [n for n, _ in flagged(f"""
+class Store:
+    async def get(self, fresh):
+        {line}
+
+    async def both(self):
+        return await self.load(), await self.cached()
+""")] == expected
+
+
 def test_async_for_steps_through_an_async_generator():
     # A decorator for both kinds: awaiting `func()` in the loop would be the error.
     decorator = """

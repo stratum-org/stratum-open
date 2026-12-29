@@ -17,6 +17,7 @@ awaited it. So a call is flagged when:
   that is awaited later, handed to an awaited call (`await wait_for(coro, 5)`)
   or made a task of (`create_task(coro)`).
 
+`f() if x else g()`, `x or f()` and `x and f()` are awaited when the whole is.
 A chain such as `store(x).get(y)` that only a removed line awaited is fine only
 where it's sure to be run.
 
@@ -232,17 +233,20 @@ def _in_async(func: ast.AsyncFunctionDef, added: set[int], awaited: set[str], lo
         if name not in awaited or call.lineno not in added:
             continue
         chained = ")" in name  # `store(x).get(y)`, which only a removed line awaited: what it's handed to has to run it for sure
-        parent = parents.get(call)
-        if isinstance(parent, ast.Await) or call in run:
+        node, parent = call, parents.get(call)
+        while isinstance(parent, ast.IfExp) and node is not parent.test or isinstance(parent, ast.BoolOp) and node is parent.values[-1]:
+            node, parent = parent, parents.get(parent)  # anywhere else in one it's a condition, and a coroutine is always true
+        if isinstance(parent, ast.Await) or node in run:
             continue
         if isinstance(parent, (ast.Assign, ast.AnnAssign)):
             targets = parent.targets if isinstance(parent, ast.Assign) else [parent.target]
-            names = run_names if chained else awaited_names
+            names = awaited_names if node is call and not chained else run_names
             if any(isinstance(t, ast.Name) and t.id in names for t in targets):
                 continue  # `fut = f()` ... `await fut`
         if chained:
             hits.append((call.lineno, name))
             continue
+        parent = parents.get(call)
         if isinstance(parent, (ast.Call, ast.keyword, ast.Yield, ast.YieldFrom, ast.Starred)):
             continue  # handed to something that takes a coroutine
         if isinstance(parent, ast.withitem) and isinstance(parents.get(parent), ast.AsyncWith):

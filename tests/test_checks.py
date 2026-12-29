@@ -121,6 +121,7 @@ def test_secrets_are_critical(line):
     ("docker-compose.yml", 'internal_password: "THE_INTERNAL_SERVICE_PASSWORD"'),
     ("a.vue", '<user-form password="9f8e7d6c5b4a3210" />'),
     ("a.vue", "login({ user, password: '9f8e7d6c5b4a3210' })"),
+    ("a.py", 'password = "默认密码：9f8e7d6c5b4a3210。"'),
     ("a.vue", "password: '9f8e7d6c5b4a3210', roles: ["),
     ("a.vue", '<user-form :password="9f8e7d6c5b4a3210" />'),
     ("a.py", 'JWT_SECRET_KEY = "THIS_IS_A_JWT_SECRET_KEY"'),

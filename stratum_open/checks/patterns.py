@@ -236,7 +236,7 @@ _PLACEHOLDER = re.compile(
     # Of `'{token['kind']}'` the value ends at the inner quote.
     r"|^(?:#?\{|\\\()[$@]{0,2}[a-z_]++(?:(?:[?&]?\.|->)[a-z_]++\d{0,2}|\[[\w.:-]*\]|\([a-z_.]*\))*+(?:![rsa])?(?::\W{0,3}\d{0,3}\w?)?[})[]$"
     # A text kept elsewhere, in Home Assistant's `strings.json`, and a sentence in Chinese or Japanese.
-    r"|^\[%key:[\w:]+%\]$|[。，、！？]"
+    r"|^\[%key:[\w:]+%\]$|^(?!.*[!-~]{6})[^。，、！？]*[。，、！？]"
     # The pattern that a token has to match, and what's said when it doesn't.
     r"|^\^?\[[^\]]+\](?:[+*]|\{[\d,]+\})\$?$|^invalid[_-][a-z_-]+$"
     # The version of a package, whose name can end in `token` (`jsonwebtoken`).

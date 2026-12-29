@@ -711,7 +711,8 @@ def _worse(answer: str, current: str) -> bool:
 
 def _to_finding(raw: dict[str, Any], file: FileDiff) -> Finding | None:
     # A path or a detail is written after it on one line, and a backtick left open here would open the code there.
-    title = demention(close_code(_text(raw.get("title"), 120)))
+    # Its own line breaks go, or what follows them would read as a part of the summary that no model wrote.
+    title = demention(close_code(" ".join(_text(raw.get("title"), 120).split())))
     detail = demention(_split(_text(raw.get("detail"), 1200)))
     if not title or not detail:
         return None

@@ -40,7 +40,8 @@ again on the same commit.
 With `review.early_checks`, while the model runs it also holds the commit, the
 check run's ID and the fingerprints of the comments the checks posted first,
 so the full review can complete them; the full review removes it. It's the same text the PR's comments
-already show, plus any finding left out because another covers the same lines,
+already show, plus what `review.ai_summary: false` leaves out, any finding left
+out because another covers the same lines,
 with whether it was shown before that (it's shown again if the other one is
 fixed, ignored or muted first), any that was ignored (so it stays ignored
 when its file moves), and any of the model's that is muted or that your policy

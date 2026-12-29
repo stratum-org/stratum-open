@@ -624,7 +624,7 @@ def shown_walkthrough(body: str) -> dict[str, Any]:
              "walkthrough": rf"<details><summary>Walkthrough{mark}</summary>\n\n(?P<text>.*?)\n\n</details>$"}
     found = {name: re.search(f"^{PART_MARKERS[name]}\n{part}", body, re.MULTILINE | re.DOTALL) for name, part in parts.items()}
     fallbacks = {name for name, part in found.items() if part and not part["mark"]}
-    # A release from before the marks wrote it, so it doesn't say who wrote these: the model, unless the walkthrough is the one worked out.
+    # A version from before the marks wrote it, so it doesn't say who wrote these: the model, unless the walkthrough is the one worked out.
     if not re.match(rf"{SUMMARY_MARKER}\n.*\n\n\*\*[\w ]+ \({AI_MARK}\):", body) and not any(found.values()):
         found = {name: re.search(f"^{part}", body, re.MULTILINE | re.DOTALL) for name, part in parts.items()}
         fallbacks = set() if found["walkthrough"] and not found["walkthrough"]["text"].startswith("This PR touches:\n- ") else set(parts)

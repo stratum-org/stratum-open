@@ -37,7 +37,7 @@ from stratum_open.sarif import TOOL as SARIF_TOOL
 from stratum_open.storage import NullStorage, Storage
 from stratum_open.track_record import AuthorRecord, author_identity, build_records, describe_subprocess_error
 from stratum_open.triage import PRFacts, Triage, changed_lines, triage
-from stratum_open.util import count, in_code, redact
+from stratum_open.util import AI_MARK, count, in_code, redact
 
 MAX_BANDIT_FILES = 20
 MAX_CONTEXT_FILES = 20
@@ -405,7 +405,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     unplaced = result.unplaced if result else {}
     if ctx.model is not None or not retry:
         unplaced = {**{text: p for text, p in state.unplaced.items() if p in unread and p not in unplaced.values()}, **unplaced}
-    problems += lost_replies(0, 0, 0, unplaced)
+    problems += lost_replies(0, 0, 0, [f"{text} ({AI_MARK})" for text in unplaced])
     # A file past the size limit isn't sent again until it changes, so the summary goes on naming it.
     rest = {p for p, f in by_path.items() if p not in read and p not in left and sendable(f, policy.ignored)}
     omitted = [p for p in dict.fromkeys(state.omitted + (packed.omitted if packed else [])) if p in rest]
@@ -1359,7 +1359,7 @@ def _files(n: int) -> str:
     return count(n, "file")
 
 
-def lost_replies(failed: int, calls: int, in_part: int, unplaced: dict[str, str] | None = None, covered: bool = False) -> list[str]:
+def lost_replies(failed: int, calls: int, in_part: int, unplaced: Collection[str] = (), covered: bool = False) -> list[str]:
     """The lines for the model calls that failed (`covered`: only per-file
     ones, on files the chunked review read), the replies read in part and the
     findings that fit several files."""

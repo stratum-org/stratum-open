@@ -2405,7 +2405,7 @@ def test_a_finding_that_fits_several_files_is_named_until_it_can_be_placed():
     gh = FakeGitHub(diff=adds("api/util.py", "y = x / 0") + adds("web/util.py", "y = x / 0") + adds("app.py", "z = 2"))
     reply = model_answer([{"file": "util.py", "code": "y = x / 0", "line": 2, "severity": "high", "category": "bug",
                            "title": "Division by zero", "detail": "It always fails."}] * 2)
-    line = "- Left out, because the model's name for the file fits several changed ones: Division by zero (`util.py`)."
+    line = "- Left out, because the model's name for the file fits several changed ones: Division by zero (`util.py`) (AI-generated)."
 
     def named():
         return gh.issue_comments_[7][0]["body"].split("\n").count(line) == 1 and gh.checks[-1]["conclusion"] == "neutral"

@@ -460,6 +460,14 @@ def test_ci_whose_every_job_was_skipped_isnt_a_pass(monkeypatch):
     assert at_close() == CI.PASSED  # a status did pass
 
 
+def test_ci_isnt_a_pass_when_github_gave_up_on_a_check(monkeypatch):
+    # GitHub marks a check that hasn't ended after 14 days as stale.
+    found = {"check-runs": [check_run("lint"), check_run("integration", "stale")], "statuses": [], "runs": []}
+    gh, _, _ = ci_reader(monkeypatch, found)
+    assert gh.ci_state("a" * 40, ignore={"Stratum"}) == CI.PENDING
+    assert gh.ci_state_at("a" * 40, "2026-03-02T10:00:00Z", ignore={"Stratum"}) == CI.PENDING
+
+
 def test_a_held_workflow_named_like_stratums_check_is_still_held(monkeypatch):
     # The project's tests in a workflow called "Stratum", or beside the Stratum job: the check's name doesn't hide them.
     found = {"check-runs": [check_run("cla")], "statuses": [], "runs": [workflow_run("Stratum", "action_required")]}

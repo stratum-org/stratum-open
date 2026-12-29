@@ -699,7 +699,7 @@ def _ci_verdict(runs: list[dict], states: list[str | None], workflows: Callable[
         return CI.HELD
     if not states and all(r.get("conclusion") == "skipped" for r in current):
         return CI.NONE
-    if any(r.get("status") != "completed" for r in current) or any(s == "pending" for s in states):
+    if any(r.get("status") != "completed" or r.get("conclusion") == "stale" for r in current) or any(s == "pending" for s in states):
         return CI.PENDING
     return CI.PASSED
 

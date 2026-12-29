@@ -694,9 +694,9 @@ def test_the_clone_and_its_token_go_to_the_server_whose_api_is_used(tmp_path, mo
     assert all(f"{server_url}/acme/widget.git" in args for args in with_token)
 
 
-def test_a_default_branch_with_no_commit_in_the_window_is_still_checked_out(tmp_path, monkeypatch):
-    """`--shallow-since` selects nothing on a quiet branch and git fails; the
-    clone (or the fetch into it) then takes the newest commit alone."""
+@pytest.fixture
+def cloning(tmp_path, monkeypatch):
+    """A server whose clone of acme/widget comes from a local repo, with `git` and `commit` to change that one."""
     origin = tmp_path / "origin"
     (tmp_path / "gitconfig").write_text("")
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(tmp_path / "gitconfig"))
@@ -719,10 +719,17 @@ def test_a_default_branch_with_no_commit_in_the_window_is_still_checked_out(tmp_
 
     git("init", "--quiet", "--initial-branch=main", str(origin))
     commit("first.py", "2025-01-01T12:00:00+00:00")
-    commit("app.py", "2025-01-02T12:00:00+00:00")
     logs: list[str] = []
     monkeypatch.setattr(Server, "_purge_loop", lambda self: None)
     server = Server(StubAuth(), SECRET.decode(), SQLiteStorage(str(tmp_path / "s.db")), str(tmp_path / "repos"), env={}, workers=0, log=logs.append)
+    return SimpleNamespace(server=server, git=git, commit=commit, logs=logs)
+
+
+def test_a_default_branch_with_no_commit_in_the_window_is_still_checked_out(cloning):
+    """`--shallow-since` selects nothing on a quiet branch and git fails; the
+    clone (or the fetch into it) then takes the newest commit alone."""
+    server, git, commit, logs = cloning.server, cloning.git, cloning.commit, cloning.logs
+    commit("app.py", "2025-01-02T12:00:00+00:00")
 
     path = server.checkout("acme/widget", "token", "main", 30)
     assert path and sorted(os.listdir(path)) == [".git", "app.py", "first.py"], logs
@@ -735,6 +742,16 @@ def test_a_default_branch_with_no_commit_in_the_window_is_still_checked_out(tmp_
     assert server.checkout("acme/widget", "token", "main", 30) == path, logs
     assert git("-C", path, "log", "-1", "--format=%s") == "Add new.py"
     assert not logs
+
+
+@pytest.mark.parametrize("left", [".git/shallow.lock", ".git/index.lock", ".git/refs/heads/main.lock", "second.py"])  # the last: a file it had already checked out
+def test_a_clone_that_was_being_updated_when_the_server_stopped_is_updated_again(cloning, left):
+    path = cloning.server.checkout("acme/widget", "token", "main", 30)
+    with open(os.path.join(path, left), "w"):
+        pass
+    cloning.commit("second.py", datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S+00:00"))
+    assert cloning.server.checkout("acme/widget", "token", "main", 30) == path, cloning.logs
+    assert cloning.git("-C", path, "log", "-1", "--format=%s") == "Add second.py" and not cloning.git("-C", path, "status", "--short")
 
 
 def test_the_app_keeps_the_triage_queue_issue(fake_github, tmp_path, monkeypatch):

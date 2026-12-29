@@ -32,6 +32,7 @@ import time
 from collections import OrderedDict
 import traceback
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Any, Callable, Mapping
 
 import requests
@@ -529,8 +530,12 @@ class Server:
 
 def _clone_or_fetch(path: str, url: str, branch: str, header: str, shallow: str) -> None:
     if os.path.isdir(os.path.join(path, ".git")):
+        # A git that was stopped halfway, most often with the server, leaves its locks, and no later one gets past them.
+        git = Path(path, ".git")
+        for lock in [*git.glob("*.lock"), *git.glob("refs/**/*.lock")]:
+            lock.unlink(missing_ok=True)
         _git(["-c", f"http.extraHeader={header}", "-C", path, "fetch", "--quiet", shallow, url, branch])
-        _git(["-C", path, "checkout", "--quiet", "-B", branch, "FETCH_HEAD"])
+        _git(["-C", path, "checkout", "--quiet", "--force", "-B", branch, "FETCH_HEAD"])  # over files a stopped checkout left
         _git(["-C", path, "update-ref", f"refs/remotes/origin/{branch}", "FETCH_HEAD"])
     else:
         _git(["-c", f"http.extraHeader={header}", "clone", "--quiet", "--single-branch", "--branch", branch, shallow, url, path])

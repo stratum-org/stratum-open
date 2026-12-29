@@ -1845,6 +1845,22 @@ def test_what_another_review_wrote_while_this_one_posted_its_comments_stays():
     assert (pr.gh.labels[7], pr.gh.checks[-1]["conclusion"]) == (["triage: needs work"], "failure")
 
 
+def test_a_review_leaves_the_summary_of_a_newer_commit_written_while_it_posted_its_comments():
+    pr = PR(new_file("app/a.py", *TOTAL))
+    pr.review()
+
+    def push():
+        pr.push(new_file("app/a.py", *SHELL), "app/a.py")
+        pr.review()
+
+    before(pr, "create_review", push)
+    assert review_pull(pr.ctx(DIVISION), 7, full=True).status == "superseded"
+    assert (pr.state().reviewed, [f["rule"] for f in pr.state().findings]) == (pr.gh.pulls[7]["head"]["sha"], ["code/shell"])
+    assert pr.gh.labels[7] == ["triage: needs work"]
+    pr.review()
+    assert pr.threads() == [("Command run through a shell", ""), ("Division by zero", "Resolved: the review no longer reports this.")]
+
+
 def test_a_review_that_writes_its_summary_again_keeps_what_it_knew_only_from_another_ones_comment():
     """The other's summary came after its comment, which this one had closed as nothing it knew of."""
     pr = PR(new_file("app/a.py", *TOTAL))

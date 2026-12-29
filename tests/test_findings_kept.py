@@ -1861,6 +1861,19 @@ def test_a_review_leaves_the_summary_of_a_newer_commit_written_while_it_posted_i
     assert pr.threads() == [("Command run through a shell", ""), ("Division by zero", "Resolved: the review no longer reports this.")]
 
 
+def test_a_finding_a_newer_commits_review_posted_meanwhile_too_keeps_one_comment():
+    pr = PR(new_file("app/a.py", *TOTAL))
+    pr.review()
+
+    def push():
+        pr.push(new_file("app/a.py", *TOTAL, "print(n)"), "app/a.py")
+        pr.review(DIVISION)
+
+    before(pr, "create_review", push)
+    pr.review(DIVISION, full=True)
+    assert pr.state().reviewed == pr.gh.pulls[7]["head"]["sha"] and pr.threads() == OPEN[:1]
+
+
 def test_a_review_that_writes_its_summary_again_keeps_what_it_knew_only_from_another_ones_comment():
     """The other's summary came after its comment, which this one had closed as nothing it knew of."""
     pr = PR(new_file("app/a.py", *TOTAL))

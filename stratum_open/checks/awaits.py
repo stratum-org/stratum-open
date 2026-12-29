@@ -14,7 +14,8 @@ awaited it. So a call is flagged when:
 - and its value isn't awaited, passed to another call (`create_task(f())`,
   `gather(f())`), entered by `async with`, looped over by `async for` (unless
   the file or a removed line loops over `await f()`), yielded, or put in a name
-  that is awaited later or handed to an awaited call (`await wait_for(coro, 5)`).
+  that is awaited later, handed to an awaited call (`await wait_for(coro, 5)`)
+  or made a task of (`create_task(coro)`).
 
 A chain such as `store(x).get(y)` that only a removed line awaited is fine only
 where it's sure to be run.
@@ -221,6 +222,7 @@ def _in_async(func: ast.AsyncFunctionDef, added: set[int], awaited: set[str], lo
     nodes = list(ast.walk(func))
     run = {arg for n in nodes for arg in _run_by(n)}
     run_names = {n.value.id for n in nodes if isinstance(n, ast.Await) and isinstance(n.value, ast.Name)}
+    run_names |= {arg.id for arg in run if isinstance(arg, ast.Name)}
     # A name handed to an awaited call is taken to be awaited by it: `await with_retries(coro)`.
     awaited_names = run_names | {arg.id for n in nodes if isinstance(n, ast.Await) and isinstance(n.value, ast.Call)
                                  for arg in n.value.args + [k.value for k in n.value.keywords] if isinstance(arg, ast.Name)}

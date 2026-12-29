@@ -88,6 +88,33 @@ class Repo:
 """) == [(6, "`self.pool.acquire()` isn't awaited"), (7, "`self.pool.acquire()` isn't awaited")]
 
 
+@pytest.mark.parametrize("line,expected", [
+    ("self.task = asyncio.create_task(coro)", []),
+    ("self.task = asyncio.get_running_loop().create_task(coro, name='poll')", []),
+    ("self.task = tg.create_task(coro=coro)", []),
+    ("hass.async_create_task(coro, 'poll')", []),
+    ("self.task = ensure_future(coro_or_future=coro)", []),
+    ("self.both = asyncio.gather(coro, self.other)", []),
+    ("print(coro)", [3]),
+    ("self.task = asyncio.create_task(self.run(coro))", [3]),
+    ("self.task = asyncio.create_task(self.run(), name=coro)", [3]),
+    ("self.both = asyncio.gather(*coro)", [3]),
+    ("asyncio.wait_for(coro, 5)", [3]),
+    ("self.stats().gather(coro)", [3]),
+    ("self.repo.recreate_task(coro)", [3]),
+])
+def test_a_name_a_task_is_made_of_is_awaited_by_it(line, expected):
+    assert [n for n, _ in flagged(f"""
+class Poller:
+    async def start(self, tg, hass):
+        coro = self.poll()
+        {line}
+
+    async def once(self):
+        return await self.poll()
+""")] == expected
+
+
 def test_async_for_steps_through_an_async_generator():
     # A decorator for both kinds: awaiting `func()` in the loop would be the error.
     decorator = """

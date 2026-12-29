@@ -287,7 +287,7 @@ def synthesize(large: LargeReview, findings: list[Finding], *, title: str, descr
     else:
         large.synthesized = True
     priorities = data.get("top_priorities")
-    priorities = [demention(_text(p, 200)) for p in priorities if _text(p, 200)][:3] if isinstance(priorities, list) else []
+    priorities = ["\n  ".join(demention(_text(p, 200)).splitlines()) for p in priorities if _text(p, 200)][:3] if isinstance(priorities, list) else []
     mode = _mode(policy)
     summary = demention(_split(_text(data.get("summary"), 800)))
     walkthrough = demention(_split(_text(data.get("walkthrough"), 4000)))

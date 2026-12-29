@@ -525,12 +525,17 @@ def render_summary(summary: Summary, state: State) -> str:
     def mark(part: str) -> str:
         return "" if part in summary.fallbacks else f" ({AI_MARK})"
 
+    def said(text: str) -> str:
+        """The model's words, with what follows a line break in a quote, so none of it reads as a part of the summary."""
+        rows = text.splitlines()
+        return "\n> ".join(rows) + ("\n" if len(rows) > 1 else "")
+
     about = []
     if summary.model_summary:
-        about.append(plain(f"**What this PR does{mark('summary')}:** {summary.model_summary}"))
+        about.append(said(f"**What this PR does{mark('summary')}:** {summary.model_summary}"))
     if summary.matches_description in ("partly", "no"):
         word = "Partly" if summary.matches_description == "partly" else "No"
-        about.append(f"**Matches its description ({AI_MARK}):** {word}. {summary.mismatch}".rstrip())
+        about.append(said(f"**Matches its description ({AI_MARK}):** {word}. {summary.mismatch}".rstrip()))
     lines = ["### Stratum review", ""] + ([plain("\n".join(about))] if about else [])  # as one: it's one paragraph
     if summary.priorities:
         lines += ["", PART_MARKERS["priorities"], f"**Check first{mark('priorities')}:**"] + [plain(f"- {p}") for p in summary.priorities]

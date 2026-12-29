@@ -212,7 +212,7 @@ def triage(
         needs_work.append("The description doesn't have every section this project asks for: "
                           + ", ".join(f"{'fill in' if there else 'add'} {in_code(name)}" for name, there in unfilled) + ".")
     if matches_description == "no":
-        needs_work.append(f"The code doesn't do what the description says ({AI_MARK})" + (f": {mismatch}" if mismatch else "."))
+        needs_work.append(f"The code doesn't do what the description says ({AI_MARK})" + (f": {' '.join(mismatch.split())}" if mismatch else "."))
     if agent_rules and agent_rules.require_tests and code_paths and not tests_changed:
         needs_work.append(AGENT_TESTS)
     # Untested code from outside is never ready. It's the author's first if there's something to

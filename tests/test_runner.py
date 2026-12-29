@@ -943,7 +943,7 @@ def test_a_fence_the_model_opens_after_other_words_hides_nothing_that_follows():
     assert "List<String> a;\n```\n\n**Fix:** ```\n\n&lt;details> `@octocat`\n```" in body
     summary = publish.Summary(findings=[], inline=set(), policy=parse_policy(""), model_name="m", model_summary="Adds:\n```\nx", matches_description="no", mismatch=fence, priorities=[fence])
     body = publish.render_summary(summary, publish.State())
-    assert "x\n```\n**Matches its description (AI-generated):** No. ```\n\n&lt;details> `@octocat`\n```" in body
+    assert "\n> x\n\n**Matches its description (AI-generated):** No. ```\n> \n> &lt;details> `@octocat`\n> ```\n" in body
     assert "- ```\n\n&lt;details> `@octocat`\n```" in body
 
 
@@ -1762,7 +1762,7 @@ def test_an_edit_keeps_the_walkthrough_and_what_to_check_first():
     for body in (TESTED, "Something else entirely, in more than forty characters."):
         edit(gh, policy=policy, body=body)
         text = gh.issue_comments_[7][0]["body"]
-        assert "\n**Check first (AI-generated):**\n- The cast.\n- Callers\nof `double`.\n\n**Triage:**" in text
+        assert "\n**Check first (AI-generated):**\n- The cast.\n- Callers\n  of `double`.\n\n**Triage:**" in text
         assert "\n<details><summary>Walkthrough (AI-generated)</summary>\n\n**app/util.py**\n\n- It converts.\n\n</details>\n\n<details>" in text
 
 

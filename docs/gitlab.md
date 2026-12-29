@@ -175,7 +175,7 @@ the comment doesn't come back, but the finding still counts.
 
 **On a live GitLab.** Stratum ran on **GitLab CE 19.7.0** with **GitLab Runner
 19.7.0** (Docker executor), both in containers, on 29 December 2026:
-[the run](https://github.com/stratum-org/stratum-open/actions/runs/52542365588). The job from `examples/gitlab-ci.yml` reviewed merge
+[the run](https://github.com/stratum-org/stratum-open/actions/runs/52547129224). The job from `examples/gitlab-ci.yml` reviewed merge
 requests with made-up content, in private projects inside two groups. A fake
 model server took Ollama's place, so the answers were known. The run checked:
 

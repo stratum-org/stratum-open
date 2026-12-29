@@ -1,7 +1,7 @@
 # Stratum on a live GitLab (tests/live/run_gitlab.py): GitLab CE and a GitLab
 # Runner in containers, real projects and merge requests with made-up content,
 # and the job from examples/gitlab-ci.yml. Start it by hand from the Actions
-# tab, on the branch to test, before a release. It takes about 12 minutes.
+# tab, on the branch to test, before a release. It takes about 10 minutes.
 #
 # It uses none of the repository's secrets. The passwords and tokens are made
 # up in the run, for a GitLab that's gone when the run ends.

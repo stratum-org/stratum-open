@@ -126,7 +126,7 @@ that tries to steal secrets in the parent project when the pipeline runs."
 - **Very large MRs.** GitLab lists at most 1,000 files or 50,000 changed lines
   of an MR, unless its administrator set other limits. *(after 0.3.0)* Stratum
   reads the whole diff of a larger one with a call that GitLab has since 17.9.
-  On an older GitLab, the job fails and says so.
+  On an older GitLab, or when the diff comes cut short, the job fails and says so.
 - **The commit status can block merging by itself.** On GitHub, a check blocks
   only when branch protection requires it. On GitLab, the status is part of the
   MR's pipeline, so with "Pipelines must succeed" on, a `failed` status blocks
@@ -176,7 +176,7 @@ the comment doesn't come back, but the finding still counts.
 **On a live GitLab.** Stratum ran on **GitLab CE 19.7.0** with **GitLab Runner
 19.7.0** (Docker executor), both in containers, on 29 December 2026:
 [the run](https://github.com/stratum-org/stratum-open/actions/runs/52542365588). The job from `examples/gitlab-ci.yml` reviewed merge
-requests with made-up content, in a private project inside two groups. A fake
+requests with made-up content, in private projects inside two groups. A fake
 model server took Ollama's place, so the answers were known. The run checked:
 
 - the summary, posted once, then edited, also when the job runs again
@@ -186,12 +186,13 @@ model server took Ollama's place, so the answers were known. The run checked:
 - quick actions in the model's text, which GitLab didn't run
 - the commit status, `review.conclusion`, and the triage label with its color
 - branch names with a slash, and another MR for the same issue
-- MRs of 122 and 1,101 files, and a file too large for GitLab to send its diff
+- MRs of 122 files, of 1,102 files and of 80,002 lines, a push to the second, and
+  a file too large for GitLab to send its diff
 - MRs from forks, by someone who can and someone who can't push to the project
 - no token, `CI_JOB_TOKEN`, and tokens with `read_api` or the Reporter role
 
-**Not run live:** gitlab.com, other GitLab versions, Ollama in the job,
-protected variables, and GitLab under a path of its own such as
+**Not run live:** gitlab.com, other GitLab versions, Ollama in the job, draft
+MRs, protected variables, and GitLab under a path of its own such as
 `example.com/gitlab`. Please report what differs there.
 
 To run it again, start the workflow `.github/workflows/gitlab-live.yml` by hand.

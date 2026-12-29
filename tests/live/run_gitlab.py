@@ -242,13 +242,28 @@ def large_mrs(project: Project) -> None:
           list(project.threads(iid)) == [RUNS] and "The checks ran on 121 of the 122 files changed." in summary["body"], (log, summary["body"][:3000]))
     check("... and the file GitLab sends no diff for is named", "GitLab sent no diff for `large.py`" in summary["body"], summary["body"][:3000])
 
-    iid = project.open_mr("feature/huge", {**small, "zz/run.py": EVAL})
-    _, log = project.reviewed(iid)
+    model_finds(TOTAL)
+    last, orders = "zz/run é.py", "app/billing/orders.py"
+    iid = project.open_mr("feature/huge", {**small, orders: CHANGE[orders], last: EVAL}, moves={orders: "app/orders.py"})
+    pipeline, log = project.reviewed(iid)
     [summary] = project.summaries(iid)
     listed = len(list(project.gl.paginate(f"{project.gl._mr(iid)}/diffs")))
-    check("an MR of 1,101 files, of which GitLab lists 1,000, is read to the last",
-          listed == 1000 and "The checks ran on all 1101 files changed." in summary["body"].replace(",", ""), (listed, log, summary["body"][:3000]))
-    check("... and a file it doesn't list takes a thread too", list(project.threads(iid)) == [RUNS], summary["body"][:3000])
+    check("an MR of 1,102 files, of which GitLab lists 1,000, is read to the last",
+          listed == 1000 and "The checks ran on all 1102 files changed." in summary["body"], (listed, log, summary["body"][:3000]))
+    where = {title: (note["position"]["new_path"], note["position"]["new_line"]) for title, note in project.threads(iid).items()}
+    check("... and a renamed file and one GitLab doesn't list take a thread too", where == {TOTAL: (orders, 52), RUNS: (last, 2)}, (where, summary["body"][:3000]))
+    project.commit("feature/huge", {last: "def run(text):\n    return text\n"})
+    _, log = project.reviewed(iid, after=pipeline["id"])
+    [summary], threads = project.summaries(iid), project.threads(iid)
+    check("... and a push to it reads what changed, and closes that thread alone", "Reviewed only the 1 file changed since" in summary["body"]
+          and threads[RUNS]["resolved"] and not threads[TOTAL]["resolved"], (log, summary["body"][:3000]))
+
+    model_finds()
+    iid = project.open_mr("feature/long", {**{f"many/f{n:04}.py": "".join(f"VALUE_{k} = {k}\n" for k in range(2000)) for n in range(40)}, last: EVAL})
+    _, log = project.reviewed(iid)
+    [summary], count = project.summaries(iid), project.mr(iid)["changes_count"]
+    check("an MR of 80,002 lines, more than GitLab lists, is read to the last", count.endswith("+") and "The checks ran on all 41 files changed." in summary["body"]
+          and list(project.threads(iid)) == [RUNS], (count, log, summary["body"][:3000]))
 
 
 def forks(project: Project) -> None:

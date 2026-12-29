@@ -65,7 +65,7 @@ def test_a_review_posts_one_summary():
 
 **`FakeGitHubServer`**, in `tests/e2e/fake_github.py`, is a real HTTP server on your machine. The end-to-end tests use it, so they cover the request code too. `FakeGitLabServer`, in `tests/e2e/fake_gitlab.py`, does the same for GitLab.
 
-**A live GitLab** is tested by hand, before a release or after a change in `stratum_open/gitlab/`: start the workflow `GitLab live test` on your branch. It runs `tests/live/run_gitlab.py` against a GitLab in a container, and [this page](gitlab.md#verified-how) says what it checks. If GitLab answers otherwise than the fake, change the fake too.
+**A live GitLab** is tested by hand, before a release or after a change in `stratum_open/gitlab/`: start the workflow `GitLab live test` on a branch of this repository (it can't test a fork's). It runs `tests/live/run_gitlab.py` against a GitLab in a container, and [this page](gitlab.md#verified-how) says what it checks. If GitLab answers otherwise than the fake, change the fake too.
 
 ## Add a check
 

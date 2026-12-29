@@ -127,8 +127,9 @@ def test_the_configuration_page_has_every_environment_variable():
 
 
 def test_the_upgrading_page_says_to_copy_the_apps_database_first():
-    """0.3.0 reads schema version 1 and refuses a newer one, and the first start after it converts the file."""
-    assert SCHEMA_VERSION > 1 and "copy its database (`/data/stratum.db`" in page("upgrading.md")
+    """0.3.0 reads schema version 1 and refuses a newer one, and the first start after it converts the file. A server that's
+    stopped leaves its last writes, all of them in a small database, in the -wal file."""
+    assert SCHEMA_VERSION > 1 and "copy its database" in page("upgrading.md") and "`/data/stratum.db-wal`" in page("upgrading.md")
 
 
 def slug(heading: str) -> str:

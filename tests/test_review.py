@@ -104,6 +104,11 @@ def test_the_fences_around_a_replacement_arent_a_part_of_it(line, written, offer
     assert one_finding(["first", line, "last"], 2, code=line, replacement=written).replacement == offered
 
 
+def test_a_code_block_written_for_a_markdown_file_keeps_its_fences():
+    block = "```sh\nmake install\n```"
+    assert one_finding(["Run this:", "make install"], 2, "README.md", code="make install", replacement=block).replacement == block
+
+
 def test_without_a_quote_a_replacement_is_never_offered():
     data = json.loads(answer())
     del data["findings"][0]["code"]
@@ -160,9 +165,9 @@ def test_a_replacement_is_only_offered_where_the_quote_matched_blank_lines_and_a
     assert (finding.replacement is not None) == offered
 
 
-def one_finding(lines, start, **fields):
-    text = f"diff --git a/a.x b/a.x\nnew file mode 100644\n--- /dev/null\n+++ b/a.x\n@@ -0,0 +1,{len(lines)} @@\n" + "".join(f"+{line}\n" for line in lines)
-    data = {"file": "a.x", "line": start, "severity": "medium", "category": "bug", "title": "t", "detail": "d", **fields}
+def one_finding(lines, start, path="a.x", **fields):
+    text = f"diff --git a/{path} b/{path}\nnew file mode 100644\n--- /dev/null\n+++ b/{path}\n@@ -0,0 +1,{len(lines)} @@\n" + "".join(f"+{line}\n" for line in lines)
+    data = {"file": path, "line": start, "severity": "medium", "category": "bug", "title": "t", "detail": "d", **fields}
     [finding] = review(title="t", description="d", files=parse_diff(text), policy=parse_policy(None),
                        model=FakeModel(json.dumps({"summary": "s", "findings": [data]}))).findings
     return finding

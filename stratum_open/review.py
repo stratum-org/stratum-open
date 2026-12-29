@@ -709,7 +709,7 @@ def _worse(answer: str, current: str) -> bool:
     return order[answer] > order.get(current, 0)
 
 
-# A replacement written as a code block. In a suggestion its fences would be part of the code.
+# A replacement written as a code block. In a suggestion its fences would be part of the code, as they may be meant to be in Markdown.
 _FENCED = re.compile(r"\A\s*```[^\n`]*\n(.*)\n[ \t]*```\s*\Z", re.DOTALL)
 
 
@@ -735,7 +735,7 @@ def _to_finding(raw: dict[str, Any], file: FileDiff) -> Finding | None:
         else:
             start = end = None
     replacement = raw.get("replacement")
-    if isinstance(replacement, str) and "```" not in code:
+    if isinstance(replacement, str) and "```" not in code and not file.path.lower().endswith((".md", ".mdx", ".markdown")):
         replacement = _FENCED.sub(r"\1", replacement)
     replacement = replacement if isinstance(replacement, str) and replacement.strip() else None
     if replacement is not None and quoted:  # code that's on more lines than it came in was escaped twice

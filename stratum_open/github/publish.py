@@ -18,6 +18,7 @@ from typing import Any
 from stratum_open.engine import MAX_SNIPPET, default_conclusion
 from stratum_open.findings import Finding, counts, severity_rank
 from stratum_open.github.api import GitHub, GitHubError
+from stratum_open.model import named
 from stratum_open.policy import Policy
 from stratum_open.review import COMMAND, MIN_REPEATED_FILES, close_code, plain
 from stratum_open.triage import COLORS, DESCRIPTIONS, KEYS, Triage, label_for
@@ -515,6 +516,7 @@ class Summary:
     agent: str = ""  # `triage.agent_prs`: the line on whether a coding agent wrote the PR (AgentResult.line)
     same_issue: dict[int, list[str]] = field(default_factory=dict)  # an issue this PR closes -> the other open PRs that close it
     model_off: bool = False  # no model because the maintainers turned it off (`review.endpoint: off`), not for want of one
+    hosted_by: str = ""  # who hosts the model, when the maintainers don't (`Model.hosted_by`)
 
 
 def render_summary(summary: Summary, state: State) -> str:
@@ -584,7 +586,7 @@ def render_summary(summary: Summary, state: State) -> str:
         lines += [f"<details><summary>{len(folded)} more from the model</summary>", ""] + _capped(folded) + ["", "</details>", ""]
 
     details = list(summary.coverage)
-    details.append(f"Model: `{summary.model_name}`, chosen by this project's maintainers." if summary.model_name
+    details.append(f"Model: {named(summary.model_name, summary.hosted_by)}, chosen by this project's maintainers." if summary.model_name
                    else f"Model: off, as this project's maintainers chose ({MODEL_OFF}); checks only." if summary.model_off
                    else "Model: none configured; checks only.")
     policy = summary.policy
@@ -604,7 +606,7 @@ def render_summary(summary: Summary, state: State) -> str:
     if more_notes:
         details.append("More from the project's history:" + "".join(f"\n  - {note}" for note in more_notes))
     lines += ["<details><summary>What was reviewed</summary>", ""] + [plain(f"- {d}") for d in details] + ["", "</details>", ""]
-    lines.append("<sub>[Stratum Open](https://github.com/stratum-org/stratum-open): review and triage on a model the maintainers run. Comment `/stratum help` for commands.</sub>")
+    lines.append(f"<sub>[Stratum Open](https://github.com/stratum-org/stratum-open): review and triage on a model the maintainers {'chose' if summary.hosted_by else 'run'}. Comment `/stratum help` for commands.</sub>")
     body = SUMMARY_MARKER + "\n" + unmarked("\n".join(lines))
     encoded = _fit(body, state)
     return body[: COMMENT_LIMIT - len(encoded) - 1] + "\n" + encoded

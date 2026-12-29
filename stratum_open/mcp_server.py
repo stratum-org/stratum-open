@@ -49,7 +49,7 @@ from stratum_open.checks.tools import listed
 from stratum_open.engine import snippet_of
 from stratum_open.findings import Finding
 from stratum_open.github.api import GitHubError
-from stratum_open.model import Reply, model_from_policy, model_off
+from stratum_open.model import Reply, model_from_policy, model_off, named
 from stratum_open.policy import POLICY_PATH, Policy, parse_policy
 from stratum_open.util import count
 
@@ -342,15 +342,18 @@ class Tools:
         if model is not None:
             review = result.review
             model_json = {"name": str(getattr(model, "name", "") or ""), "answered": result.answered, "profile": result.profile}
+            hosted_by = getattr(model, "hosted_by", "")
+            if hosted_by:
+                notes.append(f"Model: {named(model_json['name'], hosted_by)}.")
             if review is None or not (review.calls or review.packed.omitted):
                 notes.append("The model had nothing to read: every changed file is binary, deleted or left out by the policy.")
             elif review.calls and not review.ran:
                 errors = "; ".join(sorted({c["error"] for c in review.calls if c.get("error")}))
                 notes.append(f"The model didn't answer the chunked review ({errors}), so this has only the checks and the per-file reviews."
                              if result.answered else
-                             f"No model answered ({errors}), so this has only the checks. To have the model review it, point "
-                             "STRATUM_MODEL_ENDPOINT (and STRATUM_MODEL_NAME) at a running OpenAI-compatible server or Ollama, "
-                             f"or set review.endpoint in {POLICY_PATH}.")
+                             f"No model answered ({errors}), so this has only the checks." + ("" if hosted_by else
+                             " To have the model review it, point STRATUM_MODEL_ENDPOINT (and STRATUM_MODEL_NAME) at a running "
+                             f"OpenAI-compatible server or Ollama, or set review.endpoint in {POLICY_PATH}."))
             if isinstance(model, Deadline) and model.passed() and model.refused:
                 notes.append(f"The review stopped at its timeout of {count(model.seconds, 'second')}, with "
                              f"{count(model.refused, 'model call')} not made. Call review_local with a longer timeout to finish it.")

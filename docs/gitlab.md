@@ -15,7 +15,8 @@ passes, summary and triage), posted the GitLab way.
 3. Add the job in [examples/gitlab-ci.yml](../examples/gitlab-ci.yml) to your
    `.gitlab-ci.yml`. It runs Ollama in the job with `qwen2.5-coder:7b`, as the
    GitHub Action does. To use your own model server, drop the Ollama lines and
-   set `review.endpoint` in `.stratum/policy.yml`.
+   set `review.endpoint` in `.stratum/policy.yml`. For [a hosted model](models.md#a-hosted-model),
+   drop them too, and add its key as a masked CI/CD variable named `STRATUM_MODEL_API_KEY`.
 4. Optional: turn on **Auto-cancel redundant pipelines** (Settings > CI/CD >
    General pipelines), so a new push cancels the review of the old one.
 

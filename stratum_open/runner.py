@@ -28,7 +28,7 @@ from stratum_open.engine import COVERED, FIXED, EngineResult, analyze, carry, de
 from stratum_open.findings import Finding, placeable, rank, risk_score
 from stratum_open.github import feedback, publish
 from stratum_open.github.api import GitHub, GitHubError
-from stratum_open.model import Model
+from stratum_open.model import NO_KEY, Model
 from stratum_open.policy import Policy, endpoint_off, load_policy, matches_any, plain_path
 from stratum_open.profiles import PRESETS, model_settings_line
 from stratum_open.review import GUIDANCE_CHARS, ReviewResult, _worse
@@ -550,7 +550,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
         if learned.problem:
             coverage.append(learned.problem)
     summary = publish.Summary(
-        findings=findings, inline=set(), policy=policy, model_name=ctx.model.name if ctx.model else None,
+        findings=findings, inline=set(), policy=policy, model_name=ctx.model.name if ctx.model else None, hosted_by=getattr(ctx.model, "hosted_by", ""),
         model_summary=model_summary, matches_description=matches, mismatch=mismatch,
         triage=sorted_pr, notes=notes, coverage=coverage, problems=problems,
         muted=sorted(set(muted) | set(learned.rules)) if learned else muted,
@@ -866,7 +866,7 @@ def post_early(ctx: Context, number: int) -> Outcome:
     on_lines = {publish.thread_fingerprint(t, ctx.bot) for t in threads if publish.is_open(t, ctx.bot)}
     summary = publish.Summary(
         findings=findings, inline=(on_lines | set(posted)) & {f.fingerprint for f in findings}, policy=policy,
-        model_name=ctx.model.name if ctx.model else None, muted=sorted(set(muted) | set(learned.rules)) if learned else muted,
+        model_name=ctx.model.name if ctx.model else None, hosted_by=getattr(ctx.model, "hosted_by", ""), muted=sorted(set(muted) | set(learned.rules)) if learned else muted,
         coverage=_coverage(None, False, None, "", files, contents or {}, policy=policy) + engine.check_notes, pending=publish.EARLY_PENDING,
         problems=_no_diff(gh, files, contents or {}, policy, state),
     )
@@ -1229,8 +1229,9 @@ def _coverage(result: ReviewResult | None, incremental: bool, changed: set[str] 
                 lines.append(f"The model read {sent}.")
             elif result.ran:
                 lines.append(f"Stratum sent the model {sent}; it read {read or 'none'} of them in full.")
-            elif not all(str(c.get("error") or "").startswith("Stratum hit a bug") for c in result.calls):
+            elif not all(str(c.get("error") or "").startswith(("Stratum hit a bug", NO_KEY)) for c in result.calls):
                 # A bug of ours is said in the review's problems; "didn't answer" would dress it up as an outage.
+                # So is a missing key, without which nothing was sent.
                 missed = len(set(paths) - set(large.reviewed if large else []))
                 lines.append(f"Stratum sent the model {sent}, but it didn't answer"
                              + (", so they weren't reviewed." if missed == len(paths) else f", so {missed} of them got no review." if missed else "."))

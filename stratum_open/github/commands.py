@@ -21,7 +21,7 @@ from datetime import datetime, timedelta, timezone
 from stratum_open.diff import approx_tokens, parse_diff, render, sendable
 from stratum_open.github import publish
 from stratum_open.github.api import WRITE, GitHubError
-from stratum_open.model import Reply
+from stratum_open.model import Reply, named
 from stratum_open.policy import Commands, endpoint_off
 from stratum_open.review import call_model, described, parse, parse_with_rest, plain  # noqa: F401  (parse: re-exported) It lives next to demention(), which keeps model text from matching it
 from stratum_open.runner import Context, excluded, from_fork, record_for, review_pull
@@ -375,7 +375,7 @@ def _explain(ctx: Context, number: int, *, thread_root: int | None = None, fp: s
         return _safe(f"The model couldn't answer just now ({(reply.error or 'empty reply')[:300]}). Try again later.")
     # The model's words are posted as a comment: an @name in them must not page anyone, and
     # in a review thread a suggestion block in them would offer a commit (see _safe).
-    return f"{_safe(reply.text.strip()[:20000])}\n\n<sub>Explained by `{ctx.model.name}`, the model this project runs.</sub>"
+    return f"{_safe(reply.text.strip()[:20000])}\n\n<sub>Explained by {_model(ctx)}.</sub>"
 
 
 # `/stratum ask`: one answer, from the PR. The question is the commenter's
@@ -390,6 +390,11 @@ ASK_SYSTEM = (
 )
 MAX_ASK_FINDINGS = 15
 _TAG = re.compile(r"</?(?:question|comment)>", re.IGNORECASE)
+
+
+def _model(ctx: Context) -> str:
+    hosted_by = getattr(ctx.model, "hosted_by", "")
+    return named(ctx.model.name, hosted_by) + ("" if hosted_by else ", the model this project runs")
 
 
 def _no_model(ctx: Context, what: str) -> str:
@@ -425,7 +430,7 @@ def _answer(ctx: Context, number: int, question: str, thread_root: int | None) -
     answer = _call(ctx, system, user, ASK_ANSWER_TOKENS)
     if not answer.ok or not answer.text.strip():
         return _safe(f"The model couldn't answer just now ({(answer.error or 'empty reply')[:300]}). Try again later.")
-    return f"{_safe(answer.text.strip()[:20000])}\n\n<sub>Answered by `{ctx.model.name}`, the model this project runs, from this PR and its review.</sub>"
+    return f"{_safe(answer.text.strip()[:20000])}\n\n<sub>Answered by {_model(ctx)}, from this PR and its review.</sub>"
 
 
 def _call(ctx: Context, system: str, user: str, max_tokens: int) -> Reply:

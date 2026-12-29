@@ -550,6 +550,23 @@ def php(text):
     "private function fetch($sql, $values) { return $this->db->prepare($sql)->execute($values); } }",
     "function rows($ids) { " + IN + 'return $this->cached(fn() => $this->db->fetchAll("SELECT * FROM users WHERE id IN ($in)", $ids)); }',
     IN + '$this->run("SELECT * FROM users WHERE id IN ($in)", ...$ids);\nfunction &run($sql, ...$values) { return $db->execute($sql, $values); }',
+    "class A {\nprivate function sql($ids) { " + IN + 'return ["SELECT * FROM users WHERE id IN ($in)", $ids]; }\n'
+    "function rows($ids) { [$sql, $values] = $this->sql($ids);\n$sql .= ' LIMIT 1'; return $this->db->fetchAll($sql, $values); } }",
+    # Conditions kept in an array.
+    "function rows($name, $tags) { $where = ['deleted = 0']; $values = [];\n"
+    "if ($name) { $where[] = 'name = ?'; $values[] = $name; }\n"
+    "foreach ($tags as $tag) { array_push($where, 'tag = ?', \"seen = 1\"); $values[] = $tag; }\n"
+    "$where = array_merge($where, array('x' => 'a = 1'));\n$in = implode(' AND ', $where);\n" + DELETE + " }",
+    "class A { const NAMES = ['a', 'b'];\nfunction rows() { $in = '';\nforeach (self::NAMES as $i => $name) { $in .= \" AND $name = ?\"; }\n" + DELETE + " } }",
+    # What `array_map` and `sprintf` give, whatever goes in.
+    "$in = implode(',', array_map('intval', $_GET['ids']));\n" + DELETE,
+    "$in = implode(',', array_map(fn($id) => '?', $ids)) . implode(',', array_map(static function ($id) { return '(?, ?)'; }, $rows));\n" + DELETE,
+    "$in = sprintf('%d, %05.1f, 100%%', $_GET['a'], $b) . sprintf(\"%s = '%s'\", 'a', $c ? 'b' : 'c');\n" + DELETE,
+    # What a function of this file gives.
+    "function rows($ids) { return implode(',', array_fill(0, count($ids), '?')); }\n$in = rows($_GET['ids']);\n" + DELETE,
+    "class A {\nfunction rows($name) { [$in, $values] = $this->where($name); list(, $order) = self::order(); $in .= $this->more() . $order;\n" + DELETE + " }\n"
+    "private function where($name) { $where = []; if (!$name) { return ['1', []]; }\n$where[] = 'name = ?'; return [implode(' AND ', $where), [$name]]; }\n"
+    "private function more() { if ($this->all) { return; } return ' LIMIT 1'; }\npublic static function order() { return array(1, 'ORDER BY id'); } }",
 ])
 def test_php_sql_with_rows_of_placeholders_and_fixed_text_is_left_alone(text):
     assert php(text) == []
@@ -631,6 +648,38 @@ def test_php_sql_with_rows_of_placeholders_and_fixed_text_is_left_alone(text):
     (2, "use function A\\size as count; $in = count($_GET['in']);\n" + DELETE),
     (2, "function count($a) { return $a; } $in = count($_GET['in']);\n" + DELETE),
     (2, "$in = implode(',', array_fill(0, f(1, '?'), $id, '?'));\n" + DELETE),
+    # A value that isn't fixed, in an array.
+    *((3, f"function row($ids) {{ $all = ['?'];\n{more}; $in = implode(',', $all);\n{DELETE} }}") for more in [
+        "[&$one] = $all; $one = $_GET['in']",
+        "$all[] = $_GET['in']", "$all = ['?', ...$_GET['in']]", "array_push($all, '?', $_GET['in'])", "array_unshift($all, $_GET['in'])",
+        "$all = array_merge($all, $_GET['in'])", "$all += $_GET['in']", "$all = $all + $_GET['in']", "array_push($all, ...$_GET['in'])", "$all = array_keys([$_GET['in'] => '?'])", "foreach ($all as &$one) { $one = $_GET['in']; }",
+        "foreach ([$_GET['in'] => '?'] as $key => $one) { $all[] = $key; }", "foreach ($_GET['in'] as $one) { $all[] = $one; }",
+        "foreach ($db->prepare('SELECT a FROM b') as $one) { $all[] = $one; }"]),
+    # What `array_map` and `sprintf` pass on.
+    *((2, f"$in = {value};\n{DELETE}") for value in [
+        "implode(',', array_map('trim', $_GET['in']))", "implode(',', array_map(fn($id) => \"'$id'\", $_GET['in']))",
+        "implode(',', array_map(function ($id) { if ($id) { return $id; } return '?'; }, $_GET['in']))", "sprintf('%d, %s', 1, $_GET['in'])",
+        "sprintf('%c', $_GET['in'])", "sprintf(\"\\x25s\", $_GET['in'])", "sprintf($_GET['in'], 1)", "sprintf(\"%'.9s\", $_GET['in'])"]),
+    (3, "$in = sprintf('id = %d AND name = %%1$s', $id);\n$db->run($db->prepare(\n\"SELECT * FROM users WHERE $in\", $_GET['in']));"),
+    # A function that gives something else, or that another class can have its own of.
+    *((2, f"class A {{ function row($ids) {{ {call};\n{DELETE} }}\n{function} }}") for call, function in [
+        ("$in = $this->a($_GET['in'])", "private function a($in) { if (!$in) { return '?'; } return $in; }"),
+        ("$in = $this->a()", "function a() { return '?'; }"), ("$in = $other->a()", "private function a() { return '?'; }"),
+        ("$in = static::a()", "private static function a() { return '?'; }"), ("$in = $this->a()", "use B; private function a() { return '?'; }"),
+        ("$in = a()", "private function a() { return '?'; }"),
+        ("$in = ''; foreach ($this->a($_GET['in']) as $one) { $in .= $one; }", "private function a($in) { yield $in; return ['?']; }"),
+        ("$in = ''; foreach ($this->a($_GET['in']) as $one) { $in .= $one; }", "private function a($in) { yield '?' => $in; }"),
+        ("$in = $this->a()", "function b() { return new class { private function a() { return '?'; } }; }"),
+        ("[$a, $in] = $this->a($_GET['in'])", "private function a($in) { return ['?', $in]; }"),
+        ("[$a, $in] = $this->a($_GET['in'])", "private function a($in) { return $in; }"),
+        ("[$in] = $this->a($_GET['in'])", "private function a($in) { return [1 => '?', 0 => $in]; }"),
+        ("[$a, $in] = $this->a($_GET['in'])", "private function a($in) { return [...$in, '?', '?']; }"),
+        ("[$in, $b] = $this->a[$_GET['in']]", "private function a() { return ['?', '?']; }"),
+        ("['b' => $in] = $this->a($_GET['in'])", "private function a($in) { return ['?', $in]; }"),
+        ("[$a, [$in]] = $this->a($_GET['in'])", "private function a($in) { return ['?', [$in]]; }")]),
+    (2, "if ($old) { function a() { return '?'; } } $in = a();\n" + DELETE),
+    (2, "$in = self::a();\n" + DELETE),
+    (2, "use function B\\a; function a() { return '?'; } $in = a();\n" + DELETE),
     # More put together with the query where it's written.
     (2, IN + '$db->run($name . /* and */ "SELECT * FROM users WHERE id IN ($in)");'),
     (2, IN + '$db->run(("SELECT * FROM users WHERE id IN ($in)") . $name);'),
@@ -664,6 +713,10 @@ def test_php_sql_with_rows_of_placeholders_and_fixed_text_is_left_alone(text):
         "...$all) { $this->db->query($all[0] . $all[1]", "$sql) { $this->db->query(implode(func_get_args())", ") { $this->db->query(func_get_arg(0) . func_get_arg(1)"]),
     (2, IN + '$this->run("SELECT * FROM users WHERE id IN ($in)", $name);\nfunction run($sql, $name) { $this->db->query($sql . $name); }'),
     (2, "function sql($ids) { " + IN + 'return "SELECT * FROM users WHERE id IN ($in)"; }\n$db->run(sql($ids) . $name);'),
+    (2, IN + 'later("SELECT * FROM users WHERE id IN ($in)", $name);\nfunction later($sql, $name) { $db->query($sql . $name); }'),
+    (2, IN + '$all = array_filter(["SELECT * FROM users WHERE id IN ($in)"], fn($sql) => $db->query($sql . $name));'),
+    (2, IN + 'array_map(function ($sql) use ($name) { $db->query($sql . $name); return 1; }, ["SELECT * FROM users WHERE id IN ($in)"]);'),
+    (2, IN + '$all = [$db->prepare("SELECT * FROM users WHERE id IN ($in)")];\nforeach ($all as $sql) { $db->query($sql . $name); }'),
     (2, IN + '$this->run("SELECT * FROM users WHERE id IN ($in)", $name);\nfunction run($sql, $name) { $sql .= $name; $this->db->query($sql); }'),
     (2, "class A {\nprivate function __construct($in) { " + DELETE + " }\nfunction a() { $this->__construct('?'); return new self($_GET['in']); } }"),
     (2, "class A { function a() { $this->row(1, '?', $_GET['in']); }\nprivate function row($ids, ...$in) { " + DELETE + " } }"),

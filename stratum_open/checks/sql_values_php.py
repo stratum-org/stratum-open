@@ -7,8 +7,10 @@ rows of `?`, as `sql_values.py` tells for Python:
 That's how a prepared statement takes a list, and the SQL rule judges one line,
 so it sees only `$in`. Python can't parse PHP, so this splits the file into
 tokens and knows a few shapes of them: a name counts when every place that its
-function has it in is one of these. Any other shape keeps its finding, and so
-does all of a file that can't be split up for sure.
+function has it in is one of these. So do an array whose values all count, and
+a function of the file, when no other class can have its own, that gives back
+only what counts. Any other shape keeps its finding, and so does all of a file
+that can't be split up for sure.
 """
 
 from __future__ import annotations
@@ -48,9 +50,14 @@ _NO_CALL = _LEADS | _INCLUDES | {"and", "or", "xor", "new", "clone", "instanceof
 _BLOCKS = {"if", "elseif", "while", "for", "foreach", "switch", "catch", "declare"}
 _LOOKS = {"if", "elseif", "while", "for", "switch", "match", "isset", "empty", "unset", "die", "exit", "use"}  # they change nothing
 _MODIFIERS = {"public", "protected", "private", "static", "final", "abstract", "readonly"}
-# PHP's functions that give a number, or a value with only what's in these of their arguments.
-_MADE_OF = {"count": (), "sizeof": (), "intval": (), "floatval": (), "strlen": (), "implode": (0, 1), "join": (0, 1), "array_fill": (2,),
-            "str_repeat": (0,), "trim": (0,), "rtrim": (0,), "ltrim": (0,), "substr": (0,)}
+# PHP's functions that give a number, or a value with only what's in these of their arguments. Not `array_keys`: keys aren't looked at.
+_MADE_OF = {**dict.fromkeys(("count", "sizeof", "intval", "floatval", "strlen"), slice(0)),
+            **dict.fromkeys(("trim", "rtrim", "ltrim", "substr", "strtolower", "strtoupper", "str_repeat"), slice(1)),
+            **dict.fromkeys(("array_values", "array_unique", "array_filter", "array_reverse", "array_slice"), slice(1)),
+            **dict.fromkeys(("implode", "join", "array_merge", "sprintf"), slice(None)), "array_fill": slice(2, 3)}
+_CUTS = {"trim", "rtrim", "ltrim", "substr", "strtolower", "strtoupper", "sprintf"}
+_TO_NUMBER = {"'intval'", "'floatval'"}  # what `array_map` can do to each value
+_NUMBERS = re.compile(r"""'(?:[^%\\]|\\[$nrt'"]|%%|%(?:\d++\\?\$)?+(?:[-+ 0]|'.)*+\d*+(?:\.\d+)?+[bdeEfFgGouxX])*'""", re.DOTALL)  # a format for them
 # What takes a query as it is: a database's methods, and PHP's own functions for one.
 _RUNS = re.compile(r"(?:(?:(?:do|try|real|multi|create|createnative)?_?query|exec(?:ute)?|fetch|select)"
                    r"(?:_?(?:all|one|rows?|first|col(?:umn)?|single|scalar|key|value|pairs|assoc(?:iative)?|numeric|array|object|result|update|statement|query|ordie))*"
@@ -59,7 +66,8 @@ _RUNS_PLAIN = re.compile(r"(?:db|mysqli?|pg|sqlsrv|odbc)_(?:\w+_)?(?:query|prepa
 _LOGS = re.compile(r"(?:die|exit|error_log|trigger_error|debug|info|notice|warning|error|critical|log|.*(?:exception|error))$")  # a query is only text here
 _SUPERGLOBAL = re.compile(r"\$(?:_[A-Z]+|GLOBALS|this)$")
 _BARE = re.compile(r"%(?!s)[-+ 0-9.$\\]*+(?:'.[-+ 0-9.$\\]*+)?s")  # WordPress puts no quotes around the value of a `%1$s`, only of a `%s`
-UNKNOWN, PREPARED, FIXED = 0, 1, 2  # a prepared query is safe only whole: cut, it can lose a quote
+# A prepared query is safe only whole: cut, it can lose a quote. `READ` is for a use of a name that puts nothing in it.
+UNKNOWN, PREPARED, FIXED, READ = range(4)
 
 
 class _Function(NamedTuple):
@@ -98,7 +106,8 @@ class Values:
         self.uses: dict[str, list[int]] = {}
         self.outside: set[int] = set()  # uses in a `global` or a `static`
         self.includes: list[int] = []
-        self.nameless: set[int] = set()  # each `return` and `yield` of a `function () { ... }`
+        self.returns: list[int] = []
+        self.nameless: set[int] = set()  # the ones of a `function () { ... }`
         self.functions: dict[str, list[_Function]] = {}
         self.starts: dict[int, _Function] = {}
         self.spans: dict[int, int] = {}  # where each function starts and ends
@@ -291,8 +300,10 @@ class Values:
                 self.includes.append(i)
             elif token == "&" and self._unpacks(around):  # `[&$name] = $other;`
                 return False
-            elif token in ("return", "yield") and nameless:
-                self.nameless.add(i)
+            elif token in ("return", "yield"):
+                self.returns.append(i)
+                if nameless:
+                    self.nameless.add(i)
             if token in _LEADS and last not in _NAMES or token in ("!", "@") and begin == i:
                 self.ends[begin] = i
                 begin = i + 1
@@ -340,16 +351,18 @@ class Values:
             return self._given_back(begin - 1, level)
         if tokens[around] == "(" and last not in _MEMBER:
             if before == "foreach":  # over a prepared statement's rows
-                return level == PREPARED and end == begin + 1 and not self._is_list(*name)
+                return name is not None and end == begin + 1 and self._is_statement(*name)
             if before in _LOOKS | _BLOCKS:
                 return True
         if tokens[around] == "[" and tokens[around - 1] == "return" and tokens[self.pairs[around] + 1] == ";":  # `return [$sql, $values];`
-            return self._given_back(around - 1, UNKNOWN)
-        if tokens[around] == "(" and (_RUNS if last in _MEMBER else _RUNS_PLAIN).match(before):
-            if tokens[begin - 1] == ":" and before in self.functions or not self._handed(before, self.places[begin], level):  # `name: $sql`
-                return False
-            if "prepare" not in before or tokens[self.pairs[around] + 1] in ("->", "?->"):
-                return True
+            return self._given_back(around - 1, UNKNOWN, self.places[begin])
+        if before in ("array_map", "array_filter") or tokens[begin - 1] == ":" and before in self.functions:  # a callback, or `name: $sql`
+            return False
+        if not self._handed(before, self.places[begin], level):
+            return False
+        if (tokens[around] == "(" and (_RUNS if last in _MEMBER else _RUNS_PLAIN).match(before)
+                and ("prepare" not in before or tokens[self.pairs[around] + 1] in ("->", "?->"))):
+            return True
         return self._stays(self.begins[around], name)
 
     @_once
@@ -375,27 +388,33 @@ class Values:
         self.passed = before
         return fine
 
-    def _given_back(self, at: int, level: int) -> bool:
+    def _given_back(self, at: int, level: int, place: int | None = None) -> bool:
         """The same for a query in the statement that this token starts, as far as this file has what gets it."""
         function = self.starts.get(self.within[at])
         if self.tokens[at] != "return" or at in self.nameless:  # nothing is known of what gets a generator's or a nameless function's
             return self.tokens[at] not in ("return", "yield", "=>")
-        return not function or self._called(function.name, level)
+        return not function or self._called(function.name, level, place)
 
     @_once
-    def _called(self, function: str, level: int) -> bool:
-        """The same for a query that a function of this file returns."""
+    def _called(self, function: str, level: int, place: int | None) -> bool:
+        """The same for a query that a function of this file returns, alone or in one place of a list."""
         if self.dynamic or function in self.named:
             return False
         calls = [self.begins[call] for call in self.calls[function] if self.tokens[call - 1] != "function"]
+        if place is not None:  # `[$sql, $values] = $this->name();`
+            return all(self._unpacks(begin) and place < len(parts := self._cut_list(begin))
+                       and self._carried("".join(self.tokens[slice(*parts[place])]), self.within[begin]) for begin in calls)
         before, self.passed = self.passed, (function, None, level)
         fine = all(map(self._stays, calls))
         self.passed = before
         return fine
 
     @_once
-    def _is_list(self, name: str, scope: int) -> bool:
-        return any(self.tokens[use + 1] == "[" for use in self._uses(name, scope))
+    def _is_statement(self, name: str, scope: int) -> bool:
+        """Whether a name only ever holds what `prepare(...)` gives, and not a list of that."""
+        given = [(self._after(use) + 1, self.ends[self.begins[use]]) for use in self._uses(name, scope) if self.tokens[self._after(use)] in _ASSIGNS]
+        return bool(given) and all(self._plain(start, end) and self.tokens[self.pairs.get(end - 1, 0) - 1] in ("prepare", "mysqli_prepare")
+                                   for start, end in given)
 
     # ── what an expression can hold ──────────────────────────────────────
 
@@ -451,6 +470,9 @@ class Values:
         if end == start + 3 and tokens[start + 1] == "::" and re.match(_LETTER, final):
             return FIXED  # a class's constant: PHP takes only fixed values for one
         opening = self.pairs.get(end - 1, end)
+        if opening == start and first == "[":
+            values = [self._cut(*part, {"=>"})[-1] for part in self._cut(start + 1, end - 1, ",") if part[0] < part[1]]  # without their keys
+            return min((self._level(first + (tokens[first] == "..."), stop) for first, stop in values), default=FIXED)
         if opening == start:
             return self._level(start + 1, end - 1) if first in ('"', "(") and end > start + 2 else UNKNOWN
         if start < opening and final == "]":  # a place in a value
@@ -463,20 +485,79 @@ class Values:
         if tokens[opening - 2] in _MEMBER and called == "prepare" and called not in self.functions or opening == start + 1 and called == "mysqli_prepare":
             query = self._cut(opening + 1, end - 1, ",")[called != "prepare":][:1]  # what comes after it can be `...$values`
             return min(PREPARED, self._level(*query[0])) if query else UNKNOWN
-        if opening > start + 1 or not given or called not in _MADE_OF or called in self.imported or self._plain_functions(called):
+        if function := self._own(start, end):
+            return self._apart(self._returned, function.start, self.spans[function.start])
+        if opening > start + 1 or not given or not self._is_php(called):
             return UNKNOWN
-        level = min((self._level(*part) for place, part in enumerate(given) if place in _MADE_OF[called]), default=FIXED)
-        whole = called == "array_fill" or called in ("implode", "join") and not {"'", '"'} & set(self._text(*given[0])[1:-1])  # not `implode("','", $all)`
-        return level if whole else _whole(level)
+        if called == "array_map":
+            return self._mapped(*given[0])
+        if called == "sprintf" and _NUMBERS.fullmatch(text := self._text(*given[0])) and not _BARE.search(text):
+            return FIXED
+        if called not in _MADE_OF:
+            return UNKNOWN
+        level = min((self._level(*part) for part in given[_MADE_OF[called]]), default=FIXED)
+        cuts = called in _CUTS or called in ("implode", "join") and {"'", '"'} & set(self._text(*given[0])[1:-1])  # `implode("','", $all)`
+        return _whole(level) if cuts else level
 
     def _text(self, start: int, end: int) -> str:
         """The token of a string with no values in it."""
         quoted = self.tokens[start] == '"'
         return self.tokens[start + quoted] if end == start + 1 + 2 * quoted else ""
 
+    def _mapped(self, start: int, end: int) -> int:
+        """What `array_map` gives with a function: `'intval'`, `fn($id) => '?'` or `function ($id) { return '?'; }`."""
+        start += self.tokens[start] == "static"
+        if self.tokens[start] == "fn":
+            return self._level(self._cut(start, end, {"=>"})[-1][0], end)
+        return self._returned(start, end) if self.tokens[start] == "function" else FIXED if self._text(start, end) in _TO_NUMBER else UNKNOWN
+
+    def _own(self, start: int, end: int) -> _Function | None:
+        """The function of this file that a call runs. A method that another class can have its own of isn't sure."""
+        tokens, opening = self.tokens, self.pairs.get(end - 1, end)
+        if tokens[end - 1] != ")":
+            return None
+        if opening == start + 1:
+            found = [function for function in self._plain_functions(tokens[start]) if function.holder < 0 and tokens[start] not in self.imported]
+        elif opening == start + 3 and tokens[start] in ("$this", "self") and self.within[start] in self.starts:
+            holder = self.starts[self.within[start]].holder
+            found = [function for function in self.functions.get(tokens[start + 2], ()) if function.holder == holder
+                     and (function.private or tokens[start] == "self") and self.classes.get(holder) in ("class", "enum")]
+        else:
+            found = []
+        return found[0] if len(found) == 1 else None
+
+    @_once
+    def _returned(self, start: int, end: int, place: int | None = None) -> int:
+        """What the function here gives back, or what's in one place of the list that it does."""
+        level = FIXED
+        for at in self.returns[bisect_left(self.returns, start):bisect_left(self.returns, end)]:
+            first, stop = at + 1, self.ends[at + 1]
+            if self.tokens[at] == "yield":
+                return UNKNOWN
+            if place is not None:
+                parts = self._cut_list(first) if self.tokens[first] == "[" and self.pairs[first] == stop - 1 else []
+                if place >= len(parts):
+                    return UNKNOWN
+                first, stop = parts[place]
+            level = min(level, self._level(first, stop) if self.tokens[first] != ";" else FIXED)
+        return level
+
+    @_once
+    def _cut_list(self, opening: int) -> list[tuple[int, int]]:
+        """The values in a `[...]` that has no keys."""
+        parts = self._cut(opening + 1, self.pairs[opening], ",")
+        return [] if any(self.tokens[start] == "..." or len(self._cut(start, end, {"=>"})) > 1 for start, end in parts) else parts
+
     def _unpacks(self, opening: int) -> bool:
         """Whether a bracket is the one of `[$name, $other] = ...`."""
         return self.tokens[opening] == "[" and self.begins[opening] == opening and self.tokens[self.pairs[opening] + 1] == "="
+
+    def _apart(self, answer: Callable[..., int], *of: object) -> int:
+        """An answer that isn't about the names that are being looked at now."""
+        before, self.now, self.passed = (self.now, self.passed), None, None
+        level = answer(*of)
+        self.now, self.passed = before
+        return level
 
     def _arguments(self, opening: int) -> list[tuple[int, int]] | None:
         """What a call passes, when each one goes to the parameter in its place."""
@@ -486,6 +567,10 @@ class Values:
 
     def _plain_functions(self, name: str) -> list[_Function]:
         return [function for function in self.functions.get(name, ()) if function.holder not in self.classes]
+
+    def _is_php(self, name: str) -> bool:
+        """Whether a function is PHP's own, as far as this file tells."""
+        return name not in self.imported and not self._plain_functions(name)
 
     # ── names ────────────────────────────────────────────────────────────
 
@@ -516,7 +601,8 @@ class Values:
     @_once
     def _kept(self, name: str, scope: int) -> int:
         uses = self._uses(name, scope)
-        return min(map(self._keeps, uses)) if self._starts_here(name, scope, uses) else UNKNOWN
+        level = min(map(self._keeps, uses)) if self._starts_here(name, scope, uses) else UNKNOWN
+        return level if level != READ else UNKNOWN
 
     def _starts_here(self, name: str, scope: int, uses: list[int]) -> bool:
         """Whether this file gives a name its first value: a file that's included, or that includes this one, has the same names."""
@@ -526,7 +612,7 @@ class Values:
         end = self.spans.get(scope, len(tokens))
         included = self.includes[bisect_left(self.includes, scope):bisect_left(self.includes, end)]
         if scope >= 0 and not included:
-            return any(use in self.parameters or tokens[self._after(use)] in _ASSIGNS for use in uses)
+            return True
         # Its first use has to be a `$name = ...` that always runs, and isn't `$name = $name ?? ''`.
         first, second = [*uses, end][:2]
         return (tokens[first + 1] == "=" and tokens[first - 1] in (";", "{", "}") and self.pairs.get(self.around[first], len(tokens)) == end
@@ -544,15 +630,23 @@ class Values:
         value, around = use, self.around[use]
         while tokens[around] == "[" and self.begins[around] == around:
             if self._unpacks(around):
-                return UNKNOWN
+                start, end = self.pairs[around] + 2, self.ends[around]
+                function = self._own(start, end) if value == use and tokens[use - 1] in ("[", ",") else None
+                return self._apart(self._returned, function.start, self.spans[function.start], self.places[use]) if function else UNKNOWN
             value, around = around, self.around[around]
+        called = tokens[around - 1]
         if around < 0 or tokens[around] != "(":
-            return FIXED
-        if tokens[around - 1] in ("foreach", "catch") and tokens[around - 2] not in _MEMBER:
+            return READ
+        if called in ("foreach", "catch") and tokens[around - 2] not in _MEMBER:
+            if tokens[use + 1] == ")":
+                return _whole(self._level(around + 1, self.ends[around + 1]))
             by_reference = tokens[after] == "as" and "&" in tokens[after:self.pairs[around]]
-            return FIXED if self.begins[value] == around + 1 and not by_reference and tokens[around - 1] == "foreach" else UNKNOWN
-        alone = value == use and tokens[use - 1] in ("(", ",", ":", "...") and tokens[after] in (",", ")")
-        return FIXED if not alone or self._only_reads(around, self.places[use]) else UNKNOWN
+            return READ if self.begins[value] == around + 1 and not by_reference else UNKNOWN
+        if value != use or tokens[use - 1] not in ("(", ",", ":", "...") or tokens[after] not in (",", ")"):
+            return READ
+        if called == "array_push" and tokens[around - 2] not in _MEMBER and self.places[use] == 0 and self._is_php(called) and self._arguments(around):
+            return min((self._level(*part) for part in self._arguments(around)[1:]), default=READ)
+        return READ if self._only_reads(around, self.places[use]) else UNKNOWN
 
     def _only_reads(self, opening: int, place: int) -> bool:
         """Whether a call can't write to a name that it's given in this place."""
@@ -576,11 +670,8 @@ class Values:
         if (not function or not function.private or self.classes.get(function.holder) not in ("class", "enum") or function.name.startswith("__")
                 or "..." in self.tokens[start:use] or self.dynamic or function.name in self.named):
             return UNKNOWN
-        before, self.now, self.passed = (self.now, self.passed), None, None
         default = self._level(use + 2, self.ends[self.begins[use]]) if self.tokens[use + 1] == "=" else FIXED
-        level = min(default, self._given(function.name, place))
-        self.now, self.passed = before
-        return level
+        return min(default, self._apart(self._given, function.name, place))
 
     @_once
     def _given(self, function: str, place: int) -> int:

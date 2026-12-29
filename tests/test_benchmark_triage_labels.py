@@ -8,6 +8,7 @@ import sys
 from collections import Counter
 from datetime import datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import requests
@@ -257,7 +258,8 @@ def test_a_stopped_run_goes_on_where_it_was(collect):
 
 def test_a_lost_connection_is_waited_for_and_loses_one_pr_at_a_time(collect, monkeypatch):
     slept = []
-    monkeypatch.setattr(triage_labels.time, "sleep", slept.append)
+    # Not time.sleep itself: the threads of an App that another test started call that too.
+    monkeypatch.setattr(triage_labels, "time", SimpleNamespace(sleep=slept.append))
     collect.gh.broken[2] = requests.ConnectionError("no route")
     assert collect(give_up=True) == 2  # GitHub wasn't asked, so there's nothing to give up on
     assert slept == [triage_labels.OFFLINE]

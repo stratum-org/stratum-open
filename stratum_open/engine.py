@@ -315,8 +315,8 @@ def still_there(prior: list[dict], files: list[FileDiff]) -> list[dict]:
     may be named to the model as "already found". One whose code was edited,
     or one about a whole file, is dropped when its file is reviewed again, so
     the model must be free to report it again."""
-    kept = {f.fingerprint for f in carry(prior, files, set(), {f.path for f in files})[0]}
-    return [data for data in prior if data.get("fingerprint") in kept]
+    lines = {f.fingerprint: f.line_start for f in carry(prior, files, set(), {f.path for f in files})[0]}
+    return [{**data, "line_start": lines[data["fingerprint"]]} for data in prior if data.get("fingerprint") in lines]
 
 
 def skipped_by(rule: str, unchecked: dict[str, set[str] | None] | None) -> set[str] | None:

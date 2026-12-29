@@ -199,6 +199,17 @@ def test_previous_findings_carry_over_on_an_incremental_review():
     assert "None for unknown ids" in {f.title for f in again.findings}
 
 
+def test_the_model_is_told_the_line_an_earlier_finding_is_on_now():
+    prior = [state_finding(f, snippet_of(f, FILES)) for f in run(FakeModel(reply(UNKNOWN_ID))).findings if f.source == "model"]
+    assert prior[0]["line_start"] == 6
+    moved = parse_diff(DIFF.replace("@@ -1,4 +1,6 @@", "@@ -1,4 +1,8 @@").replace("+import requests\n", "+import requests\n+import os\n+import sys\n"))
+    model = FakeModel(reply())
+    analyze(title="Query users", description="Small refactor.", files=moved, policy=parse_policy(None), model=model,
+            only_paths={"app/users.py"}, previous=prior)
+    prompt = model.prompts[0][1]
+    assert "- `app/users.py` line 8: None for unknown ids" in prompt and "8 +      return cur.fetchone()" in prompt
+
+
 def test_a_finding_on_a_blank_line_is_kept_until_the_model_reads_its_file_again():
     """Line 3 is the blank line after the imports. A finding the model put there
     without quoting code is saved with no code to look for, which says nothing

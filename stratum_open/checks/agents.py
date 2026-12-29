@@ -85,6 +85,7 @@ _TAGS = range(0xE0000, 0xE0080)
 # A black flag, then `gbeng`, `gbsct` or `gbwls` in tag characters: England's, Scotland's and Wales's.
 _FLAGS = re.compile(
     "(\U0001f3f4)\U000e0067\U000e0062(?:\U000e0065\U000e006e\U000e0067|\U000e0073\U000e0063\U000e0074|\U000e0077\U000e006c\U000e0073)\U000e007f")
+_IN_CODE = re.compile(r"\s*=|[()\[;]|\.[A-Za-z_]")  # what follows a name in code
 _PER_FILE = 3  # findings per file; the last one lists the remaining lines
 
 
@@ -139,8 +140,9 @@ def hidden_characters(text: str, first_line: bool = False) -> list[str]:
             if code in _SELECTORS:
                 needed = after == "\u20e3" or not before.isascii() and ord(before) not in _SELECTORS
             else:
-                # From Arabic to Sinhala a joiner can also shape the last letter of a word.
-                ends_word = code != 0x200B and "\u0600" <= before <= "\u0dff"
+                # From Arabic to Sinhala a joiner can also shape the last letter of a word. In a name it makes another name.
+                ends_word = (code != 0x200B and "\u0600" <= before <= "\u0dff" and unicodedata.category(before)[0] in "LM"
+                             and not _IN_CODE.match(text, index + 1))
                 needed = not (before.isascii() or after.isascii() and not ends_word or ord(after) in _ZERO_WIDTH)
             if not needed or ord(before) in _ZERO_WIDTH:
                 found.append(char)

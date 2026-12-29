@@ -252,8 +252,9 @@ _TEMPLATE_FILE = re.compile(r"\.(?:example|sample|template|tmpl|dist)(?:\.|$)")
 
 
 # Tests that `is_test_path` doesn't know: Rust's and Django's `tests.rs` and `tests.py`, a folder of end-to-end tests, and in
-# Rust, whose tests live among the code, a stand-in for a server (`fake_camera.rs`). Elsewhere `fake_news.py` can be the product.
-_NEAR_TESTS = re.compile(r"(?i)(?:^|/)(?:e2e/|(?:\w+_)?tests?\.(?:py|rs)$|(?:(?:fake|mock)_\w+|\w+_(?:fake|mock))\.rs$)")
+# Rust, whose tests live among the code, a stand-in for a server (`fake_camera.rs`). Elsewhere `fake_news.py` can be the
+# product, and a `test.py` is often a script or a command.
+_NEAR_TESTS = re.compile(r"(?i)(?:^|/)(?:e2e/|(?:\w+_)?tests\.py$|(?:(?:\w+_)?tests?|(?:fake|mock)_\w+|\w+_(?:fake|mock))\.rs$)")
 _CFG_TEST = re.compile(r"#\[cfg\((?:test\)\]|all\((?:[^()]*,\s*)?test\b)")
 _TESTS_MOD = re.compile(r"(?:pub(?:\([^)]*\))?\s+)?mod\s+tests?\s*\{")
 

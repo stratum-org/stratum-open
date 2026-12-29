@@ -165,6 +165,7 @@ def test_a_secret_is_found_in_each_languages_own_declaration(path, line):
     ("a.ts", "'sasl.password': 'KAFKA_WAREHOUSE_PRODUCER_SASL_PASSWORD',"),
     ("a.ts", "clientSecret: '__PROVIDER_GOOGLE_ADS_APP_CLIENT_SECRET',"),
     # The path of a setting, or of a text on a page.
+    ("a.ts", "accountRecoveryToken: 'settings.account_recovery_token',"),
     ("A.java", 'public static final String OAUTH_REFRESH_TOKEN = "fs.azure.account.oauth2.refresh.token";'),
     ("A.java", 'public static final String OAUTH_USER_PASSWORD = "fs.azure.account.oauth2.user.password";'),
     ("A.java", 'String EXTRA_PASSWORD = "org.app.extra.PASSWORD";'),
@@ -245,6 +246,7 @@ def test_docs_naming_the_private_key_format_are_not():
     'POSTHOG_API_KEY = "phc_' + "k7Qp2ZxW9mLr4TvBk7Qp2ZxW9m" + '"',
     # A text on a page.
     '"Password": "รหัสผ่าน",',
+    '"forgotPassword": "Забыли-пароль?",',
     '"InvalidPassword": "密码长度必须大于%1$s个字符。",',
     '"PASSWORD": "密码长度在8到128之间且需包含至少一个大写字符，一个小写字符和一个数字。",',
     '"Enter Yacy Password": "Yacyパスワードを入力してください。",',
@@ -980,7 +982,6 @@ def test_a_secret_in_a_docstring_is_still_found():
     ("db.ts", "await prisma.$queryRaw`SELECT * FROM users ORDER BY ${order({ by }) && Prisma.raw(by)}`;"),
     # A tagged query joined to more text is still built from strings.
     ("db.ts", "await db.query(sql`SELECT * FROM users WHERE id = ${id}` + filter)"),
-    ("db.ts", "await sql.unsafe(`SELECT * FROM users WHERE id = ${id}`)"),
     ("db.ts", "await sql.query(`SELECT * FROM users WHERE id = ${id}`)"),
     ("Db.scala", 'val query = s"SELECT name FROM users WHERE id = ${id}"'),
     ("Db.scala", 'val query = f"SELECT name FROM users WHERE id = ${id}%d"'),

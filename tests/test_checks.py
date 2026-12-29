@@ -131,6 +131,11 @@ def test_a_secret_is_found_in_each_languages_own_declaration(path, line):
     ("a.py", '"audio.stt.azure.api_key": "AUDIO_STT_AZURE_API_KEY",'),
     ("a.py", '"BRAVE_SEARCH_API_KEY": "web.search.brave_search_api_key",'),
     ("a.rs", 'Self::ProjectSecretApiKey => "project_secret_api_key",'),
+    # What Laravel checks the field for.
+    ("app/Http/Requests/LoginRequest.php", "'password' => 'required|min:8',"),
+    ("app/Http/Requests/LoginRequest.php", "'password' => 'sometimes|nullable|confirmed',"),
+    ("app/Http/Requests/LoginRequest.php", "'password' => 'required_with:email|string|min:6|max:100',"),
+    ("app/Http/Requests/LoginRequest.php", "'api_token' => 'nullable|exists:users',"),
 ])
 def test_a_name_or_a_bit_of_code_in_quotes_is_not_a_secret(path, line):
     assert "code/secret" not in rules(run(diff(path, [line])))

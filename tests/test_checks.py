@@ -238,6 +238,7 @@ def test_docs_naming_the_private_key_format_are_not():
     '"InvalidPassword": "密码长度必须大于%1$s个字符。",',
     '"PASSWORD": "密码长度在8到128之间且需包含至少一个大写字符，一个小写字符和一个数字。",',
     '"Enter Yacy Password": "Yacyパスワードを入力してください。",',
+    '"password": "Password:",',
     '"newPassword": "请输入6-20位密码",',
     '"password": "비밀번호는8자이상입력하세요",',
     '"password": "รหัสผ่านอย่างน้อย8ตัวอักษร",',

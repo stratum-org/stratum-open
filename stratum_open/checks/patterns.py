@@ -386,7 +386,8 @@ def _names_itself(name: str, value: str) -> bool:
 def _real_value(value: str) -> bool:
     if _PLACEHOLDER.search(value) or _ENV_LOOKUP.search(value) or len(set(value)) < 5:
         return False
-    if _WORDY.fullmatch(value.strip("_")) and len(value.strip("_")) < 20:
+    words = value.strip("_").removesuffix(":")  # a form's label ends with one
+    if _WORDY.fullmatch(words) and len(words) < 20:
         return False
     if re.search(r"[^\W_]", value) and not re.search(r"[a-zA-Z0-9]", value):  # a translation, in another script
         return False

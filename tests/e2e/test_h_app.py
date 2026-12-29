@@ -754,6 +754,16 @@ def test_a_clone_that_was_being_updated_when_the_server_stopped_is_updated_again
     assert cloning.git("-C", path, "log", "-1", "--format=%s") == "Add second.py" and not cloning.git("-C", path, "status", "--short")
 
 
+def test_a_broken_clone_leaves_the_repo_it_is_in_alone(cloning, tmp_path):
+    """`stratum-open serve` run inside a repo of the operator's keeps its clones there, in ./repos."""
+    path = cloning.server.checkout("acme/widget", "token", "main", 30)
+    cloning.git("init", "--quiet", "--initial-branch=main", str(tmp_path))
+    cloning.git("-C", str(tmp_path), "commit", "--quiet", "--allow-empty", "-m", "mine")
+    os.remove(os.path.join(path, ".git", "HEAD"))
+    assert cloning.server.checkout("acme/widget", "token", "main", 30) is None and "reviewing without history" in cloning.logs[-1]
+    assert cloning.git("-C", str(tmp_path), "log", "-1", "--format=%s") == "mine"
+
+
 def test_the_app_keeps_the_triage_queue_issue(fake_github, tmp_path, monkeypatch):
     """A PR closing rebuilds the queue as the App's bot, once the wait is over: the issue is opened, then edited in place."""
     from stratum_open.triage_queue import TITLE

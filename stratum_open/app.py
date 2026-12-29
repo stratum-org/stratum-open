@@ -534,7 +534,8 @@ def _clone_or_fetch(path: str, url: str, branch: str, header: str, shallow: str)
         git = Path(path, ".git")
         for lock in [*git.glob("*.lock"), *git.glob("refs/**/*.lock")]:
             lock.unlink(missing_ok=True)
-        _git(["-c", f"http.extraHeader={header}", "-C", path, "fetch", "--quiet", shallow, url, branch])
+        # --git-dir: with a broken .git, one half deleted say, git would take the repo of a folder above for this one.
+        _git(["-c", f"http.extraHeader={header}", "-C", path, "--git-dir=.git", "fetch", "--quiet", shallow, url, branch])
         _git(["-C", path, "checkout", "--quiet", "--force", "-B", branch, "FETCH_HEAD"])  # over files a stopped checkout left
         _git(["-C", path, "update-ref", f"refs/remotes/origin/{branch}", "FETCH_HEAD"])
     else:

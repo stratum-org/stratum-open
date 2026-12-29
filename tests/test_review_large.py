@@ -329,14 +329,15 @@ def test_only_the_files_changed_since_the_last_review():
     assert {f.path: f.reason for f in result.files}["app/auth/session.py"] == "not changed since the last review"
 
 
-def test_the_engine_runs_the_passes_then_the_walkthrough():
+@pytest.mark.parametrize("before", ["", "The options are {verify_signature}.\n\n"])
+def test_the_engine_runs_the_passes_then_the_walkthrough(before):
     code = '    return jwt.decode(token, options={"verify_signature": False})'
     synthesis = json.dumps({"summary": "Adds unverified tokens.", "top_priorities": ["The signature check"],
                             "executive_summary": "Risky.", "walkthrough": "- session.py: adds check().\\n- a.py: calls it."})  # escaped twice
     model = FakeModel(
         file_answer([finding("app/auth/session.py", code)]), file_answer(), file_answer(),  # per file
         json.dumps({"summary": "Adds checks.", "matches_description": "yes", "findings": []}),  # the chunked review
-        synthesis,
+        before + synthesis,
     )
     result = analyze(title="Sessions", description="Adds token checks.", files=parse_diff(DIFF),
                      policy=parse_policy("review:\n  profile: large\n  parallel_calls: 1\n  lens_files: 0\n"), model=model)

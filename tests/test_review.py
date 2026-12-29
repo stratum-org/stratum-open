@@ -761,6 +761,7 @@ def test_verify_keeps_a_finding_when_its_check_fails_or_is_unclear():
     ('{"real": "no, it cannot be zero"}', 1),
     ('{"real": "  NO! x is 1"}', 1),
     ('{real: no, why: x is 1}', 1),
+    ('The query has {user_id} in it.\n{"real": "no"}', 1),
     ('{"real": true}', 0),
     ('{"real": "yes"}', 0),
     ('{"real": "maybe"}', 0),

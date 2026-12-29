@@ -520,7 +520,7 @@ def verify_findings(findings: list[Finding], files: list[FileDiff], policy: Poli
         calls.append(call)
         if log and policy.review.log_prompts:
             log(system + "\n\n" + user, reply.text)
-        data = parse_json(reply.text) if reply.ok else None
+        data = parse_json(reply.text, "real") if reply.ok else None
         if isinstance(data, dict) and _verification_rejected(data.get("real")):
             dropped += 1
         else:

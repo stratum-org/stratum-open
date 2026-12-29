@@ -393,6 +393,7 @@ def test_a_fixed_query_that_goes_on_unchanged_is_left_alone(text):
     ("import sqlite3", """SELECT * FROM users WHERE name IN ({"','".join([literal(name)])})"""),
     # After what makes the quotes count for something else.
     ("import psycopg", "SELECT * FROM users WHERE name = E{literal(name)}"),
+    ("import psycopg", "SELECT * FROM users WHERE name IN ({', E'.join(literal(n) for n in name)})"),
     ("import psycopg", "SELECT * FROM users WHERE name = $$ {literal(name)} $$"),
     ("import psycopg", "SELECT * FROM users WHERE name = E'a' {literal(name)}"),
     ("import sqlite3", "SELECT * FROM users /* don't */ WHERE name = '{literal(name)}'"),
@@ -408,6 +409,41 @@ def test_a_fixed_query_that_goes_on_unchanged_is_left_alone(text):
 def test_a_quoted_value_counts_only_whole_and_where_doubling_is_enough(driver, query):
     text = f"{driver or 'import os'}\n{QUOTE.strip()}\ndef rows(cur, name):\n    cur.execute(f\"\"\"{query}\"\"\")"
     assert flagged(text) == [5]
+
+
+@pytest.mark.parametrize("query, lines", [
+    ("SELECT {', '.join(name(c) for c in columns)} FROM {name(table)}", []),
+    ("SELECT * FROM {name(table)} WHERE {' AND '.join([f'{name(c)} = ?' for c in columns])}", []),
+    ("SELECT * FROM {quoted}", []),
+    ("SELECT * FROM {'{}.users LIMIT {}'.format(name(table), int(limit))}", []),
+    ("SELECT {'id' if limit else 'age'}, {', '.join(('id', 'age'))} FROM {name(table)}", []),
+    ("""SELECT * FROM users WHERE name LIKE '{table.replace("'", "''")}%' LIMIT 5""", []),
+    # In other quotes or a comment, or without its own.
+    ("SELECT * FROM '{name(table)}'", [5]),
+    ('SELECT * FROM "{name(table)}"', [5]),
+    ("SELECT * FROM {name(table)[1:]}", [5]),
+    ("SELECT * FROM {name(table).strip(limit)}", [5]),
+    ("""SELECT {"'".join(name(c) for c in columns)} FROM users""", [5]),
+    ("SELECT {'--'.join(name(c) for c in columns)} FROM users", [5]),
+    ("""SELECT {", ".join(name(c) + "'" for c in columns)} FROM users""", [5]),
+    # Another quote is doubled, or none is.
+    ("""SELECT * FROM {"'{}'".format(table.replace('"', '""'))}""", [5]),
+    ("""SELECT * FROM {'"{}"'.format(table)}""", [5]),
+    # Something else beside it.
+    ("SELECT {', '.join(name(c) if c else c for c in columns)} FROM users", [5]),
+    ("SELECT {limit.join(name(c) for c in columns)} FROM users", [5]),
+    ("SELECT * FROM {'{} LIMIT {}'.format(name(table), limit)}", [5]),
+    ("SELECT * FROM {'{} LIMIT {n}'.format(name(table), n=limit)}", [5]),
+    ("""SELECT {'{} "{}" {}'.format(*("id", "age"), table.replace('"', '""'), 1)} FROM users""", [5]),
+])
+def test_a_name_with_its_quotes_doubled_counts_as_a_quoted_value_does(query, lines):
+    text = """\
+from app.db import sqlite3
+def name(value): return '"{}"'.format(value.replace('"', '""'))
+def rows(cur, table, columns, limit):
+    quoted = name(table)
+"""
+    assert flagged(f"{text}    cur.execute(f'''{query}''')") == lines
 
 
 def test_doubled_quotes_without_quotes_around_them_change_nothing():

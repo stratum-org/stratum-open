@@ -10,8 +10,8 @@ nothing but these counts as fixed:
 - constants of the file, and what's made of them (`", ".join(COLUMNS)`),
 - numbers: `int(x)`, `len(x)`, `{x:d}`,
 - a value with its quotes doubled between two quotes,
-  `"'" + x.replace("'", "''") + "'"`, in a file that imports a driver whose
-  strings have no backslash escapes.
+  `"'" + x.replace("'", "''") + "'"`, or a name that has the same done with
+  `"`, in a file that imports a driver whose strings have no backslash escapes.
 
 A parameter is what this file calls its function with, when the function is
 inside another one or its name starts with `_`. Then the query is followed to
@@ -61,7 +61,7 @@ _CONVERSION = re.compile(r"%(?:\(\w*\))?[-+ #0-9.*]*(.)", re.DOTALL)
 # enough. A file that names one of those, or a library that can be on any database, may well send its SQL there.
 _PLAIN_STRINGS = {"sqlite3", "aiosqlite", "duckdb", "psycopg", "psycopg2", "asyncpg", "pg8000"}
 _BACKSLASHES = re.compile(r"(?i)mysql|maria_?db|asyncmy|clickhouse|snowflake|bigquery|databricks|redshift|spark|pyhive|odbc|sqlalchemy|django|peewee")
-_OPENS = re.compile(r"(?:^|[^\w'])'$")  # not `E'`, whose backslashes count in Postgres
+_OPENS = re.compile(r"""(?:^|[^\w'"])['"]$""")  # not `E'`, whose backslashes count in Postgres
 # A comment, a `$$` string, and a placeholder that the driver fills in even inside quotes.
 _HIDES = re.compile(r"--|/\*|\$\w*\$|%[(s]|\b[eE]'")
 _PASSES = (ast.Call, ast.Subscript, ast.List, ast.Tuple, ast.Set, ast.Dict, *_COMPREHENSIONS, ast.Starred, ast.keyword, ast.BoolOp, ast.IfExp, ast.Await)
@@ -119,7 +119,7 @@ class Values:
             elif isinstance(node, ast.Import):
                 modules.update(alias.name.split(".")[0] for alias in node.names)
             elif isinstance(node, ast.ImportFrom):
-                modules.add((node.module or "").split(".")[0])
+                modules.update(((node.module or "").split(".")[0], *(alias.name for alias in node.names)))
             if isinstance(node, (ast.Constant, ast.JoinedStr, ast.BinOp, ast.Call)) and not self._continues(node) and is_sql(_text(node)):
                 self._place(node)
         self.open = not _OPEN.isdisjoint({*self.names, *self.bound.get(tree, ())})
@@ -297,8 +297,8 @@ class Values:
             return _marks(str(node.value))
         if isinstance(node, ast.Name):
             return self._name(node)
-        if isinstance(node, ast.JoinedStr) or isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
-            return self._joined(_pieces(node))
+        if (pieces := _pieces(node)) != [node]:
+            return self._joined(pieces)
         if isinstance(node, ast.BinOp):
             if not isinstance(node.op, ast.Mod):
                 return _copy(self._all([node.left, node.right]))
@@ -337,7 +337,8 @@ class Values:
                         level = 0
                     elif self.level(piece.format_spec) & (UNKNOWN | QUOTED):
                         return UNKNOWN
-            if plain and self.doubling and _doubled(value) and _OPENS.search(text) and not _open(text[:-1]):
+            quote = _doubled(value) if plain and self.doubling else ""
+            if quote and text.endswith(quote) and _OPENS.search(text) and not _open(text[:-1]):
                 level = QUOTED
             elif level is None:
                 level = self.level(value)
@@ -354,6 +355,9 @@ class Values:
         given = [*call.args, *(keyword.value for keyword in call.keywords)]
         if isinstance(call.func, ast.Attribute):
             method = call.func.attr
+            if method == "join" and len(given) == 1 and isinstance(given[0], (ast.GeneratorExp, ast.ListComp)):
+                one = _pieces(given[0].elt)
+                return self._joined([*one, *_pieces(call.func.value), *one])
             if method == "get" and given and not isinstance(given[0], ast.Starred):
                 del given[0]  # a lookup in a constant gives a constant, whatever is looked up: `ORDERS.get(order, "id")`
             if "-{" in _text(call):  # as in `_joined`
@@ -584,6 +588,10 @@ def _pieces(node: ast.AST) -> list[str | ast.expr]:
         return [piece for value in node.values for piece in _pieces(value)]
     if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
         return _pieces(node.left) + _pieces(node.right)
+    if isinstance(node, ast.Call) and _callee(node) == "format" and isinstance(getattr(node.func, "value", None), ast.Constant):
+        texts = _text(node).split("{}")  # `'"{}"'.format(name)`, with nothing else in the braces
+        if not re.search("[{}]", "".join(texts)) and not any(isinstance(arg, ast.Starred) for arg in node.args):
+            return [texts[0], *(piece for arg, text in zip(node.args, texts[1:]) for piece in (ast.FormattedValue(arg, -1, None), text))]
     value = node.value if isinstance(node, ast.Constant) else None
     return [value.decode("latin-1") if isinstance(value, bytes) else value] if isinstance(value, (str, bytes)) else [node]
 
@@ -607,10 +615,12 @@ def _is_number(node: ast.AST) -> bool:
     return isinstance(node, ast.Constant) and isinstance(node.value, (int, float))
 
 
-def _doubled(node: ast.AST) -> bool:
-    """`x.replace("'", "''")`"""
-    return (isinstance(node, ast.Call) and _callee(node) == "replace" and not node.keywords
-            and [getattr(arg, "value", None) for arg in node.args] == ["'", "''"])
+def _doubled(node: ast.AST) -> str:
+    """The quote that `x.replace("'", "''")` doubles, or the one around a name, `"`."""
+    if not isinstance(node, ast.Call) or _callee(node) != "replace" or node.keywords:
+        return ""
+    given = [getattr(arg, "value", None) for arg in node.args]
+    return next((quote for quote in "'\"" if given == [quote, quote * 2]), "")
 
 
 def _open(text: str) -> bool:

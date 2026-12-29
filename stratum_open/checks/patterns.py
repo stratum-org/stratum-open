@@ -241,6 +241,8 @@ _PLACEHOLDER = re.compile(
     r"|^\^?\[[^\]]+\](?:[+*]|\{[\d,]+\})\$?$|^invalid[_-][a-z_-]+$"
     # The version of a package, whose name can end in `token` (`jsonwebtoken`).
     r"|^(?:catalog:[a-z-]*|workspace:[\^~*]|(?:workspace:|npm:[\w@/.-]+@)?[\^~]?\d{1,3}\.\d{1,3}\.\d+(?:-[a-z]+\.\d+)?)$"
+    # A file that has the secret, and OAuth's name for a kind of token.
+    r"|^(?:classpath|file):(?:[a-z_.-]*/|[\w-]+\.[a-z]{2,4}$)|^urn:ietf:"
     # Laravel's rules for a form's field.
     r"|^(?-i:(?:bail|sometimes|nullable|required(?:_[a-z_]+)?|filled|present|string|confirmed|min|max)(?::[^|]*)?(?:\|[a-z_]+(?::[^|]*)?)+)$"
     # The keys that Stripe, Mapbox and PostHog give out for a page to carry.

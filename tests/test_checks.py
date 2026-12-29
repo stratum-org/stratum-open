@@ -116,6 +116,7 @@ def test_secrets_are_critical(line):
     ("docker-compose.yml", 'SERVICE_INTERNAL_TOKEN: "service_internal_token"'),
     ("config/services.php", "'password' => 'string|9f8e7d6c5b4a3210',"),
     ("a.py", 'registry_token = "npm:9f8e7d6c5b4a3210"'),
+    ("application.yml", 'password: "file:9f8e7d6c5b4a3210"'),
 ])
 def test_a_secret_is_found_in_each_languages_own_declaration(path, line):
     assert "code/secret" in rules(run(diff(path, [line])))
@@ -138,6 +139,10 @@ def test_a_secret_is_found_in_each_languages_own_declaration(path, line):
     ("app/Http/Requests/LoginRequest.php", "'password' => 'sometimes|nullable|confirmed',"),
     ("app/Http/Requests/LoginRequest.php", "'password' => 'required_with:email|string|min:6|max:100',"),
     ("app/Http/Requests/LoginRequest.php", "'api_token' => 'nullable|exists:users',"),
+    # Where the secret is kept, and OAuth's name for a kind of token.
+    ("application.yml", 'private-key: "classpath:client.key"'),
+    ("application.yml", 'password: "file:/run/secrets/db-1"'),
+    ("a.go", 'const IDToken = "urn:ietf:params:oauth:token-type:id_token"'),
     # A package that is about tokens, with its version.
     ("package.json", '"jsonwebtoken": "catalog:",'),
     ("package.json", '"jsonwebtoken": "workspace:^",'),

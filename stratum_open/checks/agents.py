@@ -139,7 +139,9 @@ def hidden_characters(text: str, first_line: bool = False) -> list[str]:
             if code in _SELECTORS:
                 needed = after == "\u20e3" or not before.isascii() and ord(before) not in _SELECTORS
             else:
-                needed = not (before.isascii() or after.isascii() or ord(after) in _ZERO_WIDTH)
+                # From Arabic to Sinhala a joiner can also shape the last letter of a word.
+                ends_word = code != 0x200B and "\u0600" <= before <= "\u0dff"
+                needed = not (before.isascii() or after.isascii() and not ends_word or ord(after) in _ZERO_WIDTH)
             if not needed or ord(before) in _ZERO_WIDTH:
                 found.append(char)
     return found

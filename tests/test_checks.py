@@ -1955,6 +1955,12 @@ def test_joiners_inside_emoji_and_scripts_are_fine():
     assert "unicode/hidden" not in rules(run(diff("i18n/fa.json", [f'"family": "{family}", "want": "{persian}"'])))
 
 
+def test_a_joiner_at_the_end_of_a_word_is_fine_in_the_scripts_that_use_it():
+    persian, malayalam, kannada = "\u067e\u0627\u06cc\u06af\u0627\u0647\u200c \u062f\u0627\u062f\u0647", "\u0d05\u0d35\u0d28\u0d4d\u200d ", "\u0cab\u0cc8\u0cb2\u0ccd\u200c\""
+    assert agents.hidden_characters(persian + malayalam + kannada) == []
+    assert agents.hidden_characters("\u0627\u200b a\u200c \u0627\u200c\u200c ") == ["\u200b", "\u200c", "\u200c", "\u200c"]
+
+
 def test_variation_selectors_that_spell_something_are_counted():
     hidden = "".join(chr(0xE0100 + byte - 16) for byte in b"require('child_process')")
     finding = only(run(diff("src/a.js", [f"const p = `{hidden}`;"])), "unicode/hidden")

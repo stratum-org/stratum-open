@@ -354,6 +354,14 @@ def test_the_small_profile_makes_no_extra_calls():
     assert len(model.prompts) == 1 and result.large is None
 
 
+def test_a_file_in_a_walkthrough_given_as_a_list_isnt_the_whole_answer():
+    walkthrough = json.dumps({"top_priorities": ["The signature check"], "walkthrough": [{"file": "a.py", "summary": "Calls it."}]})
+    model = FakeModel(file_answer(), file_answer(), file_answer(), json.dumps({"summary": "", "findings": []}), walkthrough)
+    result = analyze(title="Sessions", description="", files=parse_diff(DIFF),
+                     policy=parse_policy("review:\n  profile: large\n  parallel_calls: 1\n  lens_files: 0\n"), model=model)
+    assert result.large.top_priorities == ["The signature check"]
+
+
 def test_a_walkthrough_that_doesnt_answer_falls_back():
     model = FakeModel(file_answer(summary="Adds check()."), file_answer(), file_answer(),
                       json.dumps({"summary": "", "findings": []}), "not json at all")

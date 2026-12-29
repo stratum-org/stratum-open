@@ -280,7 +280,7 @@ def synthesize(large: LargeReview, findings: list[Finding], *, title: str, descr
     large.calls.append(call)
     if log and policy.review.log_prompts:
         log(SYNTHESIS_SYSTEM + "\n\n" + user, reply.text)
-    data = parse_json(reply.text, "summary") if reply.ok else None
+    data = parse_json(reply.text, "top_priorities") if reply.ok else None
     if not isinstance(data, dict):
         call["error"] = call["error"] or "the reply wasn't the JSON asked for"
         data = {}

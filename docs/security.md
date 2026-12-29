@@ -27,7 +27,7 @@ There's one exception, which you have to turn on yourself. `checks.go_vet` and `
 
 ## The merge queue
 
-For the other events in Stratum's workflow, GitHub takes the workflow from your default branch. For `merge_group`, it takes it from the queued commit, which holds the PR's changes. It runs with your repo's secrets, and with a token that can write if the workflow asks for one.
+For `pull_request_target`, GitHub takes the workflow from your default branch. For `merge_group`, it takes it from the queued commit, which holds the PR's changes. It runs with your repo's secrets, and with a token that can write if the workflow asks for one.
 
 That's true of every workflow in the queue, and a PR can add one, whether or not you use Stratum there. What protects you is that only someone with write access can add a PR to the queue. **So read what a PR changes under `.github/workflows/` before you queue it.** By default, Stratum sorts such a PR as "needs a maintainer".
 

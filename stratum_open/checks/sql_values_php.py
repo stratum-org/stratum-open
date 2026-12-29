@@ -44,19 +44,19 @@ _COMPARES = {"==", "===", "!=", "!==", "<>", "<", ">", "<=", ">=", "<=>", "&&", 
 _ARITHMETIC = {"+", "-", "*", "/", "%", "**"}
 _NUMERIC = {"(int)", "(integer)", "(float)", "(double)", "(real)", "(bool)", "(boolean)", "!"}
 _INCLUDES = {"include", "include_once", "require", "require_once"}
-_ANYTHING = {"extract", "parse_str", "mb_parse_str", "eval", "get_defined_vars", "goto"}  # these can give any name a value, take it, or skip where it gets one
+_ANYTHING = {"extract", "eval", "get_defined_vars", "goto"}  # these can give any name a value, take it, or skip where it gets one
 _LEADS = {"return", "echo", "print", "else", "do", "case", "default", "throw", "yield", "try", "finally"}  # an expression follows
 _NO_CALL = _LEADS | _INCLUDES | {"and", "or", "xor", "new", "clone", "instanceof"}  # a bracket after one of these is only a bracket
 _BLOCKS = {"if", "elseif", "while", "for", "foreach", "switch", "catch", "declare"}
 _LOOKS = {"if", "elseif", "while", "for", "switch", "match", "isset", "empty", "unset", "die", "exit", "use"}  # they change nothing
 _MODIFIERS = {"public", "protected", "private", "static", "final", "abstract", "readonly"}
-# PHP's functions that give a number, or a value with only what's in these of their arguments. Not `array_keys`: keys aren't looked at.
-_MADE_OF = {**dict.fromkeys(("count", "sizeof", "intval", "floatval", "strlen"), slice(0)),
-            **dict.fromkeys(("trim", "rtrim", "ltrim", "substr", "strtolower", "strtoupper", "str_repeat"), slice(1)),
+# PHP's and WordPress's functions that give a number, or a value with only what's in these of their arguments. Not `array_keys`: keys aren't looked at.
+_MADE_OF = {**dict.fromkeys(("count", "sizeof", "intval", "floatval", "absint", "wp_parse_id_list", "strlen"), slice(0)),
+            **dict.fromkeys(("trim", "rtrim", "ltrim", "substr", "strtolower", "strtoupper", "date", "gmdate", "str_repeat"), slice(1)),
             **dict.fromkeys(("array_values", "array_unique", "array_filter", "array_reverse", "array_slice"), slice(1)),
             **dict.fromkeys(("implode", "join", "array_merge", "sprintf"), slice(None)), "array_fill": slice(2, 3)}
-_CUTS = {"trim", "rtrim", "ltrim", "substr", "strtolower", "strtoupper", "sprintf"}
-_TO_NUMBER = {"'intval'", "'floatval'"}  # what `array_map` can do to each value
+_CUTS = {"trim", "rtrim", "ltrim", "substr", "strtolower", "strtoupper", "date", "gmdate", "sprintf"}
+_TO_NUMBER = {"'intval'", "'floatval'", "'absint'"}  # what `array_map` can do to each value
 _NUMBERS = re.compile(r"""'(?:[^%\\]|\\[$nrt'"]|%%|%(?:\d++\\?\$)?+(?:[-+ 0]|'.)*+\d*+(?:\.\d+)?+[bdeEfFgGouxX])*'""", re.DOTALL)  # a format for them
 # What takes a query as it is: a database's methods, and PHP's own functions for one.
 _RUNS = re.compile(r"(?:(?:(?:do|try|real|multi|create|createnative)?_?query|exec(?:ute)?|fetch|select)"
@@ -64,6 +64,9 @@ _RUNS = re.compile(r"(?:(?:(?:do|try|real|multi|create|createnative)?_?query|exe
                    r"|prepare|run|statement|get_(?:results|var|col|row))$")
 _RUNS_PLAIN = re.compile(r"(?:db|mysqli?|pg|sqlsrv|odbc)_(?:\w+_)?(?:query|prepare|execute)(?:_params|_range)?$|mysqli_stmt_(?!bind_result)")
 _LOGS = re.compile(r"(?:die|exit|error_log|trigger_error|debug|info|notice|warning|error|critical|log|.*(?:exception|error))$")  # a query is only text here
+# The names of WordPress's tables, which its database object keeps.
+_WORDPRESS = re.compile(r"(?:base_)?prefix$|get_blog_prefix$|tables$|(?:post|comment|term|user|blog|site)(?:s|meta)$|site$|options$|links$|signups$"
+                        r"|term_(?:taxonomy|relationships)$|registration_log$|(?:site)?categories$|(?:post|link)2cat$")
 _SUPERGLOBAL = re.compile(r"\$(?:_[A-Z]+|GLOBALS|this)$")
 _BARE = re.compile(r"%(?!s)[-+ 0-9.$\\]*+(?:'.[-+ 0-9.$\\]*+)?s")  # WordPress puts no quotes around the value of a `%1$s`, only of a `%s`
 # A prepared query is safe only whole: cut, it can lose a quote. `READ` is for a use of a name that puts nothing in it.
@@ -114,7 +117,7 @@ class Values:
         self.parameters: dict[int, tuple[_Function | None, int, int]] = {}  # its function, its place, and where its type starts
         self.classes: dict[int, str] = {}  # the bracket of each class, and what it is
         self.calls: dict[str, list[int]] = {}
-        self.written: set[str] = set()  # functions that can give a value to what they're passed
+        self.written: set[str] = set()  # properties that get a value, and functions that can give one to what they're passed
         self.dynamic = False  # whether a method is called by a name that's worked out
         self.imported: set[str] = set()
         self.known: dict[tuple, int] = {}
@@ -264,7 +267,8 @@ class Values:
                 if "\\" in token or last == "as" or around >= 0:
                     self.imported.add(token.rsplit("\\", 1)[-1])
             elif last in _NAMES:
-                pass
+                if tokens[self._after(i)] in _ASSIGNS or tokens[i - 3] in ("&", "as") or self._unpacks(around):
+                    self.written.add(token)
             elif token in ("function", "fn"):
                 name = after if re.match(_LETTER, after) else ""
                 if tokens[at := i + 1 + bool(name)] != "(":
@@ -300,6 +304,8 @@ class Values:
                 self.includes.append(i)
             elif token == "&" and self._unpacks(around):  # `[&$name] = $other;`
                 return False
+            elif token in ("parse_str", "mb_parse_str") and after == "(" and len(self._arguments(i + 1) or ()) < 2:
+                return False  # it gives any name a value
             elif token in ("return", "yield"):
                 self.returns.append(i)
                 if nameless:
@@ -470,6 +476,8 @@ class Values:
         if end == start + 3 and tokens[start + 1] == "::" and re.match(_LETTER, final):
             return FIXED  # a class's constant: PHP takes only fixed values for one
         opening = self.pairs.get(end - 1, end)
+        if first == "$wpdb" and start + 3 in (end, opening) and _WORDPRESS.match(tokens[start + 2]) and tokens[start + 2] not in self.written:
+            return FIXED
         if opening == start and first == "[":
             values = [self._cut(*part, {"=>"})[-1] for part in self._cut(start + 1, end - 1, ",") if part[0] < part[1]]  # without their keys
             return min((self._level(first + (tokens[first] == "..."), stop) for first, stop in values), default=FIXED)

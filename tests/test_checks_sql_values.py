@@ -567,6 +567,13 @@ def php(text):
     "class A {\nfunction rows($name) { [$in, $values] = $this->where($name); list(, $order) = self::order(); $in .= $this->more() . $order;\n" + DELETE + " }\n"
     "private function where($name) { $where = []; if (!$name) { return ['1', []]; }\n$where[] = 'name = ?'; return [implode(' AND ', $where), [$name]]; }\n"
     "private function more() { if ($this->all) { return; } return ' LIMIT 1'; }\npublic static function order() { return array(1, 'ORDER BY id'); } }",
+    # WordPress's table names and lists of numbers.
+    ("function rows($name) { global $wpdb; $more = $wpdb->prefix . 'more'; $all[] = $wpdb->prepare('name = %s', $name);\n$all = implode(' OR ', $all);\n"
+    '$wpdb->query("DELETE FROM $wpdb->posts WHERE $all"); }'),
+    "$all = $wpdb->prepare('name = %s', $name);\n$wpdb->query(\"DELETE FROM $wpdb->posts WHERE type = 'page' AND ($all) AND a = 'b'\");",
+    ("$in = implode(',', wp_parse_id_list($_GET['in']));\n$blog = $wpdb->get_blog_prefix($id) . 'posts'; $day = gmdate('Y-m-d');\n"
+    "$wpdb->query(\"DELETE FROM {$blog} WHERE id IN ($in) AND day < '$day'\");"),
+    "function rows($text) { parse_str($text, $values); " + IN + DELETE + " }",
 ])
 def test_php_sql_with_rows_of_placeholders_and_fixed_text_is_left_alone(text):
     assert php(text) == []
@@ -680,6 +687,14 @@ def test_php_sql_with_rows_of_placeholders_and_fixed_text_is_left_alone(text):
     (2, "if ($old) { function a() { return '?'; } } $in = a();\n" + DELETE),
     (2, "$in = self::a();\n" + DELETE),
     (2, "use function B\\a; function a() { return '?'; } $in = a();\n" + DELETE),
+    # What else WordPress's database object holds, and what's put next to a table's name.
+    *((2, f"function rows($name) {{ global $wpdb;\n$wpdb->query({sql}); }}") for sql in [
+        '"DELETE FROM $wpdb->posts WHERE name = \'$name\'"', '"DELETE FROM $wpdb->posts WHERE name = " . $name', '"SELECT a FROM b WHERE c = \'$wpdb->last_query\'"',
+        '"DELETE FROM $other->posts"', '"DELETE FROM {$wpdb->posts->name}"', '$wpdb->prepare("DELETE FROM $wpdb->posts WHERE name = %1\\$s", $name)',
+        '$wpdb->prepare("DELETE FROM $wpdb->posts WHERE name = %\'x9s", $name)']),
+    *((2, more + '\n$wpdb->query("DELETE FROM {$wpdb->posts} WHERE a = 1");') for more in [
+        "$wpdb->posts = $_GET['in'];", "$wpdb->posts['a'] = $_GET['in'];", "[$wpdb->posts] = $_GET['in'];", "$in = &$wpdb->posts; $in = $_GET['in'];", "foreach ($_GET['in'] as $wpdb->posts)"]),
+    *((3, f"function rows($text) {{ {IN}{call};\n{DELETE} }}") for call in ["parse_str($text)", "parse_str($text, $in)"]),
     # More put together with the query where it's written.
     (2, IN + '$db->run($name . /* and */ "SELECT * FROM users WHERE id IN ($in)");'),
     (2, IN + '$db->run(("SELECT * FROM users WHERE id IN ($in)") . $name);'),

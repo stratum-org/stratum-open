@@ -392,6 +392,8 @@ def _real_value(value: str) -> bool:
     words = value.strip("_").removesuffix(":")  # a form's label ends with one
     if _WORDY.fullmatch(words) and len(words) < 20:
         return False
+    if re.search(r"\\[wWdDsS]|\(\?[=!:<]", value):  # a pattern, that a token or a password has to match
+        return False
     if re.search(r"[^\W_]", value) and not re.search(r"[a-zA-Z0-9]", value):  # a translation, in another script
         return False
     return not (value.startswith(("/", "./", "../", "~/")) or "://" in value)

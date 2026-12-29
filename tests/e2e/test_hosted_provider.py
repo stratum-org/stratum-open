@@ -19,9 +19,9 @@ from stratum_open.policy import PROVIDERS
 from stratum_open.runner import review_pull
 from stratum_open.storage import SQLiteStorage
 
-from conftest import DIFF, head_of
+from conftest import DIFF, SQL_LINE, head_of
 from fake_gitlab import FakeGitLabServer
-from fake_model import Response, json_reply
+from fake_model import Response, finding, json_reply
 
 POLICY = "review:\n  model: hosted\n  provider: openrouter\n  model_name: qwen/qwen3-coder\n"
 KEY = "k3y-" + "for-the-fake-provider"
@@ -71,6 +71,13 @@ def test_the_action_asks_the_provider_and_names_it(pr, provider, tmp_path):
     assert used_the_provider(provider)
     assert f"Model: {HOSTED}, chosen by this project's maintainers." in summary
     assert "on a model the maintainers chose." in summary and "Couldn't do everything" not in summary
+
+
+def test_a_model_that_thinks_until_its_cut_off_still_gives_a_review(pr, provider, tmp_path):
+    provider.queue(Response.ok("", finish_reason="length", output_tokens=10240), Response.ok(json_reply([finding("app/users.py", SQL_LINE, line=5)])))
+    summary = run_action(pr, tmp_path, STRATUM_MODEL_API_KEY=KEY)
+    assert [call["body"].get("reasoning_effort") for call in provider.chat_calls] == [None, "none"]
+    assert "Unknown id" in pr.posted_text() and "Couldn't do everything" not in summary
 
 
 def test_the_early_summary_names_the_provider_before_its_asked(pr, provider, tmp_path):

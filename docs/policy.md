@@ -31,7 +31,7 @@ Keys marked † came after 0.3.0, which warns about them and ignores them.
 | `review.provider` † | `""` | With `model: hosted`, [the company that runs the model](models.md#a-hosted-model), in place of `endpoint`: `openai`, `anthropic`, `gemini`, `mistral`, `openrouter`, `groq`, `deepseek` or `together`. Set `model_name` too |
 | `review.profile` | `auto` | `auto`, `small` or `large`: how much to ask of the model |
 | `review.context_tokens` | `16384` | *profile.* The model's context window. A bigger diff is split to fit. At least 2048 |
-| `review.reasoning` | `default` | `default`, `low` or `off`: how long a model that thinks first may think. `gpt-oss` gets `low` |
+| `review.reasoning` | `default` | `default`, `low` or `off`: how long a model that thinks first may think. `gpt-oss` gets `low`. After 0.3.0, `off` works for [hosted models](models.md#a-hosted-model) too, and one that's cut off while it thinks gets `off` for the rest of the review |
 | `review.parallel_calls` | `1` | *profile.* Calls to make at once when it reviews files one at a time |
 | `review.log_prompts` | `false` | Keep prompts and answers in the job log for 14 days. GitHub App only |
 

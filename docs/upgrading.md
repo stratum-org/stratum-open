@@ -6,7 +6,7 @@
 
 | Area | After 0.3.0 |
 | --- | --- |
-| Hosted models | `review.provider`, and a summary that says who runs the model with `review.model: hosted` |
+| Hosted models | `review.provider`, a summary that says who runs the model with `review.model: hosted`, and [room to think](models.md#a-hosted-model) before the answer |
 | No model | `review.endpoint: off`, and `off` for the Action's `model-endpoint` |
 | `gpt-oss` | Gets `logic_pass: true` and `context_lines: 10` by itself. [On 0.3.0, set them yourself](models.md#on-030-set-two-of-them-yourself) |
 | ZAYA1.5 | Works on the runner, with its own setting |

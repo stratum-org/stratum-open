@@ -25,6 +25,12 @@ from stratum_open.util import REDACTED, redact, retry_after
 RETRY_STATUSES = {408, 429, 500, 502, 503, 504, 529}  # 529: Anthropic's API is overloaded
 # A server refusing the request itself (too big for its context, say): sending the same input again gets the same.
 REFUSED_STATUSES = {400, 413, 422}
+# Added to the limit on each answer from a server with a key, a company's as a rule: most of their models think first unless
+# told not to, and that counts against the limit. With the answer's own room alone, many send nothing back. What's written is
+# billed, not the limit.
+THINKING_TOKENS = 8192
+# These two companies' own APIs turn thinking off by another field, `thinking`. Anthropic's ignores `reasoning_effort`.
+_THINKING_FIELD = {"api.anthropic.com", "api.deepseek.com"}
 NO_KEY = "there's no key"  # how the error of a call that was never made starts
 THE_KEY = "STRATUM_MODEL_API_KEY (`model-api-key` in the Action)"
 _STARRED = re.compile(r"(?<!\S)\S*?\*{3,}\S*")  # a key with its middle starred out, which still shows how it starts and ends
@@ -55,6 +61,7 @@ class Reply:
     cached_tokens: int | None = None
     read_seconds: float | None = None  # on the rest of the prompt
     write_seconds: float | None = None
+    thought_too_long: bool = False  # a hosted model that was free to think and used up its room
 
     @property
     def ok(self) -> bool:
@@ -90,6 +97,7 @@ class Model:
         self.timeout = timeout
         self.retries = retries
         self.reasoning = reasoning  # default | low | off, for models that think before they answer
+        self._may_think = True  # until a hosted model uses up its room; not kept in `reasoning`, which each review sets again
         self.session = session or requests.Session()
         self.hosted_by = provider or hosted_by  # who runs the server, when the maintainers don't
         # A provider is a company of policy.PROVIDERS: its API isn't Ollama's, and it's never called without a key.
@@ -113,6 +121,14 @@ class Model:
         except ModelError as exc:
             reply = Reply("", self.name, 0, error=str(exc), repeats=exc.status in REFUSED_STATUSES)
         reply.text = _THOUGHT.sub("", reply.text)
+        if reply.thought_too_long:
+            self._may_think = False
+            again = self.complete(system, user, max_tokens=max_tokens, json_mode=json_mode)
+            counts = [(first or 0) + (second or 0) or None for first, second in (
+                (reply.prompt_tokens, again.prompt_tokens), (reply.output_tokens, again.output_tokens))]
+            if again.text.strip() or not reply.text.strip():
+                reply = again
+            reply.prompt_tokens, reply.output_tokens = counts  # both calls are billed
         reply.seconds = time.monotonic() - started
         return reply
 
@@ -186,17 +202,25 @@ class Model:
         )
 
     def _openai_chat(self, system: str, user: str, max_tokens: int, json_mode: bool) -> Reply:
+        # Read once: another thread's call can turn thinking off while this one is under way.
+        reasoning = self.reasoning if self._may_think else "off"
+        hosted = self.hosted_by and self.api_key  # without a key, it's more likely someone's vLLM or llama-server
+        limit = "max_tokens"
         body: dict[str, Any] = {
             "model": self.name,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
             "temperature": 0.1,
-            "max_tokens": max_tokens,
+            limit: max_tokens + (THINKING_TOKENS if self.api_key else 0),
         }
         if json_mode:
             body["response_format"] = {"type": "json_object"}
-        if self.reasoning == "low":
+        if reasoning == "low":
             body["reasoning_effort"] = "low"
-        elif self.reasoning == "off":  # vLLM and llama-server hand this to the model's chat template (Qwen3, ZAYA)
+        elif reasoning == "off" and _host(self.endpoint) in _THINKING_FIELD:
+            body["thinking"] = {"type": "disabled"}
+        elif reasoning == "off" and hosted:
+            body["reasoning_effort"] = "none"
+        elif reasoning == "off":  # vLLM and llama-server hand this to the model's chat template (Qwen3, ZAYA)
             body["chat_template_kwargs"] = {"enable_thinking": False}
         # A server that refuses an optional field gets the call again without it, one at a time.
         while True:
@@ -206,15 +230,27 @@ class Model:
             except ModelError as exc:
                 # OpenAI's reasoning models refuse max_tokens and name the field they take instead. It's sent only to a
                 # server that names it: one that doesn't know it may ignore it, and answer with no limit at all.
-                if exc.status in (400, 422) and "max_tokens" in body and "max_completion_tokens" in exc.said:
-                    body["max_completion_tokens"] = body.pop("max_tokens")
+                if exc.status in (400, 422) and limit == "max_tokens" and "max_completion_tokens" in exc.said:
+                    limit = "max_completion_tokens"
+                    body[limit] = body.pop("max_tokens")
                     continue
-                optional = next((key for key in ("reasoning_effort", "chat_template_kwargs", "response_format", "temperature") if key in body), None)
+                # `thinking` is last, since an error about another field can hold the word too, in a link to the docs say.
+                optional = [key for key in ("reasoning_effort", "chat_template_kwargs", "response_format", "temperature", "thinking") if key in body]
+                named = next((key for key in optional if key in exc.said), None)
+                # A model that can't write that much, or an account that can't pay for it (OpenRouter's 402) or have it within its tokens
+                # a minute (Groq's 413, OpenAI's 429). An error that names another field may only list `max_tokens` among those it takes.
+                if exc.status in REFUSED_STATUSES | {402, 429} and body[limit] > max_tokens and "token" in exc.said.lower() and not named:
+                    body[limit] = max_tokens
+                    continue
                 # 400, or 422 from an API that checks the fields it's sent (Mistral's)
-                if exc.status not in (400, 422) or optional is None:
+                if exc.status not in (400, 422) or not optional:
                     raise
                 # The one the error names goes first: dropping `reasoning_effort` over a refused temperature lets the model think at length.
-                del body[next((key for key in (optional, "response_format", "temperature") if key in body and key in exc.said), optional)]
+                refused = named or optional[0]
+                if body[refused] == "none":  # a model that always thinks, such as gpt-oss: without the field, it would think more than with `low`
+                    body[refused] = "low"
+                else:
+                    del body[refused]
         choices = data.get("choices")
         first = choices[0] if isinstance(choices, list) and choices else None
         message = first.get("message") if isinstance(first, dict) else None
@@ -225,6 +261,7 @@ class Model:
         return Reply(
             content if isinstance(content, str) else "", str(data.get("model") or self.name), 0,
             _count(usage.get("prompt_tokens")), _count(usage.get("completion_tokens")),
+            thought_too_long=bool(hosted and reasoning != "off" and body[limit] > max_tokens and isinstance(first, dict) and first.get("finish_reason") == "length"),
         )
 
     def _post(self, url: str, body: dict[str, Any]) -> dict[str, Any]:

@@ -108,8 +108,9 @@ Then remove `ollama-model` from the workflow, or it wins over the provider. Outs
 | `deepseek` | DeepSeek | `api.deepseek.com` | [API docs](https://api-docs.deepseek.com/) |
 | `together` | Together AI | `api.together.ai` | [OpenAI compatibility](https://docs.together.ai/docs/openai-api-compatibility) |
 
-These come from each company's docs. They haven't been measured on the planted bugs. Two things to know:
+These come from each company's docs. They haven't been measured on the planted bugs. Three things to know:
 
+- Most hosted models think before they answer, and you pay for what they think. Stratum leaves them room for it *(after 0.3.0)*. If the model or your account can't have that many tokens, there's only room for the answer. When a model uses up the extra room and is cut off, Stratum asks it again with thinking turned off, and leaves it off for the rest of the review. You pay for both calls. To turn thinking off from the start, set `review.reasoning: off`; `low` asks for less of it, but Anthropic's own API ignores that. Some models can't turn it off, such as `gpt-oss` and the newest Claude models. They still think, and their answers can still be cut off.
 - Anthropic describes its OpenAI-compatible API as a way to test and compare models, not as a long-term solution. Use a key that belongs to one workspace: a key for the whole organization needs a header Stratum doesn't send.
 - Not every API says how much its models can read at once. If yours has a smaller limit than [the profile's](#small-and-large-models), set `review.context_tokens`.
 

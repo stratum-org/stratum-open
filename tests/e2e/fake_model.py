@@ -57,6 +57,7 @@ class Response:
     prompt_tokens: int = 1200
     output_tokens: int = 80
     cached_tokens: int = 0  # of the prompt's, the ones Ollama says it didn't have to read again
+    finish_reason: str = "stop"  # or `length`, for a reply that ended at the limit
 
     @classmethod
     def ok(cls, text: str, **kwargs: Any) -> Response:
@@ -244,7 +245,7 @@ def _handler(fake: FakeModelServer) -> type[BaseHTTPRequestHandler]:
                 }
             return {
                 "id": "chatcmpl-fake", "object": "chat.completion", "created": 1_700_000_000, "model": model,
-                "choices": [{"index": 0, "message": {"role": "assistant", "content": response.text}, "finish_reason": "stop"}],
+                "choices": [{"index": 0, "message": {"role": "assistant", "content": response.text}, "finish_reason": response.finish_reason}],
                 "usage": {"prompt_tokens": response.prompt_tokens, "completion_tokens": response.output_tokens,
                           "total_tokens": response.prompt_tokens + response.output_tokens},
             }

@@ -243,7 +243,8 @@ def _run(args) -> int:
     bugs = [b for b in json.loads(Path(args.bugs).read_text(encoding="utf-8"))
             if args.set in ("all", b.get("set")) and not b.get("invalid")][k - 1::n]
     name, _, endpoint = args.model.partition("@")
-    model = Model(endpoint or "http://localhost:11434/v1", name, api_key=os.environ.get("STRATUM_MODEL_API_KEY"), context_tokens=args.context_tokens)
+    key = os.environ.get("STRATUM_MODEL_API_KEY")
+    model = Model(endpoint or "http://localhost:11434/v1", name, api_key=key, context_tokens=args.context_tokens, hosted_by=endpoint if key else "")
     policy = policy_for(args.context_tokens, Path(args.policy).read_text(encoding="utf-8") if args.policy else None)
     version = "clean" if args.clean else "planted"
     reviews, findings, made = [], [], []

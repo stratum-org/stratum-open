@@ -39,7 +39,9 @@ review:
                                #   strict: for models up to about 8B, which can't tell (cuts their wrong comments by ~60%);
                                #   lenient: for 14B-class models, which can (keeps their real catches, drops ~30% of the wrong ones)
   reasoning: default           # default | low | off: how long a thinking model (gpt-oss, Qwen3) thinks first; on a CPU, `low` leaves room for the answer
-                               #   `off` asks for none: `think: false` on Ollama, `enable_thinking: false` for the model's chat template on vLLM and llama-server
+                               #   `off` asks for none: `think: false` on Ollama, `enable_thinking: false` for the model's chat template on vLLM and llama-server,
+                               #   `reasoning_effort: none` for a hosted model, or `thinking: disabled` on Anthropic's and DeepSeek's own APIs
+                               #   a hosted model that's cut off while it thinks is asked again with `off`, which then holds for the rest of the review
                                #   gpt-oss gets `reasoning: low`, `verify: strict`, `logic_pass: true` and `context_lines: 10` unless this file sets them; ZAYA1.5 and MiniCPM5-15B get `reasoning: off`
   logic_pass: false            # true adds one call per chunk that looks only for logic errors (a condition the wrong way round, an off-by-one,
                                #   `and` for `or`), working through the added lines that make a decision one at a time

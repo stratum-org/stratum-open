@@ -13,6 +13,7 @@
 | Checks | `checks.install_time`, `checks.go_vet`, `checks.clippy`, `checks.build_bot_prs`, the rules `deps/malicious` and `heuristic/go-shell`, and `code/secret` on [values without quotes](checks.md#code) in `.env` files and Dockerfiles |
 | Bandit | The Action installs it, and `checks.bandit` turns it off |
 | Triage | `triage.ready_min_evidence`, `triage.require_sections`, `triage.contributor_note`, `triage.queue`, `triage.overlapping_prs`, `triage.agent_prs`, `review.agent_prs_logic_pass`, a label that [follows an edited description](triage.md#when-someone-edits-the-description), and a queue that updates after each review and says whose turn it is |
+| GitLab | MRs [past GitLab's own limits](gitlab.md#what-works-differently-from-github) are read in full, and a token that can't post fails the job |
 | Action inputs | `head-checkout`, `triage-queue`, `sarif`, and the separate `queue` action |
 | Command line | `mcp`, `review --staged`, `--fail-on`, `--sarif` and `--read-sarif`, `replay --format`, and the pre-commit hook |
 

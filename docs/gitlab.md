@@ -20,7 +20,9 @@ passes, summary and triage), posted the GitLab way.
    General pipelines), so a new push cancels the review of the old one.
 
 The job needs `CI_JOB_TOKEN` only to clone your default branch for history. It
-can't post the review: GitLab doesn't let a job token write MR notes.
+can't post the review: GitLab doesn't let a job token write MR notes. With
+`CI_JOB_TOKEN` in `STRATUM_GITLAB_TOKEN`, or a token that can only read
+(`read_api`), the job fails and says what's needed *(after 0.3.0)*.
 
 Variables Stratum reads:
 
@@ -74,10 +76,10 @@ What follows from that:
 - **Keep the token's role no higher than that of the people who can push
   branches.** They are Developers already, so a Developer token lets them post
   as Stratum's bot, not do anything they couldn't. Never give it Maintainer or
-  Owner, and set an expiry. Developer is what everything needs: resolving
-  threads takes it, by GitLab's discussions API docs. With Reporter, expect
-  resolving and the commit status to be refused; Stratum carries on without
-  them.
+  Owner, and set an expiry. Developer is what everything needs. With Reporter,
+  GitLab refuses the commit status and the triage label. The summary and the
+  threads are still posted, Stratum can still resolve its own threads, and
+  the job log says what was refused.
 - **Protecting the variable** limits it to pipelines on protected branches.
   An MR pipeline gets protected variables only on GitLab 18.1 or later, with
   "Allow merge request pipelines to access protected variables and runners"
@@ -90,12 +92,15 @@ What follows from that:
   it, or a webhook service could run the review outside CI, as the GitHub App
   does. Stratum doesn't ship that service for GitLab.
 
-**MRs from forks.** A fork's MR pipeline runs in the fork, and by default it
-can't see the parent project's variables, so it has no token: the job says so
-and posts nothing. To review one, a maintainer can run the MR's pipeline in
-the parent project (the MR's Pipelines tab, Run pipeline), which then has the
-project's variables. GitLab warns before it runs, and that pipeline runs the
-fork's `.gitlab-ci.yml`, so read the MR's changes first, the CI file above all.
+**MRs from forks.** An outside contributor's MR pipeline runs in their fork, and
+by default it can't see the parent project's variables, so it has no token: the
+job says so and posts nothing. To review one, a maintainer can run the MR's
+pipeline in the parent project (the MR's Pipelines tab, Run pipeline), which
+then has the project's variables. GitLab warns before it runs, and that
+pipeline runs the fork's `.gitlab-ci.yml`, so read the MR's changes first, the
+CI file above all. When someone who can push to the parent project opens an MR
+from their fork, its pipeline runs in the parent project by itself, with the
+token, as for a branch.
 GitLab's docs say it plainly: "Fork merge requests can contain malicious code
 that tries to steal secrets in the parent project when the pipeline runs."
 
@@ -103,11 +108,13 @@ that tries to steal secrets in the parent project when the pipeline runs."
 
 - **No `/stratum` commands.** A note doesn't start a pipeline, so the job
   never sees one. The hints that name commands are left out of what's posted
-  on GitLab. To hide a finding on an MR, resolve its thread: Stratum doesn't
-  post it again there. `/stratum review` becomes "run the pipeline again",
-  with one difference: a re-run reviews the same commit, so a file Stratum
-  stopped sending to the model on that commit (after two reviews got no
-  usable answer for it) stays stopped. Push a commit to send it again.
+  on GitLab. If a finding is wrong, resolve its thread: Stratum doesn't post it
+  on the line again. Unlike with `/stratum ignore`, the finding stays in the
+  summary and still counts for the label and the commit status.
+  `/stratum review` becomes "run the pipeline again", with one difference: a
+  re-run reviews the same commit, so a file Stratum stopped sending to the
+  model on that commit (after two reviews got no usable answer for it) stays
+  stopped. Push a commit to send it again.
   See [Commands on GitLab](#commands-on-gitlab).
 - **A finding on a file whose diff GitLab leaves out** (`too_large` or
   `collapsed`, or a file git calls binary, for which one NUL byte is enough)
@@ -116,6 +123,10 @@ that tries to steal secrets in the parent project when the pipeline runs."
   the commit status. Resolving its thread changes neither. If you've checked
   that it's fixed, delete Stratum's summary note, if your role lets you, and run
   the pipeline again: the review starts over, without what earlier ones found.
+- **Very large MRs.** GitLab lists at most 1,000 files or 50,000 changed lines
+  of an MR, unless its administrator set other limits. *(after 0.3.0)* Stratum
+  reads the whole diff of a larger one with a call that GitLab has since 17.9.
+  On an older GitLab, the job fails and says so.
 - **The commit status can block merging by itself.** On GitHub, a check blocks
   only when branch protection requires it. On GitLab, the status is part of the
   MR's pipeline, so with "Pipelines must succeed" on, a `failed` status blocks
@@ -157,12 +168,32 @@ notes, so commands need something that hears notes:
   it, as on GitHub.
 
 That service isn't built: it's a server to run and secure, which the CI job
-avoids. Resolving a thread covers the commonest command, `ignore`.
+avoids. Resolving a thread does a part of `ignore`, the commonest command:
+the comment doesn't come back, but the finding still counts.
 
 ## Verified how
 
-Everything here is tested against a fake GitLab API (`tests/e2e/fake_gitlab.py`)
-written from GitLab's REST docs: merge requests, notes, discussions and their
-positions, commits and statuses, repositories (compare, merge base), repository
-files, labels, and pagination. It hasn't run against a live GitLab yet, so
-treat the first runs as a trial, and please report what differs.
+**On a live GitLab.** Stratum ran on **GitLab CE 19.7.0** with **GitLab Runner
+19.7.0** (Docker executor), both in containers, on 29 December 2026:
+[the run](https://github.com/stratum-org/stratum-open/actions/runs/52542365588). The job from `examples/gitlab-ci.yml` reviewed merge
+requests with made-up content, in a private project inside two groups. A fake
+model server took Ollama's place, so the answers were known. The run checked:
+
+- the summary, posted once, then edited, also when the job runs again
+- threads on a file's first and last line, in a renamed file and in one with a
+  space in its name, and two of their suggestions, applied through the API
+- a push that fixes one finding and leaves others, and a thread a person resolved
+- quick actions in the model's text, which GitLab didn't run
+- the commit status, `review.conclusion`, and the triage label with its color
+- branch names with a slash, and another MR for the same issue
+- MRs of 122 and 1,101 files, and a file too large for GitLab to send its diff
+- MRs from forks, by someone who can and someone who can't push to the project
+- no token, `CI_JOB_TOKEN`, and tokens with `read_api` or the Reporter role
+
+**Not run live:** gitlab.com, other GitLab versions, Ollama in the job,
+protected variables, and GitLab under a path of its own such as
+`example.com/gitlab`. Please report what differs there.
+
+To run it again, start the workflow `.github/workflows/gitlab-live.yml` by hand.
+On every push, the tests use a fake GitLab API (`tests/e2e/fake_gitlab.py`),
+written from GitLab's REST docs and from what the live one answered.

@@ -46,7 +46,7 @@ import requests  # noqa: E402
 import yaml  # noqa: E402
 
 from bench import CACHE, _fetch, _write  # noqa: E402
-from planted import FINDING_COLUMNS, REVIEW_COLUMNS, near, original, plant  # noqa: E402
+from planted import FINDING_COLUMNS, REVIEW_COLUMNS, available, near, original, plant  # noqa: E402
 from stratum_open.diff import parse_diff  # noqa: E402
 from stratum_open.review import _match_path  # noqa: E402
 
@@ -105,8 +105,8 @@ def main() -> int:
     if trace:
         trace.mkdir(parents=True, exist_ok=True)
     k, n = (int(part) for part in args.shard.split("/"))
-    bugs = [b for b in json.loads(Path(args.bugs).read_text(encoding="utf-8"))
-            if args.set in ("all", b.get("set")) and not b.get("invalid")][k - 1::n]
+    bugs = available([b for b in json.loads(Path(args.bugs).read_text(encoding="utf-8"))
+                      if args.set in ("all", b.get("set")) and not b.get("invalid")])[k - 1::n]
     version = "clean" if args.clean else "planted"
     variant = f"pr-agent-{found['pr-agent']}" + ("" if tools == TOOLS else "-" + "+".join(tools)) + (f"-reasoning-{wanted}" if reasoning else "")
 

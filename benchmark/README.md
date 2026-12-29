@@ -35,14 +35,17 @@ endpoint, with the key in `STRATUM_MODEL_API_KEY`.
 Marking findings on merged PRs needs a maintainer for every row, so
 [planted.py](planted.py) also measures against an answer known in advance.
 
-- **The model's review.** [bugs.json](planted/bugs.json) is 40 real merged PRs (one since found not to be a bug, and left out: see its `invalid`)
-  from 12 Python projects, each with one bug planted on a line it adds: a
+- **The model's review.** [bugs.json](planted/bugs.json) is 40 real merged PRs from 12 Python projects, each with one bug planted on a line it adds: a
   flipped comparison, a negated condition, `and` for `or`, an inverted return,
   a dropped `await`, an off-by-one. Each case says what the bug breaks. Each
   model reviews them as the Action does (the `small` profile, an 8,192-token
   window). A finding within 3 lines of the bug is near it; each finding is
   then read and marked: whether it describes the bug (`found`), and whether
-  each other finding is a real problem, with the reason in its `note`. Start the **Planted-bug benchmark** workflow to run it on
+  each other finding is a real problem, with the reason in its `note`. A run
+  reviews 36 of the 40. One was found not to be a bug (see its `invalid`), and
+  encode/httpx has turned its pull requests off, so GitHub no longer gives its
+  other three. Each command leaves httpx's PRs out and names them. Earlier
+  results are out of 39. Start the **Planted-bug benchmark** workflow to run it on
   GitHub's free runners, one job per model and shard.
 - **The checks that need no model.** [risks.yml](planted/risks.yml) is 184
   planted risks (secrets, code that runs input, a dropped promise, a weakened test, workflow holes, typosquatted
@@ -50,7 +53,8 @@ Marking findings on merged PRs needs a maintainer for every row, so
   hidden Unicode), after real incidents where there was one, an error for
   each rule of the Ruff check, and 57 controls a rule must leave alone.
   [clean.json](planted/clean.json) is 184 merged PRs as they are, where every
-  finding is a possible false alarm. `--policy` takes a policy file, for a
+  finding is a possible false alarm. A run now reads 177 of them, without
+  httpx's seven. `--policy` takes a policy file, for a
   rule that is off by default: the seven known-advisory cases, two of them
   versions listed as malicious, are missed without
   [known-vulnerabilities.yml](planted/variants/known-vulnerabilities.yml),
@@ -202,7 +206,7 @@ python benchmark/planted.py run --bugs benchmark/planted/bugs.json --set dev --c
 
 ### A second set, with other kinds of bug
 
-The first set's bugs are all one-line logic flips, and a review tuned on seven kinds of flip can look better than it is. [bugs-2.json](planted/bugs-2.json) is 32 more cases in the same format: eight of each of four kinds, half `dev` and half `test`.
+The first set's bugs are all one-line logic flips, and a review tuned on seven kinds of flip can look better than it is. [bugs-2.json](planted/bugs-2.json) is 32 more cases in the same format: eight of each of four kinds, half `dev` and half `test`. A run reviews 29 of them (15 `dev`, 14 `test`), without httpx's three.
 
 - **`swapped-arguments`:** two arguments of a call exchanged, where both are of the same type, like `urljoin(target, url)`.
 - **`wrong-variable`:** a neighbouring variable or attribute of a fitting type where the right one should be.

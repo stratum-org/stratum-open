@@ -885,6 +885,18 @@ def test_data_on_a_file_that_isnt_a_database_or_is_newer(tmp_path):
         assert str(exit_.value).startswith(f"Couldn't open the database at {db}: ")
 
 
+def test_data_on_a_database_that_is_busy_says_so(tmp_path, monkeypatch, capsys):
+    db = tmp_path / "s.db"
+    SQLiteStorage(str(db)).close()
+
+    def busy(self, *args, **kwargs):
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr(SQLiteStorage, "purge", busy)
+    assert cli.main(["data", "purge", "--db", str(db)]) == 1
+    assert capsys.readouterr().err == "Couldn't use the database: database is locked.\n"
+
+
 @pytest.mark.parametrize("days, message", [("0", "must be between 1 and 36500"), ("999999", "must be between 1 and 36500"),
                                            ("abc", "must be a whole number")])
 def test_purge_days_out_of_range_is_a_usage_error(days, message, capsys):

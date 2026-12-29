@@ -133,6 +133,9 @@ def main(argv: list[str] | None = None) -> int:
     except requests.RequestException as exc:
         print(f"Couldn't reach {_host(exc)}: {type(exc).__name__}. Check the network, the URL and any proxy, then try again.", file=sys.stderr)
         return 2
+    except sqlite3.Error as exc:  # `data`, on a database that's busy, on a full disk or not this user's to write
+        print(f"Couldn't use the database: {exc}.", file=sys.stderr)
+        return 1
     except KeyboardInterrupt:
         print("Stopped.", file=sys.stderr)
         return 130

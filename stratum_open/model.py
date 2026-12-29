@@ -234,7 +234,10 @@ class Model:
         headers = {"Content-Type": "application/json", **self._auth()}
         server = self.hosted_by or "the model server"
         for attempt in range(self.retries + 1):
-            response = self.session.post(url, json=body, headers=headers, timeout=self.timeout)
+            try:
+                response = self.session.post(url, json=body, headers=headers, timeout=self.timeout)
+            except (UnicodeEncodeError, requests.exceptions.InvalidHeader):
+                raise ModelError(f"the key has a character that can't be sent, such as a line break or an invisible one; check {THE_KEY}", 0) from None
             if response.status_code in RETRY_STATUSES and attempt < self.retries:
                 time.sleep(min(30.0, retry_after(response.headers.get("Retry-After"), 2 * 3**attempt)))
                 continue

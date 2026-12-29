@@ -134,6 +134,13 @@ def test_api_key_is_sent_but_never_leaks(pr, fake_model, make_context, logs):
     assert all(f.source == "check" for f in outcome.findings)
 
 
+@pytest.mark.parametrize("extra", ["\u200b", "\nx"])  # pasted along with the key
+def test_a_key_that_cant_be_sent_is_named_as_the_reason(pr, fake_model, make_context, make_model, logs, extra):
+    outcome = review_pull(make_context(model=make_model(api_key="k3y-for-tests" + extra)), 7)
+    checks_only(pr, outcome, logs, says="the key has a character that can't be sent")
+    assert "k3y-for-tests" not in summary_text(pr) + "".join(map(str, logs))
+
+
 def test_endpoint_returns_html_with_status_200(pr, fake_model, make_context, logs):
     fake_model.queue(Response.html(status=200), Response.html(status=200))
     outcome = review_pull(make_context(), 7)

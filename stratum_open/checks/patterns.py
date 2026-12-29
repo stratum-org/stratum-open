@@ -260,7 +260,7 @@ _SHELL_VARIABLE = re.compile(r"(?<![\\$])\$(?:[A-Za-z_]\w*|\d)")
 _PHP_VARIABLE = re.compile(r"(?<![\\$])(?:\{\$[^{}]*\}|\$[A-Za-z_]\w*)")
 _FILLED_IN = {
     **dict.fromkeys((".sh", ".bash", ".zsh", ".ksh"), _SHELL_VARIABLE),
-    **dict.fromkeys((".php", ".kt", ".kts"), _PHP_VARIABLE),
+    **dict.fromkeys((".php", ".kt", ".kts", ".dart", ".groovy", ".gradle", ".ps1", ".psm1", ".pl", ".pm", ".jl"), _PHP_VARIABLE),
     **dict.fromkeys((".rb", ".rake", ".gemspec", "Rakefile", "Gemfile", ".ex", ".exs", ".cr", ".coffee"), re.compile(r"(?<!\\)#\{(?:[^{}]|\{[^{}]*\})*\}")),
     ".swift": re.compile(r"\\\((?:[^()]|\([^()]*\))*\)"),
 }
@@ -426,7 +426,8 @@ def _mixed(value: str) -> bool:
 def _fixed(value: str, quote: str, path: str) -> bool:
     """Whether a value's own text can be a secret, without the variables filled in. Next to one it takes 10
     characters: the prefixes that request signing puts before a key (`AWS4`, `JDCLOUD2`) are shorter."""
-    filled_in = _FILLED_IN.get(extension(path) or basename(path)) if quote == '"' else None
+    ext = extension(path)
+    filled_in = _FILLED_IN.get(ext or basename(path)) if quote == '"' or ext == ".dart" else None
     parts = filled_in.split(value) if filled_in else [value]
     return len(parts) == 1 or any(len(text) >= 10 and _real_value(text) for text in (part.strip(":/_.-") for part in parts))
 

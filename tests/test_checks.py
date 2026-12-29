@@ -267,6 +267,12 @@ def test_placeholders_and_lookups_are_not_secrets(line):
     ("a.exs", 'password: "pass#{System.unique_integer()}word1"'),
     ("a.cr", 'token = "#{user}:#{hash}"'),
     ("a.coffee", 'token = "#{user}:#{hash}"'),
+    ("a.dart", "final token = 'tok_$id-1';"),
+    ("a.dart", 'final token = "tok_$id-1";'),
+    ("build.gradle", 'token = "tok_$id-1"'),
+    ("a.ps1", '$token = "tok_$id-1"'),
+    ("a.pl", 'my $token = "tok_$id-1";'),
+    ("a.jl", 'token = "tok_$id-1"'),
     ("a.sh", 'kSecret="AWS4$AWS_SECRET_ACCESS_KEY"'),
     ("a.sh", 'kSecret="JDCLOUD2$JD_ACCESS_KEY_SECRET"'),
     ("a.sh", 'auth_token="x-access-token:$token"'),
@@ -293,7 +299,7 @@ def test_a_string_that_only_joins_variables_is_not_a_secret(path, line):
 
 
 @pytest.mark.parametrize("path,line", [
-    # Only the string's own language fills it in, only between double quotes, and not after a backslash.
+    # Only the string's own language fills it in, only between double quotes (in Dart, single ones too), and not after a backslash.
     ("a.py", 'password = "abc$DEFG123"'),
     ("a.yml", 'password: "S3cr3t$abc9"'),
     ("a.js", 'password = "hunter2#{99}x"'),
@@ -302,6 +308,9 @@ def test_a_string_that_only_joins_variables_is_not_a_secret(path, line):
     ("a.sh", 'PASSWORD="Pa$$w0rd!23"'),
     ("a.rb", "password = 'hunter2#{99}x'"),
     ("Rakefile", "password = 'hunter2#{99}x'"),
+    ("a.pl", "my $password = 'hunter2$abc';"),
+    ("a.dart", "final password = 'hunter22';"),
+    ("a.dart", "final password = '9f8e7d6c5b4a3210$x';"),
     ("a.rb", 'password = "hunter2\\#{99}x"'),
     ("a.php", '$password = "Passw$1rd99";'),
     # And the rest of the string is still read.

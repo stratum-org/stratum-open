@@ -203,6 +203,23 @@ async def run(asyncio, repo):
 
 
 @pytest.mark.parametrize("lines,expected", [
+    (["task = asyncio.create_task(load())", "tasks.add(task)", "task.add_done_callback(tasks.discard)"], []),
+    (["task = asyncio.create_task(load())", "yield", "task.cancel()"], []),
+    (["one = asyncio.create_task(load())", "await asyncio.wait({one})"], []),
+    (["task = asyncio.create_task(load())", "tasks[task] = 1"], []),
+    (["self.task = asyncio.create_task(load())"], []),
+    (["tasks[key] = asyncio.create_task(load())"], []),
+    (["asyncio.create_task(load()).add_done_callback(log)"], []),
+    (["await asyncio.wait({asyncio.create_task(load(n)): n for n in names})"], []),
+    (["rows = asyncio.create_task(load())", "return len(rows)"], [4]),
+    (["return asyncio.create_task(load())"], [4]),
+])
+def test_a_task_that_is_kept_as_one_needs_no_await(lines, expected):
+    body = "".join(f"    {line}\n" for line in lines)
+    assert [line for line, _ in flagged(f"async def run(self, tasks, names):\n    await asyncio.create_task(load())\n\n{body}")] == expected
+
+
+@pytest.mark.parametrize("lines,expected", [
     (["if inspect.iscoroutinefunction(h):", "    return await h(1)", "else:", "    return h(1)"], []),
     (["if iscoroutinefunction(h):", "    return await h(1)", "return h(1)"], []),
     (["return await h(1) if is_async_callable(h) else h(1)"], []),

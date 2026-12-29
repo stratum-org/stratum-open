@@ -36,7 +36,7 @@ A value without quotes is left alone:
 - under a name whose value a frontend's build publishes: `NEXT_PUBLIC_...`, `VITE_...`, `REACT_APP_...`
 - in docker-compose files, whose passwords are mostly for a local setup
 
-*(after 0.3.0)* `code/missing-await` leaves a call alone when it's awaited or run in a less direct way: `await (a() if fresh else b())`, `coro = poll()` and then `create_task(coro)`, a dict of calls whose values all go to `gather`, or `asyncio.create_task(poll())` on its own. It also leaves alone a call of `f` where `iscoroutinefunction(f)` is false, and one of a function that the PR turns from `async def` into `def`, when nothing it returns has to be awaited.
+*(after 0.3.0)* `code/missing-await` leaves a call alone when it's awaited or run in a less direct way: `await (a() if fresh else b())`, `coro = poll()` and then `create_task(coro)`, a dict of calls whose values all go to `gather`, or `asyncio.create_task(poll())` on its own or kept as a task, as in `tasks.add(task)`. It also leaves alone a call of `f` where `iscoroutinefunction(f)` is false, and one of a function that the PR turns from `async def` into `def`, when nothing it returns has to be awaited.
 
 ### Workflows
 

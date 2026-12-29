@@ -935,6 +935,8 @@ def test_a_secret_in_a_docstring_is_still_found():
     ("db.ts", "await prisma.$queryRaw`SELECT * FROM users ORDER BY ${order({ by }) && Prisma.raw(by)}`;"),
     # A tagged query joined to more text is still built from strings.
     ("db.ts", "await db.query(sql`SELECT * FROM users WHERE id = ${id}` + filter)"),
+    ("db.ts", "await sql.unsafe(`SELECT * FROM users WHERE id = ${id}`)"),
+    ("db.ts", "await sql.query(`SELECT * FROM users WHERE id = ${id}`)"),
     ("Db.cs", 'var blogs = db.Blogs.FromSqlRaw($"SELECT * FROM Blogs WHERE Url = {url}");'),
     ("Db.cs", 'var blogs = db.Blogs.FromSql($"SELECT * FROM Blogs WHERE Id = {id}" + filter);'),
     ("Db.cs", 'DbHelper.ExecuteSql($"DELETE FROM Blogs WHERE Url = {url}");'),
@@ -997,6 +999,11 @@ def test_a_sql_tag_from_a_driver_is_trusted():
     ("db.ts", "await db.execute(sql`UPDATE users SET name = ${name} WHERE id = ${id}`);"),
     ("db.ts", "await db.query(SQL`SELECT * FROM users WHERE id = ${id}`);"),
     ("db.ts", "const q = Prisma.sql`SELECT * FROM users WHERE id = ${id}`;"),
+    # Other tags of the drivers' that do.
+    ("db.ts", "await pool.query(sql.type(user)`SELECT * FROM users WHERE id = ${id}`);"),
+    ("db.ts", "await pool.query(sql.type(z.object({ id: z.number() }))`SELECT id FROM users WHERE name = ${name}`);"),
+    ("db.ts", "const filter = sql.fragment`SELECT id FROM users WHERE id = ${id}`;"),
+    ("db.ts", "const d = await sql.query`SELECT * FROM users WHERE id = ${id}`;"),
     # Entity Framework Core takes the values out of the string it's given.
     ("Db.cs", 'var blogs = await db.Blogs.FromSql($"SELECT * FROM Blogs WHERE Url = {url}").ToListAsync();'),
     ("Db.cs", 'var blogs = db.Set<Blog>().FromSqlInterpolated($@"SELECT * FROM Blogs WHERE Url = {url}");'),

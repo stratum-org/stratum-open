@@ -794,11 +794,14 @@ _JOINS = re.compile(r"(?:append|concat|join|Builder|Buffer)\(")
 _FORMAT_CALL = re.compile(r"(?:Sprintf|String\.format|string\.Format|format)\s*\(\s*$")
 # A tag that sends a template's values as bind parameters, not as text: sql`...${id}` (postgres.js,
 # @vercel/postgres, slonik, drizzle), SQL`...` (sql-template-strings) and Prisma's $queryRaw`...`,
-# with or without TypeScript type arguments ($queryRaw<User[]>`...`, one level of nesting). Only these:
+# with or without TypeScript type arguments ($queryRaw<User[]>`...`, one level of nesting). So do slonik's
+# sql.type(row)`...`, sql.fragment`...` and sql.unsafe`...`, and mssql's sql.query`...`. Only these:
 # dedent`...` and String.raw`...` build a plain string, and $queryRawUnsafe(`...`) and sql.unsafe(`...`)
 # are calls, so `${` in them still counts. The type arguments end at a `<` or `>` they can't pair, so
 # a line of `sql<sql<...` doesn't send each try to the end of the line.
-_SQL_TAG = re.compile(r"(?<![\w$])(?:sql|SQL|\$queryRaw|\$executeRaw)(?:\s*<(?:[^`<>]|<[^`<>]*>)*>)?\s*$")
+_SQL_TAG = re.compile(
+    r"(?<![\w$])(?:sql(?:\.(?:fragment|unsafe|query|type(?:Alias)?\((?:[^()`]|\((?:[^()`]|\([^()`]*+\))*+\))*+\)))?|SQL|\$queryRaw|\$executeRaw)"
+    r"(?:\s*<(?:[^`<>]|<[^`<>]*>)*>)?\s*$")
 # A raw-text helper inside a tagged template's ${...}: Prisma.raw(x), sql.raw(x) (drizzle) and
 # sql.unsafe(x) (postgres.js) put x into the query as text, not as a bind parameter, so a template
 # that calls one is built from strings even behind a SQL tag.

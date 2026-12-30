@@ -4,7 +4,7 @@ Any server that speaks the OpenAI chat API works. This page helps you pick a mod
 
 ## On GitHub's free runner
 
-The free runner has 4 CPUs, 16 GB of memory and no GPU. These are the models measured on it. The project took 39 real PRs, planted one bug in each, and counted how many each model found:
+The free runner has 4 CPUs, 16 GB of memory and no GPU. These are the models measured on it. The project took 39 real PRs of 12 Python projects, planted one bug in each, and counted how many each model found:
 
 | Model | Settings | Bugs found | Wrong comments per clean PR | Time per PR | Download |
 | --- | --- | --- | --- | --- | --- |
@@ -17,6 +17,7 @@ The free runner has 4 CPUs, 16 GB of memory and no GPU. These are the models mea
 
 ### How to read these numbers
 
+- **They're all Python.** How many bugs a model finds in another language hasn't been measured.
 - **They're small samples.** With 39 cases, 27 found means the true rate is likely between 54% and 81%.
 - **Runs differ.** The same review can catch different bugs the next time. Over four runs, the faster setting found 12 to 18.
 - **The settings were chosen on some of these cases.** On 20 cases kept back until then, the default settings found 14 of 20 and the faster ones 5 of 20.

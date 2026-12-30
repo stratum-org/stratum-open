@@ -43,7 +43,7 @@ The review was incomplete: a model call failed or was cut off, a finding could b
 
 **Answers are cut off, or aren't what Stratum asked for.** This is common with models that think first, because the thinking uses up the room for the answer. Set `review.reasoning: low` or `off`.
 
-**The key isn't accepted (401), the account has no credit (402), or the call isn't allowed (403).** The hosted model's company refused the call. Check the secret you pass as `model-api-key` (`STRATUM_MODEL_API_KEY` outside the Action), and the account it belongs to. A 403 can also be about what was sent, such as a PR that OpenRouter's moderation flags; the company's own words are in the summary. "There's no key" means the secret is empty or was never passed, and nothing was sent.
+**The key isn't accepted (401), the account has no credit (402), or the call isn't allowed (403).** The hosted model's company refused the call. Check the secret you pass as `model-api-key` (`STRATUM_MODEL_API_KEY` outside the Action), and the account it belongs to. A 403 can also be about what was sent, such as a PR that OpenRouter's moderation flags; the company's own words are in the summary. "There's no key" means the secret is empty or was never passed, and nothing was sent. "It needs a key" means the server wants one and got none. If you run the App and its key is set, also set `STRATUM_MODEL_ENDPOINT` to that server: the App doesn't send its key to a server that only a repo's `review.endpoint` names.
 
 **"Stopped sending … to the model on this commit."** The model gave no usable answer for that file twice, so Stratum stopped trying. Push a commit or comment `/stratum review` to try again.
 

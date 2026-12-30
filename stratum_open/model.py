@@ -298,7 +298,7 @@ class Model:
         """Why the server refused a call: what a status about the key or the account means, then its own words."""
         said = self._excerpt(response.text)
         if not self.api_key:
-            return f"it needs a key; set {THE_KEY}: {said}" if response.status_code == 401 else said
+            return f"it needs a key; set {THE_KEY}, and with the App STRATUM_MODEL_ENDPOINT too: {said}" if response.status_code == 401 else said
         if response.status_code == 401:  # not its words, which often quote the key, or part of it
             return f"it doesn't accept the key; check {THE_KEY}"
         # A 403 isn't always about the key: OpenRouter's is also for a prompt its moderation flags.

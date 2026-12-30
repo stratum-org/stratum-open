@@ -231,7 +231,7 @@ def test_mistral_reports_its_context_as_max_context_length():
 
 @pytest.mark.parametrize("key, status, text, error", [
     (KEY, 401, f"Incorrect API key provided: {KEY}", "it doesn't accept the key; check STRATUM_MODEL_API_KEY (`model-api-key` in the Action)"),
-    (None, 401, "Missing bearer token", "it needs a key; set STRATUM_MODEL_API_KEY (`model-api-key` in the Action): Missing bearer token"),
+    (None, 401, "Missing bearer token", "it needs a key; set STRATUM_MODEL_API_KEY (`model-api-key` in the Action), and with the App STRATUM_MODEL_ENDPOINT too: Missing bearer token"),
     (None, 403, "Origin not allowed", "Origin not allowed"),  # with no key sent, not about one
     (KEY, 402, "Add credits", "the account has no credit left, or a problem with its billing: Add credits"),
     (KEY, 403, "Not in your region", "it doesn't allow this for the key, its account or what was sent: Not in your region"),

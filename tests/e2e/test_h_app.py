@@ -679,6 +679,9 @@ def test_the_operators_key_goes_only_to_the_operators_server(fake_github, fake_m
     assert server.context(1, "acme/widget", "main").model.complete("system", "user").ok
     assert fake_model.calls[-1]["headers"].get("Authorization") == sent
     assert any("set STRATUM_MODEL_ENDPOINT" in line for line in logs) != operators
+    fake_model.default = Response.status(401)
+    refused = server.context(1, "acme/widget", "main").model.complete("system", "user").error
+    assert ("STRATUM_MODEL_ENDPOINT" in refused) != operators  # the PR's summary quotes this, and nobody there sees the log
 
 
 def test_a_repo_whose_policy_turns_the_model_off_gets_the_checks_from_the_app(fake_github, fake_model, tmp_path, monkeypatch):

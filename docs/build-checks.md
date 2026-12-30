@@ -30,7 +30,7 @@ The Action also needs a separate checkout of the PR:
           ref: ${{ github.event.pull_request.head.sha }}
           path: pr-head
           persist-credentials: false
-      - uses: stratum-org/stratum-open@v0.4.0
+      - uses: stratum-org/stratum-open@v0.4.1
         with:
           head-checkout: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.type != 'Bot' && 'pr-head' || '' }}
 ```

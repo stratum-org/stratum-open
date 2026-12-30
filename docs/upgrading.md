@@ -1,12 +1,16 @@
 # Upgrading
 
+## To 0.4.1
+
+From 0.4.0, change the version and nothing else. From an older version, follow [To 0.4.0](#to-040) too.
+
 ## To 0.4.0
 
 Seven things need your attention.
 
 Change the version first, then your policy file. 0.3.0 can't read `review.endpoint: off`, and one value it can't read makes it use the defaults for the whole file.
 
-On a public repo, check that [an Actions policy allows `pull_request_target`](github-action.md#2-on-a-public-repo-allow-its-trigger). GitHub has blocked that event by default since 2 December 2026, whatever version you use. On GitLab, set `STRATUM_OPEN_REF: v0.4.0` in the job.
+On a public repo, check that [an Actions policy allows `pull_request_target`](github-action.md#2-on-a-public-repo-allow-its-trigger). GitHub has blocked that event by default since 2 December 2026, whatever version you use. On GitLab, set `STRATUM_OPEN_REF: v0.4.1` in the job.
 
 **The queue updates more often.** If you copied [the example workflow](../examples/stratum.yml), copy these changes from it:
 

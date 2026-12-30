@@ -75,7 +75,7 @@ On 20 cases kept back until the settings were chosen, the example's found 14 of 
 | **Other ways to run it** | [Command line and pre-commit](https://stratum-open.readthedocs.io/en/latest/cli.html) · [Coding agents](https://stratum-open.readthedocs.io/en/latest/coding-agents.html) · [GitHub App](https://stratum-open.readthedocs.io/en/latest/github-app.html) · [GitLab](https://stratum-open.readthedocs.io/en/latest/gitlab.html) |
 | **Look up** | [Policy file](https://stratum-open.readthedocs.io/en/latest/policy.html) · [Inputs and variables](https://stratum-open.readthedocs.io/en/latest/configuration.html) · [What's stored and sent](https://stratum-open.readthedocs.io/en/latest/data.html) · [Upgrading](https://stratum-open.readthedocs.io/en/latest/upgrading.html) |
 
-The docs describe `main`. Features that aren't in the 0.4.0 release are marked there.
+The docs describe `main`. Features that aren't in the 0.4.1 release are marked there.
 
 ## Status
 

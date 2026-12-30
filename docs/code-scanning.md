@@ -17,7 +17,7 @@ The [example workflow](../examples/stratum.yml) has the lines, commented out. Un
 The last two look like this:
 
 ```yaml
-      - uses: stratum-org/stratum-open@v0.4.0
+      - uses: stratum-org/stratum-open@v0.4.1
         with:
           ollama-model: gpt-oss:20b
           sarif: stratum.sarif

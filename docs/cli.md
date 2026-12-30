@@ -45,7 +45,7 @@ To run that on every commit, add the hook to `.pre-commit-config.yaml`:
 ```yaml
 repos:
   - repo: https://github.com/stratum-org/stratum-open
-    rev: v0.4.0
+    rev: v0.4.1
     hooks:
       - id: stratum-open-checks
         additional_dependencies: [bandit]  # optional

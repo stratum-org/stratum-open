@@ -22,7 +22,7 @@ On each PR it does three separate things:
 | Fix something that isn't working | [Troubleshooting](troubleshooting.md) |
 
 :::{note}
-These pages describe the `main` branch. The latest release is **0.4.0**. A feature that came after it is marked *(after 0.4.0)*. [What's new in 0.4.0](upgrading.md#whats-new-in-040) lists what came with it.
+These pages describe the `main` branch. The latest release is **0.4.1**, which only has fixes. A feature that came after it is marked *(after 0.4.1)*. [What's new in 0.4.0](upgrading.md#whats-new-in-040) lists the newest features.
 :::
 
 ```{toctree}

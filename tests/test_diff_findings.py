@@ -98,6 +98,18 @@ def test_pack_skips_what_the_model_cant_use_and_respects_the_budget():
     assert none.omitted == ["app/users.py"] and none.chunks == []
 
 
+def test_pack_fills_the_last_chunk_with_the_smaller_files_that_still_fit():
+    def changed(path, lines):
+        added = "".join(f"+value_{n} = compute({n})\n" for n in range(lines))
+        return f"diff --git a/{path} b/{path}\n--- a/{path}\n+++ b/{path}\n@@ -1 +1,{lines + 1} @@\n x = 1\n{added}"
+
+    files = parse_diff(changed("big0.py", 100) + changed("big1.py", 100) + changed("small.py", 3))
+    budget = sum(approx_tokens(render(f)) + 1 for f in (files[0], files[2]))
+    packed = pack(files, budget_tokens=budget, max_chunks=1)
+    assert packed.reviewed == ["big0.py", "small.py"] and packed.omitted == ["big1.py"]
+    assert packed.chunk_paths == [["big0.py", "small.py"]] and len(packed.chunks) == 1
+
+
 @pytest.mark.parametrize("style", ["interleaved", "split"])
 def test_a_clipped_file_is_sent_its_new_code_not_the_lines_it_removes(style):
     def rewritten(added):

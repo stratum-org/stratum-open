@@ -394,12 +394,12 @@ def pack(
         else:
             clipped = False
         if used + size > budget_tokens and chunk:
+            if len(packed.chunks) + 1 >= max_chunks:  # the last chunk stays open: a smaller file may still fit
+                packed.omitted.append(file.path)
+                continue
             packed.chunks.append("\n\n".join(chunk))
             packed.chunk_paths.append(in_chunk)
             chunk, in_chunk, used = [], [], 0
-        if len(packed.chunks) >= max_chunks:
-            packed.omitted.append(file.path)
-            continue
         chunk.append(text)
         in_chunk.append(file.path)
         used += size

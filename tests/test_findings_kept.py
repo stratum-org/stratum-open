@@ -2008,16 +2008,16 @@ def test_the_summary_names_the_files_past_the_size_limit_until_they_are_read():
         return line.partition("(")[2].partition(" past")[0], re.findall("`(.*?)`", line)
 
     code = {f"app/m{n}.py": new_file(f"app/m{n}.py", *(f"def step_{n}_{i}(rows, total): return total + {i}" for i in range(150))) for n in range(5)}
-    pr = PR("".join(code.values()) + new_file("z.txt", "z"), "review:\n  profile: small\n  context_tokens: 8000\n  max_chunks: 2\n")
+    pr = PR("".join(code.values()) + new_file("z.txt", *["y" * 60] * 140), "review:\n  profile: small\n  context_tokens: 8000\n  max_chunks: 2\n")
     for _ in range(3):  # then CI finishes, twice
         pr.review()
         assert named(pr) == ("4 files", ["app/m2.py", "app/m3.py", "app/m4.py", "z.txt"])
-    pr.push("".join(code.values()) + new_file("z.txt", "zz"), "z.txt")
+    pr.push("".join(code.values()) + new_file("z.txt", *["z" * 60] * 140), "z.txt")
     pr.review()
     assert named(pr) == ("3 files", ["app/m2.py", "app/m3.py", "app/m4.py"])
     code["app/m3.py"] = code["app/m3.py"].replace("total + 7", "total - 7")  # it's read now, and another leaves the PR
     del code["app/m2.py"]
-    pr.push("".join(code.values()) + new_file("z.txt", "zz"), "app/m2.py", "app/m3.py")
+    pr.push("".join(code.values()) + new_file("z.txt", *["z" * 60] * 140), "app/m2.py", "app/m3.py")
     for retry in (False, True):  # until then it's one the next review reads
         pr.review(retry=retry)
         assert named(pr) == ("1 file", ["app/m4.py"]) and pr.state().unread == ["app/m3.py"] * (not retry)

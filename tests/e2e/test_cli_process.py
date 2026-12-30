@@ -46,6 +46,7 @@ def test_review_prints_a_merged_pr_and_never_posts_on_it(fake_github, fake_model
     fake_github.add_pull(7, diff=DIFF, state="closed", merged=True)
     printed = run_stratum(["review", f"{fake_github.repo}#7"], env=env_for(fake_github, fake_model))
     assert printed.returncode == 0 and "Stratum review" in printed.stdout and "code/sql" in printed.stdout, printed.stderr
+    assert "#7: the PR isn't open" in printed.stderr  # a mistyped number shows before the model has taken its minutes
     asked = len(fake_model.chat_calls)
     posted = run_stratum(["review", f"{fake_github.repo}#7", "--post"], env=env_for(fake_github, fake_model))
     assert posted.returncode == 0 and "PR #7: skipped (the PR isn't open)" in posted.stdout, posted.stderr

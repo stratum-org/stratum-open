@@ -55,7 +55,7 @@ If you commit this file, everyone who opens the repo gets the server. Stratum fl
 | `review_local(base, timeout=600)` | The checks and the model's review | Yes |
 | `explain_finding(fingerprint)` | One finding from an earlier call, with its code | No |
 | `check_policy(path)` | Check a policy file | No |
-| `triage_pr(repo, number)` | The label an open PR would get from the checks | No |
+| `triage_pr(repo, number)` | The label a PR would get from the checks | No |
 
 **It reads commits, not unsaved work.** If the agent hasn't committed an edit, the edit isn't reviewed. The answer lists such files under `uncommitted`, so the agent can tell.
 

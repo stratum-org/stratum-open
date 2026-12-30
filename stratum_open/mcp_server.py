@@ -498,7 +498,7 @@ def build(tools: Tools | None = None):
 
     @server.tool(annotations=remote)
     def triage_pr(repo: str, number: int) -> TriageJSON:
-        """The triage label Stratum would give an open PR (`repo` is
+        """The triage label Stratum would give a PR (`repo` is
         owner/name), with its reasons and the checks' findings, from the
         checks alone. Reads GitHub with GITHUB_TOKEN (or the GitHub CLI's
         sign-in) and posts nothing."""

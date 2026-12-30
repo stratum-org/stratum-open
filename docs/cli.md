@@ -90,7 +90,13 @@ This is a dry run: it prints the review. Add `--post` to publish it. It needs a 
 
 For notes from the project's history, point `--checkout` at a clone of the repo.
 
-It also prints a review of a merged or closed PR *(after 0.4.1)*, so you can compare it with what your reviewers found. The PR's CI and the project's history count as they are today. `--post` skips a PR that isn't open.
+### Try it on a PR that's already closed
+
+*(after 0.4.1)* The same command prints a review of a merged or closed PR, so you can compare it with what your reviewers found. `--post` skips a PR that isn't open.
+
+- **It reads the PR's last commit.** A problem that was fixed before the merge isn't there to find.
+- **CI and the project's history count as they are today.**
+- **With `--checkout` on a merged PR, check out the commit before the merge first.** Checks that compare the PR with your repo, such as `checks.removed_names`, find nothing once the change is in it.
 
 ## Every command
 

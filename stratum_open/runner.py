@@ -247,6 +247,8 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     closed = "" if pull.get("state") == "open" else "the PR isn't open"
     if closed and post:
         return Outcome(number, "skipped", note=closed)
+    if closed:
+        ctx.log(f"#{number}: {closed}")
     head = pull["head"]["sha"]
     if at and head != at:
         return Outcome(number, "superseded", note="a newer commit arrived", head=head)

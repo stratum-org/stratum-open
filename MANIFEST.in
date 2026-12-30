@@ -1,0 +1,2 @@
+# setuptools adds tests/test*.py by itself. They need the rest of the repository, so they can't run from the source package.
+prune tests

@@ -322,8 +322,8 @@ def review(
         read = [data]
         if index == 0 or not result.summary:
             result.summary = demention(_split(_text(data.get("summary"), 400)))
-        answer = _text(data.get("matches_description"), 10).lower()
-        if answer in ("yes", "partly", "no") and _worse(answer, result.matches_description):
+        answer = _description_answer(data.get("matches_description"))
+        if answer and _worse(answer, result.matches_description):
             result.matches_description = answer
             result.mismatch = demention(_split(_text(data.get("mismatch"), 400))) if answer != "yes" else ""
         if logic_system:
@@ -702,6 +702,16 @@ def _one_per_claim(findings: list[Finding]) -> list[Finding]:
         best.detail += f" The model said the same of {len(files) - 1} other files."
         repeated |= {id(f) for f in group if f is not best}
     return [f for f in findings if id(f) not in repeated]
+
+
+def _description_answer(value: Any) -> str:
+    """The model's yes, partly or no, however a small model writes it: `false`,
+    `"No."` or `"partially"`. Anything else is "", and is ignored."""
+    answer = _text(value, 10).lower()
+    if answer.endswith("."):  # a full stop after the word, as in "No."
+        answer = answer[:-1]
+    answer = {"true": "yes", "false": "no", "partial": "partly", "partially": "partly"}.get(answer, answer)
+    return answer if answer in ("yes", "partly", "no") else ""
 
 
 def _worse(answer: str, current: str) -> bool:

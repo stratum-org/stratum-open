@@ -457,6 +457,18 @@ def test_the_worst_description_answer_wins_across_chunks():
     assert (result.matches_description, result.mismatch) == ("no", "It also deletes users.")
 
 
+@pytest.mark.parametrize(("sent", "expected"), [
+    ("No.", ("no", "It also deletes users.")),
+    (False, ("no", "It also deletes users.")),
+    ("partially", ("partly", "It also deletes users.")),
+    (True, ("yes", "")),
+    ("unsure", ("", "")),
+])
+def test_a_description_answer_in_small_model_forms_counts(sent, expected):
+    result = run(FakeModel(answer(findings=[], matches_description=sent, mismatch="It also deletes users.")))
+    assert (result.matches_description, result.mismatch) == expected
+
+
 def test_parse_json_copes_with_what_small_models_send():
     assert parse_json('```json\n{"a": 1}\n```') == {"a": 1}
     assert parse_json('Here you go: {"a": [1, 2,],} Hope that helps!') == {"a": [1, 2]}

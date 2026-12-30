@@ -163,6 +163,16 @@ def test_links_to_files_and_headings_lead_somewhere(path):
     assert not broken
 
 
+def test_the_readme_links_only_full_addresses():
+    """PyPI shows the README as the project's page, without the repository's files."""
+    text = CODE_BLOCK.sub("", (ROOT / "README.md").read_text(encoding="utf-8"))
+    targets = [link or attribute for link, attribute in re.findall(r"\]\(([^)\s]+)\)|(?:href|src)=\"([^\"]+)\"", text)]
+    assert not [target for target in targets if not re.match(r"https://|#", target)]
+    files = re.findall(r"https://(?:github\.com/stratum-org/stratum-open/blob|raw\.githubusercontent\.com/stratum-org/stratum-open)/main/([^)\s\"#]+)", text)
+    assert files  # the pattern still finds them
+    assert not [name for name in files if not (ROOT / name).exists()]
+
+
 def site_anchor(heading: str) -> str:
     """The anchor the docs site gives a heading, which isn't always GitHub's."""
     text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", heading).lower()

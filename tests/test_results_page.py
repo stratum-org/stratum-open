@@ -366,7 +366,7 @@ def test_the_benchmark_readme_says_of_each_run_what_its_results_give(page):
 
 
 def test_the_readmes_link_the_page():
-    assert "(benchmark/RESULTS.md)" in README.read_text(encoding="utf-8")
+    assert "/blob/main/benchmark/RESULTS.md)" in README.read_text(encoding="utf-8")
     assert "(RESULTS.md)" in BENCHMARK_README.read_text(encoding="utf-8")
 
 

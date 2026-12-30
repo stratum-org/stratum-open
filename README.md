@@ -52,7 +52,7 @@ You can also run it [from the command line](https://stratum-open.readthedocs.io/
 
 ## Models
 
-These fit GitHub's free runner. The numbers come from 39 real PRs of Python projects, each with one bug planted. Other languages haven't been measured.
+These fit GitHub's free runner. The numbers come from 39 real PRs, each with one bug planted, all from Python projects. Other languages haven't been measured.
 
 | `ollama-model` | Policy setting | Bugs found | Wrong comments per clean PR | Time per PR |
 | --- | --- | --- | --- | --- |

@@ -90,6 +90,8 @@ This is a dry run: it prints the review. Add `--post` to publish it. It needs a 
 
 For notes from the project's history, point `--checkout` at a clone of the repo.
 
+It also prints a review of a merged or closed PR *(after 0.4.1)*, so you can compare it with what your reviewers found. The PR's CI and the project's history count as they are today. `--post` skips a PR that isn't open.
+
 ## Every command
 
 | Command | What it does |

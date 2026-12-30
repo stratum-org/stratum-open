@@ -244,8 +244,9 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     first, second or third time. `dropped`: what it closed then, and why."""
     gh = ctx.gh
     pull = gh.pull(number)
-    if pull.get("state") != "open":
-        return Outcome(number, "skipped", note="the PR isn't open")
+    closed = "" if pull.get("state") == "open" else "the PR isn't open"
+    if closed and post:
+        return Outcome(number, "skipped", note=closed)
     head = pull["head"]["sha"]
     if at and head != at:
         return Outcome(number, "superseded", note="a newer commit arrived", head=head)
@@ -621,7 +622,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
                 "lines": changed_lines(files, base, policy) if policy.triage.overlapping_prs else ""},
     )
     if not post:
-        return Outcome(number, "dry-run", findings, sorted_pr, result, publish.render_summary(summary, new_state), head=head)
+        return Outcome(number, "dry-run", findings, sorted_pr, result, publish.render_summary(summary, new_state), note=closed, head=head)
 
     # Don't publish a review of a PR that closed meanwhile, or of a commit that's no longer its head.
     latest_pull = gh.pull(number)

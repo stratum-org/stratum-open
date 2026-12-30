@@ -12,7 +12,7 @@ import time
 from types import SimpleNamespace
 
 import pytest
-from fakes import FakeModel
+from fakes import FakeGitHub, FakeModel
 
 from stratum_open import cli
 from stratum_open.mcp_server import TOOLS, Deadline, ReadOnly, Tools
@@ -578,6 +578,16 @@ def test_check_policy_reads_a_file_in_the_checkout_only(repo):
 def test_triage_pr_says_what_it_needs():
     result = call("triage_pr", {"repo": "not a repo", "number": 1})
     assert result.is_error and "Name it owner/name" in result.content[0].text
+
+
+@pytest.mark.parametrize("state, said", [("open", False), ("closed", True)])
+def test_triage_pr_says_when_the_pr_isnt_open(monkeypatch, state, said):
+    gh = FakeGitHub(diff="")
+    gh.pulls[7]["state"] = state
+    monkeypatch.setenv("GITHUB_TOKEN", "x")
+    monkeypatch.setattr("stratum_open.github.api.GitHub", lambda *args, **kwargs: gh)
+    data = Tools().triage_pr("acme/widget", 7)
+    assert data["label"] and ("the PR isn't open" in data["notes"]) is said
 
 
 def test_github_is_only_read():

@@ -41,7 +41,7 @@ Start with the PRs where the label and the outcome disagree:
 
 Some things can't be rebuilt after the fact, so a replay leaves them out rather than guess, and the report says so:
 
-- the model's review, and so whether the change matched its description;
+- the model's review, and so whether the change matched its description. [`stratum-open review`](cli.md#review-a-pr) prints it for one PR at a time, closed ones too *(after 0.4.1)*;
 - what a package registry said that day about a new dependency;
 - the author's [track record](project-history.md#track-records);
 - the checks that need a copy of your repo, such as module boundaries;

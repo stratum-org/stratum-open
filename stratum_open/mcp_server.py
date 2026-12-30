@@ -127,8 +127,8 @@ class PolicyJSON(TypedDict):
 class TriageJSON(TypedDict):
     repo: str
     number: int
-    status: str  # dry-run, or skipped when the PR isn't open
-    label: str  # the label as the repo's policy names it; "" when skipped
+    status: str  # dry-run; `notes` says when the PR isn't open
+    label: str  # the label as the repo's policy names it
     key: str  # ready | needs_work | low_effort | needs_human
     reasons: list[str]
     evidence: list[str]
@@ -300,15 +300,13 @@ class Tools:
         sorted_pr = outcome.triage
         notes = [outcome.note] if outcome.note else []
         notes += [f"policy: {e} Using the defaults." for e in policy.errors] + [f"policy: {w}" for w in policy.warnings]
-        if sorted_pr is not None:
-            notes.append("No model was run: with one, a critical finding "
-                         + ("or a description that doesn't match the code " if policy.review.ai_summary else "")
-                         + f"makes a PR {label_for(policy, 'needs_work')!r}.")
+        notes.append("No model was run: with one, a critical finding "
+                     + ("or a description that doesn't match the code " if policy.review.ai_summary else "")
+                     + f"makes a PR {label_for(policy, 'needs_work')!r}.")
         return {
             "repo": repo, "number": number, "status": outcome.status,
-            "label": label_for(policy, sorted_pr.key) if sorted_pr else "", "key": sorted_pr.key if sorted_pr else "",
-            "reasons": sorted_pr.reasons if sorted_pr else [], "evidence": sorted_pr.evidence if sorted_pr else [],
-            "score": round(sorted_pr.score, 2) if sorted_pr else 0.0,
+            "label": label_for(policy, sorted_pr.key), "key": sorted_pr.key,
+            "reasons": sorted_pr.reasons, "evidence": sorted_pr.evidence, "score": round(sorted_pr.score, 2),
             "findings": found[:MAX_FINDINGS], "total": len(found), "omitted": max(0, len(found) - MAX_FINDINGS), "notes": notes,
         }
 

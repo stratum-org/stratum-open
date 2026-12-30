@@ -101,6 +101,15 @@ def test_dry_run_publishes_nothing(gh):
     assert gh.issue_comments_[7] == [] and gh.reviews == [] and gh.checks == []
 
 
+def test_a_dry_run_reviews_a_pr_that_isnt_open_and_says_so(gh):
+    gh.pulls[7]["state"] = "closed"
+    model = FakeModel(model_answer())
+    outcome = review_pull(context(gh, model), 7, post=False)
+    assert (outcome.status, outcome.note) == ("dry-run", "the PR isn't open") and "Stratum review" in outcome.summary
+    assert model.prompts and outcome.findings and outcome.triage
+    assert gh.issue_comments_[7] == [] and gh.reviews == [] and gh.checks == [] and gh.labels[7] == []
+
+
 def test_a_push_reviews_only_what_changed_and_keeps_findings_until_their_code_changes(gh):
     review_pull(context(gh, FakeModel(model_answer())), 7)
     gh.move_head(7, "b" * 40, FIXED)

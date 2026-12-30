@@ -80,7 +80,7 @@ def test_timeout_before_first_byte(pr, fake_model, make_context, make_model, log
 def test_slow_model_a_second_past_the_timeout(pr, fake_model, make_context, make_model, logs):
     fake_model.queue(Response.hang(seconds=2))
     outcome = review_pull(make_context(model=make_model(timeout=1, retries=0)), 7)
-    checks_only(pr, outcome, logs, says="couldn't reach the model")
+    checks_only(pr, outcome, logs, says="took longer than 1 s to answer")
 
 
 def test_connection_dropped_mid_response(pr, fake_model, make_context, make_model, logs):

@@ -115,9 +115,12 @@ class Model:
                 reply = self._ollama_chat(base, system, user, max_tokens, json_mode)
             else:
                 reply = self._openai_chat(system, user, max_tokens, json_mode)
+        except requests.ReadTimeout as exc:
+            # The server took the request and was still working on it, so it was reached: say so, not "couldn't reach".
+            reply = Reply("", self.name, 0, error=f"the model at {_shown(self.endpoint)} took longer than {self.timeout:g} s to answer ({type(exc).__name__})",
+                          repeats=True)  # it took the request: not an outage
         except requests.RequestException as exc:
-            reply = Reply("", self.name, 0, error=f"couldn't reach the model at {_shown(self.endpoint)}: {type(exc).__name__}",
-                          repeats=isinstance(exc, requests.ReadTimeout))  # it took the request: not an outage
+            reply = Reply("", self.name, 0, error=f"couldn't reach the model at {_shown(self.endpoint)}: {type(exc).__name__}")
         except ModelError as exc:
             reply = Reply("", self.name, 0, error=str(exc), repeats=exc.status in REFUSED_STATUSES)
         reply.text = _THOUGHT.sub("", reply.text)

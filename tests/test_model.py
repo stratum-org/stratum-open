@@ -97,6 +97,17 @@ def test_an_unreachable_model_error_leaves_out_credentials_in_the_endpoint():
         assert reply.error == f"couldn't reach the model at {shown}: ConnectionError"
 
 
+class Slow(Down):
+    def post(self, url, **kwargs):
+        raise requests.ReadTimeout("read timed out")
+
+
+def test_a_model_slower_than_the_timeout_is_reported_as_slow_not_unreachable():
+    reply = Model("http://127.0.0.1:11434/v1", "m", timeout=1, session=Slow()).complete("s", "u")
+    assert reply.error == "the model at http://127.0.0.1:11434/v1 took longer than 1 s to answer (ReadTimeout)"
+    assert reply.repeats is True
+
+
 @pytest.mark.parametrize("endpoint", ["bob:s3cretpass@gpu.example.org/v1", "localhost:11434/v1", "http://[::1/v1"])
 def test_an_endpoint_without_a_scheme_is_named_by_a_fixed_phrase(endpoint):
     reply = Model(endpoint, "m", session=Down()).complete("s", "u")

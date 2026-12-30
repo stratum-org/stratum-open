@@ -41,6 +41,8 @@ The review was incomplete: a model call failed or was cut off, a finding could b
 
 **Most calls fail.** Stratum couldn't reach the server, or the server doesn't have that model. Check the endpoint and the model's name. For a server on a private network, the runner has to be on that network too.
 
+**"took longer than … to answer."** Stratum reached the server, but the model was still working when the time limit ran out. This is common for a large model on a CPU. Use a smaller model, or see [the faster settings](models.md#a-faster-review).
+
 **Answers are cut off, or aren't what Stratum asked for.** This is common with models that think first, because the thinking uses up the room for the answer. Set `review.reasoning: low` or `off`.
 
 **The key isn't accepted (401), the account has no credit (402), or the call isn't allowed (403).** The hosted model's company refused the call. Check the secret you pass as `model-api-key` (`STRATUM_MODEL_API_KEY` outside the Action), and the account it belongs to. A 403 can also be about what was sent, such as a PR that OpenRouter's moderation flags; the company's own words are in the summary. "There's no key" means the secret is empty or was never passed, and nothing was sent. "It needs a key" means the server wants one and got none. If you run the App and its key is set, also set `STRATUM_MODEL_ENDPOINT` to that server: the App doesn't send its key to a server that only a repo's `review.endpoint` names. Every repo the App is on then uses that server. For one repo and [a listed company](models.md#a-hosted-model), set `review.provider` in the repo's policy instead.

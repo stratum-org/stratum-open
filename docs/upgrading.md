@@ -2,7 +2,7 @@
 
 ## To 0.4.2
 
-From 0.4.0 or 0.4.1, change the version. Only a script that counts on `stratum-open review` skipping closed PRs needs another change: without `--post`, it [reviews them now](cli.md#try-it-on-a-pr-thats-already-closed). From an older version, follow [To 0.4.0](#to-040) too.
+From 0.4.0 or 0.4.1, change the version. Only a script or agent that counts on closed PRs being skipped needs another change: `stratum-open review` without `--post` [reviews them now](cli.md#try-it-on-a-pr-thats-already-closed), and `stratum-open gitlab --dry-run` and the MCP tool `triage_pr` answer for them too. From an older version, follow [To 0.4.0](#to-040) too.
 
 ## To 0.4.0
 

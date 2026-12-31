@@ -39,7 +39,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install Stratum Open
-        run: python -m pip install --quiet --disable-pip-version-check "stratum-open==0.4.1"
+        run: python -m pip install --quiet --disable-pip-version-check "stratum-open==0.4.2"
 
       - name: Replay the last closed PRs
         env:

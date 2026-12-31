@@ -45,7 +45,7 @@ To run that on every commit, add the hook to `.pre-commit-config.yaml`:
 ```yaml
 repos:
   - repo: https://github.com/stratum-org/stratum-open
-    rev: v0.4.1
+    rev: v0.4.2
     hooks:
       - id: stratum-open-checks
         additional_dependencies: [bandit]  # optional
@@ -92,7 +92,7 @@ For notes from the project's history, point `--checkout` at a clone of the repo.
 
 ### Try it on a PR that's already closed
 
-*(after 0.4.1)* The same command prints a review of a merged or closed PR, so you can compare it with what your reviewers found. `--post` skips a PR that isn't open.
+The same command prints a review of a merged or closed PR, so you can compare it with what your reviewers found. `--post` skips a PR that isn't open.
 
 - **It reads the PR's last commit.** A problem that was fixed before the merge isn't there to find.
 - **CI and the project's history count as they are today.**

@@ -79,7 +79,7 @@ review:
 Pass the key from a secret, never in the policy file:
 
 ```yaml
-      - uses: stratum-org/stratum-open@v0.4.1
+      - uses: stratum-org/stratum-open@v0.4.2
         with:
           model-api-key: ${{ secrets.MODEL_API_KEY }}
 ```

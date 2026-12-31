@@ -54,14 +54,14 @@ _MODIFIERS = {"public", "protected", "private", "static", "final", "abstract", "
 _MADE_OF = {**dict.fromkeys(("count", "sizeof", "intval", "floatval", "absint", "wp_parse_id_list", "strlen"), slice(0)),
             **dict.fromkeys(("trim", "rtrim", "ltrim", "substr", "strtolower", "strtoupper", "date", "gmdate", "str_repeat"), slice(1)),
             **dict.fromkeys(("array_values", "array_unique", "array_filter", "array_reverse", "array_slice"), slice(1)),
-            **dict.fromkeys(("implode", "join", "array_merge", "sprintf"), slice(None)), "array_fill": slice(2, 3)}
+            **dict.fromkeys(("implode", "join", "array_merge", "sprintf", "max", "min"), slice(None)), "array_fill": slice(2, 3)}
 _CUTS = {"trim", "rtrim", "ltrim", "substr", "strtolower", "strtoupper", "date", "gmdate", "sprintf"}
 _TO_NUMBER = {"'intval'", "'floatval'", "'absint'"}  # what `array_map` can do to each value
 _NUMBERS = re.compile(r"""'(?:[^%\\]|\\[$nrt'"]|%%|%(?:\d++\\?\$)?+(?:[-+ 0]|'.)*+\d*+(?:\.\d+)?+[bdeEfFgGouxX])*'""", re.DOTALL)  # a format for them
 # What takes a query as it is: a database's methods, and PHP's own functions for one.
 _RUNS = re.compile(r"(?:(?:(?:do|try|real|multi|create|createnative)?_?query|exec(?:ute)?|fetch|select)"
                    r"(?:_?(?:all|one|rows?|first|col(?:umn)?|single|scalar|key|value|pairs|assoc(?:iative)?|numeric|array|object|result|update|statement|query|ordie))*"
-                   r"|prepare|run|statement|get_(?:results|var|col|row))$")
+                   r"|prepare|run|statement|get_(?:results|var|col|row)|all|one|val|row|col|cell|column|first|single)$")
 _RUNS_PLAIN = re.compile(r"(?:db|mysqli?|pg|sqlsrv|odbc)_(?:\w+_)?(?:query|prepare|execute)(?:_params|_range)?$|mysqli_stmt_(?!bind_result)")
 _LOGS = re.compile(r"(?:die|exit|error_log|trigger_error|debug|info|notice|warning|error|critical|log|.*(?:exception|error))$")  # a query is only text here
 # The names of WordPress's tables, which its database object keeps.
@@ -313,8 +313,8 @@ class Values:
             if token in _LEADS and last not in _NAMES or token in ("!", "@") and begin == i:
                 self.ends[begin] = i
                 begin = i + 1
-        self.named = {token[1:-1].rsplit("::", 1)[-1].lower() for i, token in enumerate(tokens)  # what a callable could name: not `$x['name']`
-                      if token[0] == "'" and (tokens[i - 1] != "[" or self.begins[i - 1] == i - 1)}
+        self.named = {token[1:-1].rsplit("::", 1)[-1].lower() for i, token in enumerate(tokens)  # what a callable could name: not a key
+                      if token[0] == "'" and tokens[i + 1 + (tokens[i - 1] == '"')] != "=>" and (tokens[i - 1] != "[" or self.begins[i - 1] == i - 1)}
         self.dynamic |= any(token.endswith("::'") for token in tokens)
         return len(inside) == 1
 

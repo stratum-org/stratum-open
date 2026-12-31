@@ -574,6 +574,12 @@ def php(text):
     ("$in = implode(',', wp_parse_id_list($_GET['in']));\n$blog = $wpdb->get_blog_prefix($id) . 'posts'; $day = gmdate('Y-m-d');\n"
     "$wpdb->query(\"DELETE FROM {$blog} WHERE id IN ($in) AND day < '$day'\");"),
     "function rows($text) { parse_str($text, $values); " + IN + DELETE + " }",
+    # A database class's own short names for running a query.
+    *(IN + f'foreach ((array) $this->db->{method}("SELECT * FROM users WHERE id IN ($in)", [...$ids]) as $row) {{ $names[] = $row["name"]; }}'
+      for method in ("all", "one", "val", "row", "col", "cell", "column", "first", "single")),
+    'function rows(int $limit) { $limit = max(1, min(500, $limit));\n$db->run("SELECT * FROM users LIMIT $limit"); }',
+    # A private function with the name of an array's key.
+    "class A {\nfunction a($ids) { $out = ['a' => 0, 'b' => 0]; " + IN + "$out['b'] = $this->b($ids, $in); }\nprivate function b($ids, $in) { " + DELETE + " } }",
 ])
 def test_php_sql_with_rows_of_placeholders_and_fixed_text_is_left_alone(text):
     assert php(text) == []
@@ -741,7 +747,10 @@ def test_php_sql_with_rows_of_placeholders_and_fixed_text_is_left_alone(text):
     *((3, f"{kind} A {{ function a($ids, $other) {{ {IN}$this->row($ids, $in); {call}; }}\nprivate function row($ids, string $in) {{ {DELETE} }} }}")
       for kind, call in [("trait", "$a = 1"), ("class", "$this->ROW($ids, $x)"), ("class", "$other->row($ids, $x)"), ("class", "$this->$x($ids, $x)"), ("class", "$this->{$x}($ids, $x)"),
                          ("class", "map('self::row', $x)"), ("class", "map([$this, $x], $x)"), ("class", "$this->row(...$x)"),
+                         ("class", "match (1) { map([$this, 'row'], $x) => 1 }"),
                          ("class", "$this->row(in: $x, ids: $in)")]),
+    (2, "$limit = max(1, $_GET['limit']);\n$db->run(\"SELECT * FROM users LIMIT $limit\");"),
+    (2, IN + '$db->all("SELECT * FROM users WHERE id IN ($in) AND name = \'$name\'", $ids);'),
     # A heredoc can hold any quote or bracket, so nothing after one is sure.
     (5, "$text = <<<X\nit's {\nX;\n" + IN + DELETE),
 ])

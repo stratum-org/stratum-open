@@ -32,7 +32,7 @@ neutral 70
 app/users.py 2 high code/sql
 ```
 
-Stratum Open is licensed under the [AGPL-3.0](../LICENSE). Read what it asks of you before you build it into something you distribute or offer as a service.
+Stratum Open is licensed under the [AGPL-3.0](../LICENSE). Read [what it asks of you](license.md) before you build it into something you distribute or offer as a service.
 
 ## What you can rely on
 

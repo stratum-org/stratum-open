@@ -86,5 +86,7 @@ upgrading
 embedding
 testing
 stratum-and-stratum-open
+compare
+license
 gitea-forgejo
 ```

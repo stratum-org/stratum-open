@@ -209,9 +209,18 @@ def shown(chunks: list[str], path: str, line: Line) -> bool:
 def policy_for(tokens: int, extra: str | None = None):
     """The Action's settings, with a --policy file's keys merged over them."""
     settings = yaml.safe_load(POLICY.format(tokens=tokens))
-    for section, values in ((yaml.safe_load(extra) if extra else None) or {}).items():
-        settings.setdefault(section, {}).update(values or {})
-    return parse_policy(yaml.safe_dump(settings))
+    changes = yaml.safe_load(extra) if extra else None
+    if changes is not None and not isinstance(changes, dict):
+        raise SystemExit("--policy must contain a mapping of settings")
+    for section, values in (changes or {}).items():
+        if isinstance(values, dict):
+            settings.setdefault(section, {}).update(values)
+        elif values is not None or section not in settings:
+            settings[section] = values
+    policy = parse_policy(yaml.safe_dump(settings))
+    if policy.errors or policy.warnings:
+        raise SystemExit("--policy: " + " ".join(policy.errors + policy.warnings))
+    return policy
 
 
 def original(bug: dict, files: list[FileDiff]) -> Line:

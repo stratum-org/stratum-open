@@ -159,6 +159,17 @@ def test_cached_cases_hold_against_their_prs(name):
 # ── planting ─────────────────────────────────────────────────────────────
 
 
+def test_variant_rejects_invalid_settings_and_preserves_action_defaults():
+    with pytest.raises(SystemExit, match="logic_pas"):
+        planted.policy_for(8192, "review:\n  logic_pas: true")
+    with pytest.raises(SystemExit, match="review.verify"):
+        planted.policy_for(8192, "review:\n  verify: stric")
+    policy = planted.policy_for(8192, "version: 1\nreview:\n  verify: strict")
+    assert policy.review.verify == "strict"
+    assert policy.review.profile == "small"
+    assert planted.policy_for(8192, "review:").review.context_tokens == 8192
+
+
 def test_a_replaced_line_keeps_every_line_number():
     files = parse_diff(DIFF)
     line = planted.plant(case(8, "        if response.ok or attempts >= 3:", "        if response.ok or attempts >= 30:"), files)

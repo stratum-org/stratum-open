@@ -43,6 +43,11 @@ class GitHubError(Exception):
         self.status = status
         self.rate_limited = rate_limited  # a 403 or 429 for a rate limit, not for the token's rights
 
+    @property
+    def status_text(self) -> str:
+        # GraphQL reports errors over HTTP 200; a bare "200" in a summary reads like success.
+        return "200, with a GraphQL error" if self.status == 200 else str(self.status)
+
 
 class GitHub:
     def __init__(self, token: str, repo: str, *, api: str = API, session: requests.Session | None = None,

@@ -443,18 +443,18 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
     try:
         facts.ci = gh.ci_state(head, ignore={policy.review.check_name, SARIF_TOOL, QUEUE_JOB, *ctx.own_checks})
     except GitHubError as exc:
-        problems.append(f"Couldn't read the CI status ({exc.status}).")
+        problems.append(f"Couldn't read the CI status ({exc.status_text}).")
     try:
         facts.linked_issues = gh.linked_issues(number)
     except GitHubError as exc:
         facts.linked_issues = None
-        problems.append(f"Couldn't read the linked issues ({exc.status}), so triage doesn't count them either way.")
+        problems.append(f"Couldn't read the linked issues ({exc.status_text}), so triage doesn't count them either way.")
     same_issue: dict[int, list[str]] = {}
     if facts.linked_issues:  # other open PRs for the same issue: worth knowing before reviewing this one
         try:
             same_issue = gh.same_issue_pulls(number)
         except GitHubError as exc:
-            problems.append(f"Couldn't read which other PRs close the same issues ({exc.status}).")
+            problems.append(f"Couldn't read which other PRs close the same issues ({exc.status_text}).")
     # Under `require_linked_issue`, a label from a review that couldn't read the linked issues would
     # say the PR meets a rule nobody checked. The PR keeps the label the last review that could read
     # them gave it (none, on a first review), and the queue keeps that review's verdict.
@@ -687,7 +687,7 @@ def review_pull(ctx: Context, number: int, *, full: bool = False, post: bool = T
                                         by_fingerprint=_by_fingerprint(ctx, pull), **({"early": posted_early} if posted_early else {}))
     except GitHubError as exc:
         ctx.log(f"couldn't post inline comments: {exc}")
-        problems.append(f"Couldn't post inline comments ({getattr(gh, 'platform', 'GitHub')} answered {exc.status}), so every finding is listed here instead.")
+        problems.append(f"Couldn't post inline comments ({getattr(gh, 'platform', 'GitHub')} answered {exc.status_text}), so every finding is listed here instead.")
     on_lines = {publish.thread_fingerprint(t, ctx.bot) for t in threads if publish.is_open(t, ctx.bot)}
     summary.inline = (on_lines | set(posted)) & {f.fingerprint for f in findings}
     # The comments can take longer than an ignore waits before it reads back what it wrote (`_record_ignore`), so

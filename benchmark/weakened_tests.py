@@ -129,8 +129,8 @@ def _run(args) -> int:
                 print(f"{case}: {len(found)} finding(s)", flush=True)
         lists.append(stats)
         print(f"{name}: {stats['prs']} PR(s), {stats['touch_tests']} change a test file", flush=True)
-    _keep_marks(out / "checks.csv", rows, ("set", "case", "rule", "path", "line", "title"), ("verdict", "fine", "note"))
-    _keep_marks(out / "markers.csv", markers, ("case", "path", "line", "text"), ("kind", "note"))
+    planted._keep_marks(out / "checks.csv", rows, ("set", "case", "rule", "path", "line", "title"), ("verdict", "fine", "note"))
+    planted._keep_marks(out / "markers.csv", markers, ("case", "path", "line", "text"), ("kind", "note"))
     _write(out / "checks.csv", COLUMNS, rows)
     _write(out / "markers.csv", MARKER_COLUMNS, markers)
     (out / "planted.json").write_text(json.dumps(cases, indent=1) + "\n", encoding="utf-8")
@@ -160,17 +160,6 @@ def _read_by_the_rules(tests: list[FileDiff]) -> tuple[int, int]:
 def _row(group: str, name: str, case: str, finding) -> dict:
     return {"set": group, "list": name, "case": case, "rule": finding.rule, "path": finding.path, "line": finding.line_start or "",
             "title": finding.title, "detail": " ".join(finding.detail.split()), "expected": "", "verdict": "", "fine": "", "note": ""}
-
-
-def _keep_marks(path: Path, rows: list[dict], key: tuple[str, ...], marks: tuple[str, ...]) -> None:
-    """Copy the hand-made marks of an earlier run onto the same rows of this one."""
-    if not path.exists():
-        return
-    earlier = {tuple(str(row[k]) for k in key): row for row in planted._read(path)}
-    for row in rows:
-        old = earlier.get(tuple(str(row[k]) for k in key))
-        for mark in marks if old else ():
-            row[mark] = row[mark] or old.get(mark, "")
 
 
 def scores(out: Path) -> dict:

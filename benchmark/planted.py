@@ -565,6 +565,23 @@ def _size(model: str) -> float:
 # ── the checks that need no model ────────────────────────────────────────
 
 
+def _keep_marks(path: Path, rows: list[dict], key: tuple[str, ...], marks: tuple[str, ...]) -> None:
+    """Copy the hand-made marks of an earlier run onto the same rows of this one."""
+    if not path.exists():
+        return
+    earlier = {
+        tuple(str(row[k]) for k in key): row
+        for row in _read(path)
+        if all(k in row for k in key)
+    }
+    for row in rows:
+        if not all(k in row for k in key):
+            continue
+        old = earlier.get(tuple(str(row[k]) for k in key))
+        for mark in marks if old else ():
+            row[mark] = row.get(mark, "") or old.get(mark, "")
+
+
 def _checks(args) -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -615,6 +632,7 @@ def _checks(args) -> int:
             rows.append({"set": "merged", "case": f"{repo}#{number}", "rule": f.rule, "path": f.path, "line": f.line_start or "",
                          "title": f.title, "expected": "", "verdict": "", "note": ""})
         print(f"{repo}#{number}: {len(found)} finding(s)", flush=True)
+    _keep_marks(out / "checks.csv", rows, ("set", "case", "rule", "path", "line", "title"), ("verdict", "note"))
     _write(out / "checks.csv", CHECK_COLUMNS, rows)
     (out / "planted.json").write_text(json.dumps(results, indent=1) + "\n", encoding="utf-8")
     (out / "prs.json").write_text(json.dumps(prs, indent=1) + "\n", encoding="utf-8")

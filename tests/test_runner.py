@@ -1099,6 +1099,23 @@ def test_a_failed_linked_issue_lookup_neither_labels_nor_closes_the_pr():
     assert "key" not in publish.State.decode(bodies[0]).triage
 
 
+def test_a_graphql_error_on_http_200_says_so_in_the_summary():
+    from stratum_open.github.api import GitHubError
+    from stratum_open.gitlab.api import GitLabError
+
+    def refused(*args, **kwargs):
+        raise GitHubError(200, "Something went wrong while executing your query.")
+
+    gh = FakeGitHub(diff="diff --git a/a.py b/a.py\n--- a/a.py\n+++ a/a.py\n@@ -1 +1,2 @@\n x = 1\n+y = 2\n")
+    gh.linked_issues = gh.review_threads = refused
+    summary = review_pull(context(gh, None, parse_policy(None)), 7).summary
+    assert "Couldn't read the linked issues (200, with a GraphQL error), so triage doesn't count them either way." in summary
+    assert "Couldn't post inline comments (GitHub answered 200, with a GraphQL error), so every finding is listed here instead." in summary
+    # GitLabError has its own __init__ and inherits the property without overriding it.
+    assert GitLabError(200, "oops").status_text == "200, with a GraphQL error"
+    assert GitLabError(502, "Bad Gateway").status_text == "502"
+
+
 def test_a_failed_linked_issue_lookup_keeps_the_label_the_last_review_gave():
     gh = LinkedIssuesFail(diff=README_DIFF, linked=[])  # the PR really links nothing
     gh.failing = False

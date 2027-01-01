@@ -47,6 +47,7 @@ def main() -> int:
     bugs = {f"{b['repo']}#{b['pr']}": b for b in available(json.loads(planted.BUGS.read_text(encoding="utf-8")))}
     kept = {"right": 0, "wrong": 0}
     total = {"right": 0, "wrong": 0}
+    errors = []
     for path in sorted(Path(args.results).rglob("findings.csv")):
         for row in csv.DictReader(path.open(encoding="utf-8")):
             bug = bugs.get(row["case"])
@@ -62,11 +63,15 @@ def main() -> int:
             near = [h for h in file.hunks if any(l.new is not None and abs(l.new - line) <= VERIFY_LINES for l in h.lines)]
             code = diffs.render(file, near or file.hunks)[:VERIFY_CHARS]
             reply = model.complete(system, f"The changed code:\n{code}\n\nThe finding, on line {line}:\n{row['title']}: {row['detail']}", max_tokens=max_tokens)
+            if not reply.ok:
+                errors.append(reply.error)
             data = parse_json(reply.text) if reply.ok else None
             total[row["verdict"]] += 1
             kept[row["verdict"]] += not (isinstance(data, dict) and _verification_rejected(data.get("real")))
     print(f"{name} verify={args.verify}: right kept {kept['right']} of {total['right']}, "
           f"wrong dropped {total['wrong'] - kept['wrong']} of {total['wrong']}")
+    if errors:
+        print(f"{len(errors)} of {sum(total.values())} calls failed and count as kept. First error: {errors[0]}")
     return 0
 
 

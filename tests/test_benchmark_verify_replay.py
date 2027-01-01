@@ -79,6 +79,10 @@ def test_verify_replay_matches_the_live_retained_ids(tmp_path, monkeypatch, caps
         out = capsys.readouterr().out
         assert len(model.prompts) == 1 and case_id in model.prompts[0][1]
         assert "right kept 1 of 1" in out or "right kept 0 of 1" in out
+        if case_id == "timeout":
+            assert "1 of 1 calls failed" in out and "timed out" in out
+        else:
+            assert "calls failed" not in out
         if "right kept 1 of 1" in out:
             replay_retained.append(case_id)
     assert replay_retained == expected

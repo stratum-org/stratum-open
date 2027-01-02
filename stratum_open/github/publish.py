@@ -771,7 +771,11 @@ def check_text(body: str) -> str:
     whole lines, so a cut never leaves a file's name half in its code span. A
     "<details>" inside a line is part of a name."""
     text = body.split("\n<details>")[0]
-    return text if len(text) <= 2000 else text[:2000].rpartition("\n")[0]
+    if len(text) <= 2000:
+        return text
+    notice = "\n\nThe summary is truncated. See the PR comment below for the remaining findings."
+    shortened = text[:2000 - len(notice)].rpartition("\n")[0]
+    return shortened + notice
 
 
 def publish_check(gh: GitHub, head_sha: str, findings: list[Finding], summary_text: str, *, conclusion: str,

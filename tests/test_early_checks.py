@@ -405,8 +405,20 @@ def test_the_check_run_has_the_comments_first_lines_whole_whatever_a_name_holds(
     for step in (lambda: post_early(ctx, 7), lambda: stop_early(gh, 7, HEAD, bot=BOT, name="Stratum"), lambda: review_pull(ctx, 7)):
         step()
         text = gh.checks[-1]["summary"]
+        notice = "\n\nThe summary is truncated. See the PR comment below for the remaining findings."
+        if notice in text:
+            assert text.endswith(notice)
+            text = text.removesuffix(notice)
         assert gh.issue_comments_[7][0]["body"].startswith(text + "\n")
         assert "workflows/b.yml`" in text if len(names) == 2 else 1500 < len(text) <= 2000
+
+
+def test_truncated_check_run_points_to_the_full_comment():
+    long_body = "findings\n" + ("detail\n" * 350)
+    short_body = "short summary"
+
+    assert "The summary is truncated." in publish.check_text(long_body)
+    assert "The summary is truncated." not in publish.check_text(short_body)
 
 
 def test_stopping_leaves_a_newer_commits_early_post_alone():
